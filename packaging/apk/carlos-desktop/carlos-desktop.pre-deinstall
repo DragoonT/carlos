@@ -1,0 +1,13 @@
+#!/bin/sh
+# Take the repository line back, and put Alpine's own networking service back where carlOS's
+# desktop moved it from, or a machine without carlOS would have no network at boot.
+sed -i '\#^https://packages.trycarlos.dev/#d' /etc/apk/repositories
+if [ -e /etc/init.d/networking ]; then
+  rc-update add networking default >/dev/null 2>&1 || true
+fi
+for runlevel in /etc/runlevels/*; do
+  [ -d "$runlevel" ] || continue
+  rc-update del networkmanager "${runlevel##*/}" >/dev/null 2>&1 || true
+  rm -f "$runlevel/networkmanager"
+done
+exit 0

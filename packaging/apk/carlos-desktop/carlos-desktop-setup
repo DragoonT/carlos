@@ -1,0 +1,40 @@
+#!/bin/sh
+# /usr/lib/carlos/carlos-desktop-setup: puts an Alpine desktop's runlevels the way carlOS needs them,
+# at install and at upgrade (apk runs post-install only on a first install, so both call this and it
+# is safe to run again).
+#
+# carlOS's network service is nmcli, so NetworkManager replaces Alpine's `networking` service (and
+# the dhcpcd it starts): the interface is brought up by NetworkManager instead. loopback stays, or
+# carlOS's page on 127.0.0.1 has nowhere to listen. Bluetooth and chrony are enabled when their
+# packages are there; UPower is started by D-Bus when something asks it.
+enable() {
+	[ -e "/etc/init.d/$1" ] || return 0
+	rc-update add "$1" "$2" >/dev/null 2>&1 || true
+}
+
+disable() {
+	for runlevel in /etc/runlevels/*; do
+		[ -d "$runlevel" ] || continue
+		rc-update del "$1" "${runlevel##*/}" >/dev/null 2>&1 || true
+		# Also drop a symlink whose init script went with the package it came from.
+		rm -f "$runlevel/$1"
+	done
+}
+
+enable loopback boot
+enable dbus default
+enable networkmanager default
+enable wpa_supplicant default
+enable bluetooth default
+enable chronyd default
+disable networking
+disable dhcpcd
+
+# On a running system, take the old network down and NetworkManager up now; in an image being
+# built (the marker /etc/carlos/image-build is there) the services are not started yet, and the
+# build keeps its connection.
+if [ ! -e /etc/carlos/image-build ] && [ -e /run/openrc/softlevel ]; then
+	rc-service networking stop >/dev/null 2>&1 || true
+	rc-service networkmanager restart >/dev/null 2>&1 || rc-service networkmanager start >/dev/null 2>&1 || true
+fi
+exit 0

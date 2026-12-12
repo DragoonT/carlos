@@ -7,7 +7,7 @@
 # engine unlocked (carlos-gnss); and haveged
 # off, postmarketOS's entropy daemon, which kernels since 5.6 do not need (getrandom's jitter
 # entropy), once (older images' postmarketos-base-ui-openrc had enabled it). NetworkManager
-# is carlos-base's (it enables it, and the network, the clock and the firewall), so it is not enabled
+# is the setup's (it enables it, and the network, the clock and the firewall), so it is not enabled
 # here. ModemManager and polkit are left to D-Bus, which starts them on demand. It runs at
 # install and whenever a package adds a service (a trigger on /etc/init.d).
 done=/var/lib/carlos/services-enabled

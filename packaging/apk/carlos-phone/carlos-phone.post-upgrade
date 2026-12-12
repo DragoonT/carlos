@@ -1,7 +1,21 @@
 #!/bin/sh
-# ModemManager started by D-Bus with quick suspend and resume, so the modem stays registered while
-# the phone sleeps: D-Bus reads /usr/local/share/dbus-1/system-services before ModemManager's own
-# file, and an apk package may not put files under /usr/local, so the file is copied there.
+# An upgrade does what an install does: apk runs post-install only on a first install, so this runs
+# the same idempotent steps (the repository line, UPower, ModemManager's D-Bus file, the services,
+# and the runlevels and files carlOS's base needs).
+release=$(cut -d. -f1,2 /etc/alpine-release)
+grep -q '^https://packages.trycarlos.dev/' /etc/apk/repositories 2>/dev/null ||
+  echo "https://packages.trycarlos.dev/alpine/v$release/carlos" >> /etc/apk/repositories
+conf=/etc/UPower/UPower.conf
+if [ -f "$conf" ]; then
+  sed -i 's/^CriticalPowerAction=.*/CriticalPowerAction=Suspend/' "$conf"
+  if grep -q '^AllowRiskyCriticalPowerAction=' "$conf"; then
+    sed -i 's/^AllowRiskyCriticalPowerAction=.*/AllowRiskyCriticalPowerAction=true/' "$conf"
+  else
+    sed -i '/^CriticalPowerAction=/i AllowRiskyCriticalPowerAction=true' "$conf"
+  fi
+fi
 install -Dm644 /usr/share/carlos/dbus-1/org.freedesktop.ModemManager1.service \
   /usr/local/share/dbus-1/system-services/org.freedesktop.ModemManager1.service
+/usr/lib/carlos/enable-services
+/usr/lib/carlos/carlos-phone-setup
 exit 0

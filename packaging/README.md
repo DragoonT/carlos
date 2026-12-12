@@ -10,11 +10,11 @@ Alpine 3.24, and `v26.06/carlos` holds the same files for phones set up before),
 |---|---|
 | `carlos` | For aarch64 (phones, Apple Silicon) and x86_64 (PCs and their virtual machines), on OpenRC (carlOS has no systemd path): the build under `/usr/lib/carlos` (the backend, `chromium-launch`, the page and Light's client), `/usr/bin/carlos-session` and the login screen's entry `/usr/share/wayland-sessions/carlos.desktop`. It brings elogind and polkit (the session's seat and power key, and NetworkManager's and logind's settings, go through them) and enables D-Bus, elogind and greetd, and makes udev the device manager in place of Alpine's mdev (as `setup-devd udev` does; elogind needs udev's seat tags), from the next boot. Its sound is PipeWire with WirePlumber, and alsa-utils' udev rule, which plays each sound card's UCM boot sequence as the card appears (a phone's amplifier starts muted without it); calls ring and vibrate through feedbackd with the freedesktop sound theme, and the user joins feedbackd's group, which owns the vibration motor (`80-carlos-feedbackd.rules`). State stays in each user's `~/.local/share/carlos`. |
 | `carlos-autologin` | Starts the device in carlOS, with no login screen: greetd logs the user in at boot, and carlOS's lock screen keeps the device. When the session ends, carlOS's greeter (`/usr/lib/carlos/greeter`) clears greetd's record of that boot's login and exits, and greetd, under `supervise-daemon`, starts again and logs the user back in. Its OpenRC service runs `/usr/lib/carlos/autologin` before greetd, which writes `/etc/greetd/carlos.toml`, greetd's `cfgfile`. |
-| `carlos-phone-screen` | A phone's screen in a virtual machine: QEMU's display at 540x1200, so carlOS shows its phone layout (`scripts/vm-image ARCH --phone` builds a VM with it). |
+| `carlos-phone-screen` | A phone's screen in a virtual machine: QEMU's display at 540x1200, so carlOS shows its phone layout (`scripts/phone-vm-image ARCH --phone` builds a VM with it). |
 | `carlos-sample-music` | Music to try carlOS's Music on a fresh phone: three albums, eight tracks as Opus (about 28 MB) in `/usr/share/carlos/music`, which Music reads beside `~/Music`: Ketsa's Jazz Hop (CC BY 4.0), Juanitos' Exotica (CC BY 2.0 France) and the Eroica's Scherzo and Finale by the Musopen Symphony (public domain), with their covers and `CREDITS`. Downloaded from their archives and encoded at build time. Phone images bring it (`carlos-phone` recommends it); `apk del carlos-sample-music` removes it. |
 | `carlos-bootsplash` | The boot splash: a Plymouth theme with the mustache, cream on cobalt. Installing it sets it as Plymouth's theme and makes the initramfs again; removing it goes back to postmarketOS's. |
-| `carlos-base` | carlOS's own base, in place of postmarketOS's `postmarketos-base-openrc`, `postmarketos-base-ui` and `postmarketos-base-ui-networkmanager`: only the OpenRC services and files a phone uses, BusyBox syslogd's rotated `/var/log/messages` instead of logbookd, carlOS's own firewall (no SSH, AusweisApp2, mDNS, hotspot or USB internet except the developer's SSH and USB rules), and sshd (key only, the PIN is the account password) left in the runlevels only for a development image (see [carlos-base: carlOS's own base](#carlos-base-carlos-own-base)). |
-| `carlos-phone` | What carlOS's images (phones and virtual machines) are built from, on postmarketOS's OpenRC edition, and what an existing postmarketOS installs to become carlOS. It brings carlOS with its autologin, enables the services a phone needs (`enable-services`: the modem's Qualcomm helpers, the sensors, Bluetooth and loopback, those the device has, which postmarketOS's OpenRC edition leaves to each interface; NetworkManager is carlos-base's), brings mobile data as a NetworkManager profile whose APN comes from the provider database, keeps the clock right from the first boot (`carlos-clock`, from the image's build time, and chrony asked again whenever a connection comes up), suspends at a critical battery through UPower, brings Bluetooth (bluez from boot: a phone's Bluetooth chip with no stack driving it crashes a minute after its setup, and on some boots it still does), lets the phone sleep (`carlos-sleep`, elogind's sleep hook: it stops the ADSP's FastRPC daemons, hexagonrpcd, which frozen with the rest made the ADSP crash at resume and take the sound card with it, and detaches a Qualcomm Bluetooth controller's driver, whose suspend step times out once the controller has crashed and failed every suspend; both come back after), keeps the modem registered while the phone sleeps (ModemManager started by D-Bus with `--test-quick-suspend-resume`, as postmarketOS's OpenRC service has it: without it ModemManager turned the modem off before each suspend and lost it at resume), and trusts carlOS's repository: its public key in `/etc/apk/keys` and its line in `/etc/apk/repositories`, so `apk upgrade` keeps carlOS current. It depends on `postmarketos-base-ui-wifi`, the virtual that postmarketOS's Wi-Fi backends `-wpa_supplicant` and `-iwd` provide: carlos-base conflicts with `postmarketos-base-ui`, and without it the backend's `/etc/conf.d/wpa_supplicant` (which starts wpa_supplicant the way NetworkManager needs) would be left an orphan. |
+| `carlos-desktop` | What a carlOS desktop on Alpine installs: carlOS with autologin, the NetworkManager daemon (with Wi-Fi and wpa_supplicant), Bluetooth and UPower, the package key and repository line, and a setup that moves Alpine's runlevels onto NetworkManager. No postmarketOS base, and none of the phone's modem, mobile-data, GNSS, sensor or sleep services. |
+| `carlos-phone` | What a carlOS phone's image is built from, on postmarketOS's OpenRC edition, and what an existing postmarketOS installs to become carlOS. It is carlOS's own base in place of postmarketOS's `postmarketos-base-openrc`, `postmarketos-base-ui` and `postmarketos-base-ui-networkmanager` (only the OpenRC services and files a phone uses, BusyBox syslogd's rotated log instead of logbookd, carlOS's firewall, key-only SSH for development images, NetworkManager and wpa_supplicant), plus the phone's services: autologin, the modem's helpers, mobile data, Bluetooth, sensors, UPower, the clock and the sleep hook. It trusts carlOS's repository so `apk upgrade` keeps it current. Its files copied from postmarketOS stay GPL-3.0-or-later; the package is AGPL-3.0-or-later. |
 | `postmarketos-ui-carlos` | The name pmbootstrap takes an image's interface from (`postmarketos-ui-NAME`), and every carlOS phone has it in its world: kept as a door that only depends on `carlos-phone`. |
 | `carlos-sleep-inhibitor` | An empty package in place of postmarketOS's `sleep-inhibitor`, a Python daemon that postmarketos-base-ui depends on: carlOS's auto-suspend (its session) holds sleep during an upgrade and an ssh login itself. With `carlos-xfs-growfs`, it keeps Python off a carlOS phone. |
 | `carlos-xfs-growfs` | `xfs_growfs` alone (aarch64 and x86_64, taken from Alpine's `xfsprogs-extra` at build time), in place of `xfsprogs-extra`, which postmarketOS's initramfs depends on for that one program and which brings Python for two scripts nothing runs. |
@@ -36,11 +36,12 @@ sudo apk add carlos-phone
 ```
 
 `apk upgrade` then keeps it current. The `postmarketos-ui-carlos` shim is what pmbootstrap names
-an image's interface after; installing it does the same.
+an image's interface after; installing it does the same. On an existing Alpine Linux 3.24 desktop,
+`sudo apk add carlos-desktop` instead.
 
-## carlos-base: carlOS's own base
+## carlos-phone: carlOS's own base and a phone's services
 
-`carlos-base` replaces postmarketOS's base layers on a carlOS phone: `postmarketos-base-openrc`
+`carlos-phone` replaces postmarketOS's base layers on a carlOS phone: `postmarketos-base-openrc`
 (which provides the `postmarketos-base-init` virtual, at a higher provider priority),
 `postmarketos-base-ui` and `postmarketos-base-ui-networkmanager`, taken from pmaports branch
 v26.06. It keeps what carlOS uses and leaves out what it does not: avahi, haveged, xdg-utils, the
@@ -74,15 +75,24 @@ in to a phone they reach over ssh.
 IPv6 SLAAC, DHCPv6 replies), with carlOS's own `/etc/nftables.d/` drop-ins: the modem is closed, and
 SSH (tcp 22, every interface but wwan) and USB networking (`usb*`, input) are opened only when the
 same `openssh-server` rule marks a development image, written and removed by the setup script.
-`carlos-base` replaces `postmarketos-config-nftables` and conflicts with it and its rule
+`carlos-phone` replaces `postmarketos-config-nftables` and conflicts with it and its rule
 subpackages, so an upgrade cannot bring back its SSH-anywhere, AusweisApp2, mDNS, hotspot or USB
 internet rules; it also ships the NetworkManager `firewall-backend=nftables` setting.
 
 **Watch for postmarketOS drift.** The copy does not move by itself. `scripts/pmos-drift` fetches
 the current base packages (including `postmarketos-config-nftables`) from pmaports, compares the
-snapshot in `packaging/apk/carlos-base/upstream.txt`, and prints dependencies, files and enabled
+snapshot in `packaging/apk/carlos-phone/upstream.txt`, and prints dependencies, files and enabled
 services that were added or removed, exiting non-zero if anything changed. Run it before every
 release and after every postmarketOS release, and update this package for what it reports.
+
+## carlos-desktop: carlOS on Alpine
+
+`carlos-desktop` is what an Alpine desktop installs: `carlos` with its autologin, the NetworkManager
+daemon (with wpa_supplicant and Wi-Fi), Bluetooth, UPower, the repository key and line, and a setup
+that moves Alpine's runlevels from `networking`/dhcpcd onto NetworkManager (carlOS's network
+service is nmcli) and enables loopback. It carries no postmarketOS base and none of the phone's
+modem, mobile-data, GNSS, sensor or sleep services. `scripts/desktop-image` builds a VM image from
+it.
 
 ## A release
 

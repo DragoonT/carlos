@@ -233,7 +233,7 @@ this repository, as the camera did.
 ## Recurring chores
 
 - [ ] Check postmarketOS drift (`scripts/pmos-drift`) before every release and after every
-  postmarketOS release, and update `packaging/apk/carlos-base` for what it reports.
+  postmarketOS release, and update `packaging/apk/carlos-phone` for what it reports.
 
 ## What needs the person
 

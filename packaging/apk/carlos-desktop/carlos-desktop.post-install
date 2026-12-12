@@ -1,0 +1,8 @@
+#!/bin/sh
+# carlOS's package repository, for the Alpine release this system is built on, unless one of its
+# addresses is already listed; then the desktop's runlevels.
+release=$(cut -d. -f1,2 /etc/alpine-release)
+grep -q '^https://packages.trycarlos.dev/' /etc/apk/repositories 2>/dev/null ||
+  echo "https://packages.trycarlos.dev/alpine/v$release/carlos" >> /etc/apk/repositories
+/usr/lib/carlos/carlos-desktop-setup
+exit 0

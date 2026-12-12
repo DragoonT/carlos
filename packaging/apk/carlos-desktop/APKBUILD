@@ -1,0 +1,25 @@
+# Contributor: carlOS <packages@trycarlos.dev>
+# Maintainer: carlOS <packages@trycarlos.dev>
+#
+# What a carlOS desktop on Alpine installs: carlOS itself (the session, the page, the backend) with
+# its autologin, and the desktop services carlOS's interface speaks to. NetworkManager is not a
+# postmarketOS choice: carlOS's network service is nmcli (Wi-Fi, saved networks, airplane mode), so
+# the desktop brings its daemon and moves Alpine's runlevels from `networking` (ifupdown/dhcpcd)
+# onto it. Bluetooth and UPower are for a laptop. None of this is on a phone, where carlos-phone
+# brings carlOS's base and the phone's own services instead.
+pkgname=carlos-desktop
+pkgver=0.1.0
+pkgrel=0
+pkgdesc="carlOS, a Linux distribution for phones and PCs: a desktop on Alpine (experimental)"
+url="https://trycarlos.dev"
+arch="noarch"
+license="AGPL-3.0-or-later"
+depends="carlos carlos-autologin networkmanager networkmanager-openrc networkmanager-wifi wpa_supplicant wpa_supplicant-openrc bluez bluez-openrc upower chrony chrony-openrc"
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall"
+source="carlos-packages.rsa.pub carlos-desktop-setup"
+options="!check"
+
+package() {
+	install -Dm644 "$srcdir"/carlos-packages.rsa.pub "$pkgdir"/etc/apk/keys/carlos-packages.rsa.pub
+	install -Dm755 "$srcdir"/carlos-desktop-setup "$pkgdir"/usr/lib/carlos/carlos-desktop-setup
+}
