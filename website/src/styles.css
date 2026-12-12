@@ -132,6 +132,9 @@ p { margin: 0 0 16px; max-width: 32em; }
 .nowrap { white-space: nowrap; }
 .hero .lead { font-size: 15.5px; margin-bottom: 22px; }
 .hero .lead strong { font-weight: 600; }
+/* The Discord line under the lead: smaller, a step closer to it. */
+.hero .community { font-size: 14px; line-height: 1.5; margin: -10px auto 22px; }
+.hero .community a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .spec { display: grid; grid-template-columns: 76px 1fr; gap: 7px 14px; margin: 0 0 26px; font-size: 13px; line-height: 1.45; }
 .spec dt { font: 500 11.5px/1.65 ui-monospace, "DejaVu Sans Mono", monospace; color: var(--deep); }
 .spec dd { margin: 0; }

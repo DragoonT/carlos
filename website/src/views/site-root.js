@@ -3,7 +3,7 @@ import { html } from "@lightstart/light/html";
 import { MUSTACHE, WORDMARK } from "../lib/brand.js";
 
 const GITHUB = "https://github.com/trycarlos/carlos";
-const DISCORD = "https://discord.gg/2RVapVGxY";
+const DISCORD = "https://trycarlos.dev/discord";
 
 const footerBrand = {
   name: "",
@@ -16,7 +16,7 @@ const footerColumns = [
   { title: "Explore", links: [{ label: "Why", href: "#why" }, { label: "Start", href: "#tiles" }, { label: "Apps", href: "#apps" }, { label: "Looks", href: "#yours" }, { label: "Status", href: "#web" }] },
   { title: "Try it", links: [{ label: "The live demo", href: "#top" }] },
   { title: "Code", links: [{ label: "GitHub", href: GITHUB }] },
-  { title: "Community", links: [{ label: "Discord", href: DISCORD }] },
+  { title: "Community", links: [{ label: "Discord", href: DISCORD, rel: "external" }] },
 ];
 
 class SiteRoot extends View {

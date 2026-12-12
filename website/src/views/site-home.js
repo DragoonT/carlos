@@ -17,6 +17,7 @@ class SiteHome extends View {
           <site-mark class="big"></site-mark>
           <h1 class="h1"><span class="nowrap">Give your old Android</span><br><strong>a second life.</strong></h1>
           <p class="lead"><strong>carlOS</strong> is a web-first mobile operating system, built on Linux. Its interface makes websites and Progressive Web Apps look and feel like native apps, with no app store between you and them. Think of it as an open-source ChromeOS for phones, without the Google account.</p>
+          <p class="community">Join the community on <a href="https://trycarlos.dev/discord" rel="external">Discord</a>: install help, which phones work, and what's next.</p>
           <dl class="spec">
             <dt>replaces</dt><dd>Android, on the phone you already own.</dd>
             <dt>apps</dt><dd>Any website or web app, made to feel native.</dd>
