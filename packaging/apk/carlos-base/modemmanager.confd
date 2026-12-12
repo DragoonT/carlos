@@ -1,3 +1,0 @@
-# /etc/conf.d/modemmanager, carlOS's base (carlos-base), as postmarketOS's base-ui had it:
-# ModemManager keeps the modem registered over a suspend with its quick suspend and resume hooks.
-modemmanager_opts="--test-quick-suspend-resume"
