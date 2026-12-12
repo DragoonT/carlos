@@ -118,7 +118,7 @@ const EARPIECE_ON = [
   amixer("HPHL_RDAC Switch", "0"),
   amixer("RDAC3_MUX", "RX1"),
   amixer("EAR_RDAC Switch", "1"),
-  amixer("EAR_PA Volume", "12"),
+  amixer("EAR_PA Volume", "10"),
   amixer("HPHL Volume", "12"),
   amixer("HPHL Switch", "1"),
 ];

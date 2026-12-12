@@ -303,8 +303,8 @@ const AUDIO_OFF: [string, string][] = [
  * the codec takes it only once the rest is set (set earlier, the earpiece stays silent). The left
  * headphone DAC stays off: with it on, the earpiece played once after boot and never again after
  * its first power-down. EAR_PA Volume counts down (0 the loudest, 4 unity): at 4 the amplifier
- * clipped (17% distortion, a 1 kHz tone through the top microphone), at 12 (-12 dB) it measures as
- * clean as the loudspeaker (1.3%).
+ * clipped (17% distortion, a 1 kHz tone through the top microphone); 10 (-9 dB) is the loudest that
+ * stays clean (4.4%; 9 clips at 12%).
  */
 const EARPIECE_ON: [string, string][] = [
   ["RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "1"],
@@ -315,7 +315,7 @@ const EARPIECE_ON: [string, string][] = [
   ["HPHL_RDAC Switch", "0"],
   ["RDAC3_MUX", "RX1"],
   ["EAR_RDAC Switch", "1"],
-  ["EAR_PA Volume", "12"],
+  ["EAR_PA Volume", "10"],
   ["HPHL Volume", "12"],
   ["HPHL Switch", "1"],
 ];
