@@ -23,12 +23,12 @@ esac
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$here/dist"
 
-# Light is built at the commit carlOS pins (shell/LIGHT), here and on the Mac: a checkout that has
+# Light is built at the commit carlOS pins (LIGHT), here and on the Mac: a checkout that has
 # fallen behind stops the build instead of going into it (scripts/pin-light moves the pin).
-light=$(cat "$here/../shell/LIGHT")
+light=$(cat "$here/../LIGHT")
 mine=$(git -C "${LIGHT_DIR:-$here/../../light}" rev-parse HEAD)
 if [ "$mine" != "$light" ]; then
-  echo "phone/build.sh: Light here is at $mine, carlOS pins $light (shell/LIGHT): check out the pin, or move it with scripts/pin-light and commit it" >&2
+  echo "phone/build.sh: Light here is at $mine, carlOS pins $light (LIGHT): check out the pin, or move it with scripts/pin-light and commit it" >&2
   exit 1
 fi
 

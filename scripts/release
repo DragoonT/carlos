@@ -147,7 +147,7 @@ package_step() {
   begin "packages on the Mac"
   cat <<EOF
 The binaries are built. The apk packages are built and signed on the Mac, from this commit:
-  on the Mac, in a checkout of this commit (and with its Light at \$(cat shell/LIGHT)):
+  on the Mac, in a checkout of this commit (and with its Light at \$(cat LIGHT)):
     scripts/build-packages ~/carlos-packages/alpine/v3.24
   then, from this laptop:
     CARLOS_MAC=\${CARLOS_MAC:-user@host} scripts/publish-packages --channel $_channel

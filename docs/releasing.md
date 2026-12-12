@@ -85,7 +85,7 @@ scripts/release 0.3.0 --channel testing --publish
    `--publish`; the dry run prints it).
 4. **Tag.** Create `vVERSION` on that commit.
 5. **Builds.** Run `phone/build.sh aarch64` and `phone/build.sh x86_64` (needs `CARLOS_MAC`, and
-   Light's checkout at the commit pinned in `shell/LIGHT`; `LIGHT_DIR` is honoured as
+   Light's checkout at the commit pinned in `LIGHT`; `LIGHT_DIR` is honoured as
    `phone/build.sh` honours it).
 6. **Release notes.** Write `dist/release-notes-VERSION.md` from `git log vPREV..HEAD`.
 7. **Packages.** Print the exact commands and stop, because `scripts/build-packages` runs **on the

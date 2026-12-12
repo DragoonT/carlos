@@ -54,7 +54,7 @@ if [ "$mode" = full ]; then
 else
   # Only the page: the rest is copied from what the phone runs now (a development build, else the
   # installed one), then the page built here replaces its web/.
-  light=$(cat "$root/shell/LIGHT")
+  light=$(cat "$root/LIGHT")
   mine=$(git -C "${LIGHT_DIR:-$root/../light}" rev-parse HEAD)
   [ "$mine" = "$light" ] || echo "phone/dev: Light here is at ${mine%"${mine#???????}"}, carlOS pins ${light%"${light#???????}"}: the page is built with this one" >&2
   CARLOS_PAGE_INSTALL=0 "$root/shell/app/build.sh" "$work/web" >/dev/null
