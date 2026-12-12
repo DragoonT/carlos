@@ -42,6 +42,9 @@ importers:
         specifier: link:../../../light/packages/rpc
         version: link:../../../light/packages/rpc
     devDependencies:
+      '@carlos/build':
+        specifier: link:../../packages/carlos-build
+        version: link:../../packages/carlos-build
       '@iconify-json/lucide':
         specifier: ^1.2.157
         version: 1.2.165

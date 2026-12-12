@@ -66,8 +66,11 @@ first: a Light web app made with `light new web notes`, then turned into a notes
   Its look is carlOS's: the theme from `@carlos/ui`'s theme module (Night with Notes' amber), the
   list as `lc-list-row`, the text as `lc-textarea`, Delete's question in a `carlos-sheet`.
 - `apps/notes/app.json` is the record: kind `light`, a `version`, and `entry: "bundle/"`.
-- `apps/notes/build.sh` runs `light build` and replaces `bundle/` with the build's files.
-- `bundle/files.json` is written last: `{ "version", "files": [{ "path", "size" }] }`, every file
+- `pnpm exec light build` in the app folder builds everything, through
+  [`@carlos/build`](../packages/carlos-build/README.md): it writes straight into `bundle/`,
+  replacing it, and writes `files.json`.
+- `bundle/files.json` is written last:
+  `{ "version", "files": [{ "path", "size", "sha256" }] }`, every file
   in the folder except `files.json`, paths relative and `/`-separated, sorted by path. The app is
   served at the root of its own origin, so the build's base is `/`, and a path with no extension
   answers `index.html`.
@@ -190,7 +193,9 @@ values carlOS owns and mirrors; `lock.pin` and `lock.wake` are occurrences it re
 - `app.json` has `lock`: its colour presets (`themes`, each readable at 4.5:1), `defaultTheme`,
   `mark` (an SVG in its bundle) and `preview` (a 195 × 422 picture for Settings).
 - One screen, no router, and relative asset paths, so the bundle works at the root of its origin
-  on carlOS and under `/locks/<id>/` in the shell's page in a tab; `build.sh` also copies it there.
+  on carlOS and under `/locks/<id>/` in the shell's page in a tab;
+  [`@carlos/build`](../packages/carlos-build/README.md) makes the paths relative and draws the
+  preview.
 - `src/app.js` installs a stand-in carlOS for working on it alone (`@carlos/host/dev`'s
   `installDevCarlos` with the look's answers), used only when no carlOS is there: open the built
   bundle from any static server.

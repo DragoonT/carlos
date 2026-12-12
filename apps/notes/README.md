@@ -25,17 +25,17 @@ square surfaces, and the system's sans (Noto Sans where it is installed).
 | `src/styles.css` | The dark carlOS look, sized for 390 × 844 and a desktop window |
 | `test/notes.test.js` | The controller's create, title, save, order and delete |
 | `app.json` | The catalogue record: kind `light`, version and entry `bundle/` |
-| `build.sh` | Builds with `light build` and writes `bundle/` and `files.json` |
+| `@carlos/build` | `light build` writes `bundle/` and `files.json` |
 
 ## Build
 
 The app links a light checkout (see `package.json`), so install once with `pnpm install`, then:
 
 ```sh
-sh build.sh
+pnpm exec light build
 ```
 
-`build.sh` runs `light build`, replaces `bundle/` with the build's files and writes
-`bundle/files.json`: the version from `app.json` and every file with its size, sorted by path.
-`bundle/` is committed so the catalogue can serve it from GitHub. Raise `version` in `app.json`
-on every change before rebuilding.
+`pnpm exec light build` builds through [`@carlos/build`](../../packages/carlos-build/README.md): it replaces
+`bundle/` with the build's files and writes `bundle/files.json`, the version from `app.json` and
+every file with its size and SHA-256, sorted by path. `bundle/` is committed so the catalogue can
+serve it from GitHub. Raise `version` in `app.json` on every change before rebuilding.

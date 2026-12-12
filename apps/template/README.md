@@ -34,7 +34,7 @@ up as an app. Rename it when the app is ready.
 6. Build the bundle and its `files.json`:
 
    ```sh
-   sh build.sh
+   pnpm exec light build
    ```
 
 7. Test and check it:
@@ -60,4 +60,4 @@ up as an app. Rename it when the app is ready.
 | `src/views/hello-root.js` | The one screen |
 | `src/styles.css` | carlOS's dark look with the app's amber |
 | `test/hello.test.js` | The screen's text |
-| `build.sh` | `light build`, then `bundle/` and `files.json` |
+| `@carlos/build` | `light build` writes `bundle/` and `files.json` |

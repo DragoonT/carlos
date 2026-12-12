@@ -53,12 +53,12 @@ the level 4 `people.*` calls (`create`, `update`, `remove`, `favorite`, `setMe`,
 ./node_modules/.bin/light typecheck
 ./node_modules/.bin/light check
 ./node_modules/.bin/light test test/*.test.*
-sh build.sh
+pnpm exec light build
 ```
 
-`build.sh` runs `light build` and writes `bundle/` and `files.json` (the version from `app.json` and
-every file's size). It leaves the shell's page copy to the shell, so it touches only this folder.
-Raise `version` on every change.
+`pnpm exec light build` builds through [`@carlos/build`](../../packages/carlos-build/README.md) and writes
+`bundle/` and `files.json` (the version from `app.json` and every file's size and SHA-256). It leaves
+the shell's page copy to the shell, so it touches only this folder. Raise `version` on every change.
 
 ## What the shell and catalogue still need
 

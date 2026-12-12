@@ -36,6 +36,12 @@
     "@lightstart/create": "link:../../../light/packages/create",
     "@lightstart/dev": "link:../../../light/packages/dev",
     "@lightstart/build": "link:../../../light/packages/build",
-    "@lightstart/server": "link:../../../light/packages/server"
+    "@lightstart/server": "link:../../../light/packages/server",
+    "@carlos/build": "link:../../packages/carlos-build"
+  },
+  "light": {
+    "packages": [
+      "@carlos/build"
+    ]
   }
 }

@@ -33,7 +33,7 @@ stops the stream the way the in-page app's start/stop scripts did.
 | `test/camera.test.js` | The labels, switching, the shapes, the Photos fallback and the thumbnail |
 | `test/unavailable.browser.test.js` | The app in a tab, with no `camera.*` answer |
 | `app.json` | The catalogue record: kind `light`, `system`, `uses: ["camera"]`, `api: 2` |
-| `build.sh` | Builds with `light build`, writes `bundle/` and `files.json`, copies it into the page |
+| `@carlos/build` | `light build` writes `bundle/` and `files.json` |
 
 ## Sleeping
 
@@ -50,10 +50,10 @@ shows "No camera on this device." and draws no viewfinder.
 The app links a Light checkout (see `package.json`), so install once with `pnpm install`, then:
 
 ```sh
-sh build.sh
+pnpm exec light build
 ```
 
-`build.sh` runs `light build`, replaces `bundle/` with the build's files and writes
-`bundle/files.json`: the version from `app.json` and every file with its size, sorted by path. It
-also copies the bundle and record into `shell/app/public/apps/camera/`. Raise `version` in
-`app.json` on every change before rebuilding.
+`pnpm exec light build` builds through [`@carlos/build`](../../packages/carlos-build/README.md): it replaces
+`bundle/` with the build's files and writes `bundle/files.json`, the version from `app.json` and
+every file with its size and SHA-256, sorted by path. It touches only this folder. Raise `version`
+in `app.json` on every change before rebuilding.

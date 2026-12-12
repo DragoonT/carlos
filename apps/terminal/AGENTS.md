@@ -38,4 +38,4 @@ of its own; the calls go through `@carlos/host`.
 | `pnpm typecheck` | `light typecheck` |
 | `pnpm verify` | check, lint, typecheck and test in order |
 
-Run `pnpm verify` before committing, then `sh build.sh`.
+Run `pnpm verify` before committing, then `pnpm exec light build`.

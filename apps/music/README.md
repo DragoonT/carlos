@@ -50,17 +50,17 @@ answers demo albums and tracks so the check can scroll the collection and open a
 | `test/music.test.js` | Time, year, track order, the shown position, covers and routes |
 | `test/empty.browser.test.js` | The app in a tab, with no rows and no `music.*` |
 | `app.json` | The catalogue record: kind `light`, `system`, `uses: ["music:read", "media"]`, `api: 2` |
-| `build.sh` | Builds with `light build`, writes `bundle/` and `files.json`, copies it into the page |
+| `@carlos/build` | `light build` writes `bundle/` and `files.json` |
 
 ## Build
 
 The app links a Light checkout (see `package.json`), so install once with `pnpm install`, then:
 
 ```sh
-sh build.sh
+pnpm exec light build
 ```
 
-`build.sh` runs `light build`, replaces `bundle/` with the build's files and writes
-`bundle/files.json`: the version from `app.json` and every file with its size, sorted by path. It
-also copies the bundle and record into `shell/app/public/apps/music/`. Raise `version` in `app.json`
-on every change before rebuilding.
+`pnpm exec light build` builds through [`@carlos/build`](../../packages/carlos-build/README.md): it replaces
+`bundle/` with the build's files and writes `bundle/files.json`, the version from `app.json` and
+every file with its size and SHA-256, sorted by path. It touches only this folder. Raise `version`
+in `app.json` on every change before rebuilding.

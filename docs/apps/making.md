@@ -95,18 +95,29 @@ Keep `uses` to what the app actually does. A reviewer will ask what each one is 
 A `light` app, and every component, is a folder of built files with a `files.json` beside it:
 
 ```json
-{ "version": "0.1.0", "files": [{ "path": "index.html", "size": 1234 }] }
+{ "version": "0.1.0", "files": [{ "path": "index.html", "size": 1234, "sha256": "…" }] }
 ```
 
-- `files.json` lists every file except itself, with its size, sorted by path. The version matches
-  `app.json`.
+- `files.json` lists every file except itself, with its size and SHA-256, sorted by path. The version
+  matches `app.json`.
 - The limits are 500 files, 5 MB each and 30 MB in total.
 - The bundle is served at the root of its own origin, so its paths start at `/`.
 - A component uses relative asset paths and no router, so the same bundle works at its own origin
   on carlOS and under the shell's page in a tab.
 
-`build.sh` builds with `light build`, replaces `bundle/` and writes `files.json`. Copy
-[`apps/notes/build.sh`](../../apps/notes/build.sh) and keep the version in `app.json` current.
+`pnpm exec light build` builds everything through
+[`@carlos/build`](../../packages/carlos-build/README.md):
+with no `--out` it writes straight into the folder `app.json`'s `entry` names (replacing it) and
+writes `files.json`. Give the app the package in its `package.json` (see
+[`apps/template/package.json`](../../apps/template/package.json)) and keep the version in
+`app.json` current. `python3 apps/catalogue.py` only verifies a built bundle; a folder with no
+build (the keyboard) gets its `files.json` written there.
+
+The shell's copy of a `light` app in a tab is built with `light build --base /apps/<id>`: Light puts
+the base before the asset paths and gives the router its root, and `@carlos/build` adds the small
+script that turns the tab's `?__route=` back into a path. The shell's `pnpm run build:apps`
+(`light build --apps ../../apps`) builds it, and copies each look's and the keyboard's committed
+bundle beside its record. A look uses relative paths instead (its build makes them).
 
 ## The host client
 

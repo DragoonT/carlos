@@ -428,6 +428,8 @@ def validate_light(record, manifest, write=True):
             refuse(f"files.json size of {relative}")
         if digest is not None and (not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None):
             refuse(f"files.json sha256 of {relative}")
+        if digest is None and not write:
+            refuse(f"files.json sha256 of {relative}")
         if digest is not None and digest != actual.get(relative, (0, ""))[1]:
             refuse(f"files.json sha256 of {relative}")
         listed.append({"path": relative, "size": size, "sha256": actual.get(relative, (0, ""))[1]})
@@ -544,7 +546,11 @@ def app_of(raw, where, write=True):
     if system:
         record["system"] = True
     if kind in ("light", "lockscreen", "home", "keyboard"):
-        listed, files_hash = validate_light(record, where, write)
+        # A folder with a package.json is built by `light build`, which writes files.json; the
+        # catalogue only verifies it (and its sha256). A folder without one (the keyboard) has no
+        # build, so the catalogue writes its files.json here.
+        built = (where.parent / "package.json").is_file()
+        listed, files_hash = validate_light(record, where, write and not built)
         record["filesHash"] = files_hash
         paths = {item["path"] for item in listed}
         if kind == "lockscreen":
