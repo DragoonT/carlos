@@ -45,7 +45,10 @@ command -v qemu-img >/dev/null || { echo "qemu-img is not installed (qemu-utils)
 
 # The VM's configuration: your work folder and pmaports, then the VM's own choices (pmbootstrap's
 # `ui` is carlos: its package comes from the local repository below).
-work=$(pmbootstrap config work | tail -1)
+work=$(pmbootstrap config work 2>/dev/null | tail -1)
+# Where no default configuration exists (the Mac's builder VM keeps only scripts/phone-image's), the
+# work folder is pmbootstrap's default one.
+[ -d "$work" ] || work=$HOME/.local/var/pmbootstrap
 [ -d "$work" ] || { echo "no pmbootstrap work folder: run pmbootstrap init once" >&2; exit 1; }
 cat > "$cfg" <<EOF
 [pmbootstrap]
