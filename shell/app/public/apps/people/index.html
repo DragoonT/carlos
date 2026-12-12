@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en">
-<head><base href="/apps/people/"><script>(function(){var q=new URLSearchParams(location.search),r=q.get("__route");q.delete("__route");var s=q.toString();history.replaceState(history.state,"",r!==null?r+(s?(r.indexOf("?")<0?"?":"&")+s:""):(location.pathname.slice("/apps/people".length)||"/")+location.search+location.hash)})()</script>
+<head><script>(function(){var q=new URLSearchParams(location.search);if(!q.has("__route"))return;var r=q.get("__route")||"";q.delete("__route");var s=q.toString();var u="/apps/people"+(r.charAt(0)==="/"?r:"/"+r)+(s?(r.indexOf("?")<0?"?":"&")+s:"")+location.hash;history.replaceState(history.state,"",u)})()</script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>People</title>
-  <link rel="stylesheet" href="./style-0-4M772LRV.css" />
+  <link rel="stylesheet" href="/apps/people/style-0-4M772LRV.css" />
 </head>
 <body>
   <people-root></people-root>
-  <script type="module" src="./module-0-F4FT6KCL.js"></script>
+  <script type="module" src="/apps/people/module-0-ZLMW2ORT.js"></script>
 </body>
 </html>

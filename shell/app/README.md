@@ -23,6 +23,7 @@ pnpm dev
 |---|---|
 | `dev` | `light serve --watch` |
 | `build` | `light build` into `.deployed/current` |
+| `build:apps` | `light build --apps ../../apps`: refreshes the apps, locks, homes and keyboards under `public/` from the app folders beside the repository |
 | `test` | `light test test/*.test.*`: `*.browser.test.*` in headless Chromium, the rest under node |
 | `test:e2e` | builds the app, then opens the built pages in headless Chromium |
 | `check` | `light check` |
@@ -35,6 +36,8 @@ The browser tests need Chromium: `pnpm exec playwright install chromium`. Run `p
 ## Build
 
 `pnpm build` writes the page to `.deployed/current`. `build.sh DIR` builds it and copies it to `DIR`: what the phone and the images carry, and what `website/scripts/deploy.sh` publishes at os.trycarlos.dev.
+
+The page carries copies of apps in a tab: `public/apps/<id>/`, `public/locks/<id>/`, `public/homes/<id>/` and `public/keyboards/<id>/`, each a built bundle beside its `app.json`. `pnpm run build:apps` (`light build --apps ../../apps`) refreshes them from the app folders beside the repository before the page is built; a plain `pnpm build` uses the committed copies as they are, so it needs no app folders.
 
 ## Where things are
 

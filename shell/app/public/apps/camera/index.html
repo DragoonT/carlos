@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en">
-<head><base href="/apps/camera/"><script>(function(){var q=new URLSearchParams(location.search),r=q.get("__route");q.delete("__route");var s=q.toString();history.replaceState(history.state,"",r!==null?r+(s?(r.indexOf("?")<0?"?":"&")+s:""):(location.pathname.slice("/apps/camera".length)||"/")+location.search+location.hash)})()</script><link rel="modulepreload" href="./chunk-ASRH4ISF.js">
+<head><script>(function(){var q=new URLSearchParams(location.search);if(!q.has("__route"))return;var r=q.get("__route")||"";q.delete("__route");var s=q.toString();var u="/apps/camera"+(r.charAt(0)==="/"?r:"/"+r)+(s?(r.indexOf("?")<0?"?":"&")+s:"")+location.hash;history.replaceState(history.state,"",u)})()</script><link rel="modulepreload" href="/apps/camera/chunk-ASRH4ISF.js">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Camera</title>
-  <link rel="stylesheet" href="./style-0-5S44V6L7.css" />
+  <link rel="stylesheet" href="/apps/camera/style-0-5S44V6L7.css" />
 </head>
 <body>
   <camera-root></camera-root>
-  <script type="module" src="./module-0-RSWHFRLZ.js"></script>
+  <script type="module" src="/apps/camera/module-0-BGRAWXMY.js"></script>
 </body>
 </html>

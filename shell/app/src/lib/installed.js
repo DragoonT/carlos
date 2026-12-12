@@ -87,7 +87,7 @@ export const windowEntry = (record, mode = "phone") => {
  * Where a window's frame loads: its origin, plus the route it was opened at when it has one. In a
  * tab an app is a folder of the page's build (`/apps/files/`), where a deep path would reach the
  * page's own server rather than the app, so the route rides in the query (`?__route=`), which the
- * folder's copy puts back as its path (each app's build.sh).
+ * route script `@carlos/build` adds to the shell's copy puts back as its path.
  * @param {string} origin
  * @param {string | null} [route]
  * @returns {string}

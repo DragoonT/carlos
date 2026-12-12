@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en">
-<head><base href="/apps/music/"><script>(function(){var q=new URLSearchParams(location.search),r=q.get("__route");q.delete("__route");var s=q.toString();history.replaceState(history.state,"",r!==null?r+(s?(r.indexOf("?")<0?"?":"&")+s:""):(location.pathname.slice("/apps/music".length)||"/")+location.search+location.hash)})()</script>
+<head><script>(function(){var q=new URLSearchParams(location.search);if(!q.has("__route"))return;var r=q.get("__route")||"";q.delete("__route");var s=q.toString();var u="/apps/music"+(r.charAt(0)==="/"?r:"/"+r)+(s?(r.indexOf("?")<0?"?":"&")+s:"")+location.hash;history.replaceState(history.state,"",u)})()</script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Music</title>
-  <link rel="stylesheet" href="./style-0-UFCBHWFG.css" />
+  <link rel="stylesheet" href="/apps/music/style-0-UFCBHWFG.css" />
 </head>
 <body>
   <music-root></music-root>
-  <script type="module" src="./module-0-OTP6RE3X.js"></script>
+  <script type="module" src="/apps/music/module-0-K4CAFSHG.js"></script>
 </body>
 </html>

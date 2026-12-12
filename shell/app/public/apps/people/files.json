@@ -3,59 +3,73 @@
   "files": [
     {
       "path": "404.html",
-      "size": 344
+      "size": 368,
+      "sha256": "72a2fd3eed0404391444cd23d978f6bdeba81a3a26f946ae2a36bc3e73204f96"
     },
     {
       "path": "_headers",
-      "size": 795
+      "size": 939,
+      "sha256": "308d1490152038cd8583e3b5d54ec8341cf02e341e488205cd6da5980b5118c5"
     },
     {
       "path": "chunk-ASRH4ISF.js",
-      "size": 4455
+      "size": 4455,
+      "sha256": "b35f24b56bb8bcba4ee90ad6199a1b48613022526c4419f9d8c362f2a684c380"
     },
     {
       "path": "daisy-TXHTI5SQ.js",
-      "size": 2931
+      "size": 2931,
+      "sha256": "45338cb6c9c93f9d436bb29e87c2a465bdc447d3bf83c1c8aef89bafc5d57c01"
     },
     {
       "path": "default-LDBT72XO.js",
-      "size": 2866
+      "size": 2866,
+      "sha256": "9d5a41f6a038b41398cfdba840c5197464b292250de74c08b1bc56c8683a9a81"
     },
     {
       "path": "gruvbox-dark-KQETGJI4.js",
-      "size": 4996
+      "size": 4996,
+      "sha256": "c57b2840455536baa320590d751ded29e6ee7b5d457e56370ed08c750dd2943f"
     },
     {
       "path": "gruvbox-light-PZQFSRQ3.js",
-      "size": 2203
+      "size": 2203,
+      "sha256": "3fe72f3577f9637753aae2671acd0fda18f0ec408e8006c7e3cbe68e83f2cc87"
     },
     {
       "path": "index.html",
-      "size": 344
+      "size": 677,
+      "sha256": "a3e76161f48ef40262eff3fa48a5ea72008b021a5024dd125272ad0c61b1269e"
     },
     {
       "path": "indexeddb-6FDXDM3I.js",
-      "size": 5770
+      "size": 5770,
+      "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
     },
     {
-      "path": "module-0-F4FT6KCL.js",
-      "size": 255897
+      "path": "module-0-ZLMW2ORT.js",
+      "size": 255920,
+      "sha256": "ee82817456d936b217f3858914148a1e1410291cf823e409006e479c42d9f2d1"
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
-      "size": 2708
+      "size": 2708,
+      "sha256": "044a8f064c453ef865dde768b1dd283fad9692e0e64b33ed775c2bf6b30d0427"
     },
     {
       "path": "robots.txt",
-      "size": 23
+      "size": 23,
+      "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95"
     },
     {
       "path": "style-0-4M772LRV.css",
-      "size": 70361
+      "size": 70361,
+      "sha256": "34b53c9590718b458d03e0e0da2eafd42f9aa14fc1716f9cdc014dbefcbdd298"
     },
     {
       "path": "worker.js",
-      "size": 70149
+      "size": 70149,
+      "sha256": "60dd4e00fd337ee460c5920be0b81311e28bc5eb0e116fe380b82cb7f146eb2c"
     }
   ]
 }
