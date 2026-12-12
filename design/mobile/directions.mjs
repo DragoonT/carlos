@@ -30,6 +30,11 @@ const button = (text, opts) => drawButton(text, opts);
 
 const W = 390;
 const H = 844;
+// Fitness's own colour. The tile palette (design/system/tokens.mjs) has no pink, so the app takes Metro's red (#e51400),
+// apart from Tasks' and Calendar's crimson (#a20025) and Music's magenta;
+// it is a raw app colour, as Security's olive and WhatsApp's green are, and it appears only as the
+// app's mark, the recording dot on a live workout, and the current heart zone.
+const FIT = "#e51400";
 const css = `
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--text); padding-bottom: var(--navbar-clear); }
 .screen.nobar { padding-bottom: 0; }
@@ -572,6 +577,7 @@ ${themeClasses()}
 .state.need { background: #f0a30a; }
 .devrow { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px; }
 .devrow .grow { min-width: 0; }
+.devrow .devicon { flex: none; display: grid; place-items: center; color: var(--text2); }
 .devrow .act { flex: none; font: var(--type-label); color: var(--text2); }
 .bigrow { display: flex; align-items: flex-start; gap: 14px; min-height: 100px; padding: 14px 16px; background: var(--raised); }
 .bigrow + .bigrow { margin-top: 4px; }
@@ -611,6 +617,117 @@ ${themeClasses()}
 .secweb .side .h2 { margin: 0 0 10px; font: 300 34px/1.1 var(--font); }
 .secweb .side .p { margin: 0; max-width: 320px; font: 400 15px/1.55 var(--font); }
 .secweb .side .facts { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; font: 600 12px/1.2 var(--font); letter-spacing: 0.04em; }
+/* Fitness (Dec 12): runs, walks and rides, strength and the day's movement. The app's red is its
+   mark, the recording dot on a live workout and the current heart zone; every primary action uses
+   the theme's primary like the rest of the system. Numbers that are compared are tabular, and every
+   control is 44 px or grows to it. */
+.mu-worktime { margin-top: 6px; font: 300 30px/1 var(--font); font-feature-settings: "tnum"; }
+.mu-worktime small { display: block; margin-top: 5px; font: 400 13px/1.3 var(--font); color: var(--text2); }
+.mu-wbtns { display: flex; gap: 8px; margin-top: 10px; }
+.mu-wbtns span { display: flex; align-items: center; justify-content: center; gap: 7px; flex: 1; height: 44px; background: rgba(243, 234, 216, 0.14); font: 400 14px/1 var(--font); }
+.fitmark { display: grid; place-items: center; flex: none; background: ${FIT}; color: #fff; }
+.fitrow { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px; }
+.fitrow .grow { min-width: 0; }
+.fitrow .g { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--text); }
+.fitrow .amt { flex: none; text-align: right; font: var(--type-body); font-feature-settings: "tnum"; }
+.fitrow .amt .caption { margin-top: 2px; }
+.fitkind { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 58px; padding: 0 16px; }
+.fitkind + .fitkind { box-shadow: inset 0 1px 0 var(--line); }
+.fitkind .w { font: 300 34px/1 var(--font); letter-spacing: -0.01em; color: var(--text2); }
+.fitkind.on .w { color: var(--text); }
+.fitkind .w .sub { display: block; margin-top: 4px; font: var(--type-caption); color: var(--text2); }
+.fitkind.wsub { height: auto; min-height: 58px; padding-top: 8px; padding-bottom: 8px; }
+.fitkind .cap { font: var(--type-caption); color: var(--text2); }
+.fitkind.on .cap { color: var(--text); }
+.fitstate { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 0 16px; }
+.fitstate .g { color: var(--text2); }
+.fitstate .val { margin-left: auto; text-align: right; font: var(--type-caption); color: var(--text2); }
+.fitstate .val b { display: block; font: 400 15px/1.2 var(--font); color: var(--text); }
+.fitnum { font-feature-settings: "tnum"; }
+.runhero { padding: 2px 16px 0; }
+.runhero .t { font: 200 104px/0.86 var(--font); letter-spacing: -0.045em; font-feature-settings: "tnum"; }
+.runhero .cap { display: flex; align-items: center; gap: 8px; margin-top: 12px; font: var(--type-caption); color: var(--text2); }
+.runhero .cap i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: ${FIT}; }
+.runhero .cap.paused i { background: transparent; box-shadow: inset 0 0 0 2px var(--text); }
+.runfigs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 16px 16px 0; }
+.runfig .v { font: 300 44px/1 var(--font); letter-spacing: -0.02em; font-feature-settings: "tnum"; }
+.runfig .k { margin-top: 4px; font: var(--type-caption); color: var(--text2); }
+.runkm { padding: 20px 16px 0; }
+.runkm .kl { font: 300 28px/1 var(--font); color: var(--text); }
+.runkm .ktrack { height: 4px; margin-top: 7px; background: var(--raised); }
+.runkm .ktrack i { display: block; height: 100%; background: var(--text); }
+.runkm .kc { margin-top: 10px; font: var(--type-caption); color: var(--text2); font-feature-settings: "tnum"; }
+.runkm .kc.last { margin-top: 2px; color: var(--text3); }
+.zonebars { display: flex; gap: 3px; padding: 18px 16px 0; }
+.zonebars i { flex: 1; height: 8px; background: var(--raised); }
+.zonebars i.on { background: ${FIT}; }
+.zonelegend { display: flex; gap: 3px; padding: 6px 16px 0; font: var(--type-caption); color: var(--text3); }
+.zonelegend span { flex: 1; text-align: center; }
+.zonelegend span.on { color: var(--text); }
+.fitroute { padding: 8px 16px 0; color: var(--text); }
+.fitroute svg { display: block; }
+.runbtns { display: flex; gap: 8px; padding: 0 16px 12px; }
+.runbtns span { display: flex; align-items: center; justify-content: center; gap: 9px; height: 56px; font: 400 16px/1 var(--font); }
+.runbtns .pause, .runbtns .resume { flex: 1; background: var(--color-primary); color: var(--color-on-primary); }
+.runbtns .lap, .runbtns .end { flex: 1; background: var(--raised); color: var(--text); }
+.fitsplit { display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 16px; font: var(--type-body); font-feature-settings: "tnum"; }
+.fitsplit .km { width: 54px; color: var(--text2); font: var(--type-caption); }
+.fitsplit .fast { font: var(--type-caption); color: var(--text3); }
+.fitsplit.head { height: 24px; font: var(--type-caption); color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; }
+.fitset { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 16px; box-shadow: inset 0 1px 0 var(--line); }
+.fitset .n { width: 22px; flex: none; font: var(--type-caption); color: var(--text3); font-feature-settings: "tnum"; }
+.fitset .wv { flex: 1; font: var(--type-body); font-feature-settings: "tnum"; }
+.fitset.done .wv { color: var(--text2); }
+.fitset.planned .n, .fitset.planned .wv { color: var(--text-muted); }
+.fitset.next { background: var(--raised); }
+.fitset .times { color: var(--text3); }
+.stepper { display: flex; align-items: center; flex: none; }
+.stepper .sb { display: grid; place-items: center; width: 44px; height: 44px; background: var(--surface); color: var(--text); font: 300 24px/1 var(--font); }
+.stepper .sv { display: grid; place-items: center; min-width: 58px; height: 44px; font: 400 16px/1 var(--font); font-feature-settings: "tnum"; }
+.stepper.reps .sv { min-width: 40px; }
+.fitnext { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+.fitnext .g { color: var(--text2); }
+.fitnext .cap { color: var(--text2); }
+.fitrest { padding: 8px 16px 0; }
+.fitrest .big { font: 200 120px/0.9 var(--font); letter-spacing: -0.04em; font-feature-settings: "tnum"; }
+.fitrest .of { margin-top: 6px; font: var(--type-caption); color: var(--text2); }
+.fitrest .nextset { margin-top: 28px; }
+.fitrest .nextset .nl { font: var(--type-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; color: var(--text2); }
+.fitrest .nextset .nv { margin-top: 8px; font: 300 34px/1.1 var(--font); font-feature-settings: "tnum"; }
+.fitrestbtns { display: flex; gap: 8px; padding: 0 16px 12px; }
+.fitrestbtns span { flex: 1; display: grid; place-items: center; height: 56px; background: var(--raised); font: 400 16px/1 var(--font); }
+.fitzone { display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 16px; }
+.fitzone .l { width: 26px; flex: none; font: var(--type-caption); color: var(--text2); }
+.fitzone .track { flex: 1; height: 8px; background: var(--raised); }
+.fitzone .track i { display: block; height: 100%; background: var(--text); }
+.fitzone .t { width: 48px; flex: none; text-align: right; font: var(--type-caption); color: var(--text2); font-feature-settings: "tnum"; }
+.fitweek { padding: 6px 16px 8px; font: 300 28px/1.15 var(--font); font-feature-settings: "tnum"; }
+.fitweek small { display: block; margin-top: 2px; font: var(--type-caption); color: var(--text2); }
+.fithistcount { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px; }
+.fithistcount .g { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--text); }
+.fithistcount .grow { min-width: 0; }
+.fithistcount .amt { margin-left: auto; text-align: right; font: var(--type-caption); color: var(--text); }
+.fitrecord { padding: 10px 16px; font: var(--type-caption); color: var(--text2); }
+.fitactions { display: flex; gap: 8px; padding: 0 16px 12px; }
+.fitactions .b { flex: 1; }
+.fitactions .b lc-button { width: 100%; justify-content: center; }
+.fitdanger { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 16px; }
+.fitdanger .grow { min-width: 0; }
+.fitdanger .act { flex: none; min-height: 44px; display: grid; place-items: center; font: var(--type-label); color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.fitcount { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; }
+.fitcount + .fitcount { box-shadow: inset 0 1px 0 var(--line); }
+.fitcount .grow { min-width: 0; }
+.fitcount .nm { font: 300 21px/1.2 var(--font); }
+.fitcount .tot { color: var(--text2); font: 400 15px/1.2 var(--font); font-feature-settings: "tnum"; }
+.fitcount .caption { margin-top: 2px; }
+.fitcount .addr { display: flex; gap: 8px; flex: none; }
+.fitcount .add { display: flex; align-items: center; justify-content: center; min-width: 52px; height: 44px; padding: 0 12px; background: var(--accent-soft); font: 400 15px/1 var(--font); font-feature-settings: "tnum"; }
+.fitaddrow { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; color: var(--text2); }
+.fitbanner { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 40px; margin: 2px 16px 0; padding: 0 12px; background: var(--raised); font: var(--type-caption); color: var(--text); }
+.fitbanner .undo { font: var(--type-label); text-decoration: underline; text-underline-offset: 3px; }
+.mu-glance dd.mu-count { display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow: visible; }
+.mu-glance dd.mu-count .mu-count-line { white-space: nowrap; }
+.mu-count-add { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 52px; height: 44px; padding: 0 12px; background: var(--accent-soft); font: 400 15px/1 var(--font); font-feature-settings: "tnum"; }
 
 `;
 
@@ -893,6 +1010,7 @@ const mhMark = (a, style, theme = "cobalt") => style === "plain" ? ""
 const mhApps2 = [
   { name: "Calendar", color: "var(--crimson)", g: "calendar" },
   { name: "Camera", color: "var(--orange)", g: "camera" },
+  { name: "Fitness", color: FIT, g: "heart", live: "6,240 steps" },
   { name: "Groceries", color: "var(--mauve)", g: "list" },
   { name: "Mail", color: "var(--mauve)", g: "mail", live: "3 new" },
   { name: "Messages", color: "var(--teal)", g: "messages", live: "6 new" },
@@ -904,7 +1022,7 @@ const mhApps2 = [
 ];
 const mhAppRow = (a, style, theme) => `<div class="mh-app">${mhMark(a, style, theme)}<span class="clip">${a.name}${a.live ? ` <small>· ${a.live}</small>` : ""}</span></div>`;
 const mhLines = [["Messages", "Mãe, Ana, Bruno <small>· 6 new</small>"], ["Next", "Book the flat <small>· 14:00 · 3 of 7 done</small>"], ["Playing", "Águas de Março <small>· Elis &amp; Tom</small>"], ["Weather", "27° clear <small>· Rio</small>"], ["Suggested", "Make an app for the Lisbon bills?"]];
-const mhGlanceOf = (lines) => `<dl class="mu-glance">${lines.map(([key, value]) => `<dt>${key}</dt><dd${value.includes("mu-song") ? ' class="mu-music"' : ""}>${value}</dd>`).join("")}</dl>`;
+const mhGlanceOf = (lines) => `<dl class="mu-glance">${lines.map(([key, value]) => `<dt>${key}</dt><dd${value.includes("mu-song") ? ' class="mu-music"' : value.includes("mu-count-line") ? ' class="mu-count"' : ""}>${value}</dd>`).join("")}</dl>`;
 const mhGlance = mhGlanceOf(mhLines);
 // While a song is loaded, its line is the lock's music block: the song, how far it is, the controls.
 const mhLinesMusic = (playing = true) => [mhLines[0], mhLines[1], mhLines[4], [playing ? "Playing" : "Paused", muMusic(playing)]];
@@ -1032,6 +1150,72 @@ const mhLinesSecurity = [...mhLines, ["Security", muSecBlock]];
 const mhHomeSecurity = mhHome("square", "", false, mhLinesSecurity);
 const secSiteControls = `<div class="ctl"><span class="ey">Theme</span><div class="sws">${themeOrder.map((id) => `<span${id === "cobalt" ? ' class="on"' : ""} style="background:${seeds[id].ground};color:${seeds[id].ink}" title="${seeds[id].name}">Aa</span>`).join("")}</div><span class="ey" style="margin-top:6px">Layout</span><div class="segs"><span class="on">Mustache</span><span>Metro</span><span class="soon">Android · soon</span></div><span class="ey" style="margin-top:6px">Profile</span><div class="segs"><span>Everyday</span><span>Creative</span><span class="on">Security</span></div></div>`;
 const websiteProfilesBoard = `<div class="web secweb"><div class="pitch"><div style="font:600 11px/1 var(--font);letter-spacing:.14em;text-transform:uppercase;color:#29221f">carlOS · profiles</div><div class="h1">One phone.<b>Three ways to use it.</b></div><div class="p">Everyday, Creative and Security are the same system with different apps, a different Start, a different theme and different defaults. Pick one under the phone: the phone changes as it runs, and every file stays where it was.</div></div><div class="phonebox"><div class="frame"><div class="scaledphone"><div>${themed("cobalt", mhHomeSecurity)}</div></div></div><div class="live"><i></i>Running in this tab · tap around</div>${secSiteControls}</div><div class="side"><div class="eyebrow" style="color:#29221f">Security profile</div><div class="h2">Calm by default.</div><div class="p">The Mustache home, with Security's line among the others; it grows when something needs you. Outbound requests ask before they leave. The theme is Cobalt.</div><div class="facts"><span>LAYOUT · MUSTACHE</span><span>THEME · COBALT</span><span>OUTBOUND · ASK</span><span>FILES · KEPT</span></div></div></div>`;
+
+// Fitness (Dec 12): runs, walks and rides tracked by GPS, strength sets and rests, the day's steps,
+// and heart rate from a Bluetooth strap as zones. The system runs a session, so it is on the home and
+// the lock with Pause and Lap that act without unlocking; the app keeps the history. Its red is its
+// mark, the recording dot on a live workout and the current heart zone. Drawn in Cobalt, the
+// Mustache look's theme.
+const fitGlyph = (kind, size = 18) => {
+  const paths = {
+    run: '<circle cx="15.5" cy="4.6" r="2"/><path d="M13.4 8.6l-2.6 4.1 3.1 2 -2.1 5M13.4 8.6l3.1 1.6 2.3 2.6M10.8 12.7l-3.2 1M13.9 14.7l3.4 3"/>',
+    walk: '<circle cx="12" cy="4.6" r="2"/><path d="M12 8v6M12 14l-3 6.4M12 14l3 6.4M12 10.4l-3.2 2M12 10.4l3.2 2"/>',
+    ride: '<circle cx="6" cy="17" r="3.2"/><circle cx="18" cy="17" r="3.2"/><path d="M6 17l4.5-7h4l3.5 7M10.5 10H8M12.5 10l-1 5"/>',
+    strength: '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>',
+    other: '<circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/>',
+  };
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block">${paths[kind] ?? paths.other}</svg>`;
+};
+const fitMark = (size = 40) => `<span class="fitmark" style="width:${size}px;height:${size}px">${fitGlyph("run", Math.round(size * 0.5))}</span>`;
+// A primary action in the theme's primary, like the rest of the system.
+const fitButton = (text, i) => button(text, { icon: i, primary: true, touch: true }).replace("<lc-button", '<lc-button style="width:100%;justify-content:center"');
+// The shell's touch command bar, as every app's.
+const fitBar = (cmds, primary = 0) => commandBar(cmds.map((c, k) => ({ ...c, primary: k === primary })), { touch: true });
+const fitHead = (on) => `<div class="head"><div class="eyebrow">Fitness</div>${pivots(["today", "history", "plans"], on)}</div>`;
+// The day by hour: steps, 00:00 to now (14:00), summing 6,240.
+const fitSteps = [0, 0, 0, 0, 0, 0, 0, 1240, 820, 260, 120, 180, 340, 260, 3020];
+const fitSessionsToday = [
+  ["walk", "Walk", "08:20", "2.4 km", "31 min"],
+  ["strength", "Strength", "12:30", "14 sets", "38 min"],
+];
+const fitSessionRow = ([k, name, when, amount, dur]) => `<div class="fitrow"><span class="g">${fitGlyph(k, 20)}</span><div class="grow"><div>${name}</div><div class="caption">${when}</div></div><span class="amt">${amount}<div class="caption">${dur}</div></span></div>`;
+const fitCountRow = (name, total, adds, amounts) => `<div class="fitcount"><div class="grow"><div class="nm">${name} <span class="tot">· ${total} today</span></div><div class="caption">${adds}</div></div><div class="addr">${amounts.map((a) => `<span class="add">+${a}</span>`).join("")}</div></div>`;
+const fitCounts = () => `<div class="eyebrow secsec">Counts</div>${fitCountRow("Push-ups", "40", "20 at 09:10 · 20 at 10:15", ["20", "10"])}${fitCountRow("Pull-ups", "12", "6 at 08:40 · 6 at 12:05", ["6", "5"])}<div class="fitaddrow">${icon("plus", 18)}<span>Add an exercise</span></div><div class="fitbanner"><span>Added 20 push-ups</span><span class="undo">Undo</span></div>`;
+const fitnessToday = (overlay = "", counts = "") => `<div class="screen fit">${statusBar()}${fitHead(0)}<div class="dash"><div class="dash-hero"><span class="dash-fig fitnum">6,240</span><div class="caption">of 8,000 · 1,760 to go<br>32 min active</div></div><div role="img" aria-label="Steps by hour today, highest 3,020 so far this hour">${hourBars(fitSteps, { w: 358, h: 54 })}</div>${dayAxis}</div>${counts}<div class="eyebrow secsec">Today's sessions</div>${fitSessionsToday.map(fitSessionRow).join("")}<div class="grow"></div>${fitBar([{ icon: "play", text: "Start" }, { icon: "plus", text: "Add" }, { icon: "more", text: "More" }])}${overlay}${navbar()}</div>`;
+const fitnessStart = () => `<div class="screen fit">${statusBar()}<div class="head"><div class="eyebrow">Fitness · start</div></div><div style="padding-top:6px">${[["run", "Run", "last used", ""], ["walk", "Walk", "", ""], ["ride", "Ride", "", ""], ["strength", "Strength", "", "Legs A · 5 exercises"], ["other", "Other", "", ""]].map(([k, w, cap, sub], i) => `<div class="fitkind${i === 0 ? " on" : ""}${sub ? " wsub" : ""}"><span class="w">${w}${sub ? `<span class="sub">${sub}</span>` : ""}</span><span class="cap">${cap}</span></div>`).join("")}</div><div class="eyebrow secsec">This run needs</div><div class="fitstate"><span class="g">${icon("pin", 20)}</span><div class="grow"><div>GPS</div><div class="caption">Location from this phone</div></div><span class="val"><b>Ready · 4 m</b></span></div><div class="fitstate"><span class="g">${icon("bluetooth", 20)}</span><div class="grow"><div>Heart strap</div><div class="caption">Bluetooth heart rate</div></div><span class="val"><b>Polar H10, 82%</b></span></div><div class="grow"></div><div style="padding:0 16px 14px">${fitButton("Start run", "play")}</div>${navbar()}</div>`;
+// The route so far: a thin line, no map tiles.
+const fitRoute = (h = 120) => {
+  const mid = h * 0.5, foot = h * 0.8;
+  return `<div class="fitroute"><svg viewBox="0 0 358 ${h}" width="358" height="${h}" fill="none" aria-label="The route so far"><path d="M28 ${foot} C 64 ${foot - 4}, 58 ${mid - 4}, 104 ${mid - 6} S 156 ${mid + 20}, 196 ${mid - 2} S 268 ${mid - 30}, 328 ${mid - 14}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="${foot}" r="3.5" fill="currentColor"/><circle cx="328" cy="${mid - 14}" r="5" fill="currentColor"/></svg></div>`;
+};
+const fitZoneBar = (now = 3) => `<div class="zonebars">${[1, 2, 3, 4, 5].map((z) => `<i class="${z === now ? "on" : ""}"></i>`).join("")}</div><div class="zonelegend">${[1, 2, 3, 4, 5].map((z) => `<span class="${z === now ? "on" : ""}">Z${z}</span>`).join("")}</div>`;
+const fitnessRun = ({ paused = false } = {}) => `<div class="screen fit">${statusBar()}<div class="head"><div class="eyebrow">Fitness · run</div></div><div class="runhero"><div class="t fitnum">28:41</div><div class="cap${paused ? " paused" : ""}"><i></i>${paused ? "Paused" : "Recording · GPS 4 m"}</div></div><div class="runfigs"><div class="runfig"><div class="v fitnum">5.24</div><div class="k">km</div></div><div class="runfig"><div class="v fitnum">5:28</div><div class="k">/km</div></div><div class="runfig"><div class="v fitnum">152</div><div class="k">bpm · zone 3</div></div></div>${fitZoneBar(3)}<div class="runkm" style="padding-top:36px"><div class="kl">km 6</div><div class="ktrack"><i style="width:24%"></i></div><div class="kc">240 m · 1:20 so far</div><div class="kc last">km 5 in 5:30</div></div><div class="grow"></div><div class="runbtns">${paused ? `<span class="resume">${icon("play", 20)}Resume</span><span class="end">${icon("x", 20)}Hold to end</span>` : `<span class="pause">${icon("pause", 20)}Pause</span><span class="lap">${icon("pin", 20)}Lap</span>`}</div>${navbar()}</div>`;
+const fitSplits = [["1", "5:26"], ["2", "5:24", "fastest"], ["3", "5:33"], ["4", "5:28"], ["5", "5:30"], ["0.24", "1:20"]];
+const fitZonesTime = [["Z1", "2:10", 130], ["Z2", "8:40", 520], ["Z3", "14:20", 860], ["Z4", "3:31", 211], ["Z5", "0:00", 0]];
+const fitnessDone = () => `<div class="screen fit">${statusBar()}<div class="head"><div class="eyebrow">Fitness · run</div><div style="font:300 32px/1.1 var(--font);margin-top:2px">Wednesday afternoon run</div></div><div class="dash" style="padding-top:6px"><div class="dash-hero" style="margin-bottom:8px"><span class="dash-fig fitnum">5.24</span><div class="caption">km in 28:41 · 5:28 /km · 152 bpm average</div></div></div>${fitRoute(96)}<div class="eyebrow" style="margin:14px 16px 2px">Splits per km</div><div class="fitsplit head"><span class="km">km</span><span>time</span></div>${fitSplits.map(([km, tm, fast]) => `<div class="fitsplit"><span class="km">${km}</span><span class="fitnum">${tm}</span>${fast ? `<span class="fast">${fast}</span>` : ""}</div>`).join("")}<div class="eyebrow" style="margin:14px 16px 2px">Time in zones</div>${fitZonesTime.map(([z, t, s]) => `<div class="fitzone"><span class="l">${z}</span><span class="track"><i style="width:${Math.round((s / 1721) * 100)}%"></i></span><span class="t">${t}</span></div>`).join("")}<div class="grow"></div><div class="fitrecord">In your fitness record · Runs can read it</div>${fitBar([{ icon: "send", text: "Share" }, { icon: "notes", text: "Edit" }, { icon: "more", text: "More" }], -1)}${navbar()}</div>`;
+const fitnessStrength = () => `<div class="screen fit">${statusBar()}<div class="head"><div class="eyebrow">Fitness · strength</div><div style="font:300 36px/1.1 var(--font);margin-top:2px">Squat</div><div class="caption" style="margin-top:2px">Set 4 of 5 · last week 77.5 kg × 5</div></div><div style="padding-top:10px">${[["1", "60 kg × 8"], ["2", "80 kg × 5"], ["3", "80 kg × 5"]].map(([n, wv]) => `<div class="fitset done"><span class="n">${n}</span><span class="wv">${wv}</span>${icon("check", 18)}</div>`).join("")}<div class="fitset next"><span class="n">4</span><div class="stepper"><span class="sb">−</span><span class="sv">80 kg</span><span class="sb">+</span></div><span class="times">×</span><div class="stepper reps"><span class="sb">−</span><span class="sv">5</span><span class="sb">+</span></div></div><div class="fitset planned"><span class="n">5</span><span class="wv">80 kg × 5</span></div></div><div class="fitnext"><span class="g">${fitGlyph("strength", 20)}</span><div class="grow"><div>Next · Bench press</div><div class="cap">3 sets × 8 reps · 60 kg</div></div></div><div class="grow"></div><div style="padding:0 16px 14px">${fitButton("Done set", "check")}</div>${navbar()}</div>`;
+const fitnessRest = () => `<div class="screen fit">${statusBar()}<div class="head"><div class="eyebrow">Fitness · rest</div></div><div class="fitrest"><div class="big fitnum">1:12</div><div class="of">left of 2:00</div><div class="nextset"><div class="nl">Next · Squat, set 4</div><div class="nv">80 kg × 5</div></div></div><div class="grow"></div><div class="fitrestbtns"><span>+30 s</span><span>Skip</span></div>${navbar()}</div>`;
+const fitHistoryRows = {
+  "This week": [["run", "Run", "Wed 2 Dec", "5.24 km", "28:41"], ["walk", "Walk", "Wed 2 Dec", "2.4 km", "31 min"], ["strength", "Strength", "Wed 2 Dec", "14 sets", "38 min"], ["run", "Run", "Mon 30 Nov", "6.1 km", "33:12"], ["walk", "Walk", "Sat 28 Nov", "3.2 km", "42 min"], ["strength", "Strength", "Thu 26 Nov", "12 sets", "35 min"]],
+  "Last week": [["run", "Run", "Sun 23 Nov", "8.0 km", "45:10"], ["ride", "Ride", "Fri 21 Nov", "12.4 km", "34 min"]],
+};
+const fitHistoryCountRow = () => `<div class="fithistcount"><span class="g">${icon("list", 20)}</span><div class="grow"><div>Counts</div><div class="caption">Wed 2 Dec</div></div><span class="amt">40 push-ups · 12 pull-ups</span></div>`;
+const fitnessHistory = () => `<div class="screen fit">${statusBar()}${fitHead(1)}<div class="fitweek">3 h 28 min <small>6 workouts this week</small></div>${Object.entries(fitHistoryRows).map(([week, rows]) => `<div class="eyebrow secsec">${week}</div>${rows.map((r, i) => `${fitSessionRow(r)}${week === "This week" && i === 2 ? fitHistoryCountRow() : ""}`).join("")}`).join("")}${navbar()}</div>`;
+const fitDevice = (name, sub, on) => `<div class="devrow"><span class="devicon" aria-hidden="true">${icon("bluetooth", 20)}</span><div class="grow"><div>${name}</div><div class="caption">${sub}</div></div><span class="radio${on ? " on" : ""}"></span></div>`;
+const heartSheet = `<div class="scrim"></div><div class="sheet" style="padding:0 20px calc(var(--navbar-clear) + 12px)"><div class="grip"></div><div class="row" style="gap:12px;align-items:flex-start">${fitMark(36)}<div><div class="title">Fitness wants a heart rate sensor</div><div class="caption" style="margin-top:6px">Choose the device to read your heart rate from. Only the one you pick is shared with Fitness.</div></div></div><div class="eyebrow" style="margin:16px 0 2px">Nearby</div>${fitDevice("Polar H10", "Signal −58 dBm · battery 82%", true)}${fitDevice("Amazfit Bip", "Broadcasting heart rate · signal −72 dBm · battery 64%", false)}${fitDevice("Unknown device", "Signal −86 dBm · no battery reported", false)}<div class="caption" style="margin-top:8px">The strap must be worn and awake; it is read over Bluetooth LE's heart-rate profile.</div><div style="margin-top:14px">${button("Pair", { primary: true, touch: true }).replace("<lc-button", '<lc-button style="width:100%;justify-content:center"')}</div></div>`;
+const accessSheet = `<div class="scrim"></div><div class="sheet" style="padding:0 20px calc(var(--navbar-clear) + 12px)"><div class="grip"></div><div class="row" style="gap:12px;align-items:flex-start"><span class="k2" style="background:var(--cyan)">${glyph("pin", 20)}</span><div><div class="title">Runs wants to read your workouts</div><div class="caption" style="margin-top:6px">Runs is an app you made in the Workshop. It sees only what you allow here.</div></div></div><div style="margin-top:10px"><div class="optrow"><div><div>Workouts and routes</div><div class="caption">read only</div></div>${toggle(true)}</div><div class="optrow"><div><div>Earlier workouts</div><div class="caption">since March 2024</div></div>${toggle(false)}</div></div><div class="row" style="gap:8px;margin-top:16px">${button("Don't allow", { touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}${button("Allow", { primary: true, touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}</div><div class="caption" style="margin-top:10px">You can change this in Settings › Privacy › Fitness.</div></div>`;
+const fitnessSettings = () => `<div class="screen fit">${statusBar()}<div class="head"><div class="eyebrow">Settings · privacy</div><div style="font:300 34px/1.15 var(--font);margin-top:2px">fitness</div></div><div class="caption" style="padding:8px 16px 4px">The fitness record carlOS keeps on this phone, and the apps that may read or write it when you allow.</div><div class="eyebrow secsec">Apps with access</div><div class="setrow"><span class="k2" style="background:${FIT}">${fitGlyph("run", 20)}</span><div class="grow"><div style="font:300 20px/1.2 var(--font)">Fitness</div><div class="caption">Writes workouts, routes, steps and counts</div></div><span class="t3">${icon("chevron", 18)}</span></div><div class="setrow"><span class="k2" style="background:var(--cyan)">${glyph("pin", 20)}</span><div class="grow"><div style="font:300 20px/1.2 var(--font)">Runs</div><div class="caption">Reads workouts and routes</div></div><span class="t3">${icon("chevron", 18)}</span></div><div class="eyebrow secsec">Counting</div><div class="setrow"><div class="grow"><div style="font:300 20px/1.2 var(--font)">Count steps all day</div><div class="caption">From the accelerometer · about 1% a day</div></div>${toggle(true)}</div><div class="eyebrow secsec">The record</div><div class="fitdanger"><div class="grow"><div>Delete the fitness record</div><div class="caption">Removes every workout, route and step count. Apps lose their access.</div></div><span class="act">Delete</span></div>${navbar()}</div>`;
+// On the Mustache home, Fitness is a line keyed Moved; during a run it grows last, as music does.
+const mhLinesFitness = [mhLines[0], mhLines[1], ["Moved", "6,240 of 8,000 steps <small>· 32 min active</small>"], mhLines[2], mhLines[3], mhLines[4]];
+const mhHomeFitness = mhHome("square", "", false, mhLinesFitness);
+const muCountLine = `<span class="mu-count-line">6,240 steps <small>· 40 push-ups</small></span><span class="mu-count-add" role="button" aria-label="Add 20 push-ups">+20</span>`;
+const mhLinesCount = [mhLines[0], mhLines[1], ["Moved", muCountLine], mhLines[4]];
+const mhHomeCount = mhHome("square", "", false, mhLinesCount);
+const muWorkout = (split = false) => `<div class="mu-song">Run <small>· 5.24 km</small></div><div class="mu-worktime fitnum">28:41<small>5:28 /km · 152 bpm · zone 3</small></div><div class="mu-wbtns"><span>${icon("pause", 20)}Pause</span><span>${icon("pin", 20)}Lap</span></div>`;
+const mhLinesWorkout = [mhLines[0], mhLines[1], mhLines[2], mhLines[4], ["Running", muWorkout()]];
+const mhHomeWorkout = mhHome("square", "", false, mhLinesWorkout);
+const muRowsWorkout = [["Messages", "Ana, João <small>· 3 new</small>"], ["Next", "Book the flat <small>· 14:00</small>"], ["Running", muWorkout(true)]];
+const lockWorkout = muScreen({ rows: muRowsWorkout });
 
 export default (tokensCss) => {
   const B = (file, title, body, note, wall = false) => ({ file, title, w: W, h: H, note, html: board({ title, tokensCss, body, css, bodyClass: wall ? "wall" : "" }) });
@@ -1188,6 +1372,25 @@ export default (tokensCss) => {
         B("PickPerson.dc.html", "The people picker, a system sheet over Files", filesScreen({ overlay: pickerSheet, touchCmds: false }), "An app with no contact permission opens the system's picker: a sheet over the dimmed app with a search field and the people. Only the person picked is shared with the asking app, here Files, and only the field it asked for (a phone number); nothing else leaves People."),
         B("ComposeSheet.dc.html", "The system composer, from another app", filesScreen({ overlay: composeSheet, touchCmds: false }), "messages.compose from an app opens the shell's composer as a sheet: To is a person chip, the provider is a choice (SMS or WhatsApp) when both can reach them, the text is there, and Send is the person's, never the app's. SMS sends from this phone; WhatsApp goes through its adapter."),
         B("DialConfirm.dc.html", "A site's tel: link asks before it calls", `<div class="screen" style="background:#fff">${statusBar({ style: "background:#fff;color:#111" })}${wiki}<div class="scrim"></div><div class="sheet" style="padding:0 20px calc(var(--navbar-clear) + 12px)"><div class="grip"></div><div class="title">Call +55 21 5550-0142?</div><div class="caption" style="margin:6px 0 16px">Ana Souza · mobile. The site asks Phone to place the call.</div><div class="row" style="gap:8px">${button("Cancel", { touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}${button("Call", { primary: true, touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}</div></div>${navbar()}</div>`, "A tel: link from a site opens the shell's dialer confirm, a small sheet naming the number and, when the number is known, the person. Cancel is the same size as Call, because a link must never place a call on its own."),
+      ] },
+      { title: "Fitness", date: "Dec 12", note: "Fitness is one app for movement: runs, walks and rides tracked with the phone's GPS, strength sessions of exercises, sets and rests, the day's steps and active minutes from the accelerometer, and heart rate from a Bluetooth LE strap or watch, shown as zones. Fitness keeps its own data, and the system runs a session: it keeps the phone awake with the screen off, records the route, and shows the session on the lock and the home with Pause and Lap that act without unlocking. It also keeps an optional shared fitness record that other apps may read or write only when the person allows, in Settings › Privacy › Fitness. Drawn in Cobalt, the Mustache look's theme; on the Mustache home Fitness is a line keyed Moved among the others and an app among the names. Its red marks the app and a live recording, and the current heart zone; the tile palette has no pink.", boards: [
+        B("HomeMustacheFitness.dc.html", "HomeMustache, with Fitness's line among the others", mhHomeFitness, "Fitness is a line like Messages and Next, its key Moved: today's steps, the active minutes and the goal in one line. Every line is a door, so this one opens Fitness. Everything else is HomeMustache as it is, with Fitness now among the apps' names."),
+        B("HomeMustacheWorkout.dc.html", "Running: the line grows last, Weather gives way", mhHomeWorkout, "While a run is on, Moved gives its place to Running, which grows into a block and comes last, nearest the thumb, as music does: the run and the distance, the time, the pace and the heart in its zone, then Pause and Lap, each a 44 px target. Weather gives way so the lines keep their place and the apps do not move. Tapping the block opens Fitness."),
+        B("LockMustacheWorkout.dc.html", "Locked, mid-run: Pause and Lap without unlocking", lockWorkout, "The same block on the lock's column, with the same 44 px Pause and Lap acting while the phone stays locked. At each km split the screen wakes for a moment and says the split, then sleeps again."),
+        B("Fitness.dc.html", "Fitness: today", themed("cobalt", fitnessToday()), "The day leads with the steps against the goal, large and light, then the active minutes; the day so far by hour as bars, the current hour full. Today's sessions follow as rows, each kind told by its glyph. The command bar is start, add and more, with start in the theme's primary; there is no search, because nothing here needs one."),
+        B("FitnessStart.dc.html", "Start: what to start, and what it needs", themed("cobalt", fitnessStart()), "Run sits first because it was last used, then Walk, Ride, Strength and Other. The chosen word is full ink and the others are muted; Strength names the routine it starts. Under them what the session needs: GPS ready at 4 m, the Polar H10 at 82%. Start run never waits for either: without a fix the GPS row says Finding you and the route begins when it does; without the strap the run goes on without heart rate. Start run is the one primary action, in the theme's primary."),
+        B("FitnessRun.dc.html", "A run in progress, full screen", themed("cobalt", fitnessRun()), "The time leads, light and tabular, with distance, pace and heart under it. A red dot beside Recording · GPS 4 m is the only red besides the current heart zone. There is no route here: the current kilometre, km 6, is a label and a thin line 24% full, 240 m and 1:20 so far, with the last split, km 5 in 5:30, under it. Pause is the primary action in the theme's primary, and Lap sits beside it, 44 px each."),
+        B("FitnessRunPaused.dc.html", "The same run, paused", themed("cobalt", fitnessRun({ paused: true })), "The time stops and blinks while paused; the figures stay as they were. The recording dot becomes a hollow ink ring and the line says Paused. Resume is the primary action, in the theme's primary; Hold to end needs a one-second hold so a pocket or a stray tap never ends a run. Auto-pause when the person stops is a setting."),
+        B("FitnessRunDone.dc.html", "The run's summary: splits and zones", themed("cobalt", fitnessDone()), "The run is already saved when it ends, so nothing is pending and there is no primary button. The heading names it Wednesday afternoon run, which can be edited; the 5.24 hero carries km in 28:41, 5:28 /km and 152 bpm average. The route stays, the splits are tabular with fastest a quiet caption right after the time it marks, and time in each zone is a bar. One line says it is in the fitness record and that Runs can read it. The command bar is share (GPX), edit and more; Delete lives in More, behind a confirm."),
+        B("FitnessStrength.dc.html", "A strength session: the set, and the next", themed("cobalt", fitnessStrength()), "Squat's sets as rows: the done ones ticked, the current set with steppers for weight and reps, and the planned set 5 in the muted ink so done, current and planned read apart. The numbers are tabular and the inputs at 16 px. The caption names the set and last week's 77.5 kg × 5. The next exercise is named under them. Done set is the one primary action, in the theme's primary, and it starts the rest timer at once."),
+        B("FitnessRest.dc.html", "Resting between sets", themed("cobalt", fitnessRest()), "The countdown leads, 1:12 left of 2:00, and needs no progress bar under it. Next · Squat, set 4 is an eyebrow-like caption with 80 kg × 5 large and light under it, so the next set is present without competing with the countdown. +30 s adds time; Skip goes to the set. The phone vibrates at 0:00, and the same countdown shows on the lock, so the phone can stay in a pocket."),
+        B("FitnessHistory.dc.html", "History: this week, then sessions by week", themed("cobalt", fitnessHistory()), "This week leads with time, 3 h 28 min, and 6 workouts this week; distance is no longer mixed into it. Every session follows by week, each kind told by its glyph in the ink rather than by colour: kind, when, distance or volume, duration. A Counts row under Wednesday's sessions carries the day's 40 push-ups and 12 pull-ups."),
+        B("FitnessHeartPair.dc.html", "The system's Bluetooth picker: a heart-rate sensor", themed("cobalt", fitnessToday(heartSheet)), "Fitness asks the system for a heart-rate sensor; the system, not the app, lists what is nearby. The Polar H10, an Amazfit Bip broadcasting heart rate, and one unknown device, with signal and battery. Only the device picked is shared with Fitness."),
+        B("FitnessAccessAsk.dc.html", "Runs asks for the shared record", themed("cobalt", runsScreen({ overlay: accessSheet })), "The Workshop-made app Runs asks to read your workouts; the caption says it is an app made in the Workshop and sees only what you allow here. Two switches choose it: workouts and routes, read only, is on, and earlier workouts since March 2024 is off. Daily steps are not asked. Allow and Don't allow are the same size; the choice can be changed in Settings › Privacy › Fitness."),
+        B("SettingsFitness.dc.html", "Settings › Privacy › Fitness", themed("cobalt", fitnessSettings()), "The shared record's apps, each with its mark and what it reads or writes. A row opens that app's own page, so there is a chevron and no switch. Count steps all day keeps its switch and loses its coloured square, with what it costs (about 1% of battery a day); Delete the record is as it was, removing every workout, route and step count."),
+        B("FitnessCounts.dc.html", "Fitness: the day's counts, and one just added", themed("cobalt", fitnessToday("", fitCounts())), "Counts are exercises done any time, outside a workout: the day's total is the sum of what was logged. They sit under the steps and before today's sessions, each with the adds that made it as a caption and two 44 px buttons for the amounts most used. Nothing is planned or pre-filled, so a day with none shows no section, no zero and no streak. The banner says what the tap added, with Undo for a few seconds; holding a + button types another amount."),
+        B("HomeMustacheCount.dc.html", "HomeMustache, with a count that adds from the line", themed("cobalt", mhHomeCount), "Fitness may set only one live line, so the Moved line carries both: 6,240 steps · 40 push-ups, with the compact 44 px +20 at its end and the accessible name Add 20 push-ups. It is the app's live line, drawn by Mustache as one of its lines with one action: tapping +20 adds without opening Fitness and the line updates in place. A day with no push-ups shows the steps alone."),
+        B("SearchCount.dc.html", "Search: 20 push-ups, added from the first suggestion", themed("cobalt", `<div class="screen">${statusBar()}<div style="padding:4px 16px">${field({ value: '20 push-ups', touch: true })}</div><div class="eyebrow" style="margin:18px 16px 6px">Add</div><div class="lrow rich sel">${fitMark(40)}<div class="grow"><div>Add 20 push-ups</div><div class="caption">Fitness</div></div></div><div class="eyebrow" style="margin:16px 16px 6px">Search the web</div><div class="lrow rich"><span class="kind" style="background:var(--raised)">${icon("search", 20)}</span><div><div>20 push-ups</div><div class="caption">Search the web</div></div></div><div style="flex:1"></div>${keyboard}${navbar({ keyboard: true })}</div>`), "Typing an amount and an exercise in Start's search puts Fitness's Add first, with the app's mark, the same way a typed line becomes a task: 20 push-ups is read as the amount and the exercise, and Fitness takes it as a count. The keyboard stays up for another."),
       ] },
     ],
   };

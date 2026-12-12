@@ -206,3 +206,25 @@ People is an app of its own, and Phone and Messages name people through it. A pe
 - PickPerson: The people picker, a system sheet over Files
 - ComposeSheet: The system composer, from another app
 - DialConfirm: A site's tel: link asks before it calls
+
+## Fitness · Dec 12
+
+Fitness is one app for movement: runs, walks and rides tracked with the phone's GPS, strength sessions of exercises, sets and rests, the day's steps and active minutes from the accelerometer, and heart rate from a Bluetooth LE strap or watch, shown as zones. Fitness keeps its own data, and the system runs a session: it keeps the phone awake with the screen off, records the route, and shows the session on the lock and the home with Pause and Lap that act without unlocking. It also keeps an optional shared fitness record that other apps may read or write only when the person allows, in Settings › Privacy › Fitness. Drawn in Cobalt, the Mustache look's theme; on the Mustache home Fitness is a line keyed Moved among the others and an app among the names. Its red marks the app and a live recording, and the current heart zone; the tile palette has no pink.
+
+- HomeMustacheFitness: HomeMustache, with Fitness's line among the others
+- HomeMustacheWorkout: Running: the line grows last, Weather gives way
+- LockMustacheWorkout: Locked, mid-run: Pause and Lap without unlocking
+- Fitness: Fitness: today
+- FitnessStart: Start: what to start, and what it needs
+- FitnessRun: A run in progress, full screen
+- FitnessRunPaused: The same run, paused
+- FitnessRunDone: The run's summary: splits and zones
+- FitnessStrength: A strength session: the set, and the next
+- FitnessRest: Resting between sets
+- FitnessHistory: History: this week, then sessions by week
+- FitnessHeartPair: The system's Bluetooth picker: a heart-rate sensor
+- FitnessAccessAsk: Runs asks for the shared record
+- SettingsFitness: Settings › Privacy › Fitness
+- FitnessCounts: Fitness: the day's counts, and one just added
+- HomeMustacheCount: HomeMustache, with a count that adds from the line
+- SearchCount: Search: 20 push-ups, added from the first suggestion

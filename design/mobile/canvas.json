@@ -810,6 +810,125 @@
       "w": 390,
       "h": 844,
       "title": "A site's tel: link asks before it calls"
+    },
+    "HomeMustacheFitness.dc.html": {
+      "x": 0,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "HomeMustache, with Fitness's line among the others"
+    },
+    "HomeMustacheWorkout.dc.html": {
+      "x": 510,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "Running: the line grows last, Weather gives way"
+    },
+    "LockMustacheWorkout.dc.html": {
+      "x": 1020,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "Locked, mid-run: Pause and Lap without unlocking"
+    },
+    "Fitness.dc.html": {
+      "x": 1530,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "Fitness: today"
+    },
+    "FitnessStart.dc.html": {
+      "x": 2040,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "Start: what to start, and what it needs"
+    },
+    "FitnessRun.dc.html": {
+      "x": 2550,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "A run in progress, full screen"
+    },
+    "FitnessRunPaused.dc.html": {
+      "x": 3060,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "The same run, paused"
+    },
+    "FitnessRunDone.dc.html": {
+      "x": 3570,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "The run's summary: splits and zones"
+    },
+    "FitnessStrength.dc.html": {
+      "x": 4080,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "A strength session: the set, and the next"
+    },
+    "FitnessRest.dc.html": {
+      "x": 4590,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "Resting between sets"
+    },
+    "FitnessHistory.dc.html": {
+      "x": 5100,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "History: this week, then sessions by week"
+    },
+    "FitnessHeartPair.dc.html": {
+      "x": 5610,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "The system's Bluetooth picker: a heart-rate sensor"
+    },
+    "FitnessAccessAsk.dc.html": {
+      "x": 6120,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "Runs asks for the shared record"
+    },
+    "SettingsFitness.dc.html": {
+      "x": 6630,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › Privacy › Fitness"
+    },
+    "FitnessCounts.dc.html": {
+      "x": 7140,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "Fitness: the day's counts, and one just added"
+    },
+    "HomeMustacheCount.dc.html": {
+      "x": 7650,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "HomeMustache, with a count that adds from the line"
+    },
+    "SearchCount.dc.html": {
+      "x": 8160,
+      "y": 28399,
+      "w": 390,
+      "h": 844,
+      "title": "Search: 20 push-ups, added from the first suggestion"
     }
   },
   "order": [
@@ -927,7 +1046,24 @@
     "MessagesProviders.dc.html",
     "PickPerson.dc.html",
     "ComposeSheet.dc.html",
-    "DialConfirm.dc.html"
+    "DialConfirm.dc.html",
+    "HomeMustacheFitness.dc.html",
+    "HomeMustacheWorkout.dc.html",
+    "LockMustacheWorkout.dc.html",
+    "Fitness.dc.html",
+    "FitnessStart.dc.html",
+    "FitnessRun.dc.html",
+    "FitnessRunPaused.dc.html",
+    "FitnessRunDone.dc.html",
+    "FitnessStrength.dc.html",
+    "FitnessRest.dc.html",
+    "FitnessHistory.dc.html",
+    "FitnessHeartPair.dc.html",
+    "FitnessAccessAsk.dc.html",
+    "SettingsFitness.dc.html",
+    "FitnessCounts.dc.html",
+    "HomeMustacheCount.dc.html",
+    "SearchCount.dc.html"
   ],
   "notes": {
     "band-0": {
@@ -1853,6 +1989,121 @@
       "y": 27699,
       "w": 390,
       "text": "A tel: link from a site opens the shell's dialer confirm, a small sheet naming the number and, when the number is known, the person. Cancel is the same size as Call, because a link must never place a call on its own."
+    },
+    "band-18": {
+      "x": 0,
+      "y": 28065,
+      "text": "Fitness · Dec 12",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-18-note": {
+      "x": 0,
+      "y": 28145,
+      "w": 900,
+      "text": "Fitness is one app for movement: runs, walks and rides tracked with the phone's GPS, strength sessions of exercises, sets and rests, the day's steps and active minutes from the accelerometer, and heart rate from a Bluetooth LE strap or watch, shown as zones. Fitness keeps its own data, and the system runs a session: it keeps the phone awake with the screen off, records the route, and shows the session on the lock and the home with Pause and Lap that act without unlocking. It also keeps an optional shared fitness record that other apps may read or write only when the person allows, in Settings › Privacy › Fitness. Drawn in Cobalt, the Mustache look's theme; on the Mustache home Fitness is a line keyed Moved among the others and an app among the names. Its red marks the app and a live recording, and the current heart zone; the tile palette has no pink."
+    },
+    "HomeMustacheFitness": {
+      "x": 0,
+      "y": 29273,
+      "w": 390,
+      "text": "Fitness is a line like Messages and Next, its key Moved: today's steps, the active minutes and the goal in one line. Every line is a door, so this one opens Fitness. Everything else is HomeMustache as it is, with Fitness now among the apps' names."
+    },
+    "HomeMustacheWorkout": {
+      "x": 510,
+      "y": 29273,
+      "w": 390,
+      "text": "While a run is on, Moved gives its place to Running, which grows into a block and comes last, nearest the thumb, as music does: the run and the distance, the time, the pace and the heart in its zone, then Pause and Lap, each a 44 px target. Weather gives way so the lines keep their place and the apps do not move. Tapping the block opens Fitness."
+    },
+    "LockMustacheWorkout": {
+      "x": 1020,
+      "y": 29273,
+      "w": 390,
+      "text": "The same block on the lock's column, with the same 44 px Pause and Lap acting while the phone stays locked. At each km split the screen wakes for a moment and says the split, then sleeps again."
+    },
+    "Fitness": {
+      "x": 1530,
+      "y": 29273,
+      "w": 390,
+      "text": "The day leads with the steps against the goal, large and light, then the active minutes; the day so far by hour as bars, the current hour full. Today's sessions follow as rows, each kind told by its glyph. The command bar is start, add and more, with start in the theme's primary; there is no search, because nothing here needs one."
+    },
+    "FitnessStart": {
+      "x": 2040,
+      "y": 29273,
+      "w": 390,
+      "text": "Run sits first because it was last used, then Walk, Ride, Strength and Other. The chosen word is full ink and the others are muted; Strength names the routine it starts. Under them what the session needs: GPS ready at 4 m, the Polar H10 at 82%. Start run never waits for either: without a fix the GPS row says Finding you and the route begins when it does; without the strap the run goes on without heart rate. Start run is the one primary action, in the theme's primary."
+    },
+    "FitnessRun": {
+      "x": 2550,
+      "y": 29273,
+      "w": 390,
+      "text": "The time leads, light and tabular, with distance, pace and heart under it. A red dot beside Recording · GPS 4 m is the only red besides the current heart zone. There is no route here: the current kilometre, km 6, is a label and a thin line 24% full, 240 m and 1:20 so far, with the last split, km 5 in 5:30, under it. Pause is the primary action in the theme's primary, and Lap sits beside it, 44 px each."
+    },
+    "FitnessRunPaused": {
+      "x": 3060,
+      "y": 29273,
+      "w": 390,
+      "text": "The time stops and blinks while paused; the figures stay as they were. The recording dot becomes a hollow ink ring and the line says Paused. Resume is the primary action, in the theme's primary; Hold to end needs a one-second hold so a pocket or a stray tap never ends a run. Auto-pause when the person stops is a setting."
+    },
+    "FitnessRunDone": {
+      "x": 3570,
+      "y": 29273,
+      "w": 390,
+      "text": "The run is already saved when it ends, so nothing is pending and there is no primary button. The heading names it Wednesday afternoon run, which can be edited; the 5.24 hero carries km in 28:41, 5:28 /km and 152 bpm average. The route stays, the splits are tabular with fastest a quiet caption right after the time it marks, and time in each zone is a bar. One line says it is in the fitness record and that Runs can read it. The command bar is share (GPX), edit and more; Delete lives in More, behind a confirm."
+    },
+    "FitnessStrength": {
+      "x": 4080,
+      "y": 29273,
+      "w": 390,
+      "text": "Squat's sets as rows: the done ones ticked, the current set with steppers for weight and reps, and the planned set 5 in the muted ink so done, current and planned read apart. The numbers are tabular and the inputs at 16 px. The caption names the set and last week's 77.5 kg × 5. The next exercise is named under them. Done set is the one primary action, in the theme's primary, and it starts the rest timer at once."
+    },
+    "FitnessRest": {
+      "x": 4590,
+      "y": 29273,
+      "w": 390,
+      "text": "The countdown leads, 1:12 left of 2:00, and needs no progress bar under it. Next · Squat, set 4 is an eyebrow-like caption with 80 kg × 5 large and light under it, so the next set is present without competing with the countdown. +30 s adds time; Skip goes to the set. The phone vibrates at 0:00, and the same countdown shows on the lock, so the phone can stay in a pocket."
+    },
+    "FitnessHistory": {
+      "x": 5100,
+      "y": 29273,
+      "w": 390,
+      "text": "This week leads with time, 3 h 28 min, and 6 workouts this week; distance is no longer mixed into it. Every session follows by week, each kind told by its glyph in the ink rather than by colour: kind, when, distance or volume, duration. A Counts row under Wednesday's sessions carries the day's 40 push-ups and 12 pull-ups."
+    },
+    "FitnessHeartPair": {
+      "x": 5610,
+      "y": 29273,
+      "w": 390,
+      "text": "Fitness asks the system for a heart-rate sensor; the system, not the app, lists what is nearby. The Polar H10, an Amazfit Bip broadcasting heart rate, and one unknown device, with signal and battery. Only the device picked is shared with Fitness."
+    },
+    "FitnessAccessAsk": {
+      "x": 6120,
+      "y": 29273,
+      "w": 390,
+      "text": "The Workshop-made app Runs asks to read your workouts; the caption says it is an app made in the Workshop and sees only what you allow here. Two switches choose it: workouts and routes, read only, is on, and earlier workouts since March 2024 is off. Daily steps are not asked. Allow and Don't allow are the same size; the choice can be changed in Settings › Privacy › Fitness."
+    },
+    "SettingsFitness": {
+      "x": 6630,
+      "y": 29273,
+      "w": 390,
+      "text": "The shared record's apps, each with its mark and what it reads or writes. A row opens that app's own page, so there is a chevron and no switch. Count steps all day keeps its switch and loses its coloured square, with what it costs (about 1% of battery a day); Delete the record is as it was, removing every workout, route and step count."
+    },
+    "FitnessCounts": {
+      "x": 7140,
+      "y": 29273,
+      "w": 390,
+      "text": "Counts are exercises done any time, outside a workout: the day's total is the sum of what was logged. They sit under the steps and before today's sessions, each with the adds that made it as a caption and two 44 px buttons for the amounts most used. Nothing is planned or pre-filled, so a day with none shows no section, no zero and no streak. The banner says what the tap added, with Undo for a few seconds; holding a + button types another amount."
+    },
+    "HomeMustacheCount": {
+      "x": 7650,
+      "y": 29273,
+      "w": 390,
+      "text": "Fitness may set only one live line, so the Moved line carries both: 6,240 steps · 40 push-ups, with the compact 44 px +20 at its end and the accessible name Add 20 push-ups. It is the app's live line, drawn by Mustache as one of its lines with one action: tapping +20 adds without opening Fitness and the line updates in place. A day with no push-ups shows the steps alone."
+    },
+    "SearchCount": {
+      "x": 8160,
+      "y": 29273,
+      "w": 390,
+      "text": "Typing an amount and an exercise in Start's search puts Fitness's Add first, with the app's mark, the same way a typed line becomes a task: 20 push-ups is read as the amount and the exercise, and Fitness takes it as a count. The keyboard stays up for another."
     }
   },
   "designSystems": []

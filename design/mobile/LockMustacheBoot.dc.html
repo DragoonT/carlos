@@ -4863,6 +4863,7 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
 .state.need { background: #f0a30a; }
 .devrow { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px; }
 .devrow .grow { min-width: 0; }
+.devrow .devicon { flex: none; display: grid; place-items: center; color: var(--text2); }
 .devrow .act { flex: none; font: var(--type-label); color: var(--text2); }
 .bigrow { display: flex; align-items: flex-start; gap: 14px; min-height: 100px; padding: 14px 16px; background: var(--raised); }
 .bigrow + .bigrow { margin-top: 4px; }
@@ -4902,6 +4903,117 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
 .secweb .side .h2 { margin: 0 0 10px; font: 300 34px/1.1 var(--font); }
 .secweb .side .p { margin: 0; max-width: 320px; font: 400 15px/1.55 var(--font); }
 .secweb .side .facts { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; font: 600 12px/1.2 var(--font); letter-spacing: 0.04em; }
+/* Fitness (Dec 12): runs, walks and rides, strength and the day's movement. The app's red is its
+   mark, the recording dot on a live workout and the current heart zone; every primary action uses
+   the theme's primary like the rest of the system. Numbers that are compared are tabular, and every
+   control is 44 px or grows to it. */
+.mu-worktime { margin-top: 6px; font: 300 30px/1 var(--font); font-feature-settings: "tnum"; }
+.mu-worktime small { display: block; margin-top: 5px; font: 400 13px/1.3 var(--font); color: var(--text2); }
+.mu-wbtns { display: flex; gap: 8px; margin-top: 10px; }
+.mu-wbtns span { display: flex; align-items: center; justify-content: center; gap: 7px; flex: 1; height: 44px; background: rgba(243, 234, 216, 0.14); font: 400 14px/1 var(--font); }
+.fitmark { display: grid; place-items: center; flex: none; background: #e51400; color: #fff; }
+.fitrow { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px; }
+.fitrow .grow { min-width: 0; }
+.fitrow .g { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--text); }
+.fitrow .amt { flex: none; text-align: right; font: var(--type-body); font-feature-settings: "tnum"; }
+.fitrow .amt .caption { margin-top: 2px; }
+.fitkind { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 58px; padding: 0 16px; }
+.fitkind + .fitkind { box-shadow: inset 0 1px 0 var(--line); }
+.fitkind .w { font: 300 34px/1 var(--font); letter-spacing: -0.01em; color: var(--text2); }
+.fitkind.on .w { color: var(--text); }
+.fitkind .w .sub { display: block; margin-top: 4px; font: var(--type-caption); color: var(--text2); }
+.fitkind.wsub { height: auto; min-height: 58px; padding-top: 8px; padding-bottom: 8px; }
+.fitkind .cap { font: var(--type-caption); color: var(--text2); }
+.fitkind.on .cap { color: var(--text); }
+.fitstate { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 0 16px; }
+.fitstate .g { color: var(--text2); }
+.fitstate .val { margin-left: auto; text-align: right; font: var(--type-caption); color: var(--text2); }
+.fitstate .val b { display: block; font: 400 15px/1.2 var(--font); color: var(--text); }
+.fitnum { font-feature-settings: "tnum"; }
+.runhero { padding: 2px 16px 0; }
+.runhero .t { font: 200 104px/0.86 var(--font); letter-spacing: -0.045em; font-feature-settings: "tnum"; }
+.runhero .cap { display: flex; align-items: center; gap: 8px; margin-top: 12px; font: var(--type-caption); color: var(--text2); }
+.runhero .cap i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #e51400; }
+.runhero .cap.paused i { background: transparent; box-shadow: inset 0 0 0 2px var(--text); }
+.runfigs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 16px 16px 0; }
+.runfig .v { font: 300 44px/1 var(--font); letter-spacing: -0.02em; font-feature-settings: "tnum"; }
+.runfig .k { margin-top: 4px; font: var(--type-caption); color: var(--text2); }
+.runkm { padding: 20px 16px 0; }
+.runkm .kl { font: 300 28px/1 var(--font); color: var(--text); }
+.runkm .ktrack { height: 4px; margin-top: 7px; background: var(--raised); }
+.runkm .ktrack i { display: block; height: 100%; background: var(--text); }
+.runkm .kc { margin-top: 10px; font: var(--type-caption); color: var(--text2); font-feature-settings: "tnum"; }
+.runkm .kc.last { margin-top: 2px; color: var(--text3); }
+.zonebars { display: flex; gap: 3px; padding: 18px 16px 0; }
+.zonebars i { flex: 1; height: 8px; background: var(--raised); }
+.zonebars i.on { background: #e51400; }
+.zonelegend { display: flex; gap: 3px; padding: 6px 16px 0; font: var(--type-caption); color: var(--text3); }
+.zonelegend span { flex: 1; text-align: center; }
+.zonelegend span.on { color: var(--text); }
+.fitroute { padding: 8px 16px 0; color: var(--text); }
+.fitroute svg { display: block; }
+.runbtns { display: flex; gap: 8px; padding: 0 16px 12px; }
+.runbtns span { display: flex; align-items: center; justify-content: center; gap: 9px; height: 56px; font: 400 16px/1 var(--font); }
+.runbtns .pause, .runbtns .resume { flex: 1; background: var(--color-primary); color: var(--color-on-primary); }
+.runbtns .lap, .runbtns .end { flex: 1; background: var(--raised); color: var(--text); }
+.fitsplit { display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 16px; font: var(--type-body); font-feature-settings: "tnum"; }
+.fitsplit .km { width: 54px; color: var(--text2); font: var(--type-caption); }
+.fitsplit .fast { font: var(--type-caption); color: var(--text3); }
+.fitsplit.head { height: 24px; font: var(--type-caption); color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; }
+.fitset { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 16px; box-shadow: inset 0 1px 0 var(--line); }
+.fitset .n { width: 22px; flex: none; font: var(--type-caption); color: var(--text3); font-feature-settings: "tnum"; }
+.fitset .wv { flex: 1; font: var(--type-body); font-feature-settings: "tnum"; }
+.fitset.done .wv { color: var(--text2); }
+.fitset.planned .n, .fitset.planned .wv { color: var(--text-muted); }
+.fitset.next { background: var(--raised); }
+.fitset .times { color: var(--text3); }
+.stepper { display: flex; align-items: center; flex: none; }
+.stepper .sb { display: grid; place-items: center; width: 44px; height: 44px; background: var(--surface); color: var(--text); font: 300 24px/1 var(--font); }
+.stepper .sv { display: grid; place-items: center; min-width: 58px; height: 44px; font: 400 16px/1 var(--font); font-feature-settings: "tnum"; }
+.stepper.reps .sv { min-width: 40px; }
+.fitnext { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+.fitnext .g { color: var(--text2); }
+.fitnext .cap { color: var(--text2); }
+.fitrest { padding: 8px 16px 0; }
+.fitrest .big { font: 200 120px/0.9 var(--font); letter-spacing: -0.04em; font-feature-settings: "tnum"; }
+.fitrest .of { margin-top: 6px; font: var(--type-caption); color: var(--text2); }
+.fitrest .nextset { margin-top: 28px; }
+.fitrest .nextset .nl { font: var(--type-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; color: var(--text2); }
+.fitrest .nextset .nv { margin-top: 8px; font: 300 34px/1.1 var(--font); font-feature-settings: "tnum"; }
+.fitrestbtns { display: flex; gap: 8px; padding: 0 16px 12px; }
+.fitrestbtns span { flex: 1; display: grid; place-items: center; height: 56px; background: var(--raised); font: 400 16px/1 var(--font); }
+.fitzone { display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 16px; }
+.fitzone .l { width: 26px; flex: none; font: var(--type-caption); color: var(--text2); }
+.fitzone .track { flex: 1; height: 8px; background: var(--raised); }
+.fitzone .track i { display: block; height: 100%; background: var(--text); }
+.fitzone .t { width: 48px; flex: none; text-align: right; font: var(--type-caption); color: var(--text2); font-feature-settings: "tnum"; }
+.fitweek { padding: 6px 16px 8px; font: 300 28px/1.15 var(--font); font-feature-settings: "tnum"; }
+.fitweek small { display: block; margin-top: 2px; font: var(--type-caption); color: var(--text2); }
+.fithistcount { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px; }
+.fithistcount .g { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--text); }
+.fithistcount .grow { min-width: 0; }
+.fithistcount .amt { margin-left: auto; text-align: right; font: var(--type-caption); color: var(--text); }
+.fitrecord { padding: 10px 16px; font: var(--type-caption); color: var(--text2); }
+.fitactions { display: flex; gap: 8px; padding: 0 16px 12px; }
+.fitactions .b { flex: 1; }
+.fitactions .b lc-button { width: 100%; justify-content: center; }
+.fitdanger { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 10px 16px; }
+.fitdanger .grow { min-width: 0; }
+.fitdanger .act { flex: none; min-height: 44px; display: grid; place-items: center; font: var(--type-label); color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.fitcount { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; }
+.fitcount + .fitcount { box-shadow: inset 0 1px 0 var(--line); }
+.fitcount .grow { min-width: 0; }
+.fitcount .nm { font: 300 21px/1.2 var(--font); }
+.fitcount .tot { color: var(--text2); font: 400 15px/1.2 var(--font); font-feature-settings: "tnum"; }
+.fitcount .caption { margin-top: 2px; }
+.fitcount .addr { display: flex; gap: 8px; flex: none; }
+.fitcount .add { display: flex; align-items: center; justify-content: center; min-width: 52px; height: 44px; padding: 0 12px; background: var(--accent-soft); font: 400 15px/1 var(--font); font-feature-settings: "tnum"; }
+.fitaddrow { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; color: var(--text2); }
+.fitbanner { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 40px; margin: 2px 16px 0; padding: 0 12px; background: var(--raised); font: var(--type-caption); color: var(--text); }
+.fitbanner .undo { font: var(--type-label); text-decoration: underline; text-underline-offset: 3px; }
+.mu-glance dd.mu-count { display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow: visible; }
+.mu-glance dd.mu-count .mu-count-line { white-space: nowrap; }
+.mu-count-add { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 52px; height: 44px; padding: 0 12px; background: var(--accent-soft); font: 400 15px/1 var(--font); font-feature-settings: "tnum"; }
 
 
 </style>
