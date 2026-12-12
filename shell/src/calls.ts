@@ -298,10 +298,13 @@ const AUDIO_OFF: [string, string][] = [
 ];
 
 /**
- * The earpiece: the voice downlink into the codec's RX0, through the left headphone stage to the
+ * The earpiece: the voice downlink into the codec's RX0, through the left headphone input to the
  * EAR DAC, as Android routes this phone's handset. The left SoundWire port's switch comes last:
- * the codec takes it only once the rest is set (set earlier, the earpiece stays silent). EAR_PA
- * Volume counts down, 0 the loudest and 4 unity.
+ * the codec takes it only once the rest is set (set earlier, the earpiece stays silent). The left
+ * headphone DAC stays off: with it on, the earpiece played once after boot and never again after
+ * its first power-down. EAR_PA Volume counts down (0 the loudest, 4 unity): at 4 the amplifier
+ * clipped (17% distortion, a 1 kHz tone through the top microphone), at 12 (-12 dB) it measures as
+ * clean as the loudspeaker (1.3%).
  */
 const EARPIECE_ON: [string, string][] = [
   ["RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "1"],
@@ -309,17 +312,16 @@ const EARPIECE_ON: [string, string][] = [
   ["RX INT0_1 MIX1 INP0", "RX0"],
   ["RX INT0 DEM MUX", "CLSH_DSM_OUT"],
   ["RX_EAR Mode Switch", "1"],
-  ["HPHL_RDAC Switch", "1"],
+  ["HPHL_RDAC Switch", "0"],
   ["RDAC3_MUX", "RX1"],
   ["EAR_RDAC Switch", "1"],
-  ["EAR_PA Volume", "4"],
+  ["EAR_PA Volume", "12"],
   ["HPHL Volume", "12"],
   ["HPHL Switch", "1"],
 ];
 
 const EARPIECE_OFF: [string, string][] = [
   ["HPHL Switch", "0"],
-  ["HPHL_RDAC Switch", "0"],
   ["EAR_RDAC Switch", "0"],
   ["RX_EAR Mode Switch", "0"],
   ["RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "0"],

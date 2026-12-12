@@ -115,17 +115,16 @@ const EARPIECE_ON = [
   amixer("RX INT0_1 MIX1 INP0", "RX0"),
   amixer("RX INT0 DEM MUX", "CLSH_DSM_OUT"),
   amixer("RX_EAR Mode Switch", "1"),
-  amixer("HPHL_RDAC Switch", "1"),
+  amixer("HPHL_RDAC Switch", "0"),
   amixer("RDAC3_MUX", "RX1"),
   amixer("EAR_RDAC Switch", "1"),
-  amixer("EAR_PA Volume", "4"),
+  amixer("EAR_PA Volume", "12"),
   amixer("HPHL Volume", "12"),
   amixer("HPHL Switch", "1"),
 ];
 
 const EARPIECE_OFF = [
   amixer("HPHL Switch", "0"),
-  amixer("HPHL_RDAC Switch", "0"),
   amixer("EAR_RDAC Switch", "0"),
   amixer("RX_EAR Mode Switch", "0"),
   amixer("RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "0"),
