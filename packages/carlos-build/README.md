@@ -1,0 +1,81 @@
+# @carlos/build
+
+The carlOS build extension for [`light build`](https://github.com/alantriesagain/light): it turns
+an app's build into the bundle its record names, with the `files.json` the catalogue reads, and
+builds the copies the shell's page carries. `light build` in an app folder does the whole of it; the
+shell's page adds `--apps` (see [The shell's copies](#the-shells-copies)).
+
+The extension acts only when `app.json` is a kind it builds: `light`, `lockscreen` or `home`. Any
+other folder is left to Light's own build.
+
+## Using it
+
+An app names the package in its own `package.json`:
+
+```json
+{
+  "devDependencies": {
+    "@carlos/build": "link:../../packages/carlos-build"
+  },
+  "light": {
+    "packages": ["@carlos/build"]
+  }
+}
+```
+
+Then `pnpm exec light build` writes the app's bundle. `--base <path>` builds a second copy for the
+shell's page in a tab (see [The route script](#the-route-script)); `--out` and `--flat` keep the
+meaning Light gives them.
+
+### The shell's copies
+
+The shell's page has no `app.json`: it is a Light app that carries copies of other apps in
+`public/apps/<id>/`, `public/locks/<id>/`, `public/homes/<id>/` and `public/keyboards/<id>/`, each
+the bundle beside its `app.json`. `--apps <dir>` refreshes them from the app folders in `<dir>`
+(resolved against the root; the shell uses `../../apps`) before the page is built, for every id a
+public folder already names:
+
+- `public/apps/<id>` runs `pnpm exec light build --out <that folder> --flat --base /apps/<id>` in
+  `<dir>/<id>`, then copies the app's `app.json` in beside the bundle. An app's output is the
+  build's output when it fails.
+- `public/locks/<id>`, `public/homes/<id>` and `public/keyboards/<id>` are components, whose bundles
+  already use relative paths: the folder is replaced with a copy of `<dir>/<id>/<entry>` (the
+  record's `entry`) and its `app.json`, with no rebuild.
+- An id with no folder in `<dir>` fails the build naming it.
+
+The page's own `light build` without `--apps` uses the committed copies as they are, so a plain
+build (the phone's, `shell/app/build.sh`) does not need the app folders beside it.
+
+## What it does
+
+| Step | What |
+|---|---|
+| `relative` | A look's `index.html`: every root-relative `href="/` and `src="/` becomes `./`, so the bundle works at its own origin and under a folder of the shell's page. |
+| `preview` | A look's picture for Settings: serves the build with the shell's fonts, wallpapers and icons, opens it at 390 × 844 with its dev stand-in, waits until it is drawn, and writes the 195 × 422 PNG the record names. |
+| `route` | A `light` app built under a base: a small script at the start of `<head>` that turns a tab's `?__route=` back into a path. |
+| `files` | Last: `files.json`, every output but itself with its path, size and SHA-256, sorted, as `apps/catalogue.py` writes it, after refusing a bundle the catalogue's limits or paths would refuse. |
+
+### The output folder
+
+With no `--out`, the build goes straight into the folder `app.json`'s `entry` names (`bundle/`),
+replacing it (Light's `flat`). With `--out`, that folder is used and `--flat` is taken as passed.
+
+### The preview
+
+`lockscreen` and `home` records name their picture in `lock.preview` / `home.preview`. The step
+waits for the network to be idle, `document.fonts.ready`, a rendered root with text and two frames.
+A look whose stand-in needs a different address sets `lock.previewQuery` / `home.previewQuery`
+(home-mustache's `music=0` leaves the moving music line out of its picture).
+
+### The route script
+
+The shell opens a deep route in a tab as `<base>?__route=<route>`, because a path under the folder
+would reach the page's own server. A `light` app built with `--base /apps/<id>` gets a script that,
+when `__route` is there, removes it and replaces the address with the base, the route, the rest of
+the query and the hash. Light's base already rewrites the asset paths and the router; nothing else
+changes.
+
+## Tests
+
+`pnpm test` runs the tests under `test/`: `files.json` and its limits, the path rewrites, the route
+script, reading the record, and the carried apps' actions and build arguments.
