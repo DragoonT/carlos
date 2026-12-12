@@ -72,6 +72,17 @@ const clock = (): number => Date.parse("2026-11-22T12:30:00Z");
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("messages", () => {
+  it("starts no modem watcher, and answers unavailable, without a modem", async () => {
+    await withStore(async (dir) => {
+      let watched = 0;
+      const messages = new Messages({ dir, clock, sms: false, watch: () => { watched += 1; } });
+      messages.start();
+      assert.equal(watched, 0);
+      assert.equal(await messages.available(), false);
+      messages.stop();
+    });
+  });
+
   it("imports the modem's messages into conversations grouped by number", async () => {
     await withStore(async (dir) => {
       const fake = fakeModem();

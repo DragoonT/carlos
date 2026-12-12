@@ -8,6 +8,7 @@ import { readFileSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ServiceHost } from "./host/host.ts";
 import { readPlatform } from "./host/platform.ts";
+import type { Modem } from "./contract.ts";
 import { composeServices } from "./services.ts";
 import { ChromiumApp } from "./src/app.ts";
 import { Files } from "./src/files.ts";
@@ -85,6 +86,9 @@ const web = webArg.length > 0 ? webArg : join(dirname(process.execPath), "web");
 const terminalSocketArg = valueAfter(args, "--terminal-socket");
 const systemAppsArg = valueAfter(args, "--system-apps");
 const systemAppsDir = systemAppsArg.length > 0 ? systemAppsArg : join(dirname(web), "apps");
+// What this machine is (init, logind, network, audio, modem, root runner): the phone's services
+// are started only where the hardware and its tools are, not on a desktop.
+const platform = readPlatform({ requestsDir: requestsArg });
 const dash = args.indexOf("--");
 // Chromium's flags: those after `--`, then any in CARLOS_CHROMIUM_FLAGS (space-separated), which a
 // development image's drop-in sets to try GPU and rendering options without a rebuild.
@@ -158,6 +162,7 @@ const forwardToApp =
 // carlOS's own copy of the SMS the modem holds lives in the state folder.
 const messages = new Messages({
   dir: stateDir,
+  sms: platform.modem,
   lookup: people,
   forwardToApp: forwardToApp("messages", "messageProvider") as import("./src/messages.ts").MessageForward,
   emitMessage: (message) => route("messages", "message", message),
@@ -167,6 +172,7 @@ const messages = new Messages({
 const contacts = new Contacts({ dir: stateDir, home, people });
 const calls = new Calls({
   dir: stateDir,
+  providers: platform.modem ? undefined : [],
   lookup: people,
   forwardToApp: forwardToApp("calls", "callProvider") as import("./src/calls.ts").CallForward,
   emitCall: (call) => route("calls", "call", call),
@@ -248,9 +254,10 @@ memory.start();
 
 // The device's state: the backend reads it and the page mirrors it (@carlos/models/device.ts).
 const readBattery = gauge("/sys/class/power_supply");
+const absentModem: Modem = { present: false, signal: 0, tech: "", operator: "", data: false };
 const device = new DeviceState({
   battery: () => Promise.resolve(readBattery()),
-  modem: () => modem({}),
+  modem: () => (platform.modem ? modem({}) : Promise.resolve(absentModem)),
   network: () => settings.network(),
   wifi: () => devices.wifi(),
   mobileData: () => network.mobileData(),
@@ -269,8 +276,9 @@ const device = new DeviceState({
   setBlocking: (on) => settings.setBlocking(on),
 });
 void device.start();
-// A charger plugged in or out shows at once, not at the next reading.
-watchPower(() => void device.refresh(["battery"]));
+// A charger plugged in or out shows at once, not at the next reading; a machine with no battery
+// has no such event to wait for.
+if (readBattery().present) watchPower(() => void device.refresh(["battery"]));
 
 /** carlOS's actions, the device's and the contract's methods (the services' on the app), one serve table. */
 const servedActions = (): Record<string, (payload: unknown) => unknown> => {
@@ -382,8 +390,7 @@ process.on("SIGUSR2", () => {
 watchScreen((on) => emitShell("screen", on));
 
 
-// One journal line says how the system around the shell looks; nothing reads it yet.
-const platform = readPlatform({ requestsDir: requestsArg });
+// One journal line says how the system around the shell looks.
 process.stderr.write("carlos-shell: " + platform.describe() + "\n");
 
 // carlOS's models: their rows in JSON Lines files under the state folder, opened before the page so

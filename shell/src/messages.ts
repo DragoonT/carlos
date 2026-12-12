@@ -115,6 +115,8 @@ export interface MessagesOptions {
   watch?: (changed: () => void) => void | (() => void);
   /** How often SMS reads the modem as a safety net, in milliseconds. */
   pollMs?: number;
+  /** Whether the modem's SMS provider is added (a machine with ModemManager); default true. */
+  sms?: boolean;
   emitMessage?: (message: Message) => void;
   emitConversation?: (conversation: Conversation) => void;
   /** How an app provider is asked to send; the page relays it to the app's frame. */
@@ -180,6 +182,7 @@ export class Messages {
   private forwardToApp: MessageForward;
   private stops: Map<string, () => void>;
   private sms: SmsProvider;
+  private smsEnabled: boolean;
   private smsStarted: boolean;
 
   constructor(options: MessagesOptions) {
@@ -194,13 +197,14 @@ export class Messages {
     this.appProviders = new Map();
     this.stops = new Map();
     this.smsStarted = false;
+    this.smsEnabled = options.sms ?? true;
     this.sms = new SmsProvider({
       run: this.run,
       clock: this.clock,
       watch: options.watch,
       pollMs: options.pollMs,
     });
-    this.providers.set(this.sms.id, this.sms);
+    if (this.smsEnabled) this.providers.set(this.sms.id, this.sms);
   }
 
   private file(): string {
@@ -237,7 +241,7 @@ export class Messages {
 
   /** Start every provider (SMS subscribes to the modem's signals here). */
   start(): void {
-    if (!this.smsStarted) {
+    if (this.smsEnabled && !this.smsStarted) {
       this.smsStarted = true;
       this.stops.set(this.sms.id, this.sms.start((message) => this.receive(message)));
     }
@@ -256,7 +260,7 @@ export class Messages {
 
   /** Whether a modem with messaging is there to read and send through. */
   async available(): Promise<boolean> {
-    return await this.sms.available();
+    return this.smsEnabled ? await this.sms.available() : false;
   }
 
   /** Bring the old `messages.jsonl` into the `message` model once (when it holds none), kept as `messages.jsonl.bak`. */
