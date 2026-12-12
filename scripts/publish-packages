@@ -8,7 +8,7 @@
 #
 # Stable publishes under alpine/v3.24/carlos; testing publishes the same layout under
 # alpine/v3.24/carlos/testing (the path docs/updates.md names), so apk finds
-# <path>/<arch>/APKINDEX.tar.gz either way.
+# <path>/<arch>/APKINDEX.tar.gz either way. The channel not published is kept as it is live.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 
@@ -40,6 +40,33 @@ move_to_testing() {
     case ${_entry##*/} in notes) continue ;; esac
     mv "$_entry" "$_repo/testing/"
   done
+}
+
+# keep_other_channel LIVE REPO CHANNEL: a publish replaces the whole site, so the channel not being
+# published is carried over from the live one (LIVE, the published alpine/v3.24/carlos): publishing
+# testing keeps stable's architectures, publishing stable keeps testing/, and notes the new build
+# does not have stay. Without it a testing publish took stable down (2026-12-12).
+keep_other_channel() {
+  _live=$1
+  _repo=$2
+  _channel=$3
+  [ -d "$_live" ] || return 0
+  if [ "$_channel" = stable ]; then
+    [ -d "$_live/testing" ] && [ ! -e "$_repo/testing" ] && cp -R "$_live/testing" "$_repo/testing"
+  else
+    for _entry in "$_live"/*; do
+      [ -e "$_entry" ] || continue
+      case ${_entry##*/} in testing|notes) continue ;; esac
+      [ -e "$_repo/${_entry##*/}" ] || cp -R "$_entry" "$_repo/${_entry##*/}"
+    done
+  fi
+  if [ -d "$_live/notes" ]; then
+    mkdir -p "$_repo/notes"
+    for _note in "$_live"/notes/*; do
+      [ -f "$_note" ] && [ ! -e "$_repo/notes/${_note##*/}" ] && cp "$_note" "$_repo/notes/"
+    done
+  fi
+  return 0
 }
 
 # Sourced by scripts/publish-packages.test.sh for the pure notes layout; the publish below is skipped.
@@ -78,6 +105,9 @@ place_notes "$repo" "$root/dist"
 if [ "$channel" = testing ]; then
   move_to_testing "$repo"
 fi
+# The other channel, from the site as it is published now.
+git clone -q --depth 1 git@github.com:trycarlos/packages.git "$work/live" || { echo "could not fetch the published repository to keep the other channel" >&2; exit 1; }
+keep_other_channel "$work/live/alpine/v3.24/carlos" "$repo" "$channel"
 # The repository by Alpine release (alpine/v3.24); postmarketOS v26.06 is Alpine 3.24, and phones
 # set up before the move still list v26.06/carlos: the same files, there too (Pages has no links).
 rm -rf "$work/site/v26.06" && mkdir -p "$work/site/v26.06"

@@ -93,7 +93,8 @@ scripts/release 0.3.0 --channel testing --publish
    - on the Mac, in a checkout of this commit: `scripts/build-packages ~/carlos-packages/alpine/v3.24`;
    - from the laptop: `CARLOS_MAC=user@host scripts/publish-packages --channel testing` (the
      channel `scripts/release` was given; `stable` publishes under `carlos/`, `testing` under
-     `carlos/testing/`; the notes stay under `carlos/notes/` either way);
+     `carlos/testing/`; the notes stay under `carlos/notes/` either way; the other channel is kept
+     as it is live, so publishing testing leaves stable's packages in place);
    - then create the GitHub release `vVERSION` with the notes and both tarballs.
 
 Every step prints what it does. A failure stops and names the step it was in. Dry run is the

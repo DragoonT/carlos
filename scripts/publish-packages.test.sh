@@ -41,5 +41,27 @@ check "packages move under testing/" "yes" "$( [ -f "$repo/testing/aarch64/APKIN
 check "notes stay at the repository root for both channels" "yes" "$( [ -f "$repo/notes/0.3.0.md" ] && echo yes || echo no )"
 check "testing/ has no notes of its own" "no" "$( [ -e "$repo/testing/notes" ] && echo yes || echo no )"
 
+# A testing publish keeps the live stable channel and its notes; a stable publish keeps live testing/.
+live="$work/live"
+mkdir -p "$live/aarch64" "$live/x86_64" "$live/testing/aarch64" "$live/notes"
+printf 'stable\n' > "$live/aarch64/APKINDEX.tar.gz"
+printf 'old testing\n' > "$live/testing/aarch64/APKINDEX.tar.gz"
+printf '# carlOS 0.1.0\n' > "$live/notes/0.1.0.md"
+printf '# carlOS 0.3.0 live\n' > "$live/notes/0.3.0.md"
+keep_other_channel "$live" "$repo" testing
+check "a testing publish keeps stable's packages" "stable" "$(cat "$repo/aarch64/APKINDEX.tar.gz")"
+check "a testing publish keeps stable's other architectures" "yes" "$( [ -d "$repo/x86_64" ] && echo yes || echo no )"
+check "a testing publish keeps its own new testing/" "index" "$(cat "$repo/testing/aarch64/APKINDEX.tar.gz")"
+check "notes only the live site has are kept" "yes" "$( [ -f "$repo/notes/0.1.0.md" ] && echo yes || echo no )"
+check "the new build's notes win over the live ones" "# carlOS 0.3.0" "$(sed -n '1p' "$repo/notes/0.3.0.md")"
+
+stable="$work/stable"
+mkdir -p "$stable/aarch64"
+printf 'new stable\n' > "$stable/aarch64/APKINDEX.tar.gz"
+keep_other_channel "$live" "$stable" stable
+check "a stable publish keeps live testing/" "old testing" "$(cat "$stable/testing/aarch64/APKINDEX.tar.gz")"
+check "a stable publish keeps its own packages" "new stable" "$(cat "$stable/aarch64/APKINDEX.tar.gz")"
+check "nothing to keep when nothing is live" "0" "$(keep_other_channel "$work/none" "$stable" testing; echo $?)"
+
 if [ "$fail" -ne 0 ]; then exit 1; fi
-printf '\npublish-packages notes: all passed\n'
+printf '\npublish-packages: all passed\n'
