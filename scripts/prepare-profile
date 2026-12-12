@@ -4,7 +4,7 @@
 # the system's own backend and Chromium, run in it as its user (`user` by default), headless, until
 # the page has connected once (carlos-shell --prepare). The system must be of this machine's
 # architecture, as they run natively. Run as root (sudo or doas); scripts/phone-image and
-# scripts/vm-image call it on the image they build. Later boots, and updates of the page, use this
+# scripts/phone-vm-image call it on the image they build. Later boots, and updates of the page, use this
 # install. A failure is reported and leaves the first boot to install it.
 set -u
 root=${1:?usage: scripts/prepare-profile ROOT [USER]}

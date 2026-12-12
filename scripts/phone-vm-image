@@ -1,9 +1,9 @@
 #!/bin/sh
-# scripts/vm-image amd64|aarch64 [--phone]: carlOS's virtual machine image, built with pmbootstrap on a
-# Linux PC for its QEMU devices (qemu-amd64 for PCs, qemu-aarch64 for Apple Silicon Macs, built
-# under emulation and slow). It installs the published,
-# signed packages from packages.trycarlos.dev (the same a phone gets, and later updates from), so
-# the VM runs exactly what a phone runs.
+# scripts/phone-vm-image amd64|aarch64 [--phone]: carlOS's postmarketOS phone system in a virtual
+# machine, built with pmbootstrap on a Linux PC for QEMU (qemu-amd64, or qemu-aarch64 for Apple
+# Silicon Macs, built under emulation and slow). It installs the published, signed packages from
+# packages.trycarlos.dev (the same a phone gets, and later updates from), so the VM runs exactly
+# what a phone runs. This is not the desktop image: that is scripts/desktop-image, on Alpine.
 #
 # The VM's user is `user`, without a password by default, as a live system's: carlOS's lock is a
 # swipe with no PIN, and sudo asks for nothing (a sudoers rule for user). A try-out VM is a sandbox;
@@ -13,13 +13,13 @@
 # your own pmbootstrap configuration (your phone's) untouched: the VM's lives in
 # ~/.config/pmbootstrap_carlos-vm.cfg, sharing pmbootstrap's work folder and caches.
 #
-# Output: images/carlos-VERSION-ARCH[-phone].qcow2 in this repository (ignored by git, compressed), to open in virt-manager or GNOME Boxes
+# Output: images/carlos-VERSION-ARCH-phone.qcow2 in this repository (ignored by git, compressed), to open in virt-manager or GNOME Boxes
 # (UEFI firmware, a virtio disk) or UTM on a Mac.
 set -eu
 case "${1:-}" in
   amd64) device=qemu-amd64 arch=x86_64 ;;
   aarch64) device=qemu-aarch64 arch=aarch64 ;;
-  *) echo "usage: scripts/vm-image amd64|aarch64 [--phone]" >&2; exit 2 ;;
+  *) echo "usage: scripts/phone-vm-image amd64|aarch64 [--phone]" >&2; exit 2 ;;
 esac
 # --phone: the VM's display is a phone's screen (carlos-phone-screen), so carlOS shows its phone layout.
 # pmbootstrap's recommended packages, chosen here (install --no-recommends): sudo-rs (postmarketos-base's),
@@ -28,8 +28,10 @@ esac
 # own interface never reads (Chromium's own, chromium-lang, comes as carlos's dependency).
 recommends=sudo-rs,font-droid,font-droid-nonlatin,font-twemoji,carlos-sample-music
 extra=$recommends
-suffix=""
-if [ "${2:-}" = --phone ]; then extra=$extra,carlos-phone-screen; suffix=-phone; fi
+# The postmarketOS image is the phone system in a VM, so its name says phone; --phone only adds
+# the phone-shaped screen (carlos-phone-screen).
+suffix=-phone
+if [ "${2:-}" = --phone ]; then extra=$extra,carlos-phone-screen; fi
 channel=v26.06
 repo=https://packages.trycarlos.dev
 cfg=$HOME/.config/pmbootstrap_carlos-vm.cfg

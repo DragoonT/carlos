@@ -33,11 +33,11 @@ carlOS is experimental: try it in your browser or a virtual machine first, and p
 
 **In your browser.** [trycarlos.dev](https://trycarlos.dev) runs carlOS in a phone on the page, and [os.trycarlos.dev](https://os.trycarlos.dev) runs it on its own, on demo data in the tab.
 
-**In a virtual machine (a PC).** carlOS's VM image is the same system a phone gets, with the same packages and updates. Download an image from the [latest release](https://github.com/trycarlos/carlos/releases/latest): `carlos-VERSION-x86_64.qcow2` shows carlOS's desktop layout, `carlos-VERSION-x86_64-phone.qcow2` a phone's screen. In virt-manager:
+**In a virtual machine (a PC).** carlOS's desktop image runs Alpine Linux, the system a PC installs; the phone image runs the postmarketOS system a phone gets. Both come from the same published packages. Download an image from the [latest release](https://github.com/trycarlos/carlos/releases/latest): `carlos-VERSION-x86_64.qcow2` is the desktop, `carlos-VERSION-x86_64-phone.qcow2` a phone's screen. In virt-manager:
 
 1. New VM, **Import existing disk image**, the downloaded file, operating system "Generic Linux"; 4 GB of memory, 2 to 4 CPUs.
-2. Tick **Customize configuration before install**, then in Overview set the firmware to the plain **UEFI** (`OVMF_CODE_4M.fd`, not a `secboot` one: the image is not signed for Secure Boot); keep the disk on VirtIO and the video on Virtio.
-3. **Begin installation.** It boots into carlOS by itself. The user is `user`, with no password: the lock is a swipe, and `sudo` asks for nothing. A phone-shaped screen taller than yours fits with View, Scale Display, Always.
+2. Tick **Customize configuration before install**. The desktop image boots the default **BIOS** (SeaBIOS); the phone image needs the plain **UEFI** (`OVMF_CODE_4M.fd`, not a `secboot` one: it is not signed for Secure Boot). Keep the disk on VirtIO and the video on Virtio.
+3. **Begin installation.** It boots into carlOS by itself. The user is `user`, with no password: the lock is a swipe, and `doas` (Alpine) or `sudo` (the phone image) asks for nothing. A phone-shaped screen taller than yours fits with View, Scale Display, Always.
 
 `sudo apk add carlos-phone-screen` (or `del`) switches a VM between the phone's and the desktop's layout, at the next login. Images for Apple Silicon Macs (UTM) are coming.
 
@@ -46,10 +46,10 @@ carlOS is experimental: try it in your browser or a virtual machine first, and p
 ```sh
 sudo wget -O /etc/apk/keys/carlos-packages.rsa.pub https://packages.trycarlos.dev/carlos-packages.rsa.pub
 echo https://packages.trycarlos.dev/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/carlos | sudo tee -a /etc/apk/repositories
-sudo apk add carlos carlos-autologin
+sudo apk add carlos-desktop        # a desktop on Alpine; on postmarketOS, carlos-phone instead
 ```
 
-Then restart: `carlos-autologin` starts the device straight in carlOS; without it, carlOS is a choice on the login screen. `carlos-bootsplash` adds carlOS's boot splash. `sudo apk del carlos carlos-autologin` takes it all away again. From Alpine Linux 3.24 (aarch64, x86_64; where Alpine has `doas` rather than `sudo`, use `doas`) or postmarketOS v26.06 with OpenRC (aarch64 phones); carlOS runs on OpenRC, not systemd.
+Then restart: `carlos-autologin` starts the device straight in carlOS; without it, carlOS is a choice on the login screen. `carlos-bootsplash` adds carlOS's boot splash. `sudo apk del carlos-desktop` takes it all away again. From Alpine Linux 3.24 (aarch64, x86_64; where Alpine has `doas` rather than `sudo`, use `doas`) or postmarketOS v26.06 with OpenRC (aarch64 phones); carlOS runs on OpenRC, not systemd.
 
 **A fresh install.** Ready-made images for supported phones, starting with the Xiaomi Redmi Note 9 Pro Max, and an installer at trycarlos.dev/install that flashes them from the browser, are coming. Today it takes Linux first ([Getting started](#getting-started)), then carlOS as above.
 
