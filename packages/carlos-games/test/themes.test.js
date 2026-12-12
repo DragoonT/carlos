@@ -23,7 +23,7 @@ import {
 } from "../cards/themes.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const faces = join(here, "..", "cards", "themes", "classic");
+const faces = join(here, "..", "cards", "themes", "classic", "svg");
 
 describe("the card themes", () => {
   it("has the drawn carlos theme and the classic file theme", () => {

@@ -1,17 +1,20 @@
 /**
- * @file Generates the 52 Classic faces (`AS.svg` … `KD.svg`) from this deck's own palette, suit
+ * @file Generates into `svg/` the 52 Classic faces (`AS.svg` … `KD.svg`) from this deck's own palette, suit
  * paths and rank glyphs, plus the three shared court figures (`court-J.svg`, `court-Q.svg`,
  * `court-K.svg`) cropped and recoloured from the CC0 originals in `source/`. Deterministic: running
  * it twice writes identical files.
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isRed, labelOf, rankOf, suitOf } from "../../codes.js";
 import { pipFlipped, pipLayout } from "../../pips.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
+/** The shipped files, apart from this script and the sources: an app links this folder into its public/. */
+const out = join(here, "svg");
+mkdirSync(out, { recursive: true });
 
 const PALETTE = {
   cream: "#f6efdf",
@@ -195,7 +198,7 @@ for (const suit of ["S", "H", "D", "C"]) {
     const code = suit + String(rank).padStart(2, "0");
     const file = labelOf(code) + suit + ".svg";
     const svg = face(code);
-    writeFileSync(join(here, file), svg);
+    writeFileSync(join(out, file), svg);
     cards.push({ file, bytes: Buffer.byteLength(svg) });
   }
 }
@@ -204,7 +207,7 @@ const figures = [];
 for (const rank of [11, 12, 13]) {
   const file = "court-" + COURT_LETTERS[rank] + ".svg";
   const svg = figure(rank);
-  writeFileSync(join(here, file), svg);
+  writeFileSync(join(out, file), svg);
   figures.push({ file, bytes: Buffer.byteLength(svg) });
 }
 
