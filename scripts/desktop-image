@@ -206,12 +206,16 @@ vm_in user 'doas apk update -q && doas apk add -u -q expat'
 # While this marker exists, carlos-desktop's setup enables NetworkManager for the next boot but does
 # not take the build's connection down now.
 vm_in user 'doas mkdir -p /etc/carlos && doas touch /etc/carlos/image-build'
-if vm_in user 'doas apk add --no-progress carlos-desktop'; then
+installed=0
+pin=""
+[ -n "$package_version" ] && pin=" carlos=$package_version carlos-autologin=$package_version"
+if vm_in user "doas apk add --no-progress carlos-desktop$pin"; then
+  installed=1
+fi
+if [ "$installed" = 1 ]; then
   echo "installed carlos-desktop"
 else
   echo "carlos-desktop is not published yet; installing the same parts and applying its setup"
-  pin=""
-  [ -n "$package_version" ] && pin="=$package_version"
   vm_in user "doas apk add --no-progress carlos$pin carlos-autologin$pin networkmanager networkmanager-openrc networkmanager-wifi wpa_supplicant wpa_supplicant-openrc bluez bluez-openrc upower chrony chrony-openrc"
   vm_in user 'doas sh -c "cat > /usr/lib/carlos/carlos-desktop-setup && chmod 755 /usr/lib/carlos/carlos-desktop-setup && sh /usr/lib/carlos/carlos-desktop-setup"' < "$here/packaging/apk/carlos-desktop/carlos-desktop-setup"
 fi
