@@ -110,7 +110,6 @@ const amixer = (control: string, value: string): { command: string; args: string
 });
 
 const EARPIECE_ON = [
-  amixer("RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "1"),
   amixer("RX_MACRO RX0 MUX", "AIF1_PB"),
   amixer("RX INT0_1 MIX1 INP0", "RX0"),
   amixer("RX INT0 DEM MUX", "CLSH_DSM_OUT"),
@@ -121,6 +120,7 @@ const EARPIECE_ON = [
   amixer("EAR_PA Volume", "10"),
   amixer("HPHL Volume", "12"),
   amixer("HPHL Switch", "1"),
+  amixer("RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "1"),
 ];
 
 const EARPIECE_OFF = [

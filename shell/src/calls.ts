@@ -307,7 +307,6 @@ const AUDIO_OFF: [string, string][] = [
  * stays clean (4.4%; 9 clips at 12%).
  */
 const EARPIECE_ON: [string, string][] = [
-  ["RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "1"],
   ["RX_MACRO RX0 MUX", "AIF1_PB"],
   ["RX INT0_1 MIX1 INP0", "RX0"],
   ["RX INT0 DEM MUX", "CLSH_DSM_OUT"],
@@ -318,6 +317,9 @@ const EARPIECE_ON: [string, string][] = [
   ["EAR_PA Volume", "10"],
   ["HPHL Volume", "12"],
   ["HPHL Switch", "1"],
+  // Last: during a call this starts the codec's port at once, so the chain and its SoundWire port
+  // must be ready first (switched first, the earpiece stayed silent after Speaker and back).
+  ["RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1", "1"],
 ];
 
 const EARPIECE_OFF: [string, string][] = [
