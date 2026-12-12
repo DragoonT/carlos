@@ -4,7 +4,7 @@
 
 carlOS is a web-first mobile operating system, built on Linux. Its interface makes websites and Progressive Web Apps look and feel like native apps, with no app store between you and them. Think of it as an open-source ChromeOS for phones, without the Google account.
 
-**Community:** join the community on [Discord](https://discord.gg/2RVapVGxY): install help, which phones work, and what's next.
+**Community:** join the community on [Discord](https://trycarlos.dev/discord): install help, which phones work, and what's next.
 
 > **Experimental.** carlOS is a prototype, meant for advanced users for now. Try it in your browser at [trycarlos.dev](https://trycarlos.dev), and put it on a phone you can spare.
 
