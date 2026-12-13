@@ -23,6 +23,7 @@ export default {
     about: { name: "About", caption: "This machine and the system it runs." },
     reset: { name: "Reset", caption: "Start again: reset your settings, erase everything, or save and restore your data." },
     developer: { name: "Developer", caption: "Install a Light app from an address, for making apps." },
+    api: { name: "carlOS API", caption: "The API level this machine serves, and what each level brings." },
   },
   choices: {
     screenOff: {
@@ -377,6 +378,8 @@ export default {
     memoryCaption: "Available of total",
     storage: "Storage",
     storageCaption: "Free of total",
+    api: "carlOS API",
+    apiCaption: "What apps can ask of this machine",
     of: "{used} of {total}",
     report: "Save a report",
     reportCaption: "For a bug report: the system's log and versions, nothing personal",
@@ -409,6 +412,19 @@ export default {
     install: "Install",
     appsGroup: "Developer apps",
     reinstall: "Reinstall",
+  },
+  api: {
+    serves: "Serves level {level}",
+    servesCaption: "Apps written for levels {floor} to {level} run here",
+    levelsGroup: "Levels",
+    level: "Level {level}",
+    since: "since carlOS {version}",
+    notReleased: "not released yet",
+    appsGroup: "Installed apps by level",
+    newer: "Needs a newer carlOS",
+    noApps: "No apps are installed.",
+    note: "A level never changes once released; a newer carlOS adds levels and keeps running the older ones.",
+    docs: "docs/api has the full reference.",
   },
   reset: {
     resetLabel: "Reset settings",

@@ -47,6 +47,7 @@ export const PAGES = Object.freeze([
   { id: "about", name: "About", icon: "settings", tint: "crimson", caption: "This machine and the system it runs.", view: "carlos-settings-about", order: 8 },
   { id: "reset", name: "Reset", icon: "reload", tint: "crimson", caption: "Start again: reset your settings, erase everything, or save and restore your data.", view: "carlos-settings-reset", order: 9 },
   { id: "developer", name: "Developer", icon: "terminal", tint: "graphite", caption: "Install a Light app from an address, for making apps.", view: "carlos-settings-developer", order: 10, hidden: true },
+  { id: "api", name: "carlOS API", icon: "terminal", tint: "graphite", caption: "The API level this machine serves, and what each level brings.", view: "carlos-settings-api", order: 11, hidden: true },
 ]);
 
 /**

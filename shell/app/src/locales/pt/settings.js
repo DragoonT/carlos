@@ -23,6 +23,7 @@ export default {
     about: { name: "Sobre", caption: "Esta máquina e o sistema que ela roda." },
     reset: { name: "Redefinir", caption: "Recomeçar: redefinir suas configurações, apagar tudo, ou salvar e restaurar seus dados." },
     developer: { name: "Desenvolvedor", caption: "Instalar um app Light de um endereço, para criar apps." },
+    api: { name: "API do carlOS", caption: "O nível de API que esta máquina serve, e o que cada nível traz." },
   },
   choices: {
     screenOff: {
@@ -377,6 +378,8 @@ export default {
     memoryCaption: "Disponível do total",
     storage: "Armazenamento",
     storageCaption: "Livre do total",
+    api: "API do carlOS",
+    apiCaption: "O que os apps podem pedir a esta máquina",
     of: "{used} de {total}",
     report: "Salvar um relatório",
     reportCaption: "Para um relatório de bug: o log e as versões do sistema, nada pessoal",
@@ -409,6 +412,19 @@ export default {
     install: "Instalar",
     appsGroup: "Apps de desenvolvedor",
     reinstall: "Reinstalar",
+  },
+  api: {
+    serves: "Serve o nível {level}",
+    servesCaption: "Apps escritos para os níveis {floor} a {level} rodam aqui",
+    levelsGroup: "Níveis",
+    level: "Nível {level}",
+    since: "desde o carlOS {version}",
+    notReleased: "ainda não lançado",
+    appsGroup: "Apps instalados por nível",
+    newer: "Precisa de um carlOS mais novo",
+    noApps: "Nenhum app está instalado.",
+    note: "Um nível nunca muda depois de lançado; um carlOS mais novo adiciona níveis e continua rodando os mais antigos.",
+    docs: "docs/api tem a referência completa.",
   },
   reset: {
     resetLabel: "Redefinir configurações",

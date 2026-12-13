@@ -6,6 +6,7 @@ import appearance from "../controllers/appearance.js";
 import power from "../controllers/power.js";
 import settings from "../controllers/settings.js";
 import system from "../controllers/system.js";
+import { API_LEVEL } from "../lib/host-api.js";
 import { gigabytes } from "../lib/settings.js";
 import { actionItem, button, endBox, group, item, toggle, valueText } from "./carlos-settings-parts.js";
 
@@ -38,6 +39,9 @@ class SettingsAbout extends View {
         item(t("settings.about.gpu"), t("settings.about.gpuCaption"), valueText(gpuText, compact)),
         item(t("settings.about.memory"), t("settings.about.memoryCaption"), valueText(memory)),
         item(t("settings.about.storage"), t("settings.about.storageCaption"), valueText(storage)),
+        actionItem(t("settings.about.api"), t("settings.about.apiCaption"),
+          endBox(valueText(t("settings.api.level", { level: API_LEVEL })), html`<lc-icon name="os-right"></lc-icon>`),
+          () => settings.openPage("api")),
         actionItem(t("settings.about.report"), t("settings.about.reportCaption"),
           endBox(settings.reportBusy.value ? t("settings.about.saving") : html`<lc-icon name="os-download"></lc-icon>`),
           () => void settings.saveReport(), settings.reportBusy.value),
