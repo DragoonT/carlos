@@ -48,6 +48,37 @@ describe("the export", () => {
     });
   });
 
+  it("carries the fitness state: the workout, the days, the heart and every workout's samples", async () => {
+    await withRoot(async (root) => {
+      const state = join(root, "state");
+      store(root, "task", '{"id":"t1","title":"Milk"}\n');
+      writeFileSync(join(state, "workout.json"), '{"id":"w1","app":"fitness"}\n');
+      writeFileSync(join(state, "activity.json"), '{"days":[]}\n');
+      writeFileSync(join(state, "heart.json"), '{"AA:BB":"fitness"}\n');
+      const samples = join(state, "workouts", "fitness");
+      mkdirSync(samples, { recursive: true });
+      writeFileSync(join(samples, "w1.jsonl"), '{"at":1,"lat":2,"lon":3}\n');
+      writeFileSync(join(samples, "w2.jsonl"), '{"at":4,"lat":5,"lon":6}\n');
+      const other = join(state, "workouts", "runs");
+      mkdirSync(other, { recursive: true });
+      writeFileSync(join(other, "r1.jsonl"), '{"at":7}\n');
+
+      const exporter = new Export({ stateDir: state, downloads: join(root, "Downloads"), now: () => new Date("2026-12-06T12:00:00.000Z") });
+      const name = exporter.save("");
+      const entries = untar(readFileSync(join(root, "Downloads", name)));
+      assert.deepEqual(entries.map((entry) => entry.name).sort(), [
+        "activity.json",
+        "db/task.jsonl",
+        "heart.json",
+        "workout.json",
+        "workouts/fitness/w1.jsonl",
+        "workouts/fitness/w2.jsonl",
+        "workouts/runs/r1.jsonl",
+      ]);
+      assert.equal(entries.find((entry) => entry.name === "workouts/fitness/w1.jsonl")?.data.toString("utf8"), '{"at":1,"lat":2,"lon":3}\n');
+    });
+  });
+
   it("encrypts with a passphrase and reads it back", async () => {
     await withRoot(async (root) => {
       const state = join(root, "state");

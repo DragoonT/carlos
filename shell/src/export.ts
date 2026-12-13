@@ -7,7 +7,7 @@
  * aes-256-gcm, the key made from the passphrase with scrypt (both are in scriptc's node:crypto).
  */
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { asyncMethod, defineService, method, type Service } from "../host/service.ts";
 import { restart } from "./session.ts";
@@ -28,8 +28,20 @@ export const STORE_FILES = [
   "track",
 ] as const;
 
-/** The names an archive may hold and an import may write: `db/<model>.jsonl`, nothing else. */
+/** The fitness state files beside the models' folder, by their names in the state folder. */
+export const STATE_FILES = ["activity.json", "heart.json", "workout.json"] as const;
+
+/** The folder a workout's samples are kept in, each app's own under it. */
+export const WORKOUTS_FOLDER = "workouts";
+
+const WORKOUT_SAMPLE = /^workouts\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.jsonl$/;
+
+/** The model files an archive may hold and an import may write: `db/<model>.jsonl`. */
 export const ARCHIVE_NAMES: readonly string[] = STORE_FILES.map((name) => "db/" + name + ".jsonl");
+
+/** Whether an archive may hold this name: a model's file, the fitness state's, or one workout's samples. */
+export const archiveNameAllowed = (name: string): boolean =>
+  ARCHIVE_NAMES.includes(name) || (STATE_FILES as readonly string[]).includes(name) || WORKOUT_SAMPLE.test(name);
 
 /** The state folder as `shell/backend.ts` learns it: `--state`, else beside the browser profile. */
 export const stateDirOf = (userDataDir: string): string => {
@@ -197,6 +209,50 @@ export class Export {
     return names.filter((name) => exportNameOf(name) !== null).sort();
   }
 
+  /** Every file under `folder`, as archive names relative to it; a missing folder is none. */
+  private folderFiles(folder: string): { name: string; data: Buffer }[] {
+    const files: { name: string; data: Buffer }[] = [];
+    let names: string[];
+    try {
+      names = readdirSync(folder).sort();
+    } catch {
+      return files;
+    }
+    for (const name of names) {
+      const path = join(folder, name);
+      let isFile = false;
+      try {
+        isFile = statSync(path).isFile();
+      } catch {
+        continue;
+      }
+      if (!isFile) continue;
+      files.push({ name, data: readFileSync(path) });
+    }
+    return files;
+  }
+
+  /** The fitness state's files and every workout's samples, as archive entries. */
+  private fitnessFiles(): { name: string; data: Buffer }[] {
+    const files: { name: string; data: Buffer }[] = [];
+    for (const name of STATE_FILES) {
+      const path = join(this.stateDir, name);
+      if (existsSync(path)) files.push({ name, data: readFileSync(path) });
+    }
+    const root = join(this.stateDir, WORKOUTS_FOLDER);
+    let apps: string[];
+    try {
+      apps = readdirSync(root).sort();
+    } catch {
+      return files;
+    }
+    for (const app of apps) {
+      const samples = this.folderFiles(join(root, app));
+      for (const sample of samples) files.push({ name: WORKOUTS_FOLDER + "/" + app + "/" + sample.name, data: sample.data });
+    }
+    return files;
+  }
+
   /** Save the person's data into Downloads, encrypted when a passphrase is given; answers the file name. */
   save(passphrase: string): string {
     const files: { name: string; data: Buffer }[] = [];
@@ -204,6 +260,7 @@ export class Export {
       const path = this.storeFile(model);
       if (existsSync(path)) files.push({ name: "db/" + model + ".jsonl", data: readFileSync(path) });
     }
+    for (const file of this.fitnessFiles()) files.push(file);
     const tar = tarOf(files);
     const encrypted = passphrase.length > 0;
     const date = this.now().toISOString().slice(0, 10);
@@ -230,14 +287,20 @@ export class Export {
     const entries = untar(decryptArchive(raw, passphrase));
     const seen = new Set<string>();
     for (const entry of entries) {
-      if (!ARCHIVE_NAMES.includes(entry.name)) throw new Error("the archive holds " + entry.name + ", which carlOS does not keep");
+      if (!archiveNameAllowed(entry.name)) throw new Error("the archive holds " + entry.name + ", which carlOS does not keep");
       if (seen.has(entry.name)) throw new Error("the archive holds " + entry.name + " twice");
       seen.add(entry.name);
     }
     const folder = join(this.stateDir, "db");
     mkdirSync(folder, { recursive: true });
     for (const model of STORE_FILES) rmSync(this.storeFile(model), { force: true });
-    for (const entry of entries) writeFileSync(join(this.stateDir, entry.name), entry.data);
+    for (const name of STATE_FILES) rmSync(join(this.stateDir, name), { force: true });
+    rmSync(join(this.stateDir, WORKOUTS_FOLDER), { recursive: true, force: true });
+    for (const entry of entries) {
+      const path = join(this.stateDir, entry.name);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, entry.data);
+    }
     return this.end();
   }
 }
