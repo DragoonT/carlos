@@ -49,6 +49,7 @@ import { MemoryWatch } from "./src/memory.ts";
 import { Workout } from "./src/workout.ts";
 import { Activity } from "./src/activity.ts";
 import { Heart } from "./src/heart.ts";
+import { Bluetooth } from "./src/bluetooth.ts";
 import { ProcessMemory } from "./src/process-memory.ts";
 import { modem } from "./src/modem.ts";
 import { choiceOf } from "./src/network.ts";
@@ -166,6 +167,10 @@ const heart = new Heart({
   workout,
   emit: (event, value) => route("heart", event, value),
 });
+// The system's Bluetooth: BlueZ over D-Bus, and bluetoothctl for pairing questions.
+const bluetooth = new Bluetooth({
+  emit: (event, value) => route("bluetooth", event, value),
+});
 
 // The persons, their records and the page's old contact view live in the state folder, and name
 // every caller and sender the other services see.
@@ -259,6 +264,7 @@ host = new ServiceHost(
     workout,
     activity,
     heart,
+    bluetooth,
     devices,
     network,
     settings,
@@ -364,6 +370,7 @@ const shutdown = (signal: string): void => {
   if (stopping) return;
   stopping = true;
   process.stderr.write("carlos-shell: " + signal + ", closing Chromium\n");
+  bluetooth.stop();
   app.quit();
   const child = app.child;
   const deadline = Date.now() + 5000;

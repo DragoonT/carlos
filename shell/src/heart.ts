@@ -18,17 +18,19 @@ import { asyncMethod, defineService, type Service } from "../host/service.ts";
 
 const HEART_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb";
 const HEART_CHARACTERISTIC = "00002a37-0000-1000-8000-00805f9b34fb";
-const ADAPTER = "org.bluez.Adapter1";
-const DEVICE = "org.bluez.Device1";
-const BATTERY = "org.bluez.Battery1";
+export const ADAPTER = "org.bluez.Adapter1";
+export const DEVICE = "org.bluez.Device1";
+export const BATTERY = "org.bluez.Battery1";
 const CHARACTERISTIC = "org.bluez.GattCharacteristic1";
-const OBJECT_MANAGER = "org.freedesktop.DBus.ObjectManager";
+export const OBJECT_MANAGER = "org.freedesktop.DBus.ObjectManager";
 
 /** What a D-Bus call answered: its parsed `data`, and plain words when it failed. */
 export interface BusReply {
   ok: boolean;
   data: unknown;
   error: string;
+  /** The call was killed at its timeout; not every failure has one. */
+  timedOut?: boolean;
 }
 
 export type BusCall = (
@@ -119,7 +121,7 @@ export const parseHeartRate = (bytes: number[]): HeartReading | null => {
 };
 
 /** One line of a BlueZ failure in plain words. */
-const plainError = (text: string): string => {
+export const plainError = (text: string): string => {
   const line = text.split("\n")[0] ?? "";
   if (line.trim().length === 0) return "the device did not answer";
   if (/Authentication|Pairing/i.test(line)) return "the device did not pair";
@@ -131,15 +133,15 @@ const plainError = (text: string): string => {
   return cleaned.length > 0 ? cleaned : "the device did not answer";
 };
 
-const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+export const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** `busctl call` with JSON output; a missing busctl or BlueZ is a failed call, not an exception. */
-const defaultCall: BusCall = async (service, path, iface, method, signature, args) => {
+export const defaultCall: BusCall = async (service, path, iface, method, signature, args) => {
   const argv = ["--json=short", "call", service, path, iface, method];
   if (signature.length > 0) argv.push(signature, ...args);
   const result = await hostRun("busctl", argv, { timeoutMs: 5000 });
   if (result.code !== 0) {
-    return { ok: false, data: null, error: result.stderr.trim() || result.stdout.trim() || "the call failed" };
+    return { ok: false, data: null, error: result.stderr.trim() || result.stdout.trim() || "the call failed", timedOut: result.timedOut };
   }
   let data: unknown = null;
   try {
@@ -152,7 +154,7 @@ const defaultCall: BusCall = async (service, path, iface, method, signature, arg
 };
 
 /** A `gdbus monitor` on org.bluez; a lost monitor comes back. It only wakes a refresh. */
-const defaultMonitor: BusMonitor = (signal) => {
+export const defaultMonitor: BusMonitor = (signal) => {
   let current: ChildProcess | null = null;
   let stopped = false;
   const start = (): void => {
@@ -187,24 +189,24 @@ const defaultMonitor: BusMonitor = (signal) => {
 };
 
 /** The property's value inside a managed object's `{ type, data }` record. */
-const valueOf = (props: Record<string, unknown>, key: string): unknown => {
+export const valueOf = (props: Record<string, unknown>, key: string): unknown => {
   const wrapper = recordOf(props[key]);
   return wrapper === null ? undefined : wrapper["data"];
 };
 
-const stringOf = (props: Record<string, unknown>, key: string): string => {
+export const stringOf = (props: Record<string, unknown>, key: string): string => {
   const value = valueOf(props, key);
   return typeof value === "string" ? value : "";
 };
 
-const numberProperty = (props: Record<string, unknown>, key: string, fallback: number): number => {
+export const numberProperty = (props: Record<string, unknown>, key: string, fallback: number): number => {
   const value = valueOf(props, key);
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 };
 
-const boolProperty = (props: Record<string, unknown>, key: string): boolean => valueOf(props, key) === true;
+export const boolProperty = (props: Record<string, unknown>, key: string): boolean => valueOf(props, key) === true;
 
-const stringsOf = (props: Record<string, unknown>, key: string): string[] => {
+export const stringsOf = (props: Record<string, unknown>, key: string): string[] => {
   const value = valueOf(props, key);
   if (!Array.isArray(value)) return [];
   const list: string[] = [];
@@ -221,7 +223,7 @@ const bytesOf = (props: Record<string, unknown>, key: string): number[] => {
 };
 
 /** The interface's properties at a path in a GetManagedObjects answer, or null. */
-const interfaceAt = (objects: Record<string, unknown>, path: string, iface: string): Record<string, unknown> | null => {
+export const interfaceAt = (objects: Record<string, unknown>, path: string, iface: string): Record<string, unknown> | null => {
   const object = recordOf(objects[path]);
   if (object === null) return null;
   return recordOf(object[iface]);
@@ -232,7 +234,7 @@ const matchesHeart = (props: Record<string, unknown>): boolean => {
   return valueOf(props, "RSSI") !== undefined;
 };
 
-const keyOf = (value: string): string => value.trim().toUpperCase();
+export const keyOf = (value: string): string => value.trim().toUpperCase();
 
 export class Heart {
   private dir: string;

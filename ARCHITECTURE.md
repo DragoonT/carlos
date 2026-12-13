@@ -163,6 +163,12 @@ never reaches it: only the page's own context at the page's origin may post on i
   each device owned by the app that picked it, and feeds a running workout of that app. The
   shared fitness record is five models (`workout`, `route`, `day`, `pulse`, `count`), served
   as rows narrowed to the kinds of data the person granted each app.
+- **Bluetooth** ([docs/bluetooth.md](docs/bluetooth.md)): `shell/src/bluetooth.ts` is the system's
+  own adapter over BlueZ (`busctl` calls and one `gdbus monitor`): the state the page gets, power,
+  the adapter's name, a scan, and pairing, connecting, disconnecting and forgetting devices.
+  `shell/src/bluetooth-agent.ts` runs `bluetoothctl` as the pairing agent while Bluetooth is on,
+  and its questions become `bluetoothAsk` events for the page. It is the shell page's alone; apps
+  talk to their own devices through Web Bluetooth.
 - **Privilege**: the backend runs as the person. Power and brightness go through logind. Updates
   go through `carlos-root` (Settings › Updates: the channel, Check, what would change, Install,
   and Go back to the carlos version kept before the last install); the disk's encryption expected

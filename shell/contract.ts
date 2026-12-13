@@ -131,6 +131,24 @@ export interface Api {
   heartForget(app: string, id: string): boolean;
   /** The sensors an app owns, with whether each is connected now. */
   heartDevices(app: string): HeartOwnedDevice[];
+  /** The system's Bluetooth: whether it is on, its name, a scan, and the devices BlueZ knows. */
+  bluetoothState(): BluetoothState;
+  /** Turn the system's Bluetooth on or off through BlueZ; answers the new state. */
+  bluetoothSetPowered(on: boolean): BluetoothStateResult;
+  /** Set the name other devices see (the adapter's Alias); answers the new state. */
+  bluetoothSetName(name: string): BluetoothStateResult;
+  /** Start or stop a scan (it stops by itself after 30 s); answers the new state. */
+  bluetoothScan(on: boolean): BluetoothStateResult;
+  /** Pair with a device by address, then trust it; answers plainly. */
+  bluetoothPair(id: string): BluetoothResult;
+  /** Connect to a device by address. */
+  bluetoothConnect(id: string): BluetoothResult;
+  /** Disconnect a device by address. */
+  bluetoothDisconnect(id: string): BluetoothResult;
+  /** Remove a device's pairing by address. */
+  bluetoothForget(id: string): BluetoothResult;
+  /** Answer the pairing question `askId`: accept or decline, with a PIN or passkey when one is asked. */
+  bluetoothAnswer(askId: string, accept: boolean, pin?: string): void;
   /** Whether a modem with messaging is available (mmcli and a modem). */
   messagesAvailable(): boolean;
   /** The current call, the recent calls (newest first) and the call audio. */
@@ -1217,6 +1235,56 @@ export interface HeartRateEvent {
   contact: boolean | null;
 }
 
+/** The system's Bluetooth as the shell page sees it (docs/bluetooth.md, "The model"). */
+export interface BluetoothState {
+  /** A controller exists and BlueZ answers. */
+  available: boolean;
+  powered: boolean;
+  /** What other devices see ("carlOS", the hostname by default). */
+  name: string;
+  /** Only while Add a device is open. */
+  scanning: boolean;
+  devices: BluetoothDevice[];
+}
+
+/** One device BlueZ knows. */
+export interface BluetoothDevice {
+  /** The address, as BlueZ keys it. */
+  id: string;
+  /** Alias, else Name, else the address. */
+  name: string;
+  kind: "headset" | "speaker" | "keyboard" | "mouse" | "watch" | "heart" | "phone" | "computer" | "other";
+  paired: boolean;
+  connected: boolean;
+  /** -1 when BlueZ does not know it. */
+  battery: number;
+  /** Only while scanning. */
+  rssi: number | null;
+}
+
+/** A pairing question for the page (docs/bluetooth.md, "Pairing needs an agent"). */
+export interface BluetoothAsk {
+  askId: string;
+  /** The device's address. */
+  device: string;
+  /** Its name when the prompt names it, "" otherwise. */
+  name: string;
+  kind: "confirm" | "pin" | "passkey";
+  /** The digits to compare, for kind "confirm". */
+  passkey?: number;
+}
+
+/** Whether a Bluetooth action worked, and plain words for why not. */
+export interface BluetoothResult {
+  ok: boolean;
+  reason: string;
+}
+
+/** A change to the system's Bluetooth and the page's new state; ok is false with plain words when it failed. */
+export interface BluetoothStateResult extends BluetoothResult {
+  state: BluetoothState;
+}
+
 export interface Events {
   /** The backend sends none: the tests send one to check that events reach the page. */
   tick: number;
@@ -1262,6 +1330,10 @@ export interface Events {
   heartDevices: HeartDevice[];
   /** One heart-rate notification from a sensor an app connected. */
   heartRate: HeartRateEvent;
+  /** The system's Bluetooth whenever BlueZ changes it. */
+  bluetoothState: BluetoothState;
+  /** A pairing question the agent asks, for the page's sheet. */
+  bluetoothAsk: BluetoothAsk;
   /** A message that arrived or was sent, kept by the messages broker. */
   message: Message;
   /** A conversation whose last message, names or unread count changed. */

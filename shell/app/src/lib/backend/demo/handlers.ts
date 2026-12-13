@@ -8,6 +8,10 @@ import type {
   About,
   ActivityDay,
   App,
+  BluetoothDevice,
+  BluetoothResult,
+  BluetoothState,
+  BluetoothStateResult,
   CallAudio,
   CallInfo,
   CallLogEntry,
@@ -572,6 +576,126 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       list.push({ ...device, connected: demoHeartConnected[device.id.toUpperCase()] === true });
     }
     return Promise.resolve(list);
+  });
+  // The system's Bluetooth: two paired devices, two found while scanning, and a passkey to confirm
+  // before the found one pairs.
+  let demoBluetoothPowered = true;
+  let demoBluetoothName = "carlOS";
+  let demoBluetoothScanning = false;
+  let demoBluetoothScanTimer: ReturnType<typeof setTimeout> | null = null;
+  let demoBluetoothAsks = 0;
+  const demoBluetoothPaired: BluetoothDevice[] = [
+    { id: "AC:80:0A:12:34:56", name: "Sony WH-1000XM4", kind: "headset", paired: true, connected: true, battery: 80, rssi: null },
+    { id: "D4:3A:2C:5B:6E:90", name: "Keychron K2", kind: "keyboard", paired: true, connected: false, battery: -1, rssi: null },
+  ];
+  const demoBluetoothFound: BluetoothDevice[] = [
+    { id: "F1:2A:3B:4C:5D:6E", name: "JBL Flip 6", kind: "speaker", paired: false, connected: false, battery: -1, rssi: -61 },
+    { id: "9B:8C:7D:6E:5F:40", name: "Galaxy Watch", kind: "watch", paired: false, connected: false, battery: 64, rssi: -74 },
+  ];
+  const demoBluetoothPending = new Map<string, { resolve: (result: BluetoothResult) => void; timer: ReturnType<typeof setTimeout>; id: string }>();
+  const demoBluetoothAll = (): BluetoothDevice[] => {
+    const list = demoBluetoothPaired.map((device) => ({ ...device }));
+    if (!demoBluetoothScanning) return list;
+    for (const device of demoBluetoothFound) {
+      if (list.some((entry) => entry.id === device.id)) continue;
+      list.push({ ...device });
+    }
+    return list;
+  };
+  const demoBluetoothState = (): BluetoothState => ({ available: true, powered: demoBluetoothPowered, name: demoBluetoothName, scanning: demoBluetoothScanning, devices: demoBluetoothAll() });
+  const emitDemoBluetooth = (): void => app.emit("bluetoothState", demoBluetoothState());
+  const stopDemoBluetoothScan = (): void => {
+    if (demoBluetoothScanTimer !== null) {
+      clearTimeout(demoBluetoothScanTimer);
+      demoBluetoothScanTimer = null;
+    }
+    demoBluetoothScanning = false;
+  };
+  const demoBluetoothDevice = (id: string): BluetoothDevice | undefined => {
+    const key = id.trim().toUpperCase();
+    return [...demoBluetoothPaired, ...demoBluetoothFound].find((device) => device.id.toUpperCase() === key);
+  };
+  app.handle("bluetoothState", () => Promise.resolve(demoBluetoothState()));
+  app.handle("bluetoothSetPowered", (args: unknown[]) => {
+    demoBluetoothPowered = args[0] === true;
+    if (!demoBluetoothPowered) stopDemoBluetoothScan();
+    emitDemoBluetooth();
+    return Promise.resolve({ ok: true, reason: "", state: demoBluetoothState() } satisfies BluetoothStateResult);
+  });
+  app.handle("bluetoothSetName", (args: unknown[]) => {
+    const name = str(args, 0).trim();
+    if (name.length > 0) demoBluetoothName = name;
+    emitDemoBluetooth();
+    return Promise.resolve({ ok: name.length > 0, reason: name.length > 0 ? "" : "a name is needed", state: demoBluetoothState() } satisfies BluetoothStateResult);
+  });
+  app.handle("bluetoothScan", (args: unknown[]) => {
+    const on = args[0] === true;
+    stopDemoBluetoothScan();
+    demoBluetoothScanning = on;
+    if (on) {
+      const timer = setTimeout(() => {
+        demoBluetoothScanTimer = null;
+        demoBluetoothScanning = false;
+        emitDemoBluetooth();
+      }, 30000);
+      if (typeof timer.unref === "function") timer.unref();
+      demoBluetoothScanTimer = timer;
+    }
+    emitDemoBluetooth();
+    return Promise.resolve({ ok: true, reason: "", state: demoBluetoothState() } satisfies BluetoothStateResult);
+  });
+  app.handle("bluetoothPair", (args: unknown[]) => {
+    const device = demoBluetoothDevice(str(args, 0));
+    if (device === undefined) return Promise.resolve({ ok: false, reason: "the device was not found" } satisfies BluetoothResult);
+    if (device.paired) return Promise.resolve({ ok: true, reason: "" } satisfies BluetoothResult);
+    demoBluetoothAsks += 1;
+    const askId = "bt-" + String(demoBluetoothAsks);
+    return new Promise<BluetoothResult>((resolve) => {
+      const timer = setTimeout(() => {
+        demoBluetoothPending.delete(askId);
+        resolve({ ok: false, reason: "the passkey was not confirmed" });
+      }, 30000);
+      if (typeof timer.unref === "function") timer.unref();
+      demoBluetoothPending.set(askId, { resolve, timer, id: device.id });
+      app.emit("bluetoothAsk", { askId, device: device.id, name: device.name, kind: "confirm", passkey: 123456 });
+    });
+  });
+  app.handle("bluetoothAnswer", (args: unknown[]) => {
+    const askId = str(args, 0);
+    const accept = args[1] === true;
+    const pending = demoBluetoothPending.get(askId);
+    if (pending === undefined) return Promise.resolve(undefined);
+    demoBluetoothPending.delete(askId);
+    clearTimeout(pending.timer);
+    const device = demoBluetoothFound.find((entry) => entry.id === pending.id);
+    if (device !== undefined && accept) {
+      demoBluetoothPaired.push({ ...device, paired: true, connected: true, rssi: null });
+    }
+    emitDemoBluetooth();
+    pending.resolve(accept ? { ok: true, reason: "" } : { ok: false, reason: "the passkey did not match" });
+    return Promise.resolve(undefined);
+  });
+  app.handle("bluetoothConnect", (args: unknown[]) => {
+    const device = demoBluetoothDevice(str(args, 0));
+    if (device === undefined) return Promise.resolve({ ok: false, reason: "the device was not found" } satisfies BluetoothResult);
+    device.connected = true;
+    emitDemoBluetooth();
+    return Promise.resolve({ ok: true, reason: "" } satisfies BluetoothResult);
+  });
+  app.handle("bluetoothDisconnect", (args: unknown[]) => {
+    const device = demoBluetoothDevice(str(args, 0));
+    if (device === undefined) return Promise.resolve({ ok: false, reason: "the device was not found" } satisfies BluetoothResult);
+    device.connected = false;
+    emitDemoBluetooth();
+    return Promise.resolve({ ok: true, reason: "" } satisfies BluetoothResult);
+  });
+  app.handle("bluetoothForget", (args: unknown[]) => {
+    const key = str(args, 0).trim().toUpperCase();
+    const at = demoBluetoothPaired.findIndex((device) => device.id.toUpperCase() === key);
+    if (at < 0) return Promise.resolve({ ok: false, reason: "the device was not found" } satisfies BluetoothResult);
+    demoBluetoothPaired.splice(at, 1);
+    emitDemoBluetooth();
+    return Promise.resolve({ ok: true, reason: "" } satisfies BluetoothResult);
   });
   let demoZone = "America/Sao_Paulo";
   const zoneState = () => ({ zone: demoZone, networkCountry: "BR", networkOffset: -180, countryZones: ["America/Noronha", "America/Belem", "America/Fortaleza", "America/Recife", "America/Araguaina", "America/Maceio", "America/Bahia", "America/Sao_Paulo", "America/Campo_Grande", "America/Cuiaba", "America/Santarem", "America/Porto_Velho", "America/Boa_Vista", "America/Manaus", "America/Eirunepe", "America/Rio_Branco"], state: "idle" as const, message: "" });

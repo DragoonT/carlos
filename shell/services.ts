@@ -29,6 +29,7 @@ import { tasksService } from "./src/tasks.ts";
 import { Workout, workoutService } from "./src/workout.ts";
 import { Activity, activityService } from "./src/activity.ts";
 import { Heart, heartService } from "./src/heart.ts";
+import { Bluetooth, bluetoothService } from "./src/bluetooth.ts";
 import type { Devices } from "./src/devices.ts";
 import { devicesService } from "./src/devices.ts";
 import type { Network } from "./src/network.ts";
@@ -70,6 +71,7 @@ export interface Parts {
   workout?: Workout;
   activity?: Activity;
   heart?: Heart;
+  bluetooth?: Bluetooth;
   devices: Devices;
   network: Network;
   settings: Settings;
@@ -88,6 +90,7 @@ export const composeServices = (parts: Parts): Service[] => {
   const workout = parts.workout ?? new Workout({ dir: stateDir, location: parts.app.location, emit: (event, value) => parts.app.emit(event, value) });
   const activity = parts.activity ?? new Activity({ dir: stateDir, emit: (event, value) => parts.app.emit(event, value) });
   const heart = parts.heart ?? new Heart({ dir: stateDir, workout, emit: (event, value) => parts.app.emit(event, value) });
+  const bluetooth = parts.bluetooth ?? new Bluetooth({ emit: (event, value) => parts.app.emit(event, value) });
   return [
     shellService(parts.app),
     accessService(parts.app),
@@ -103,6 +106,7 @@ export const composeServices = (parts: Parts): Service[] => {
     workoutService(workout),
     activityService(activity),
     heartService(heart),
+    bluetoothService(bluetooth),
     devicesService(parts.devices),
     networkService(parts.network),
     sessionService(parts.session),
