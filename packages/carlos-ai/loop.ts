@@ -22,7 +22,11 @@ export interface RunTurnOptions {
   /** What the person said. */
   text: string;
   model: Model;
-  tools: Tool[];
+  /**
+   * The tools, or where to read them: a function is read again after every tool call, so a tool a
+   * page registers or removes mid-turn (WebMCP) reaches the model on its next step.
+   */
+  tools: Tool[] | (() => Tool[] | Promise<Tool[]>);
   env: Environment;
   /** The phone is behind the lock. */
   locked: boolean;
@@ -67,7 +71,12 @@ const createQueue = <T>(): Queue<T> => {
 /** Run a turn, streaming what the sheet shows. */
 export const runTurn = async function* (options: RunTurnOptions): AsyncGenerator<TurnEvent> {
   const queue = createQueue<TurnEvent>();
-  const byName = new Map(options.tools.map((tool) => [tool.name, tool]));
+  let current: Tool[] = [];
+  let byName = new Map<string, Tool>();
+  const refresh = async (): Promise<void> => {
+    current = typeof options.tools === "function" ? await options.tools() : options.tools;
+    byName = new Map(current.map((tool) => [tool.name, tool]));
+  };
   let lastUndo: { tool: string; input: unknown } | undefined;
 
   const runTool: RunTool = async (name, input): Promise<ToolOutcome> => {
@@ -113,6 +122,7 @@ export const runTurn = async function* (options: RunTurnOptions): AsyncGenerator
     }
     queue.push({ type: "step", tool: name, input, status: "running", text: "" });
     const outcome = await executeTool(tool, options.env, input);
+    if (typeof options.tools === "function") await refresh();
     queue.push({ type: "step", tool: name, input, status: outcome.isError === true ? "failed" : "done", text: outcome.text });
     if (outcome.undo !== undefined) lastUndo = outcome.undo;
     return outcome;
@@ -121,7 +131,8 @@ export const runTurn = async function* (options: RunTurnOptions): AsyncGenerator
   queue.push({ type: "heard", text: options.text });
   const drive = (async (): Promise<void> => {
     try {
-      for await (const event of options.model.turn(options.text, options.tools, runTool)) {
+      await refresh();
+      for await (const event of options.model.turn(options.text, () => current, runTool)) {
         if (event.type === "text") queue.push({ type: "text", text: event.text });
         else if (event.type === "error") queue.push({ type: "error", message: event.message });
         else break;

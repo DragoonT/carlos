@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { runTurn } from "../loop.ts";
 import type { TurnEvent } from "../loop.ts";
+import { toolsNow } from "../models.ts";
 import type { Model, ModelEvent } from "../models.ts";
 import { toolNamed } from "../tools.ts";
 import type { Environment, Tool } from "../tools.ts";
@@ -213,5 +214,52 @@ describe("the turn loop", () => {
     };
     const events = await collect(runTurn({ text: "hi", model, tools: [], env: fakeEnv(), locked: false, confirm: async () => true }));
     assert.deepEqual(events.map((event) => event.type), ["heard", "text", "error", "done"]);
+  });
+});
+
+describe("a tool list that changes mid-turn", () => {
+  const plainTool = (name: string, ran: string[]): Tool => ({
+    name,
+    description: name,
+    inputSchema: { type: "object" },
+    risk: "none",
+    personal: false,
+    async run() {
+      ran.push(name);
+      return { text: `${name} ran` };
+    },
+  });
+
+  it("reads the tools again after a call, so a tool a page adds is there for the next step and a removed one is gone", async () => {
+    const ran: string[] = [];
+    let list: Tool[] = [plainTool("open_cart", ran), plainTool("old_offer", ran)];
+    const sawAtEachStep: string[][] = [];
+    const answers: string[] = [];
+    const model: Model = {
+      answeredBy: "the test model",
+      async *turn(_text, tools, runTool): AsyncGenerator<ModelEvent> {
+        sawAtEachStep.push(toolsNow(tools).map((tool) => tool.name));
+        answers.push((await runTool("open_cart", {})).text);
+        sawAtEachStep.push(toolsNow(tools).map((tool) => tool.name));
+        answers.push((await runTool("checkout", {})).text);
+        answers.push((await runTool("old_offer", {})).text);
+        yield { type: "done" };
+      },
+    };
+    const tools = (): Tool[] => list;
+    const env = fakeEnv();
+    const opening = plainTool("open_cart", ran);
+    const original = opening.run;
+    opening.run = async (environment, input) => {
+      const outcome = await original.call(opening, environment, input);
+      list = [opening, plainTool("checkout", ran)];
+      return outcome;
+    };
+    list = [opening, plainTool("old_offer", ran)];
+    await collect(runTurn({ text: "buy it", model, tools, env, locked: false, confirm: async () => true }));
+    assert.deepEqual(sawAtEachStep, [["open_cart", "old_offer"], ["open_cart", "checkout"]]);
+    assert.deepEqual(ran, ["open_cart", "checkout"]);
+    assert.equal(answers[1], "checkout ran");
+    assert.match(answers[2] ?? "", /Unknown tool/);
   });
 });

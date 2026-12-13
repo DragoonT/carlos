@@ -15,10 +15,17 @@ export type ModelEvent = { type: "text"; text: string } | { type: "done" } | { t
 export type RunTool = (name: string, input: unknown) => Promise<ToolOutcome>;
 
 /** Anything with Carlos's `turn`, so the same loop drives every model. */
+/** The tools a turn offers: a list, or a function answering the current one. */
+export type ToolList = Tool[] | (() => Tool[]);
+
+/** The tools as they are now. */
+export const toolsNow = (tools: ToolList): Tool[] => (typeof tools === "function" ? tools() : tools);
+
 export interface Model {
   /** Who answered, for the sheet ("Claude on alans-laptop", "DeepSeek", "Qwen 0.6B on this phone"). */
   readonly answeredBy: string;
-  turn(text: string, tools: Tool[], runTool: RunTool): AsyncIterable<ModelEvent>;
+  /** One turn; `tools` read again whenever the model is about to see them, as a page's may change. */
+  turn(text: string, tools: ToolList, runTool: RunTool): AsyncIterable<ModelEvent>;
   /** End the conversation, when the model keeps one. */
   close?(): Promise<void>;
 }
@@ -162,7 +169,7 @@ export const hostModel = (options: HostModelOptions): Model => {
             agent: options.agent,
             ...(options.model === undefined ? {} : { model: options.model }),
             text,
-            tools: tools.map(wireTool),
+            tools: toolsNow(tools).map(wireTool),
             system: SYSTEM_PROMPT,
           }),
         });
@@ -331,7 +338,7 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
           agent: options.agent,
           ...(options.model === undefined ? {} : { model: options.model }),
           text,
-          tools: tools.map(wireTool),
+          tools: toolsNow(tools).map(wireTool),
           system: SYSTEM_PROMPT,
         };
         let sealed: Bytes;
@@ -463,8 +470,8 @@ export const chatModel = (options: ChatModelOptions): Model => ({
       { role: "system", content: options.systemSuffix === undefined ? SYSTEM_PROMPT : `${SYSTEM_PROMPT} ${options.systemSuffix}` },
       { role: "user", content: text },
     ];
-    const wireTools = tools.map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.inputSchema } }));
     for (let round = 0; round < MAX_ROUNDS; round += 1) {
+      const wireTools = toolsNow(tools).map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.inputSchema } }));
       let response: Response;
       try {
         response = await options.fetch(endpoint(options.url, "/chat/completions"), {

@@ -108,4 +108,34 @@ describe("chatModel", () => {
       await closeServer(server);
     }
   });
+
+  it("sends the tools as they are at each round, so a tool a page added after a call reaches the model", async () => {
+    const sent: string[][] = [];
+    const server = createServer(async (request, response) => {
+      const body = recordOf(JSON.parse(await bodyOf(request)));
+      const tools = Array.isArray(body["tools"]) ? body["tools"] : [];
+      sent.push(tools.map((entry) => String(recordOf(recordOf(entry)["function"])["name"])));
+      response.writeHead(200, { "content-type": "application/json" });
+      if (sent.length === 1) {
+        response.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: "set_brightness", arguments: "{\"level\":50}" } }] } }] }));
+      } else {
+        response.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Done." } }] }));
+      }
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address !== null && typeof address !== "string");
+    try {
+      let list: Tool[] = [tool("set_brightness")];
+      const model = chatModel({ url: `http://127.0.0.1:${address.port}`, model: "local", fetch: globalThis.fetch });
+      for await (const event of model.turn("brighter", () => list, async () => {
+        list = [tool("set_brightness"), tool("set_volume")];
+        return { text: "Brightness set to 50%." };
+      })) void event;
+      assert.deepEqual(sent, [["set_brightness"], ["set_brightness", "set_volume"]]);
+    } finally {
+      await closeServer(server);
+    }
+  });
 });
