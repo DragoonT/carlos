@@ -32,8 +32,8 @@ class KeyboardEmoji extends View.props({
 
   render() {
     return html`
-      ${EMOJI.map((row) => html`<div class="row">${row.map((glyph) => this._key(glyph))}</div>`)}
-      <div class="row">
+      ${EMOJI.map((row) => html`<div class="keyrow">${row.map((glyph) => this._key(glyph))}</div>`)}
+      <div class="keyrow">
         ${this._action("layer", "abc", "wide mod")}
         ${this._action("space", t("keyboard.space"), "space")}
         ${this._action("backspace", html`<lc-icon name="os-backspace"></lc-icon>`, "wide mod", t("keyboard.backspace"))}

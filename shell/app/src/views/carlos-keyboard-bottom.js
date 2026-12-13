@@ -34,7 +34,7 @@ class KeyboardBottom extends View.props({
   }
 
   render() {
-    return html`<div class="row">
+    return html`<div class="keyrow">
       ${this._action("layer", this.layer === "letters" ? "&123" : "abc", "wide mod", "action:layer")}
       ${this.layer === "symbols" ? this._action("emoji", "☺", "mod emoji-key", "action:emoji", t("keyboard.emoji")) : this._key(this.side)}
       ${this._action("space", t("keyboard.space"), "space", "action:space")}

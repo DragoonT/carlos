@@ -34,8 +34,8 @@ class KeyboardPad extends View.props({
 
   render() {
     return html`
-      ${PAD.map((row) => html`<div class="row">${[...row].map((base) => this._key(base))}</div>`)}
-      <div class="row">
+      ${PAD.map((row) => html`<div class="keyrow">${[...row].map((base) => this._key(base))}</div>`)}
+      <div class="keyrow">
         ${this._action("layer", "abc", "mod")}
         ${this.extra.length > 0 ? this._key(this.extra) : html`<span class="key pad blank" aria-hidden="true"></span>`}
         ${this._key("0")}

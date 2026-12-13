@@ -20,7 +20,7 @@ class KeyboardRow extends View.props({
   }
 
   render() {
-    return html`<div class=${"row" + (this.inset ? " inset" : "")}>${[...this.chars].map((base) => this._key(base))}</div>`;
+    return html`<div class=${"keyrow" + (this.inset ? " inset" : "")}>${[...this.chars].map((base) => this._key(base))}</div>`;
   }
 }
 
