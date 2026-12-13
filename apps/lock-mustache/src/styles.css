@@ -67,11 +67,16 @@ lock-face-desktop {
 :where(lock-face, lock-face *).mu-clock span {
   display: block;
 }
+/* A live line adds a row beside the workout and the song: the hour gives a little, so the foot
+   never rides over the slide. */
+:where(lock-face, lock-face *).mu:has(.mu-live) .mu-clock {
+  font-size: 150px;
+}
 :where(lock-face, lock-face *).mu-glance {
   display: grid;
   grid-template-columns: 88px 1fr;
-  gap: 16px 12px;
-  margin: auto 0 36px;
+  gap: 12px 12px;
+  margin: auto 0 12px;
   align-items: baseline;
 }
 :where(lock-face, lock-face *).mu-glance dt {
@@ -145,10 +150,71 @@ lock-face-desktop {
   transform: scale(0.94);
 }
 
+:where(lock-face, lock-face *).mu-glance dd.mu-live {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+:where(lock-face, lock-face *).mu-live-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(lock-face, lock-face *).mu-live-action {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 4px;
+  background: var(--text-color);
+  color: var(--canvas-background);
+  font: 600 14px/1 var(--font-family-base);
+  cursor: pointer;
+}
+:where(lock-face, lock-face *).mu-live-action:active {
+  transform: scale(0.96);
+}
+
+:where(lock-face, lock-face *).mu-glance dd.mu-workout {
+  white-space: normal;
+  overflow: visible;
+}
+:where(lock-face, lock-face *).mu-workout-title {
+  font: 400 16px/1.4 var(--font-family-base);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(lock-face, lock-face *).mu-workout-figure {
+  margin-top: 2px;
+  font: 300 32px/1.1 var(--font-family-base);
+  letter-spacing: -0.01em;
+  font-feature-settings: "tnum";
+}
+:where(lock-face, lock-face *).mu-workout-caption {
+  margin-top: 2px;
+  font: 400 13px/1.4 var(--font-family-base);
+  color: var(--text-secondary);
+}
+:where(lock-face, lock-face *).mu-workout-controls {
+  gap: 12px;
+  margin: 8px 0 0;
+}
+:where(lock-face, lock-face *).mu-controls button.mu-workout-action {
+  width: auto;
+  min-width: 88px;
+  padding: 0 18px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-color) 16%, transparent);
+  font: 600 14px/1 var(--font-family-base);
+}
+
 :where(lock-face, lock-face *).mu-slide {
   position: relative;
   height: 64px;
-  margin: 0 24px 44px;
+  margin: 0 24px 32px;
   flex: none;
   outline: none;
 }

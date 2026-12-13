@@ -25,6 +25,14 @@ import {
   MAX_TILE_TEXT,
   MAX_HANDLE,
   MAX_MESSAGE,
+  MAX_WORKOUT_TITLE,
+  MAX_FIGURE,
+  MAX_FIGURES,
+  MAX_ANNOUNCE,
+  MAX_LIVE_LABEL,
+  MAX_LIVE_TEXT,
+  MAX_LIVE_ACTION,
+  MAX_LIVE_ACTION_LABEL,
   LEVELS,
   METHOD_LEVELS,
   argumentError,
@@ -39,6 +47,9 @@ import {
   readGameSave,
   readNotify,
   readTile,
+  readLive,
+  readWorkoutStart,
+  readWorkoutUpdate,
   refusal,
 } from "../src/lib/host-api.js";
 
@@ -237,6 +248,12 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["calls.place", "calls.forget"]) assert.equal(capabilityOf(method), "calls:all", method);
     for (const method of ["messages.send", "messages.markRead", "messages.remove", "messages.draft"])
       assert.equal(capabilityOf(method), "messages:all", method);
+    for (const method of ["workout.start", "workout.update", "workout.pause", "workout.resume", "workout.lap", "workout.end", "workout.announce", "workout.state"])
+      assert.equal(capabilityOf(method), "workout", method);
+    assert.equal(capabilityOf("workout.samples"), "location");
+    for (const method of ["activity.today", "activity.days"]) assert.equal(capabilityOf(method), "activity:read", method);
+    for (const method of ["heart.pick", "heart.connect", "heart.disconnect", "heart.devices"]) assert.equal(capabilityOf(method), null, method);
+    assert.equal(capabilityOf("live.set"), "live");
   });
 
   it("gives every current method level 1 except the level 2 methods, and the level 3 ones, and refuses a newer level unless the app names it", () => {
@@ -303,9 +320,35 @@ describe("the host API's methods and capabilities", () => {
       "messages.remove",
       "messages.draft",
     ]);
-    assert.equal(API_LEVEL, 4);
+    const level5 = new Set([
+      "workout.start",
+      "workout.update",
+      "workout.pause",
+      "workout.resume",
+      "workout.lap",
+      "workout.end",
+      "workout.samples",
+      "workout.announce",
+      "workout.state",
+      "activity.today",
+      "activity.days",
+      "heart.pick",
+      "heart.connect",
+      "heart.disconnect",
+      "heart.devices",
+      "live.set",
+      "lock.workout",
+      "lock.workout.control",
+      "lock.live",
+      "lock.live.action",
+      "home.workout",
+      "home.workout.control",
+      "home.live",
+      "home.live.action",
+    ]);
+    assert.equal(API_LEVEL, 5);
     assert.equal(API_FLOOR, 1);
-    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
+    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
     assert.equal(refusal({ name: "Notes", api: 1 }, "apps.open"), "Notes must name api 2 to use apps.open");
     assert.equal(refusal({ name: "Notes", api: 2 }, "apps.open"), null);
     assert.equal(refusal({ name: "Notes" }, "apps.open"), "Notes must name api 2 to use apps.open");
@@ -323,8 +366,24 @@ describe("the host API's methods and capabilities", () => {
       assert.equal(refusal({ name: "Notes", api: 3 }, method), "Notes must name api 4 to use " + method, method);
       assert.equal(refusal({ name: "Notes", api: 4 }, method), null, method);
     }
+    for (const method of level5) {
+      if (method.startsWith("lock.") || method.startsWith("home.")) continue;
+      assert.equal(refusal({ name: "Notes", api: 4 }, method), "Notes must name api 5 to use " + method, method);
+      assert.equal(refusal({ name: "Notes", api: 5 }, method), null, method);
+    }
+    const lockMethods = [...level5].filter((method) => method.startsWith("lock."));
+    const homeMethods = [...level5].filter((method) => method.startsWith("home."));
+    for (const method of lockMethods) {
+      assert.equal(refusal({ name: "Mustache", kind: "lockscreen", api: 5 }, method), null, method);
+      assert.equal(refusal({ name: "Mustache", kind: "lockscreen", api: 4 }, method), "Mustache must name api 5 to use " + method, method);
+    }
+    for (const method of homeMethods) {
+      assert.equal(refusal({ name: "Mustache", kind: "home", api: 5 }, method), null, method);
+      assert.equal(refusal({ name: "Mustache", kind: "home", api: 4 }, method), "Mustache must name api 5 to use " + method, method);
+    }
     assert.equal(LEVELS[3].released, "0.4.1");
     assert.equal(LEVELS[4].released, "0.5.0");
+    assert.equal(LEVELS[5].released, null);
   });
 
   it("names a level for every method, and only the highest may be unreleased", () => {
@@ -718,6 +777,72 @@ describe("the host API's methods and capabilities", () => {
     assert.deepEqual(pickRows(picked, ["name", "tels"]), [{ name: "Ana", tels: ["+5511"] }, { name: "Bea", tels: ["+5522"] }]);
     assert.deepEqual(pickRows(picked, ["name", "emails"]), [{ name: "Ana", emails: ["ana@example.com"] }, { name: "Bea", emails: ["bea@example.com"] }]);
     assert.deepEqual(pickRows([], ["name"]), []);
+  });
+
+  it("checks the workout, activity, heart and live methods of level 5", () => {
+    assert.equal(argumentError("workout.start", [{ kind: "run", gps: true, heart: "C8:1F" }]), null);
+    assert.equal(argumentError("workout.start", [{ kind: "strength" }]), null);
+    assert.equal(argumentError("workout.start", []), "workout.start takes one object");
+    assert.equal(argumentError("workout.start", [{ kind: "sprint" }]), "workout.start's kind is one of run, walk, ride, strength, other");
+    assert.equal(argumentError("workout.start", [{ kind: "run", gps: "yes" }]), "workout.start's gps must be a boolean");
+    assert.equal(argumentError("workout.start", [{ kind: "run", heart: 7 }]), "workout.start's heart is a device id of at most " + String(MAX_HANDLE) + " characters");
+    assert.deepEqual(readWorkoutStart([{ kind: "run" }]), { value: { kind: "run", gps: false, heart: "" } });
+
+    assert.equal(argumentError("workout.update", [{ id: "w1", title: "Run", figures: [{ label: "Pace", value: "5:21" }] }]), null);
+    assert.equal(argumentError("workout.update", []), "workout.update takes one object");
+    assert.equal(argumentError("workout.update", [{ title: "Run" }]), "workout.update needs id of 1 to " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("workout.update", [{ id: "w1", title: "x".repeat(MAX_WORKOUT_TITLE + 1) }]), "workout.update's title is text of at most " + String(MAX_WORKOUT_TITLE) + " characters");
+    assert.equal(argumentError("workout.update", [{ id: "w1", title: "Run", figures: [{ label: "x".repeat(MAX_FIGURE + 1), value: "1" }] }]), "workout.update's figure labels are text of at most " + String(MAX_FIGURE) + " characters");
+    assert.equal(argumentError("workout.update", [{ id: "w1", title: "Run", figures: [{ label: "a", value: "x".repeat(MAX_FIGURE + 1) }] }]), "workout.update's figure values are text of at most " + String(MAX_FIGURE) + " characters");
+    assert.equal(argumentError("workout.update", [{ id: "w1", title: "Run", figures: [{ label: "a" }] }]), "workout.update's figure values are text of at most " + String(MAX_FIGURE) + " characters");
+    assert.equal(argumentError("workout.update", [{ id: "w1", title: "Run", figures: Array.from({ length: MAX_FIGURES + 1 }, () => ({ label: "a", value: "b" })) }]), "workout.update's figures are at most " + String(MAX_FIGURES) + " entries");
+    assert.deepEqual(readWorkoutUpdate([{ id: "w1", title: "Run", figures: [] }]), { value: { id: "w1", title: "Run", figures: [] } });
+
+    for (const method of ["workout.pause", "workout.resume", "workout.lap", "workout.end"]) {
+      assert.equal(argumentError(method, [{ id: "w1" }]), null, method);
+      assert.equal(argumentError(method, [{}]), method + " needs id of 1 to " + String(MAX_HANDLE) + " characters", method);
+    }
+    assert.equal(argumentError("workout.samples", [{ id: "w1", since: 0 }]), null);
+    assert.equal(argumentError("workout.samples", [{ id: "w1" }]), null);
+    assert.equal(argumentError("workout.samples", [{ id: "w1", since: -1 }]), "workout.samples's since is a time in milliseconds");
+    assert.equal(argumentError("workout.announce", [{ id: "w1", text: "Kilometre 5" }]), null);
+    assert.equal(argumentError("workout.announce", [{ id: "w1", text: "   " }]), "workout.announce's text is 1 to " + String(MAX_ANNOUNCE) + " characters");
+    assert.equal(argumentError("workout.announce", [{ id: "w1", text: "x".repeat(MAX_ANNOUNCE + 1) }]), "workout.announce's text is 1 to " + String(MAX_ANNOUNCE) + " characters");
+
+    assert.equal(argumentError("activity.days", [{ from: "2026-01-01", to: "2026-01-31" }]), null);
+    assert.equal(argumentError("activity.days", [{ from: "2026-1-1", to: "2026-01-31" }]), "activity.days's from and to are YYYY-MM-DD");
+    assert.equal(argumentError("activity.days", [{ from: "2026-02-01", to: "2026-01-01" }]), "activity.days's from must be before to");
+    assert.equal(argumentError("activity.days", [{ from: "2024-01-01", to: "2026-01-01" }]), "activity.days takes at most 366 days");
+
+    assert.equal(argumentError("heart.connect", [{ device: "C8:1F" }]), null);
+    assert.equal(argumentError("heart.connect", [{}]), "heart.connect needs a device of 1 to " + String(MAX_HANDLE) + " characters");
+    assert.equal(argumentError("heart.disconnect", [{ device: "C8:1F" }]), null);
+    assert.equal(argumentError("heart.disconnect", []), "heart.disconnect takes one object");
+
+    assert.equal(argumentError("live.set", [{ label: "Push-ups", text: "40 today", action: { id: "add20", label: "+20" } }]), null);
+    assert.equal(argumentError("live.set", [null]), null);
+    assert.equal(argumentError("live.set", []), "live.set takes one object or null");
+    assert.equal(argumentError("live.set", [{}]), "live.set needs a label");
+    assert.equal(argumentError("live.set", [{ label: "x".repeat(MAX_LIVE_LABEL + 1), text: "a" }]), "live.set's label is at most " + String(MAX_LIVE_LABEL) + " characters");
+    assert.equal(argumentError("live.set", [{ label: "a", text: "x".repeat(MAX_LIVE_TEXT + 1) }]), "live.set's text is at most " + String(MAX_LIVE_TEXT) + " characters");
+    assert.equal(argumentError("live.set", [{ label: "a", text: "b", action: { id: "x".repeat(MAX_LIVE_ACTION + 1), label: "c" } }]), "live.set's action id is 1 to " + String(MAX_LIVE_ACTION) + " characters");
+    assert.equal(argumentError("live.set", [{ label: "a", text: "b", action: { id: "c", label: "x".repeat(MAX_LIVE_ACTION_LABEL + 1) } }]), "live.set's action label is at most " + String(MAX_LIVE_ACTION_LABEL) + " characters");
+    assert.deepEqual(readLive([null]), { value: null });
+    assert.deepEqual(readLive([{ label: "a", text: "b" }]), { value: { label: "a", text: "b", action: null } });
+
+    for (const method of ["lock.workout.control", "home.workout.control"]) {
+      assert.equal(argumentError(method, ["pause"]), null, method);
+      assert.equal(argumentError(method, ["resume"]), null, method);
+      assert.equal(argumentError(method, ["lap"]), null, method);
+      assert.equal(argumentError(method, ["end"]), method + " takes one of pause, resume, lap", method);
+      assert.equal(argumentError(method, []), method + " takes one of pause, resume, lap", method);
+    }
+    for (const method of ["lock.live.action", "home.live.action"]) {
+      assert.equal(argumentError(method, ["fitness", "count"]), null, method);
+      assert.equal(argumentError(method, ["fitness"]), method + " takes an app's id and an action id of 1 to " + String(MAX_LIVE_ACTION) + " characters", method);
+      assert.equal(argumentError(method, ["fitness", "x".repeat(MAX_LIVE_ACTION + 1)]), method + " takes an app's id and an action id of 1 to " + String(MAX_LIVE_ACTION) + " characters", method);
+      assert.equal(argumentError(method, ["Fit!", "count"]), method + " takes an app's id and an action id of 1 to " + String(MAX_LIVE_ACTION) + " characters", method);
+    }
   });
 
   it("lets every other method take no arguments", () => {

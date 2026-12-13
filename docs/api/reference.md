@@ -24,7 +24,7 @@ carlOS relays. See [making.md](../apps/making.md).
 The Since column is the level a method was added at. An app's record names the lowest level it
 needs (`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not
 serve. An app may call only the methods up to the level it names: a newer method is refused with
-`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 4 or
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 5 or
 below its floor, level 1.
 
 ## app
@@ -70,6 +70,8 @@ Only a `lockscreen` package.
 | `lock.glance` | 1 | None | Takes no arguments. | `{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored. |
 | `lock.info` | 1 | None | Takes no arguments. | `{ theme, privacy, pinRequired, language, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, the person's language and the time. |
 | `lock.lines` | 1 | None | Takes no arguments. | The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored. |
+| `lock.live` | 5 | None | Takes no arguments. | Each app's live line `{ app, appName, label, text, action? }`, once the lock's settings allow them; also mirrored. |
+| `lock.live.action` | 5 | None | Two strings: an app's id, and the id of its live action, 1 to 24 characters. | `null`: the app hears `live.action` and wakes. |
 | `lock.music` | 1 | None | Takes no arguments. | The song `{ title, artist, playing, position, duration, at }`, or `null`; also mirrored. |
 | `lock.music.next` | 1 | None | Takes no arguments. | The next song, or `null`. |
 | `lock.music.previous` | 1 | None | Takes no arguments. | The previous song, or `null`. |
@@ -77,6 +79,8 @@ Only a `lockscreen` package.
 | `lock.opened` | 1 | None | Takes no arguments. | `null`: the leaving animation is done. |
 | `lock.shown` | 1 | None | Takes no arguments. | `null`: the first frame is drawn; carlOS answers after boot. |
 | `lock.unlock` | 1 | None | Takes no arguments. | `"open"` when the shell opens, or `"pin"` when it shows its own keypad. |
+| `lock.workout` | 5 | None | Takes no arguments. | The running workout `{ app, appName, kind, state, title, figures }`, or `null`; also mirrored. |
+| `lock.workout.control` | 5 | None | One string: one of `pause`, `resume`, `lap`. Ending is the app's own. | `true` when the workout took the control; the app hears `workout.control`. |
 
 ## home.*
 
@@ -87,6 +91,8 @@ Only a `home` package.
 | `home.apps` | 1 | None | Takes no arguments. | `{ pinned, others, dock }`: each app with its mark; also mirrored. |
 | `home.info` | 1 | None | Takes no arguments. | `{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time. |
 | `home.lines` | 1 | None | Takes no arguments. | The lock's lines, unfiltered: a home is behind the lock. |
+| `home.live` | 5 | None | Takes no arguments. | Each app's live line `{ app, appName, label, text, action? }`; also mirrored. |
+| `home.live.action` | 5 | None | Two strings: an app's id, and the id of its live action, 1 to 24 characters. | `null`: the app hears `live.action` and wakes. |
 | `home.music` | 1 | None | Takes no arguments. | The song, or `null`; also mirrored. |
 | `home.music.next` | 1 | None | Takes no arguments. | The next song, or `null`. |
 | `home.music.previous` | 1 | None | Takes no arguments. | The previous song, or `null`. |
@@ -94,6 +100,8 @@ Only a `home` package.
 | `home.open` | 1 | None | One string: an app's `id` (`[a-z0-9-]{1,40}`). | `null`: the app opens. Fails with `carlOS has no app <id>` when there is none. |
 | `home.search` | 1 | None | Takes no arguments. | `null`: carlOS's search opens. |
 | `home.shown` | 1 | None | Takes no arguments. | `null`: the first frame is drawn. |
+| `home.workout` | 5 | None | Takes no arguments. | The running workout `{ app, appName, kind, state, title, figures }`, or `null`; also mirrored. |
+| `home.workout.control` | 5 | None | One string: one of `pause`, `resume`, `lap`. Ending is the app's own. | `true` when the workout took the control; the app hears `workout.control`. |
 
 ## keyboard.*
 
@@ -235,6 +243,50 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 |---|---|---|---|---|
 | `tile.set` | 3 | `tile` — Live tile (install; allowed at install, not prompted) | One object, `{ eyebrow?, text, sub? }` (each a string of at most 60 characters; `text` is required), or `null` to clear the tile. | `true`: the app's live tile on Start says this now; `null` clears it. |
 
+## workout.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The one workout, kept running with the screen off; its control, samples and state reach only the app that started it.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `workout.announce` | 5 | `workout` — Workouts (install; allowed at install, not prompted) | One object: `{ id, text }`, a line of 1 to 80 characters. | `true` when the lock shows the line, `false` when one was shown less than 30 s ago. |
+| `workout.end` | 5 | `workout` — Workouts (install; allowed at install, not prompted) | One object: `{ id }`, the workout. | `true` when the workout ends; the app is told as `workout.state` with `null`. |
+| `workout.lap` | 5 | `workout` — Workouts (install; allowed at install, not prompted) | One object: `{ id }`, the workout. | `true` when the lap is marked; the app is told as `workout.state`. |
+| `workout.pause` | 5 | `workout` — Workouts (install; allowed at install, not prompted) | One object: `{ id }`, the workout. | `true` when the workout is paused; also told to the app as `workout.state`. |
+| `workout.resume` | 5 | `workout` — Workouts (install; allowed at install, not prompted) | One object: `{ id }`, the workout. | `true` when the workout records again; also told to the app as `workout.state`. |
+| `workout.samples` | 5 | `location` — Location (asked; prompted the first time it is needed) | One object: `{ id, since? }`, the workout and a time in milliseconds to read after. | An array of `WorkoutSample`: the positions kept after `since`, at most 5,000. |
+| `workout.start` | 5 | `workout` — Workouts (install; allowed at install, not prompted) | One object: `{ kind, gps?, heart? }`; `kind` is one of `run`, `walk`, `ride`, `strength`, `other`, `gps` asks for the route and `heart` names a device from `heart.pick`. Only while the app is in front. | `{ id }`: the workout's id. Refused while the app is not in front, and with `a workout is already running in <app>` while another one runs. |
+| `workout.state` | 5 | `workout` — Workouts (install; allowed at install, not prompted) | Takes no arguments. | The current workout `{ id, app, kind, state, startedAt, title, figures, gps }`, or `null`. |
+| `workout.update` | 5 | `workout` — Workouts (install; allowed at install, not prompted) | One object: `{ id, title, figures }`, a title of at most 60 characters and up to 4 `{ label, value }` figures, each string at most 40 characters. | `true` when the lock and home have it, `false` when an update came less than a second ago. |
+
+## activity.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The day's steps and active minutes, with `activity:read` asked.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `activity.days` | 5 | `activity:read` — Your steps (asked; prompted the first time it is needed) | One object: `{ from, to }`, two days as YYYY-MM-DD, the first not after the second, at most 366 days. | An array of `{ date, steps, activeMinutes, byHour }`, one per kept day in the span. |
+| `activity.today` | 5 | `activity:read` — Your steps (asked; prompted the first time it is needed) | Takes no arguments. | `{ available, steps, activeMinutes, byHour }`: today's steps and active minutes; also mirrored as `activity.today`. |
+
+## heart.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The system's Bluetooth picker needs no permission; an app hears only the sensor it picked.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `heart.connect` | 5 | None | One object: `{ device }`, the sensor's id. | `{ ok, reason }`: whether the app now hears the sensor, and why not when it does not. |
+| `heart.devices` | 5 | None | Takes no arguments. | An array of the sensors the app owns, each with `connected`. |
+| `heart.disconnect` | 5 | None | One object: `{ device }`, the sensor's id. | `true` when the app stopped listening to its own sensor. |
+| `heart.pick` | 5 | None | Takes no arguments. | `{ device }`: the sensor the person picked (`{ id, name }`), or `null` when they cancelled. |
+
+## live.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). What the app is doing now, drawn on the home and the lock with one action.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `live.set` | 5 | `live` — Live state (install; allowed at install, not prompted) | One object, `{ label, text, action? }` (a label of at most 24 characters, a text of at most 60, and an action `{ id, label }` with an id of at most 24 and a label of at most 12), or `null` to clear it. | `true`: the app's one live line is set; `null` clears it. |
+
 ## stores
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The frame carries Light's store protocol; each model it reaches is checked against the app's granted capabilities.
@@ -281,6 +333,18 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 |---|---|---|---|
 | `calls.on` | 4 | `shell`, `site`, `pwa`, `light` | `{ app, action, id, handle?, digits? }`: the broker asks the app providing the call to dial, answer, hang up, hold or send tones. |
 
+### heart
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `heart.rate` | 5 | `shell`, `site`, `pwa`, `light` | `{ device, app, at, bpm, rr, contact }`: one notification from the sensor the app picked, to its owner only. |
+
+### live
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `live.action` | 5 | `shell`, `site`, `pwa`, `light` | `{ action }`: the person tapped the app's live action; the app's frame wakes to answer it. |
+
 ### lock
 
 | Event | Since | Kinds | Values |
@@ -307,9 +371,23 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 | `terminal.data` | 2 | `shell`, `site`, `pwa`, `light` | `{ id, data }`: a session's output. |
 | `terminal.exit` | 2 | `shell`, `site`, `pwa`, `light` | `{ id, status }`: a session ended. |
 
+### workout
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `workout.control` | 5 | `shell`, `site`, `pwa`, `light` | `{ id, action, from }`: the person paused, resumed, lapped or ended the app's workout on the lock or the home. |
+| `workout.sample` | 5 | `shell`, `site`, `pwa`, `light` | `{ id, at, lat, lon, alt, accuracy, speed, heading, bpm? }`: one route sample as the system records it, to the workout's app only. |
+| `workout.state` | 5 | `shell`, `site`, `pwa`, `light` | The workout `{ id, app, kind, state, startedAt, title, figures, gps }`, or `null` when it ended; to its app only. |
+
 ## Mirrored values
 
 The values carlOS owns and keeps current; follow one with `follow(name, signal)` from `@carlos/host`.
+
+### activity
+
+| Value | Since | Kinds | Values |
+|---|---|---|---|
+| `activity.today` | 5 | `shell`, `site`, `pwa`, `light` | `{ available, steps, activeMinutes, byHour }`: today's steps and active minutes, to an app granted `activity:read`. |
 
 ### home
 
@@ -318,7 +396,9 @@ The values carlOS owns and keeps current; follow one with `follow(name, signal)`
 | `home.apps` | 1 | `home` | Each app with its mark. |
 | `home.info` | 1 | `home` | The theme, the chosen settings, the bars' heights, the person and the time. |
 | `home.lines` | 1 | `home` | The lock's lines, unfiltered. |
+| `home.live` | 5 | `home` | Each app's live line `{ app, appName, label, text, action? }`, one per app that set one. |
 | `home.music` | 1 | `home` | The song, or `null`. |
+| `home.workout` | 5 | `home` | The running workout `{ app, appName, kind, state, title, figures }`, or `null`. |
 
 ### keyboard
 
@@ -333,8 +413,10 @@ The values carlOS owns and keeps current; follow one with `follow(name, signal)`
 |---|---|---|---|
 | `lock.glance` | 1 | `lockscreen` | The glance, filtered by the privacy choices. |
 | `lock.lines` | 1 | `lockscreen` | The lines carlOS lets the lock show. |
+| `lock.live` | 5 | `lockscreen` | Each app's live line `{ app, appName, label, text, action? }`, only while the lock's settings allow them. |
 | `lock.music` | 1 | `lockscreen` | The song, or `null`. |
 | `lock.theme` | 1 | `lockscreen` | The theme to draw with. |
+| `lock.workout` | 5 | `lockscreen` | The running workout `{ app, appName, kind, state, title, figures }`, or `null`. |
 
 ### media
 
@@ -360,12 +442,17 @@ the shell serves only the models the app's capabilities name and filters them th
 | `album` | 2 | `music:read` | `` |
 | `call` | 4 | `calls:all` | `` |
 | `conversation` | 4 | `messages:all` | `` |
+| `count` | 5 | `fitness:read` | `fitness:write` |
+| `day` | 5 | `fitness:read` | `` |
 | `link` | 4 | `people:all` | `` |
 | `message` | 4 | `messages:all` | `` |
 | `person` | 4 | `people:all` | `` |
 | `photo` | 2 | `photos:read` | `photos:write` |
+| `pulse` | 5 | `fitness:read` | `fitness:write` |
 | `record` | 4 | `people:all` | `` |
+| `route` | 5 | `fitness:read` | `fitness:write` |
 | `track` | 2 | `music:read` | `` |
+| `workout` | 5 | `fitness:read` | `fitness:write` |
 
 ## Errors
 
@@ -431,6 +518,11 @@ never use what it does not declare.
 | `games:saves` | Your saves | install | No, on at install | No | keep its save in your files |
 | `tile` | Live tile | install | No, on at install | No | put what it is doing on its tile |
 | `vibrate` | Vibration | install | No, on at install | No | vibrate the phone |
+| `workout` | Workouts | install | No, on at install | Yes | keep a workout running with the screen off and show it on the lock |
+| `activity:read` | Your steps | asked | Yes, at first use | No | read your steps and active minutes |
+| `fitness:read` | Your fitness record | asked | Yes, at first use | No | read your workouts, routes or heart rate |
+| `fitness:write` | Your fitness record | asked | Yes, at first use | No | add workouts, routes or heart rate |
+| `live` | Live state | install | No, on at install | No | show what it is doing on your home and lock, with one action |
 
 An `install` permission is low risk: it is a switch on the install sheet, on by default and
 changeable after. An `asked` permission touches the person: the install sheet lists it as

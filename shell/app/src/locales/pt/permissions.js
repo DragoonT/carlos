@@ -34,4 +34,9 @@ export default {
   "games:saves": { name: "Seus saves", sentence: "guardar o save dele nos seus arquivos" },
   tile: { name: "Bloco ao vivo", sentence: "mostrar o que ele está fazendo no bloco dele" },
   vibrate: { name: "Vibração", sentence: "vibrar o telefone" },
+  workout: { name: "Treinos", sentence: "manter um treino rodando com a tela desligada e mostrá-lo na tela de bloqueio" },
+  "activity:read": { name: "Seus passos", sentence: "ler seus passos e minutos ativos" },
+  "fitness:read": { name: "Seu histórico de fitness", sentence: "ler seus treinos, rotas ou frequência cardíaca" },
+  "fitness:write": { name: "Seu histórico de fitness", sentence: "adicionar treinos, rotas ou frequência cardíaca" },
+  live: { name: "Estado ao vivo", sentence: "mostrar o que ele está fazendo na sua tela inicial e de bloqueio, com uma ação" },
 };

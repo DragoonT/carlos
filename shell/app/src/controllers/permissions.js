@@ -9,7 +9,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { t } from "@lightstart/i18n";
 import { computed, effect, signal } from "@lightstart/light/signals";
 import { windowId } from "../lib/installed.js";
-import { SYSTEM_FEATURES, decide, journalLine, keptAfter, permissionOf } from "../lib/permissions.js";
+import { SYSTEM_FEATURES, decide, journalLine, keptAfter, permissionOf, scopedAfter } from "../lib/permissions.js";
 import apps from "./apps.js";
 import journal from "./journal.js";
 import lock from "./lock.js";
@@ -64,7 +64,7 @@ import windows from "./windows.js";
 
 /** @typedef {{ key: string, who: string, permission: string, at: number }} Recent */
 
-/** @typedef {{ granted: string[], refused: string[] }} Kept */
+/** @typedef {{ granted: string[], refused: string[], scopes?: Record<string, import("../lib/permissions.js").GrantScope> }} Kept */
 
 /** @typedef {{ [origin: string]: Kept }} SitePermissions */
 
@@ -232,6 +232,56 @@ class Permissions extends Controller {
       allowed = true;
     }
     this._finish(entry, allowed);
+  }
+
+  /**
+   * The person's answer to a fitness access sheet: Allow records the grant with the kinds its
+   * switches cover and when history is read from; the rest answer as the generic prompt does.
+   * @param {"allow" | "once" | "refuse" | "dismiss"} choice
+   * @param {ReadonlyArray<string>} kinds
+   * @param {number} since
+   * @returns {Promise<void>}
+   */
+  async answerFitness(choice, kinds, since) {
+    const entry = this._current;
+    if (entry === null) return;
+    this.prompt.value = null;
+    let allowed = false;
+    if (choice === "allow") {
+      await this._keepScoped(entry.key, entry.permission, kinds, since);
+      allowed = true;
+    } else if (choice === "refuse") {
+      await this._keep(entry.key, entry.permission, "refuse");
+    } else if (choice === "once") {
+      this._addOnce(entry.key, entry.permission);
+      allowed = true;
+    }
+    this._finish(entry, allowed);
+  }
+
+  /**
+   * Write a narrowed fitness grant: the permission allowed, and the kinds and since its sheet chose.
+   * @param {string} key
+   * @param {string} permission
+   * @param {ReadonlyArray<string>} kinds
+   * @param {number} since
+   * @returns {Promise<void>}
+   */
+  async _keepScoped(key, permission, kinds, since) {
+    if (!key.startsWith("app:")) {
+      await this._keep(key, permission, "allow");
+      return;
+    }
+    const record = apps.byId(key.slice(4));
+    if (record === null) return;
+    const kept = scopedAfter({ granted: record.granted, refused: record.refused, scopes: /** @type {Kept} */ (/** @type {unknown} */ (record)).scopes }, permission, kinds, since);
+    await store.update(record.id, /** @type {import("../../../contract.ts").InstallChoice} */ (/** @type {unknown} */ ({
+      granted: kept.granted,
+      refused: kept.refused,
+      scopes: kept.scopes,
+      start: record.start,
+      notifications: record.notifications,
+    })));
   }
 
   /**

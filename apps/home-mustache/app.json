@@ -62,6 +62,7 @@
     "previewQuery": "music=0"
   },
   "uses": [],
-  "version": "1.0.3",
+  "api": 5,
+  "version": "1.1.0",
   "tested": []
 }

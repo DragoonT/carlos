@@ -105,6 +105,32 @@ export interface Api {
   sayStop(): void;
   /** Whether Carlos's voice can speak now, and plain words for why not when it cannot. */
   voiceStatus(): VoiceStatus;
+  /** Start the one workout; a second fails with "a workout is already running in <app>". */
+  workoutStart(app: string, kind: WorkoutKind, gps: boolean, heart: string): { id: string };
+  /** What the lock and the home show of the workout: a title and up to four figures, at most once a second. */
+  workoutUpdate(app: string, id: string, title: string, figures: WorkoutFigure[]): boolean;
+  /** Pause, resume, lap or end it, from the app, the lock or the home. */
+  workoutControl(app: string, id: string, action: "pause" | "resume" | "lap" | "end", from: "app" | "lock" | "home"): boolean;
+  /** The route's samples the system kept after `since` (ms), at most 5,000, for a frame that died. */
+  workoutSamples(app: string, id: string, since: number): WorkoutSample[];
+  /** Say a line on the lock, at most once every 30 s; false when it was too soon. */
+  workoutAnnounce(app: string, id: string, text: string): boolean;
+  /** The current workout, or null. */
+  workoutState(): WorkoutState | null;
+  /** Today's steps and active minutes, or unavailable and zero without a step counter. */
+  activityToday(): ActivityToday;
+  /** The kept days from `from` to `to` (YYYY-MM-DD), at most 366; a longer span is refused. */
+  activityDays(from: string, to: string): ActivityDay[];
+  /** Scan for Heart Rate sensors for 1 to 30 seconds; empty without Bluetooth. */
+  heartScan(seconds: number): HeartDevice[];
+  /** Pair and subscribe to a sensor; the first app to connect it owns it. */
+  heartConnect(app: string, id: string): HeartResult;
+  /** Stop listening to a sensor; its app keeps owning it. */
+  heartDisconnect(id: string): boolean;
+  /** Remove the app's ownership and the pairing; another app's device is refused. */
+  heartForget(app: string, id: string): boolean;
+  /** The sensors an app owns, with whether each is connected now. */
+  heartDevices(app: string): HeartOwnedDevice[];
   /** Whether a modem with messaging is available (mmcli and a modem). */
   messagesAvailable(): boolean;
   /** The current call, the recent calls (newest first) and the call audio. */
@@ -1096,6 +1122,101 @@ export interface SiteNotificationEvent {
   at: number;
 }
 
+/** A workout's kind. */
+export type WorkoutKind = "run" | "walk" | "ride" | "strength" | "other";
+
+/** One figure the app computes for the lock and the home: a label and its value. */
+export interface WorkoutFigure {
+  label: string;
+  value: string;
+}
+
+/** One position a workout's route kept, with the heart rate when a reading was waiting. */
+export interface WorkoutSample {
+  at: number;
+  lat: number;
+  lon: number;
+  alt: number;
+  accuracy: number;
+  speed: number;
+  heading: number;
+  bpm?: number;
+}
+
+/** The current workout as the system shows it. */
+export interface WorkoutState {
+  id: string;
+  app: string;
+  kind: WorkoutKind;
+  state: "recording" | "paused";
+  startedAt: number;
+  title: string;
+  figures: WorkoutFigure[];
+  gps: { on: boolean; fix: boolean; accuracy: number };
+}
+
+/** What the person did to a workout on the lock or the home, for the app to hear. */
+export interface WorkoutControlEvent {
+  id: string;
+  action: "pause" | "resume" | "lap" | "end";
+  from: "app" | "lock" | "home";
+}
+
+/** A line a workout asks the lock to show for a moment. */
+export interface WorkoutAnnounceEvent {
+  id: string;
+  text: string;
+}
+
+/** Today's steps as the step counter saw them. */
+export interface ActivityToday {
+  available: boolean;
+  steps: number;
+  activeMinutes: number;
+  byHour: number[];
+}
+
+/** One day's steps, active minutes and hourly counts. */
+export interface ActivityDay {
+  date: string;
+  steps: number;
+  activeMinutes: number;
+  byHour: number[];
+}
+
+/** A Heart Rate sensor a scan found: its address, name, signal, battery and pairing. */
+export interface HeartDevice {
+  id: string;
+  name: string;
+  rssi: number;
+  /** -1 when BlueZ does not know it. */
+  battery: number;
+  paired: boolean;
+}
+
+/** A sensor an app owns, and whether it is connected now. */
+export interface HeartOwnedDevice extends HeartDevice {
+  connected: boolean;
+}
+
+/** Whether connecting a sensor worked, and plain words for why not. */
+export interface HeartResult {
+  ok: boolean;
+  reason: string;
+}
+
+/** One heart-rate notification, as the sensor sent it. */
+export interface HeartRateEvent {
+  device: string;
+  app: string;
+  at: number;
+  bpm: number;
+  /** RR intervals in seconds. */
+  rr: number[];
+  /** true or false when the sensor supports it, null when it does not. */
+  contact: boolean | null;
+}
+
 export interface Events {
   /** The backend sends none: the tests send one to check that events reach the page. */
   tick: number;
@@ -1127,6 +1248,20 @@ export interface Events {
   reminder: ReminderEvent;
   /** The current call whenever it changes, null when there is none. */
   call: CallInfo | null;
+  /** One route sample as it is recorded, with the heart rate when one was waiting. */
+  workoutSample: WorkoutSample;
+  /** A pause, resume, lap or end the person did on the lock or the home. */
+  workoutControl: WorkoutControlEvent;
+  /** The workout's state after a start, an update, a pause, a resume, a lap or an end (null). */
+  workout: WorkoutState | null;
+  /** A line the workout asks the lock to show for a moment. */
+  workoutAnnounce: WorkoutAnnounceEvent;
+  /** Today's steps changed. */
+  activity: ActivityToday;
+  /** The Heart Rate sensors a scan has seen so far, and its final list. */
+  heartDevices: HeartDevice[];
+  /** One heart-rate notification from a sensor an app connected. */
+  heartRate: HeartRateEvent;
   /** A message that arrived or was sent, kept by the messages broker. */
   message: Message;
   /** A conversation whose last message, names or unread count changed. */

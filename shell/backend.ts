@@ -46,6 +46,9 @@ import { carlosActions } from "./src/actions.ts";
 import { DeviceState } from "./src/device.ts";
 import { gauge, watchPower } from "./src/power.ts";
 import { MemoryWatch } from "./src/memory.ts";
+import { Workout } from "./src/workout.ts";
+import { Activity } from "./src/activity.ts";
+import { Heart } from "./src/heart.ts";
 import { ProcessMemory } from "./src/process-memory.ts";
 import { modem } from "./src/modem.ts";
 import { choiceOf } from "./src/network.ts";
@@ -146,6 +149,24 @@ const route = (service: string, name: string, value: unknown): void => {
   host.emitter(service, (event, payload) => app.emit(event, payload))(name, value);
 };
 
+// The one workout and the step counter: the workout keeps the route under the state folder and
+// holds suspend while it runs; the counter reads the phone's IIO steps channel every minute.
+const workout = new Workout({
+  dir: stateDir,
+  location: app.location,
+  emit: (event, value) => route("workout", event, value),
+});
+const activity = new Activity({
+  dir: stateDir,
+  emit: (event, value) => route("activity", event, value),
+});
+// The heart-rate sensors: BlueZ over D-Bus, feeding readings to the running workout.
+const heart = new Heart({
+  dir: stateDir,
+  workout,
+  emit: (event, value) => route("heart", event, value),
+});
+
 // The persons, their records and the page's old contact view live in the state folder, and name
 // every caller and sender the other services see.
 const people = new People({ dir: stateDir, home });
@@ -235,6 +256,9 @@ host = new ServiceHost(
     messages,
     calls,
     tasks,
+    workout,
+    activity,
+    heart,
     devices,
     network,
     settings,
@@ -251,6 +275,7 @@ host = new ServiceHost(
 host.register(app);
 const emitShell = host.emitter("shell", (name, value) => app.emit(name, value));
 memory.start();
+activity.start();
 
 // The device's state: the backend reads it and the page mirrors it (@carlos/models/device.ts).
 const readBattery = gauge("/sys/class/power_supply");
@@ -387,7 +412,10 @@ process.on("SIGUSR2", () => {
   }
 });
 
-watchScreen((on) => emitShell("screen", on));
+watchScreen((on) => {
+  emitShell("screen", on);
+  if (on) activity.resume();
+});
 
 
 // One journal line says how the system around the shell looks.

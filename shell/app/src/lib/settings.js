@@ -40,6 +40,7 @@ export const PAGES = Object.freeze([
   { id: "privacy", name: "Privacy", icon: "shield", tint: "magenta", caption: "What the system blocks before it loads, and which apps may use what.", view: "carlos-settings-privacy", order: 5 },
   { id: "passwords", name: "Passwords", icon: "lock", tint: "emerald", caption: "The logins carlOS offers to fill in, and the sites it never saves for.", view: "carlos-settings-passwords", order: 5 },
   { id: "permissions", name: "Permissions", icon: "shield", tint: "magenta", caption: "Which apps may use the camera, the microphone, your location and the rest.", view: "carlos-settings-permissions", order: 5, hidden: true },
+  { id: "fitness", name: "Fitness", icon: "bolt", tint: "crimson", caption: "The fitness record carlOS keeps, and the apps that may read or write it.", view: "carlos-settings-fitness", order: 5, hidden: true },
   { id: "security", name: "Security", icon: "lock", tint: "emerald", caption: "How your data is kept unreadable off this machine, and starting again.", view: "carlos-settings-security", order: 6 },
   { id: "updates", name: "Updates", icon: "download", tint: "teal", caption: "Keep carlOS up to date.", view: "carlos-settings-updates", order: 0 },
   { id: "about", name: "About", icon: "settings", tint: "crimson", caption: "This machine and the system it runs.", view: "carlos-settings-about", order: 8 },

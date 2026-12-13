@@ -26,6 +26,9 @@ import type { Calls } from "./src/calls.ts";
 import { callsService } from "./src/calls.ts";
 import type { Tasks } from "./src/tasks.ts";
 import { tasksService } from "./src/tasks.ts";
+import { Workout, workoutService } from "./src/workout.ts";
+import { Activity, activityService } from "./src/activity.ts";
+import { Heart, heartService } from "./src/heart.ts";
 import type { Devices } from "./src/devices.ts";
 import { devicesService } from "./src/devices.ts";
 import type { Network } from "./src/network.ts";
@@ -64,6 +67,9 @@ export interface Parts {
   messages: Messages;
   calls: Calls;
   tasks: Tasks;
+  workout?: Workout;
+  activity?: Activity;
+  heart?: Heart;
   devices: Devices;
   network: Network;
   settings: Settings;
@@ -77,31 +83,40 @@ export interface Parts {
   session: SessionOptions;
 }
 
-export const composeServices = (parts: Parts): Service[] => [
-  shellService(parts.app),
-  accessService(parts.app),
-  filesService(parts.files),
-  photosService(parts.photos),
-  musicService(parts.music),
-  cameraService(parts.camera, parts.photos),
-  meService(parts.me),
-  authService(parts.auth),
-  messagesService(parts.messages),
-  callsService(parts.calls),
-  tasksService(parts.tasks),
-  devicesService(parts.devices),
-  networkService(parts.network),
-  sessionService(parts.session),
-  settingsService(parts.settings),
-  timeZoneService(new TimeZones()),
-  securityService(parts.security),
-  storeService(parts.store),
-  terminalService(parts.terminals),
-  aiService(parts.ai),
-  voiceService(parts.voice),
-  passwordsService(parts.passwords),
-  memoryService(parts.memory),
-  reportService(parts.app),
-  resetService(new Reset()),
-  exportService(new Export({ stateDir: stateDirOf(parts.app.userDataDir), downloads: parts.app.downloadsDir })),
-];
+export const composeServices = (parts: Parts): Service[] => {
+  const stateDir = stateDirOf(parts.app.userDataDir);
+  const workout = parts.workout ?? new Workout({ dir: stateDir, location: parts.app.location, emit: (event, value) => parts.app.emit(event, value) });
+  const activity = parts.activity ?? new Activity({ dir: stateDir, emit: (event, value) => parts.app.emit(event, value) });
+  const heart = parts.heart ?? new Heart({ dir: stateDir, workout, emit: (event, value) => parts.app.emit(event, value) });
+  return [
+    shellService(parts.app),
+    accessService(parts.app),
+    filesService(parts.files),
+    photosService(parts.photos),
+    musicService(parts.music),
+    cameraService(parts.camera, parts.photos),
+    meService(parts.me),
+    authService(parts.auth),
+    messagesService(parts.messages),
+    callsService(parts.calls),
+    tasksService(parts.tasks),
+    workoutService(workout),
+    activityService(activity),
+    heartService(heart),
+    devicesService(parts.devices),
+    networkService(parts.network),
+    sessionService(parts.session),
+    settingsService(parts.settings),
+    timeZoneService(new TimeZones()),
+    securityService(parts.security),
+    storeService(parts.store),
+    terminalService(parts.terminals),
+    aiService(parts.ai),
+    voiceService(parts.voice),
+    passwordsService(parts.passwords),
+    memoryService(parts.memory),
+    reportService(parts.app),
+    resetService(new Reset()),
+    exportService(new Export({ stateDir, downloads: parts.app.downloadsDir })),
+  ];
+};

@@ -8,7 +8,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import { follow, isMusic, whenCarlos } from "@carlos/host";
 
-/** @import { Carlos, Line, Music } from "@carlos/host" */
+/** @import { Carlos, Line, LiveLine, Music, WorkoutBox } from "@carlos/host" */
 
 /**
  * @typedef {{ id: string, name: string, ground: string, ink: string, inkDim: string, accent: string, font: string, fontUrl: string }} Theme
@@ -42,6 +42,10 @@ class Home extends Controller {
   apps = signal(/** @type {Apps} */ ({ pinned: [], others: [], dock: [] }));
   /** @type {import("@lightstart/light/signals").Signal<Music | null>} */
   music = signal(/** @type {Music | null} */ (null));
+  /** @type {import("@lightstart/light/signals").Signal<WorkoutBox | null>} */
+  workout = signal(/** @type {WorkoutBox | null} */ (null));
+  /** @type {import("@lightstart/light/signals").Signal<LiveLine[]>} */
+  live = signal(/** @type {LiveLine[]} */ ([]));
   now = signal(new Date());
   ready = signal(false);
   /** @type {import("@lightstart/light/signals").Signal<Info | null>} */
@@ -89,6 +93,8 @@ class Home extends Controller {
     this.$own(follow("home.lines", this.lines));
     this.$own(follow("home.apps", this.apps, isApps));
     this.$own(follow("home.music", this.music));
+    this.$own(follow("home.workout", this.workout));
+    this.$own(follow("home.live", this.live));
     this.ready.value = true;
   }
 
@@ -104,6 +110,23 @@ class Home extends Controller {
 
   search() {
     void this._carlos?.request("home.search").catch(() => null);
+  }
+
+  /**
+   * Pause, resume or lap the running workout.
+   * @param {"pause" | "resume" | "lap"} action
+   */
+  async workoutControl(action) {
+    await this._carlos?.request("home.workout.control", [action]).catch(() => false);
+  }
+
+  /**
+   * An app's live action.
+   * @param {string} app
+   * @param {string} actionId
+   */
+  liveAction(app, actionId) {
+    void this._carlos?.request("home.live.action", [app, actionId]).catch(() => null);
   }
 
   /** @param {"toggle" | "next" | "previous"} control */

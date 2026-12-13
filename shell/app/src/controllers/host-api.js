@@ -34,6 +34,14 @@ import {
   readMessagesRemove,
   readMessagesSend,
   readNotify,
+  readActivityDays,
+  readHeartConnect,
+  readHeartDisconnect,
+  readLive,
+  readWorkoutAnnounce,
+  readWorkoutSamples,
+  readWorkoutStart,
+  readWorkoutUpdate,
   readPeopleAddAccount,
   readPeopleCreate,
   readPeopleExport,
@@ -53,7 +61,8 @@ import {
   refusal,
 } from "../lib/host-api.js";
 import { servesApi } from "../lib/components.js";
-import { capabilityRefusal, eventAllowed, planOf, usesModels } from "../lib/host-rows.js";
+import { capabilityRefusal, eventAllowed, filterRows, fitnessModel, planOf, restrictRemove, rowOwned, stampWrite, usesModels } from "../lib/host-rows.js";
+import { scopeOf } from "../lib/permissions.js";
 import { hostScripts } from "../lib/host-scripts.js";
 import { sizeIn } from "../lib/size.js";
 import { backgroundFile } from "../lib/appearance.js";
@@ -89,6 +98,7 @@ import notifications from "./notifications.js";
 import permissions from "./permissions.js";
 import person from "./person.js";
 import preferences from "./preferences.js";
+import { pickHeartSheet } from "./fitness.js";
 import power from "./power.js";
 import start from "./start.js";
 import tasks from "./tasks.js";
@@ -111,7 +121,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -159,23 +169,36 @@ class HostApi extends Controller {
   /** The persons and records `people.rows` serves, kept live for the apps that read them. */
   personRows = liveRows(this, personModel, () => ({}));
   recordRows = liveRows(this, recordModel, () => ({}));
+  /** The app that holds the running workout, so its control, samples and state reach it only. */
+  _workoutApp = "";
+  /** The running workout as the lock and the home draw it, or null. @type {Signal<import("../../../contract.ts").WorkoutState | null>} */
+  _workout = signal(/** @type {import("../../../contract.ts").WorkoutState | null} */ (null));
+  /** Each app's `live` line, one per app, cleared by `null` and when the app goes. @type {Map<string, { label: string, text: string, action: { id: string, label: string } | null }>} */
+  _live = new Map();
+  /** Bumped when a `live` line is set or cleared, so the mirrored lists follow. */
+  _liveChanged = signal(0);
   /** @type {Map<string, HostSession>} */
   _sessions = new Map();
   /** The values a session may follow, owned here; a session is told one when it says hello. @type {Record<string, Signal<unknown>>} */
   _values = {
     "lock.lines": signal(/** @type {unknown} */ (null)),
     "lock.music": signal(/** @type {unknown} */ (null)),
+    "lock.workout": signal(/** @type {unknown} */ (null)),
+    "lock.live": signal(/** @type {unknown} */ ([])),
     "lock.glance": signal(/** @type {unknown} */ (null)),
     "lock.theme": signal(/** @type {unknown} */ (null)),
     "home.info": signal(/** @type {unknown} */ (null)),
     "home.lines": signal(/** @type {unknown} */ (null)),
     "home.apps": signal(/** @type {unknown} */ (null)),
     "home.music": signal(/** @type {unknown} */ (null)),
+    "home.workout": signal(/** @type {unknown} */ (null)),
+    "home.live": signal(/** @type {unknown} */ ([])),
     "keyboard.info": signal(/** @type {unknown} */ (null)),
     "keyboard.field": signal(/** @type {unknown} */ (null)),
     "system.battery": signal(/** @type {unknown} */ (null)),
     "system.theme": signal(/** @type {unknown} */ (null)),
     "media.now": signal(/** @type {unknown} */ (null)),
+    "activity.today": signal(/** @type {unknown} */ (null)),
   };
 
   constructor() {
@@ -214,12 +237,16 @@ class HostApi extends Controller {
     };
     watch("lock.lines", () => this._linesValue());
     watch("lock.music", () => this._musicValue(), (last, next) => musicChanged(/** @type {LockMusic | null} */ (last), /** @type {LockMusic | null} */ (next)));
+    watch("lock.workout", () => this._workoutValue());
+    watch("lock.live", () => this._liveValue(lockLook.privacy.value.live));
     watch("lock.glance", () => this._glanceValue());
     watch("lock.theme", () => look.packageTheme.value);
     watch("home.info", () => ({ ...this._homeInfoValue(), now: 0 }));
     watch("home.lines", () => this._homeLinesValue());
     watch("home.apps", () => this._homeAppsValue());
     watch("home.music", () => this._homeMusicValue(), (last, next) => musicChanged(/** @type {LockMusic | null} */ (last), /** @type {LockMusic | null} */ (next)));
+    watch("home.workout", () => this._workoutValue());
+    watch("home.live", () => this._liveValue(true));
     watch("keyboard.info", () => this._keyboardInfoValue());
     watch("keyboard.field", () => keyboard.fieldState.value);
     watch("system.battery", () => device.now("battery"));
@@ -230,6 +257,47 @@ class HostApi extends Controller {
     const messageRequests = backend().on("messageProvider", (value) => this._providerRequest(value, "messages"));
     this.$own(callRequests);
     this.$own(messageRequests);
+
+    const activityEvent = backend().on("activity", (value) => {
+      const target = this._values["activity.today"];
+      if (target !== undefined) target.value = value;
+    });
+    this.$own(activityEvent);
+    void backend()
+      .call.activityToday()
+      .then((value) => {
+        const target = this._values["activity.today"];
+        if (target !== undefined) target.value = value;
+      })
+      .catch(() => {});
+
+    const workoutState = backend().on("workout", (value) => this._workoutChanged(value));
+    const workoutControl = backend().on("workoutControl", (value) => this._relayWorkout("workoutControl", value));
+    const workoutSample = backend().on("workoutSample", (value) => this._relayWorkout("workoutSample", value));
+    const heartRate = backend().on("heartRate", (value) => this._heartRate(value));
+    this.$own(workoutState);
+    this.$own(workoutControl);
+    this.$own(workoutSample);
+    this.$own(heartRate);
+    void backend()
+      .call.workoutState()
+      .then((state) => {
+        if (state !== null && typeof state.app === "string") this._workoutApp = state.app;
+        this._workout.value = state;
+      })
+      .catch(() => {});
+
+    const pruneLive = effect(() => {
+      const installed = new Set(apps.installed.value.map((record) => record.id));
+      let gone = false;
+      for (const id of [...this._live.keys()])
+        if (!installed.has(id)) {
+          this._live.delete(id);
+          gone = true;
+        }
+      if (gone) this._liveChanged.value += 1;
+    });
+    this.$own(() => pruneLive.dispose());
 
     const rowChanges = modelChanged.on((change) => {
       for (const session of this._sessions.values()) {
@@ -347,6 +415,15 @@ class HostApi extends Controller {
       session.events = { ...(session.events ?? {}), calls, messages };
       session.stops.push(relay(port, { "calls.on": calls, "messages.onSend": messages }));
     }
+    if (record.kind !== "lockscreen" && record.kind !== "home" && record.kind !== "keyboard" && apiOf(record) >= 5) {
+      const workoutControl = /** @type {Emitter<unknown>} */ (event());
+      const workoutSample = /** @type {Emitter<unknown>} */ (event());
+      const workoutState = /** @type {Emitter<unknown>} */ (event());
+      const heart = /** @type {Emitter<unknown>} */ (event());
+      const live = /** @type {Emitter<unknown>} */ (event());
+      session.events = { ...(session.events ?? {}), workoutControl, workoutSample, workoutState, heart, live };
+      session.stops.push(relay(port, { "workout.control": workoutControl, "workout.sample": workoutSample, "workout.state": workoutState, "heart.rate": heart, "live.action": live }));
+    }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
       const wake = /** @type {Emitter<unknown>} */ (event());
@@ -385,6 +462,107 @@ class HostApi extends Controller {
     emitter?.emit(value);
   }
 
+  /**
+   * Keeps the workout's owner from its state, and passes the state to that app only. When the
+   * workout ends (null) the app that held it still hears it.
+   * @param {unknown} value
+   */
+  _workoutChanged(value) {
+    const state = typeof value === "object" && value !== null ? /** @type {Record<string, unknown>} */ (value) : null;
+    const app = state !== null && typeof state["app"] === "string" ? state["app"] : "";
+    if (app.length > 0) this._workoutApp = app;
+    const owner = this._workoutApp;
+    if (app.length === 0) this._workoutApp = "";
+    this._workout.value = /** @type {import("../../../contract.ts").WorkoutState | null} */ (state);
+    if (owner.length === 0) return;
+    this._sessions.get(owner)?.events?.workoutState?.emit(value);
+  }
+
+  /**
+   * Passes a workout's control or sample to the app that holds it, and to no other.
+   * @param {"workoutControl" | "workoutSample"} key
+   * @param {unknown} value
+   */
+  _relayWorkout(key, value) {
+    if (this._workoutApp.length === 0) return;
+    const emitter = key === "workoutControl" ? this._sessions.get(this._workoutApp)?.events?.workoutControl : this._sessions.get(this._workoutApp)?.events?.workoutSample;
+    emitter?.emit(value);
+  }
+
+  /**
+   * Passes a heart-rate notification to its sensor's owner only.
+   * @param {unknown} value
+   */
+  _heartRate(value) {
+    if (typeof value !== "object" || value === null) return;
+    const app = /** @type {Record<string, unknown>} */ (value)["app"];
+    if (typeof app !== "string") return;
+    this._sessions.get(app)?.events?.heart?.emit(value);
+  }
+
+  /**
+   * The system's Bluetooth picker over the asking app: the person picks one heart-rate sensor, and
+   * only that one is shared with the app.
+   * @param {string} app
+   * @param {string} appName
+   */
+  pickHeart(app, appName) {
+    return pickHeartSheet(app, appName);
+  }
+
+  /**
+   * Each app's live line as a list, for the lock and the home to draw; one per installed app.
+   * @returns {Array<{ app: string, appName: string, label: string, text: string, action: { id: string, label: string } | null }>}
+   */
+  liveLines() {
+    const installed = new Map(apps.installed.value.map((record) => [record.id, record]));
+    /** @type {Array<{ app: string, appName: string, label: string, text: string, action: { id: string, label: string } | null }>} */
+    const lines = [];
+    for (const [app, state] of this._live) {
+      const record = installed.get(app);
+      if (record !== undefined) lines.push({ app, appName: record.name, ...state });
+    }
+    return lines;
+  }
+
+  /**
+   * The live lines a lock or a home may draw, with the lock's privacy choice.
+   * @param {boolean} allowed
+   * @returns {Array<{ app: string, appName: string, label: string, text: string, action?: { id: string, label: string } }>}
+   */
+  _liveValue(allowed) {
+    const changed = this._liveChanged.value;
+    if (!Number.isFinite(changed) || !allowed) return [];
+    return this.liveLines().map((line) => (line.action === null ? { app: line.app, appName: line.appName, label: line.label, text: line.text } : { ...line, action: { ...line.action } }));
+  }
+
+  /** The running workout as the lock and the home draw it, or null. @returns {{ app: string, appName: string, kind: string, state: "recording" | "paused", title: string, figures: Array<{ label: string, value: string }> } | null} */
+  _workoutValue() {
+    const workout = this._workout.value;
+    if (workout === null) return null;
+    const record = apps.installed.value.find((candidate) => candidate.id === workout.app);
+    return {
+      app: workout.app,
+      appName: record?.name ?? workout.app,
+      kind: workout.kind,
+      state: workout.state,
+      title: workout.title,
+      figures: workout.figures.map((figure) => ({ label: figure.label, value: figure.value })),
+    };
+  }
+
+  /**
+   * The person tapped an app's live action: it reaches the app, waking its frame as another relayed
+   * event does.
+   * @param {string} app
+   * @param {string} actionId
+   */
+  liveAction(app, actionId) {
+    const state = this._live.get(app);
+    const label = state?.action?.id === actionId ? state.action.label : "";
+    this._sessions.get(app)?.events?.live?.emit({ action: { id: actionId, label } });
+  }
+
   /** @returns {HostSession[]} */
   _lockSessions() {
     return [...this._sessions.values()].filter((session) => session.record.kind === "lockscreen");
@@ -400,6 +578,7 @@ class HostApi extends Controller {
     const names = ["system.theme"];
     if (refusal(record, "system.battery") === null && record.granted.includes("system:battery")) names.push("system.battery");
     if (record.granted.includes("media")) names.push("media.now");
+    if (record.granted.includes("activity:read")) names.push("activity.today");
     return names;
   }
 
@@ -446,7 +625,7 @@ class HostApi extends Controller {
       weather: weather.current.value,
       playing: player.nowPlaying.value,
       battery: device.battery.value,
-      privacy: { messages: "names", task: "title", weather: true, music: true },
+      privacy: { messages: "names", task: "title", weather: true, music: true, live: true },
     });
   }
 
@@ -668,7 +847,15 @@ class HostApi extends Controller {
         else player.previous();
       value = this._musicValue();
     } else if (method === "lock.glance") value = this._glanceValue();
-    else if (method === "lock.unlock") value = await lock.go();
+    else if (method === "lock.workout") value = this._workoutValue();
+    else if (method === "lock.workout.control") {
+      const workout = this._workout.value;
+      value = workout === null ? false : await backend().call.workoutControl(workout.app, workout.id, /** @type {"pause" | "resume" | "lap"} */ (args[0]), "lock");
+    } else if (method === "lock.live") value = this._liveValue(lockLook.privacy.value.live);
+    else if (method === "lock.live.action") {
+      this.liveAction(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
+      value = null;
+    } else if (method === "lock.unlock") value = await lock.go();
     else if (method === "lock.opened") {
       lock.opened();
       value = null;
@@ -686,6 +873,14 @@ class HostApi extends Controller {
         else if (method === "home.music.next") player.next();
         else player.previous();
       value = this._homeMusicValue();
+    } else if (method === "home.workout") value = this._workoutValue();
+    else if (method === "home.workout.control") {
+      const workout = this._workout.value;
+      value = workout === null ? false : await backend().call.workoutControl(workout.app, workout.id, /** @type {"pause" | "resume" | "lap"} */ (args[0]), "home");
+    } else if (method === "home.live") value = this._liveValue(true);
+    else if (method === "home.live.action") {
+      this.liveAction(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
+      value = null;
     } else if (method === "home.open") {
       const id = /** @type {string} */ (args[0]);
       const record = apps.installed.value.find((candidate) => candidate.id === id && candidate.kind !== "lockscreen" && candidate.kind !== "home");
@@ -1030,6 +1225,79 @@ class HostApi extends Controller {
         throw new Error(read.error);
       }
       value = await act("messages.draft", read.value);
+    } else if (method === "workout.start") {
+      const read = readWorkoutStart(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      if (windows.front.value !== windowId(session.record.id)) {
+        const reason = session.record.name + " may only start a workout while it is in front";
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      value = await backend().call.workoutStart(session.record.id, /** @type {import("../../../contract.ts").WorkoutKind} */ (read.value.kind), read.value.gps, read.value.heart);
+    } else if (method === "workout.update") {
+      const read = readWorkoutUpdate(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.workoutUpdate(session.record.id, read.value.id, read.value.title, read.value.figures);
+    } else if (method === "workout.pause" || method === "workout.resume" || method === "workout.lap" || method === "workout.end") {
+      const id = /** @type {{ id: string }} */ (args[0]).id;
+      const action = /** @type {"pause" | "resume" | "lap" | "end"} */ (method.slice("workout.".length));
+      value = await backend().call.workoutControl(session.record.id, id, action, "app");
+    } else if (method === "workout.samples") {
+      const read = readWorkoutSamples(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.workoutSamples(session.record.id, read.value.id, read.value.since);
+    } else if (method === "workout.announce") {
+      const read = readWorkoutAnnounce(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.workoutAnnounce(session.record.id, read.value.id, read.value.text);
+    } else if (method === "workout.state") value = await backend().call.workoutState();
+    else if (method === "activity.today") value = await backend().call.activityToday();
+    else if (method === "activity.days") {
+      const read = readActivityDays(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.activityDays(read.value.from, read.value.to);
+    } else if (method === "heart.pick") value = await this.pickHeart(session.record.id, session.record.name);
+    else if (method === "heart.connect") {
+      const read = readHeartConnect(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.heartConnect(session.record.id, read.value.device);
+    } else if (method === "heart.disconnect") {
+      const read = readHeartDisconnect(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const owned = await backend().call.heartDevices(session.record.id);
+      value = owned.some((device) => device.id === read.value.device) ? await backend().call.heartDisconnect(read.value.device) : false;
+    } else if (method === "heart.devices") value = await backend().call.heartDevices(session.record.id);
+    else if (method === "live.set") {
+      const read = readLive(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      if (read.value === null) this._live.delete(session.record.id);
+      else this._live.set(session.record.id, read.value);
+      this._liveChanged.value += 1;
+      value = true;
     } else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     else if (method === "window.setTitle") {
@@ -1062,7 +1330,42 @@ class HostApi extends Controller {
       return frame(false, denied);
     }
     try {
-      const answer = await worker.request(plan.name, plan.payload);
+      const fitness = fitnessModel(plan.model);
+      const app = session.record.id;
+      let payload = plan.payload;
+      if (fitness !== null && plan.capability === "fitness:write") {
+        const box = typeof payload === "object" && payload !== null ? /** @type {Record<string, unknown>} */ (payload) : {};
+        const action = typeof box["action"] === "string" ? box["action"] : "";
+        const inner = typeof box["payload"] === "object" && box["payload"] !== null ? /** @type {Record<string, unknown>} */ (box["payload"]) : null;
+        if ((action === "MODEL:EDIT" || action === "MODEL:REMOVE") && inner !== null) {
+          const existing = await worker.request(plan.name, { action: "MODEL:GET", model: plan.model, payload: { id: inner["id"] } });
+          if (!rowOwned(existing, app)) {
+            const reason = "an app changes only its own " + plan.model + " rows";
+            this._log(session, "stores.request", reason);
+            return frame(false, reason);
+          }
+        }
+        if (action === "MODEL:REMOVE_MANY" && inner !== null) {
+          const restricted = restrictRemove(inner, app);
+          if ("error" in restricted) {
+            this._log(session, "stores.request", restricted.error);
+            return frame(false, restricted.error);
+          }
+          payload = { ...box, payload: restricted.value };
+        } else if (inner !== null) {
+          const stamped = stampWrite(plan.model, action, inner, app);
+          if ("error" in stamped) {
+            this._log(session, "stores.request", stamped.error);
+            return frame(false, stamped.error);
+          }
+          payload = { ...box, payload: stamped.value };
+        } else if (plan.name === "store.addMany" && Array.isArray(box["rows"])) {
+          const rows = box["rows"].filter((row) => typeof row === "object" && row !== null).map((row) => ({ .../** @type {Record<string, unknown>} */ (row), app }));
+          payload = { ...box, rows };
+        }
+      }
+      let answer = await worker.request(plan.name, payload);
+      if (fitness !== null && plan.capability === "fitness:read") answer = filterRows(plan.model, answer, scopeOf(apps.byId(app) ?? session.record, "fitness:read"));
       this._log(session, "stores.request", "");
       return frame(true, answer);
     } catch (error) {

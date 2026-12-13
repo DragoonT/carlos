@@ -76,7 +76,7 @@ record without asking Fitness for anything.
 | Steps and active minutes | `activity.today()`, `activity.days({ from, to })`; the mirrored value `activity.today` | `activity:read`, asked |
 | What it is doing, with one action, on the home | `live.set({ label, text, action? })`, cleared with `null`; the event `live.action` when the person taps the action | `live`, install |
 | A heart-rate sensor | `heart.pick()`: the system's Bluetooth picker; then `heart.connect({ device })` and the `heart.rate` event | none to pick; only the picked device |
-| Read the shared record | rows of `workout`, `route`, `day`, `heartRate` and `count` over `stores.request` | `fitness:read`, asked, narrowed to the kinds ticked |
+| Read the shared record | rows of `workout`, `route`, `day`, `pulse` and `count` over `stores.request` | `fitness:read`, asked, narrowed to the kinds ticked |
 | Write to it | the same rows, written as the app's own; an app changes or removes only its own records | `fitness:write`, asked, narrowed to the kinds ticked |
 
 Never to an ordinary app: the GPS while no workout of its own is running and it is not in front;
@@ -114,7 +114,8 @@ asked for it.
   `live.set`. `null` clears it. One per app. The name follows the system's own word for an app's
   state (a live tile, a live app's state after its name), not any one layout's shape; `tile.set`
   (level 3) stays as it is, and Metro draws `live` on a tile whose app set none.
-- **`activity.today()`** → `{ steps, activeMinutes, goal, byHour }`, `byHour` 24 counts;
+- **`activity.today()`** → `{ available, steps, activeMinutes, byHour }`, `byHour` 24 counts,
+  `available` false where the phone has no step counter carlOS can read; the goal is the app's own;
   **`activity.days({ from, to })`** → one row per day, at most 366 days.
 - **`heart.pick({ for? })`** → `{ device: { id, name } }` or `{ device: null }` when the person
   cancelled. The picker scans for the Heart Rate service only, names each device with its signal
@@ -131,7 +132,8 @@ asked for it.
   is the app's to do (`files`), the record keeps the points.
 - **`day`**: `{ date, steps, activeMinutes, byHour }`, written by the system's step counter only;
   apps may read it, never write it.
-- **`heartRate`**: `{ id, app, workout?, at, bpm }`, kept at one sample per 5 s outside a workout.
+- **`pulse`**: `{ id, app, workout?, at, bpm }`, one heart-rate reading, kept at one per 5 s outside a
+  workout.
 - **`count`**: `{ id, app, exercise, reps, at }`, one row per add (twenty push-ups at 10:15). A
   day's total is the sum of its rows; a day with no rows has no total, not a zero.
 

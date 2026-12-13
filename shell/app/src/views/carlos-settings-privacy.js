@@ -35,6 +35,12 @@ class SettingsPrivacy extends View {
             endBox(html`<lc-icon name="os-right"></lc-icon>`),
             () => settings.setPage("permissions"),
           ),
+          actionItem(
+            t("settings.privacy.fitness"),
+            t("settings.privacy.fitnessCaption"),
+            endBox(html`<lc-icon name="os-right"></lc-icon>`),
+            () => settings.setPage("fitness"),
+          ),
           item(
             t("settings.privacy.searchEngine"),
             t("settings.privacy.searchEngineCaption"),

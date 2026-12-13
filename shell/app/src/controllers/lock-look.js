@@ -31,6 +31,7 @@ class LockLook extends Controller {
     task: preferences.saved.value?.lockTask === "count" ? "count" : "title",
     weather: preferences.saved.value?.lockWeather !== false,
     music: preferences.saved.value?.lockMusic !== false,
+    live: preferences.saved.value?.lockLive !== false,
   }));
 
   constructor() {
@@ -61,12 +62,13 @@ class LockLook extends Controller {
 
   /** @param {Partial<LockPrivacy>} patch */
   setPrivacy(patch) {
-    /** @type {Partial<Pick<Setting, "lockMessages" | "lockTask" | "lockWeather" | "lockMusic">>} */
+    /** @type {Partial<Pick<Setting, "lockMessages" | "lockTask" | "lockWeather" | "lockMusic" | "lockLive">>} */
     const changes = {};
     if (patch.messages === "count" || patch.messages === "names") changes.lockMessages = patch.messages;
     if (patch.task === "title" || patch.task === "count") changes.lockTask = patch.task;
     if (typeof patch.weather === "boolean") changes.lockWeather = patch.weather;
     if (typeof patch.music === "boolean") changes.lockMusic = patch.music;
+    if (typeof patch.live === "boolean") changes.lockLive = patch.live;
     return preferences.save(changes);
   }
 }

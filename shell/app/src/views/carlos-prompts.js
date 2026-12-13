@@ -19,6 +19,7 @@ class Prompts extends View {
       <carlos-people-picker></carlos-people-picker>
       <carlos-compose-sheet></carlos-compose-sheet>
       <carlos-dial-confirm></carlos-dial-confirm>
+      <carlos-heart-picker></carlos-heart-picker>
     `;
   }
 }

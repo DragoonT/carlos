@@ -168,6 +168,9 @@ export class Location {
   private offTimer: unknown = null;
   private current: Position | null = null;
   private waiters = new Set<(position: Position | null) => void>();
+  private listeners = new Set<(position: Position) => void>();
+  /** The interval a workout asked for while it holds the GPS without a frame, or 0 for none. */
+  private holdMs = 0;
 
   constructor(options: LocationOptions = {}) {
     this.run = options.run ?? defaultRun;
@@ -262,6 +265,26 @@ export class Location {
   }
 
   /**
+   * A caller that is not a frame (a workout) holds the GPS and hears every position read, about
+   * `intervalMs` apart. The returned release stops the hold; a hold and a release are counted like
+   * a frame's starts and stops.
+   * @param listener called with each new position
+   * @param intervalMs how often the reading is taken while the hold lasts
+   */
+  async hold(listener: (position: Position) => void, intervalMs = 1000): Promise<void> {
+    this.listeners.add(listener);
+    if (this.holdMs === 0 || intervalMs < this.holdMs) this.holdMs = intervalMs;
+    await this.start();
+  }
+
+  /** One hold stops; with the last the reading returns to the frames' own interval. @param listener */
+  release(listener: (position: Position) => void): void {
+    this.listeners.delete(listener);
+    if (this.listeners.size === 0) this.holdMs = 0;
+    this.stop();
+  }
+
+  /**
    * A controlled frame's session just attached: while a position is known and location is in use,
    * it gets the override too.
    * @param sessionId
@@ -304,7 +327,7 @@ export class Location {
       this.pollTimer = null;
       if (generation !== this.generation || this.stopped) return;
       void this.pollOnce(generation);
-    }, this.pollMs);
+    }, this.listeners.size > 0 && this.holdMs > 0 ? this.holdMs : this.pollMs);
   }
 
   private async pollOnce(generation: number): Promise<void> {
@@ -322,6 +345,7 @@ export class Location {
     const position: Position = { ...parsed, at: this.now() };
     this.current = position;
     for (const waiter of [...this.waiters]) waiter(position);
+    for (const listener of [...this.listeners]) listener(position);
     const frames = this.frames;
     if (frames === null) return;
     for (const sessionId of frames.sessions()) this.override(sessionId, position);

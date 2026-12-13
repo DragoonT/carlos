@@ -1,15 +1,15 @@
 {
-  "version": "1.0.3",
+  "version": "1.1.0",
   "files": [
     {
       "path": "404.html",
       "size": 399,
-      "sha256": "57e8563c13fe9cb10234ca98848ec4ba7860d7cadf47f67361016e4f8a273a19"
+      "sha256": "312cd3238bf5919272774870e33312bfe25e328a24775fe6f846a1589fe29a46"
     },
     {
       "path": "_headers",
       "size": 795,
-      "sha256": "09cedf4805c0db53776736fd8936bf2a578c131378e515f09c74c0d8a46a833a"
+      "sha256": "89512cffbf3461a21d563f96629a872d4b310659ed1576c0e4dc8a1c82c9e9be"
     },
     {
       "path": "chunk-ASRH4ISF.js",
@@ -39,7 +39,7 @@
     {
       "path": "index.html",
       "size": 402,
-      "sha256": "d7775a5a6d39a317d452e6234c4c06991a75f3780ac1c25d40f24d5902b2089c"
+      "sha256": "29311525d400181422433a2eba23e1dcf64e488896eff51f9c13de59717f26f3"
     },
     {
       "path": "indexeddb-6FDXDM3I.js",
@@ -47,9 +47,9 @@
       "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
     },
     {
-      "path": "module-0-CG4KJERU.js",
-      "size": 171378,
-      "sha256": "c91a5f58e85f793b798c28ae3b11939f57d82aa2a7ce0297b7b605619e1f64d3"
+      "path": "module-0-4MJDVR2E.js",
+      "size": 175753,
+      "sha256": "9b1517c5e816ecc4e8a645b23539614666835310ec17a69120d470563af0ab93"
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
@@ -58,8 +58,8 @@
     },
     {
       "path": "preview.png",
-      "size": 11544,
-      "sha256": "7ba55b3d45adabeffeb276edee8bcd61896f0a136ff34abf7ed07e44704957d7"
+      "size": 14539,
+      "sha256": "1df613f5a072ee7e09ec38e3401b45002dc2ba97533e0324ff7ed1fee05ae0f5"
     },
     {
       "path": "robots.txt",
@@ -67,9 +67,9 @@
       "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95"
     },
     {
-      "path": "style-0-UVTRF6BA.css",
-      "size": 5197,
-      "sha256": "fe65ba42b559ad8fd63226707a483c52ac2b2ffd09fd2e452fa7558773017ffa"
+      "path": "style-0-EF433D5N.css",
+      "size": 6485,
+      "sha256": "616e1a5eeea426a14b0b1eac6abbb177cde4151049d6e898765c2d11a8091243"
     }
   ]
 }

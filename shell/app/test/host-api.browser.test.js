@@ -9,6 +9,7 @@ import host from "../src/controllers/host-api.js";
 import look from "../src/controllers/look.js";
 import hostFiles from "../src/controllers/host-files.js";
 import lock from "../src/controllers/lock.js";
+import lockLook from "../src/controllers/lock-look.js";
 import power from "../src/controllers/power.js";
 import hostMedia from "../src/controllers/host-media.js";
 import hostTerminal from "../src/controllers/host-terminal.js";
@@ -145,6 +146,98 @@ describe("a Light app's window", () => {
       windows.close("app:caller-demo");
       await act("apps.uninstall", { id: "target-demo" });
       await act("apps.uninstall", { id: "caller-demo" });
+    }
+  });
+
+  it("starts a level 5 workout only from the front and tells its app only", async () => {
+    const fit = { ...lightApp, id: "fit-demo", name: "Fit Demo", entry: "https://example.com/fit-demo/", uses: ["workout", "live"], api: 5 };
+    const other = { ...lightApp, id: "other-demo", name: "Other Demo", entry: "https://example.com/other-demo/", uses: ["workout"], api: 5 };
+    await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (fit)), choice: { granted: ["workout", "live"], refused: [], start: false, notifications: false } });
+    await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (other)), choice: { granted: ["workout"], refused: [], start: false, notifications: false } });
+    await until(() => apps.byId("fit-demo") !== null && apps.byId("other-demo") !== null);
+    assert.equal(apps.open("fit-demo"), true);
+    await until(() => windows.front.value === "app:fit-demo");
+    const fitRecord = apps.byId("fit-demo");
+    const otherRecord = apps.byId("other-demo");
+    assert.ok(fitRecord !== null && otherRecord !== null);
+    /** @type {Array<Record<string, unknown>>} */
+    const fitSent = [];
+    /** @type {Array<Record<string, unknown>>} */
+    const otherSent = [];
+    const fitSession = host.open(fitRecord, fakeFrame(), "https://example.com/", (message) => fitSent.push(/** @type {Record<string, unknown>} */ (message)));
+    const otherSession = host.open(otherRecord, fakeFrame(), "https://example.com/", (message) => otherSent.push(/** @type {Record<string, unknown>} */ (message)));
+    /** @param {import("../../contract.ts").Installed} record @param {{ token: string }} session @param {string} id @param {string} name @param {unknown[]} args */
+    const ask = (record, session, id, name, args) => host.accept(record.id, session.token + JSON.stringify({ kind: "request", id, name, payload: args }));
+    try {
+      ask(fitRecord, fitSession, "r1", "workout.start", [{ kind: "run" }]);
+      await until(() => fitSent.some((message) => message.id === "r1" && message.kind === "response"));
+      assert.equal(fitSent.find((message) => message.id === "r1")?.ok, true);
+      const started = /** @type {{ id: string }} */ (fitSent.find((message) => message.id === "r1")?.value);
+      ask(otherRecord, otherSession, "r2", "workout.start", [{ kind: "walk" }]);
+      await until(() => otherSent.some((message) => message.id === "r2" && message.kind === "response"));
+      const refused = otherSent.find((message) => message.id === "r2");
+      assert.equal(refused?.ok, false);
+      assert.match(String(/** @type {Record<string, unknown>} */ (refused?.error).message), /may only start a workout while it is in front/);
+      await until(() => host._workoutApp === "fit-demo");
+      host._relayWorkout("workoutSample", { id: "w", at: 1, lat: 0, lon: 0, alt: 0, accuracy: 0, speed: 0, heading: 0 });
+      assert.ok(fitSent.some((message) => message.kind === "event" && message.event === "workout.sample"));
+      assert.equal(otherSent.some((message) => message.kind === "event" && message.event === "workout.sample"), false);
+
+      const lockRecord = /** @type {import("../../contract.ts").Installed} */ (/** @type {unknown} */ ({ ...lightApp, id: "lock-demo", kind: "lockscreen", name: "Lock Demo", uses: [], api: 5 }));
+      /** @type {Array<Record<string, unknown>>} */
+      const lockSent = [];
+      const lockSession = host.open(lockRecord, fakeFrame(), "https://example.com/", (message) => lockSent.push(/** @type {Record<string, unknown>} */ (message)));
+      /** @param {string} id @param {string} name @param {unknown[]} args */
+      const lockAsk = (id, name, args) => host.accept(lockRecord.id, lockSession.token + JSON.stringify({ kind: "request", id, name, payload: args }));
+      try {
+        lockAsk("l1", "lock.workout", []);
+        await until(() => lockSent.some((message) => message.id === "l1" && message.kind === "response"));
+        const box = /** @type {{ app: string, appName: string, state: string }} */ (lockSent.find((message) => message.id === "l1")?.value);
+        assert.equal(box.app, "fit-demo");
+        assert.equal(box.appName, "Fit Demo");
+        assert.equal(box.state, "recording");
+
+        ask(fitRecord, fitSession, "r4", "live.set", [{ label: "Moved", text: "6,240 steps · 40 push-ups", action: { id: "count", label: "+20" } }]);
+        await until(() => fitSent.some((message) => message.id === "r4" && message.kind === "response"));
+        lockAsk("l2", "lock.live", []);
+        await until(() => lockSent.some((message) => message.id === "l2" && message.kind === "response"));
+        const lines = /** @type {Array<{ app: string, label: string, text: string, action?: { id: string, label: string } }>} */ (lockSent.find((message) => message.id === "l2")?.value);
+        assert.equal(lines[0]?.app, "fit-demo");
+        assert.equal(lines[0]?.label, "Moved");
+        assert.deepEqual(lines[0]?.action, { id: "count", label: "+20" });
+        lockAsk("l3", "lock.live.action", ["fit-demo", "count"]);
+        await until(() => fitSent.some((message) => message.kind === "event" && message.event === "live.action"));
+
+        await lockLook.setPrivacy({ live: false });
+        await until(() => host._liveValue(lockLook.privacy.value.live).length === 0);
+        lockAsk("l4", "lock.live", []);
+        await until(() => lockSent.some((message) => message.id === "l4" && message.kind === "response"));
+        assert.deepEqual(lockSent.find((message) => message.id === "l4")?.value, []);
+        await lockLook.setPrivacy({ live: true });
+
+        lockAsk("l5", "lock.workout.control", ["pause"]);
+        await until(() => lockSent.some((message) => message.id === "l5" && message.kind === "response"));
+        assert.equal(lockSent.find((message) => message.id === "l5")?.ok, true);
+        await until(() => fitSent.some((message) => message.kind === "event" && message.event === "workout.control" && /** @type {Record<string, unknown>} */ (message.value)?.from === "lock"));
+        lockAsk("l6", "lock.workout.control", ["end"]);
+        await until(() => lockSent.some((message) => message.id === "l6" && message.kind === "response"));
+        const refusedEnd = lockSent.find((message) => message.id === "l6");
+        assert.equal(refusedEnd?.ok, false);
+        assert.match(String(/** @type {Record<string, unknown>} */ (refusedEnd?.error).message), /pause, resume, lap/);
+      } finally {
+        host.forget(lockRecord.id);
+      }
+
+      ask(fitRecord, fitSession, "r3", "workout.end", [{ id: started.id }]);
+      await until(() => fitSent.some((message) => message.id === "r3" && message.kind === "response"));
+      assert.equal(fitSent.find((message) => message.id === "r3")?.ok, true);
+    } finally {
+      host.forget(fitRecord.id);
+      host.forget(otherRecord.id);
+      windows.close("app:fit-demo");
+      windows.close("app:other-demo");
+      await act("apps.uninstall", { id: "fit-demo" });
+      await act("apps.uninstall", { id: "other-demo" });
     }
   });
 

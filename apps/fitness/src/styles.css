@@ -1,0 +1,1204 @@
+@import "../.light/components.css";
+
+/* Fitness: the Mustache look's large, light type and thin rules, with the app's own red kept for
+   its mark and, later, a recording dot and the current heart zone. */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas-background, #0c0e15);
+  color: var(--text-color, #eef0f4);
+  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(app-container) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+:where(fitness-root) {
+  display: block;
+  height: 100%;
+  --carlos-fitness-red: #e51400;
+}
+
+:where(fitness-root) .fit-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--canvas-background, #0c0e15);
+  color: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-head {
+  flex: none;
+  padding: 6px var(--layout-margin, 16px) 0;
+}
+
+:where(fitness-root) .fit-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: var(--font-eyebrow-tracking, 0.08em);
+  text-transform: uppercase;
+  color: var(--text-secondary, #9ca3af);
+}
+
+:where(fitness-root) .fit-pivots {
+  --lc-segmented-track-background: transparent;
+  --lc-segmented-track-padding: 0;
+  --lc-segmented-gap: 24px;
+  --lc-segmented-option-flex: none;
+  --lc-segmented-option-padding: 0;
+  --lc-segmented-option-min-height: auto;
+  --lc-segmented-font-size: 34px;
+  --lc-segmented-font-weight: 300;
+  --lc-segmented-line-height: 1.1;
+  --lc-segmented-selected-font-weight: 300;
+  --lc-segmented-text-transform: lowercase;
+  --lc-segmented-color: var(--text-muted, #6b7280);
+  --lc-segmented-hover-color: var(--text-muted, #6b7280);
+  --lc-segmented-hover-background: transparent;
+  --lc-segmented-selected-background: transparent;
+  --lc-segmented-selected-color: var(--text-color, #eef0f4);
+  margin-top: 2px;
+}
+
+:where(fitness-root) .fit-scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:where(fitness-root) .fit-scroll app-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:where(fitness-root) fitness-today,
+:where(fitness-root) fitness-history,
+:where(fitness-root) fitness-plans,
+:where(fitness-root) fitness-plan,
+:where(fitness-root) fitness-start,
+:where(fitness-root) fitness-run,
+:where(fitness-root) fitness-done,
+:where(fitness-root) fitness-strength,
+:where(fitness-root) fitness-rest {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:where(fitness-root) .fit-place {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:where(fitness-root) .fit-body {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 var(--layout-margin, 16px) 24px;
+}
+
+:where(fitness-root) .fit-hero {
+  padding: 10px 0 0;
+}
+
+:where(fitness-root) .fit-steps-line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+:where(fitness-root) .fit-steps {
+  font-size: 64px;
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+:where(fitness-root) .fit-steps-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+:where(fitness-root) .fit-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 74px;
+  margin-top: 18px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+  box-sizing: border-box;
+}
+
+:where(fitness-root) .fit-bar {
+  flex: 1;
+  min-height: 0;
+  background: color-mix(in srgb, var(--text-color, #eef0f4) 55%, transparent);
+}
+
+:where(fitness-root) .fit-bar.current {
+  background: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-bars-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  color: var(--text-muted, #6b7280);
+  font-size: 11px;
+}
+
+:where(fitness-root) .fit-section {
+  margin-top: 20px;
+}
+
+:where(fitness-root) .fit-label {
+  margin: 0 0 4px;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:where(fitness-root) .fit-quiet {
+  margin: 10px 0 0;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+:where(fitness-root) .fit-count {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+}
+
+:where(fitness-root) .fit-count-main {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(fitness-root) .fit-count-name {
+  font-size: 19px;
+  font-weight: 300;
+  line-height: 1.25;
+}
+
+:where(fitness-root) .fit-count-adds {
+  margin-top: 2px;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+:where(fitness-root) .fit-amounts {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+:where(fitness-root) .fit-amount {
+  min-width: 56px;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--text-color, #eef0f4) 18%, transparent);
+  color: var(--text-color, #eef0f4);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-amount:active {
+  transform: scale(0.97);
+}
+
+:where(fitness-root) .fit-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+:where(fitness-root) .fit-custom lc-input,
+:where(fitness-root) .fit-add-field lc-input,
+:where(fitness-root) .fit-sheet lc-input {
+  flex: 1;
+  min-width: 0;
+  --lc-input-font-size: 16px;
+  --lc-input-min-height: 44px;
+}
+
+:where(fitness-root) .fit-custom-add,
+:where(fitness-root) .fit-custom-cancel,
+:where(fitness-root) .fit-add-save {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-primary, #6a00ff);
+  color: var(--color-on-primary, #fff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-custom-cancel {
+  background: var(--color-hover, #2b2f39);
+  color: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-add-exercise {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color, #eef0f4);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-add-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+:where(fitness-root) .fit-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 12px 14px;
+  background: var(--color-primary-soft, rgba(106, 0, 255, 0.24));
+  color: var(--text-color, #eef0f4);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+:where(fitness-root) .fit-undo {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-session {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+}
+
+:where(fitness-root) .fit-session-glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  color: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-session-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:where(fitness-root) .fit-session-name {
+  font-size: 19px;
+  font-weight: 300;
+  line-height: 1.25;
+}
+
+:where(fitness-root) .fit-session-when {
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+:where(fitness-root) .fit-session-figures {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  max-width: 55%;
+  text-align: right;
+}
+
+:where(fitness-root) .fit-session-amount {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+:where(fitness-root) .fit-session-duration {
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+:where(fitness-root) .fit-counts-list {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+:where(fitness-root) .fit-history-hero {
+  padding: 14px 0 0;
+}
+
+:where(fitness-root) .fit-week-time {
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+:where(fitness-root) .fit-week-count {
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+:where(fitness-root) .fit-plans lc-list-row {
+  --lc-list-row-padding: 10px 0;
+  --lc-list-row-background: transparent;
+  --lc-list-row-label-size: 20px;
+  --lc-list-row-label-font-weight: 300;
+  --lc-list-row-hint-size: 13px;
+  --lc-list-row-hint-color: var(--text-secondary, #9ca3af);
+  --lc-list-row-border-radius: 0;
+  --lc-list-row-border-color: var(--border-color, #2b2f39);
+}
+
+:where(fitness-root) .fit-routine-head {
+  padding: 12px 0 0;
+}
+
+:where(fitness-root) .fit-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-left: -4px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary, #9ca3af);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-routine-name {
+  margin: 6px 0 0;
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+:where(fitness-root) .fit-routine-exercise {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+}
+
+:where(fitness-root) .fit-routine-exercise-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:where(fitness-root) .fit-routine-exercise-name {
+  font-size: 19px;
+  font-weight: 300;
+  line-height: 1.25;
+}
+
+:where(fitness-root) .fit-routine-exercise-detail {
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+:where(fitness-root) .fit-routine-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary, #9ca3af);
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-start {
+  padding-top: 24px;
+}
+
+:where(fitness-root) .fit-start-title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+:where(fitness-root) .fit-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+:where(fitness-root) .fit-sheet-row {
+  display: flex;
+  gap: 12px;
+}
+
+:where(fitness-root) .fit-sheet-row lc-input {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(fitness-root) .fit-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+:where(fitness-root) .fit-sheet-actions button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-hover, #2b2f39);
+  color: var(--text-color, #eef0f4);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-sheet-actions .fit-sheet-save {
+  background: var(--color-primary, #6a00ff);
+  color: var(--color-on-primary, #fff);
+}
+
+:where(fitness-root) .fit-sheet-actions .fit-sheet-delete {
+  color: var(--color-danger, #e5484d);
+}
+
+:where(fitness-root) .fit-app.wide {
+  flex-direction: row;
+}
+
+:where(fitness-root) .fit-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 240px;
+  min-height: 0;
+  padding: 18px 12px;
+  background: var(--color-surface, #16181f);
+  border-right: 1px solid var(--border-color, #2b2f39);
+  box-sizing: border-box;
+}
+
+:where(fitness-root) .fit-side .fit-eyebrow {
+  padding: 0 10px 12px;
+}
+
+:where(fitness-root) .fit-nav {
+  --carlos-nav-pane-label-color: var(--text-muted, #6b7280);
+}
+
+:where(fitness-root) .fit-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+:where(fitness-root) .fit-main app-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:where(fitness-root) button:focus-visible,
+:where(fitness-root) lc-list-row [part~=lc-list-row-row]:focus-visible {
+  outline: 2px solid var(--color-primary, #6a00ff);
+  outline-offset: -2px;
+}
+
+:where(fitness-root) .fit-primary,
+:where(fitness-root) .fit-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-primary {
+  background: var(--color-primary, #6a00ff);
+  color: var(--color-on-primary, #fff);
+}
+
+:where(fitness-root) .fit-secondary {
+  background: var(--color-hover, #2b2f39);
+  color: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-start-place,
+:where(fitness-root) .fit-run-place,
+:where(fitness-root) .fit-done-place,
+:where(fitness-root) .fit-strength-place,
+:where(fitness-root) .fit-rest-place {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:where(fitness-root) .fit-start-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 0;
+}
+
+:where(fitness-root) .fit-kinds {
+  display: flex;
+  flex-direction: column;
+  padding-top: 18px;
+}
+
+:where(fitness-root) .fit-kind {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 12px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted, #6b7280);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-kind.chosen {
+  color: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-kind-name {
+  grid-column: 1;
+  font-size: 36px;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+:where(fitness-root) .fit-kind-last {
+  grid-column: 2;
+  align-self: end;
+  padding-bottom: 6px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+:where(fitness-root) .fit-kind-sub {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary, #9ca3af);
+}
+
+:where(fitness-root) .fit-needs {
+  margin-top: 26px;
+}
+
+:where(fitness-root) .fit-need {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+  background: transparent;
+  color: var(--text-color, #eef0f4);
+  font: inherit;
+  text-align: left;
+}
+
+:where(fitness-root) .fit-routine-pick {
+  margin-top: 14px;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-need-glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  color: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-need-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:where(fitness-root) .fit-need-name {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+:where(fitness-root) .fit-need-detail {
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+:where(fitness-root) .fit-need-value {
+  flex: none;
+  color: var(--text-color, #eef0f4);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+:where(fitness-root) .fit-need-action {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color, #eef0f4);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-start-button {
+  flex: none;
+  width: 100%;
+  margin-top: auto;
+  margin-bottom: 4px;
+}
+
+:where(fitness-root) .fit-routines {
+  display: flex;
+  flex-direction: column;
+}
+
+:where(fitness-root) .fit-run-body {
+  padding-top: 2px;
+}
+
+:where(fitness-root) .fit-run-hero {
+  font-size: 92px;
+  font-weight: 200;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(fitness-root) .fit-record-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+:where(fitness-root) .fit-record-dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--carlos-fitness-red);
+}
+
+:where(fitness-root) .fit-record-dot.paused {
+  background: transparent;
+  border: 1.5px solid var(--text-muted, #6b7280);
+}
+
+:where(fitness-root) .fit-run-figures {
+  display: flex;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+:where(fitness-root) .fit-figure {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:where(fitness-root) .fit-figure-value {
+  font-size: 42px;
+  font-weight: 200;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(fitness-root) .fit-figure-label {
+  margin-top: 2px;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+:where(fitness-root) .fit-zones {
+  display: flex;
+  gap: 4px;
+  margin-top: 24px;
+}
+
+:where(fitness-root) .fit-zone {
+  flex: 1;
+  height: 6px;
+  background: color-mix(in srgb, var(--text-color, #eef0f4) 22%, transparent);
+}
+
+:where(fitness-root) .fit-zone.current {
+  background: var(--carlos-fitness-red);
+}
+
+:where(fitness-root) .fit-zone-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--text-muted, #6b7280);
+  font-size: 11px;
+}
+
+:where(fitness-root) .fit-km {
+  margin-top: 44px;
+}
+
+:where(fitness-root) .fit-km-title {
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+:where(fitness-root) .fit-km-track {
+  height: 2px;
+  margin-top: 10px;
+  background: var(--border-color, #2b2f39);
+}
+
+:where(fitness-root) .fit-km-track span {
+  display: block;
+  height: 100%;
+  background: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-km-line {
+  margin-top: 8px;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(fitness-root) .fit-km-line.quiet {
+  margin-top: 2px;
+  color: var(--text-muted, #6b7280);
+}
+
+:where(fitness-root) .fit-run-actions,
+:where(fitness-root) .fit-strength-actions,
+:where(fitness-root) .fit-rest-actions {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  padding: 12px var(--layout-margin, 16px) 20px;
+}
+
+:where(fitness-root) .fit-hold {
+  position: relative;
+  overflow: hidden;
+}
+
+:where(fitness-root) .fit-hold-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--color-primary-soft, rgba(106, 0, 255, 0.32));
+}
+
+:where(fitness-root) .fit-hold > *:not(.fit-hold-fill) {
+  position: relative;
+}
+
+:where(fitness-root) .fit-hint {
+  flex: none;
+  padding: 0 var(--layout-margin, 16px) 14px;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  text-align: center;
+}
+
+:where(fitness-root) .fit-running {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+  background: transparent;
+  color: var(--text-color, #eef0f4);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-done-title {
+  margin: 8px 0 0;
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 1.15;
+}
+
+:where(fitness-root) .fit-done-hero {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+:where(fitness-root) .fit-done-distance {
+  font-size: 62px;
+  font-weight: 200;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(fitness-root) .fit-done-summary {
+  flex: 1;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+:where(fitness-root) .fit-route {
+  display: block;
+  width: 100%;
+  height: 120px;
+  margin-top: 22px;
+  overflow: visible;
+}
+
+:where(fitness-root) .fit-route path {
+  fill: none;
+  stroke: var(--text-color, #eef0f4);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:where(fitness-root) .fit-split-head {
+  display: grid;
+  grid-template-columns: 64px auto 1fr;
+  column-gap: 12px;
+  padding-bottom: 6px;
+  color: var(--text-muted, #6b7280);
+  font-size: 11px;
+}
+
+:where(fitness-root) .fit-split-row {
+  display: grid;
+  grid-template-columns: 64px auto 1fr;
+  column-gap: 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(fitness-root) .fit-split-time {
+  font-weight: 500;
+}
+
+:where(fitness-root) .fit-split-note {
+  color: var(--text-muted, #6b7280);
+  font-size: 12px;
+}
+
+:where(fitness-root) .fit-zone-times {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:where(fitness-root) .fit-zone-time {
+  display: grid;
+  grid-template-columns: 32px 1fr 52px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(fitness-root) .fit-zone-time-label,
+:where(fitness-root) .fit-zone-time-value {
+  color: var(--text-secondary, #9ca3af);
+}
+
+:where(fitness-root) .fit-zone-time-value {
+  text-align: right;
+}
+
+:where(fitness-root) .fit-zone-time-track {
+  height: 8px;
+  background: color-mix(in srgb, var(--text-color, #eef0f4) 18%, transparent);
+}
+
+:where(fitness-root) .fit-zone-time-track span {
+  display: block;
+  height: 100%;
+  background: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-done-record {
+  margin-top: 22px;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+:where(fitness-root) .fit-strength-body {
+  padding-top: 2px;
+}
+
+:where(fitness-root) .fit-strength-name {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 200;
+  line-height: 1.05;
+}
+
+:where(fitness-root) .fit-strength-sub {
+  margin-top: 2px;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+:where(fitness-root) .fit-sets {
+  margin-top: 22px;
+}
+
+:where(fitness-root) .fit-set-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-color, #2b2f39);
+  font-variant-numeric: tabular-nums;
+}
+
+:where(fitness-root) .fit-set-row.current {
+  margin: 0 calc(-1 * var(--layout-margin, 16px));
+  padding: 14px var(--layout-margin, 16px);
+  background: var(--color-hover, #2b2f39);
+}
+
+:where(fitness-root) .fit-set-row.done {
+  color: var(--text-secondary, #9ca3af);
+}
+
+:where(fitness-root) .fit-set-number {
+  flex: none;
+  width: 20px;
+  color: var(--text-muted, #6b7280);
+  font-size: 15px;
+}
+
+:where(fitness-root) .fit-set-amount {
+  flex: 1;
+  font-size: 19px;
+  font-weight: 300;
+}
+
+:where(fitness-root) .fit-set-steppers {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+:where(fitness-root) .fit-step-group {
+  display: flex;
+  align-items: center;
+  background: color-mix(in srgb, var(--text-color, #eef0f4) 10%, transparent);
+}
+
+:where(fitness-root) .fit-step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color, #eef0f4);
+  cursor: pointer;
+}
+
+:where(fitness-root) .fit-step-value {
+  min-width: 52px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+:where(fitness-root) .fit-step-times {
+  color: var(--text-muted, #6b7280);
+}
+
+:where(fitness-root) .fit-set-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-left: auto;
+  color: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-next {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 42px;
+}
+
+:where(fitness-root) .fit-next-glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  color: var(--text-color, #eef0f4);
+}
+
+:where(fitness-root) .fit-next-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:where(fitness-root) .fit-next-name {
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+:where(fitness-root) .fit-next-detail {
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+:where(fitness-root) .fit-rest-body {
+  padding-top: 8px;
+}
+
+:where(fitness-root) .fit-rest-clock {
+  font-size: 96px;
+  font-weight: 200;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(fitness-root) .fit-rest-left {
+  margin-top: 8px;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+}
+
+:where(fitness-root) .fit-rest-next {
+  margin-top: 54px;
+}
+
+:where(fitness-root) .fit-rest-amount {
+  margin-top: 6px;
+  font-size: 40px;
+  font-weight: 200;
+  line-height: 1.1;
+}
+
+:where(fitness-root) .fit-rest-actions .fit-secondary {
+  font-size: 16px;
+}
+
+@media (max-width: 600px) {
+  :where(fitness-root) .fit-body {
+    padding-bottom: 72px;
+  }
+}

@@ -22,7 +22,7 @@ USE = re.compile(r'^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$')
 KINDS = {"shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"}
 # The app API levels, copied from shell/app/src/lib/host-api.js (API_LEVEL, API_FLOOR): the catalogue
 # refuses an app that needs a newer level than carlOS serves or an older one than its floor.
-API_LEVEL = 4
+API_LEVEL = 5
 API_FLOOR = 1
 # carlOS's own apps join this tuple as they move out of the shell; only these ids may set `system`.
 SYSTEM_APPS = ("terminal", "camera", "photos", "files", "music", "people", "phone", "messages")
@@ -61,6 +61,11 @@ KNOWN_USES = (
     "games:saves",
     "tile",
     "vibrate",
+    "workout",
+    "activity:read",
+    "fitness:read",
+    "fitness:write",
+    "live",
 )
 LIGHT_MAX_FILES = 500
 LIGHT_MAX_FILE = 5 * 1024 * 1024

@@ -30,6 +30,8 @@ import { client, mirror, relay } from "@lightstart/rpc";
 /** @typedef {{ kind: string, label: string, text: string, detail: string }} Line */
 /** @typedef {{ id: string, name: string, ground: string, ink: string, inkDim: string, accent: string, font: string, fontUrl: string }} Theme */
 /** @typedef {{ title: string, artist: string, playing: boolean, position: number, duration: number, at: number }} Music */
+/** @typedef {{ app: string, appName: string, kind: string, state: "recording" | "paused", title: string, figures: Array<{ label: string, value: string }> }} Workout */
+/** @typedef {{ app: string, appName: string, label: string, text: string, action?: { id: string, label: string } }} LiveLine */
 
 /** The occurrences carlOS reports to an app, relayed rather than mirrored. */
 const RELAYED = ["lock.pin", "lock.wake", "terminal.data", "terminal.exit", "stores.event", "calls.on", "messages.onSend"];
@@ -41,6 +43,10 @@ const CHECKS = {
   "lock.music": (value) => value === null || isMusic(value),
   "home.music": (value) => value === null || isMusic(value),
   "lock.theme": (value) => typeof value === "object" && value !== null,
+  "lock.workout": (value) => value === null || isWorkout(value),
+  "home.workout": (value) => value === null || isWorkout(value),
+  "lock.live": (value) => isLive(value),
+  "home.live": (value) => isLive(value),
 };
 
 /**
@@ -125,6 +131,12 @@ export const isLines = (value) => Array.isArray(value) && value.every((line) => 
  * @returns {value is Music}
  */
 export const isMusic = (value) => typeof value === "object" && value !== null && typeof Reflect.get(value, "title") === "string" && typeof Reflect.get(value, "position") === "number";
+
+/** @param {unknown} value @returns {value is Workout} */
+export const isWorkout = (value) => typeof value === "object" && value !== null && typeof Reflect.get(value, "app") === "string" && typeof Reflect.get(value, "title") === "string" && Array.isArray(Reflect.get(value, "figures"));
+
+/** @param {unknown} value @returns {value is LiveLine[]} */
+export const isLive = (value) => Array.isArray(value) && value.every((line) => typeof line === "object" && line !== null && typeof Reflect.get(line, "app") === "string" && typeof Reflect.get(line, "label") === "string" && typeof Reflect.get(line, "text") === "string");
 
 /**
  * Keeps `signal` on one of the values carlOS mirrors, through `mirror` with carlOS as the owner.

@@ -90,4 +90,9 @@ describe("the music block", () => {
     assert.deepEqual(linesBeside(lines, true).map((line) => line.kind), ["messages", "next"]);
     assert.deepEqual(linesBeside(lines, false).map((line) => line.kind), ["messages", "next", "weather", "playing"]);
   });
+
+  it("makes the weather give way while a workout runs", () => {
+    const lines = [{ kind: "messages" }, { kind: "next" }, { kind: "weather" }, { kind: "playing" }];
+    assert.deepEqual(linesBeside(lines, false, true).map((line) => line.kind), ["messages", "next", "playing"]);
+  });
 });

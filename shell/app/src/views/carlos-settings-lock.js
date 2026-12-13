@@ -76,6 +76,7 @@ class SettingsLock extends View {
         [["title", t("settings.lock.title")], ["count", t("settings.lock.howMany")]], (value) => void lockLook.setPrivacy({ task: value === "count" ? "count" : "title" })))),
       item(t("settings.lock.weather"), t("settings.lock.weatherCaption"), endBox(toggle(privacy.weather, t("settings.lock.weather"), false, () => void lockLook.setPrivacy({ weather: !privacy.weather })))),
       item(t("settings.lock.playing"), t("settings.lock.playingCaption"), endBox(toggle(privacy.music, t("settings.lock.playing"), false, () => void lockLook.setPrivacy({ music: !privacy.music })))),
+      item(t("settings.lock.live"), t("settings.lock.liveCaption"), endBox(toggle(privacy.live, t("settings.lock.live"), false, () => void lockLook.setPrivacy({ live: !privacy.live })))),
     ];
     return html`
       ${group(t("settings.lock.securityGroup"), [this.pinRow()])}

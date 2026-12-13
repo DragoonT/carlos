@@ -14,6 +14,7 @@ import { computed, signal } from "@lightstart/light/signals";
 import { act } from "../lib/actions.js";
 import { backend } from "../lib/backend/index.js";
 import device from "./device.js";
+import fitness from "./fitness.js";
 import permissions from "./permissions.js";
 import preferences from "./preferences.js";
 import system from "./system.js";
@@ -301,9 +302,23 @@ class Settings extends Controller {
       this.closeChoice();
       return true;
     }
+    if (this.page.value === "fitness" && this._fitnessBack()) return true;
     if (system.size.value !== "compact" || this.listView.value) return false;
     this.showList();
     return true;
+  }
+
+  /** Close Fitness's own page or confirm sheet before Settings leaves its page. @returns {boolean} */
+  _fitnessBack() {
+    if (fitness.deleteOpen.peek()) {
+      fitness.cancelDelete();
+      return true;
+    }
+    if (fitness.openApp.peek().length > 0) {
+      fitness.closeAppPage();
+      return true;
+    }
+    return false;
   }
 
   dismiss() {
@@ -319,6 +334,7 @@ class Settings extends Controller {
       this.closeChoice();
       return true;
     }
+    if (this.page.value === "fitness" && this._fitnessBack()) return true;
     if (system.size.value !== "compact" || this.listView.value) return false;
     this.showList();
     return true;
@@ -354,6 +370,7 @@ class Settings extends Controller {
     this.choice.value = null;
     this.page.value = name;
     this.listView.value = false;
+    if (name !== "fitness") fitness.closeAppPage();
     this.securityForm.value = null;
     void this.load(name);
   }
@@ -395,7 +412,7 @@ class Settings extends Controller {
     else if (name === "sound") await this.rereadDevice("volume");
     else if (name === "privacy") await this.rereadDevice("privacy");
     else if (name === "security") await this.loadSecurity();
-    else if (name === "permissions" || name === "reset" || name === "weather") return;
+    else if (name === "permissions" || name === "reset" || name === "weather" || name === "fitness") return;
     else await this.loadAbout();
   }
 

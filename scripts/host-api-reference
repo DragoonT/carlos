@@ -61,6 +61,10 @@ const KINDS = {
   people: APP_KINDS,
   calls: APP_KINDS,
   messages: APP_KINDS,
+  workout: APP_KINDS,
+  activity: APP_KINDS,
+  heart: APP_KINDS,
+  live: APP_KINDS,
   stores: APP_KINDS,
   terminal: APP_KINDS,
   window: APP_KINDS,
@@ -77,6 +81,11 @@ const EVENTS = {
   "terminal.exit": { kinds: APP_KINDS, level: 2, value: "`{ id, status }`: a session ended." },
   "calls.on": { kinds: APP_KINDS, level: 4, value: "`{ app, action, id, handle?, digits? }`: the broker asks the app providing the call to dial, answer, hang up, hold or send tones." },
   "messages.onSend": { kinds: APP_KINDS, level: 4, value: "`{ app, action, id, handle, text }`: the person sent in the app's conversation; the app sends it." },
+  "workout.control": { kinds: APP_KINDS, level: 5, value: "`{ id, action, from }`: the person paused, resumed, lapped or ended the app's workout on the lock or the home." },
+  "workout.sample": { kinds: APP_KINDS, level: 5, value: "`{ id, at, lat, lon, alt, accuracy, speed, heading, bpm? }`: one route sample as the system records it, to the workout's app only." },
+  "workout.state": { kinds: APP_KINDS, level: 5, value: "The workout `{ id, app, kind, state, startedAt, title, figures, gps }`, or `null` when it ended; to its app only." },
+  "heart.rate": { kinds: APP_KINDS, level: 5, value: "`{ device, app, at, bpm, rr, contact }`: one notification from the sensor the app picked, to its owner only." },
+  "live.action": { kinds: APP_KINDS, level: 5, value: "`{ action }`: the person tapped the app's live action; the app's frame wakes to answer it." },
 };
 
 /** The values carlOS mirrors, and the level each was added at. */
@@ -85,11 +94,15 @@ const MIRRORS = {
   "home.info": { kinds: ["home"], level: 1, value: "The theme, the chosen settings, the bars' heights, the person and the time." },
   "home.lines": { kinds: ["home"], level: 1, value: "The lock's lines, unfiltered." },
   "home.music": { kinds: ["home"], level: 1, value: "The song, or `null`." },
+  "home.workout": { kinds: ["home"], level: 5, value: "The running workout `{ app, appName, kind, state, title, figures }`, or `null`." },
+  "home.live": { kinds: ["home"], level: 5, value: "Each app's live line `{ app, appName, label, text, action? }`, one per app that set one." },
   "keyboard.field": { kinds: ["keyboard"], level: 1, value: "The focused field, described, or `null`." },
   "keyboard.info": { kinds: ["keyboard"], level: 1, value: "The theme to draw with and the screen's size class." },
   "lock.glance": { kinds: ["lockscreen"], level: 1, value: "The glance, filtered by the privacy choices." },
   "lock.lines": { kinds: ["lockscreen"], level: 1, value: "The lines carlOS lets the lock show." },
   "lock.music": { kinds: ["lockscreen"], level: 1, value: "The song, or `null`." },
+  "lock.workout": { kinds: ["lockscreen"], level: 5, value: "The running workout `{ app, appName, kind, state, title, figures }`, or `null`." },
+  "lock.live": { kinds: ["lockscreen"], level: 5, value: "Each app's live line `{ app, appName, label, text, action? }`, only while the lock's settings allow them." },
   "lock.theme": { kinds: ["lockscreen"], level: 1, value: "The theme to draw with." },
   "system.battery": { kinds: APP_KINDS, level: 1, value: "`{ present, level, charging }`: the battery." },
   "system.theme": {
@@ -99,6 +112,7 @@ const MIRRORS = {
   },
   "media.now": { kinds: APP_KINDS, level: 2, value: "The player `{ trackId, albumId, title, artist, album, year, cover, playing, position, duration, at, shuffle, repeat, index, queue }`, or `null`." },
   "system.window": { kinds: APP_KINDS, level: 3, value: "The app's window `{ mode, size, width, height, input }`: the mode (`phone` or `desktop`), the size class, the size in CSS pixels (the screen on a phone) and the input `{ touch, keyboard, pointer }`." },
+  "activity.today": { kinds: APP_KINDS, level: 5, value: "`{ available, steps, activeMinutes, byHour }`: today's steps and active minutes, to an app granted `activity:read`." },
 };
 
 const buildArguments = (api) => {
@@ -126,6 +140,16 @@ const buildArguments = (api) => {
     MAX_FIELD,
     MAX_FIELDS,
     MAX_MESSAGE,
+    MAX_WORKOUT_TITLE,
+    MAX_FIGURE,
+    MAX_FIGURES,
+    MAX_ANNOUNCE,
+    MAX_LIVE_LABEL,
+    MAX_LIVE_TEXT,
+    MAX_LIVE_ACTION,
+    MAX_LIVE_ACTION_LABEL,
+    WORKOUT_KINDS,
+    WORKOUT_CONTROLS,
     KEYBOARD_KEYS,
   } = api;
   return {
@@ -200,6 +224,22 @@ const buildArguments = (api) => {
     "messages.markRead": "One object: `{ conversation }`, the conversation to mark read.",
     "messages.remove": "One object: `{ conversation }`, the conversation and its messages to forget.",
     "messages.draft": "One object: `{ conversation, text }`, the conversation and what the person typed but did not send.",
+    "workout.start": "One object: `{ kind, gps?, heart? }`; `kind` is one of " + list(WORKOUT_KINDS) + ", `gps` asks for the route and `heart` names a device from `heart.pick`. Only while the app is in front.",
+    "workout.update": "One object: `{ id, title, figures }`, a title of at most " + MAX_WORKOUT_TITLE + " characters and up to " + MAX_FIGURES + " `{ label, value }` figures, each string at most " + MAX_FIGURE + " characters.",
+    "workout.pause": "One object: `{ id }`, the workout.",
+    "workout.resume": "One object: `{ id }`, the workout.",
+    "workout.lap": "One object: `{ id }`, the workout.",
+    "workout.end": "One object: `{ id }`, the workout.",
+    "workout.samples": "One object: `{ id, since? }`, the workout and a time in milliseconds to read after.",
+    "workout.announce": "One object: `{ id, text }`, a line of 1 to " + MAX_ANNOUNCE + " characters.",
+    "lock.workout.control": "One string: one of " + list(WORKOUT_CONTROLS) + ". Ending is the app's own.",
+    "home.workout.control": "One string: one of " + list(WORKOUT_CONTROLS) + ". Ending is the app's own.",
+    "lock.live.action": "Two strings: an app's id, and the id of its live action, 1 to " + MAX_LIVE_ACTION + " characters.",
+    "home.live.action": "Two strings: an app's id, and the id of its live action, 1 to " + MAX_LIVE_ACTION + " characters.",
+    "activity.days": "One object: `{ from, to }`, two days as YYYY-MM-DD, the first not after the second, at most 366 days.",
+    "heart.connect": "One object: `{ device }`, the sensor's id.",
+    "heart.disconnect": "One object: `{ device }`, the sensor's id.",
+    "live.set": "One object, `{ label, text, action? }` (a label of at most " + MAX_LIVE_LABEL + " characters, a text of at most " + MAX_LIVE_TEXT + ", and an action `{ id, label }` with an id of at most " + MAX_LIVE_ACTION + " and a label of at most " + MAX_LIVE_ACTION_LABEL + "), or `null` to clear it.",
   };
 };
 
@@ -218,6 +258,10 @@ const ANSWERS = {
   "lock.music.toggle": "The song after toggling, or `null`.",
   "lock.music.next": "The next song, or `null`.",
   "lock.music.previous": "The previous song, or `null`.",
+  "lock.workout": "The running workout `{ app, appName, kind, state, title, figures }`, or `null`; also mirrored.",
+  "lock.workout.control": "`true` when the workout took the control; the app hears `workout.control`.",
+  "lock.live": "Each app's live line `{ app, appName, label, text, action? }`, once the lock's settings allow them; also mirrored.",
+  "lock.live.action": "`null`: the app hears `live.action` and wakes.",
   "home.info": "`{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time.",
   "home.lines": "The lock's lines, unfiltered: a home is behind the lock.",
   "home.apps": "`{ pinned, others, dock }`: each app with its mark; also mirrored.",
@@ -225,6 +269,10 @@ const ANSWERS = {
   "home.music.toggle": "The song after toggling, or `null`.",
   "home.music.next": "The next song, or `null`.",
   "home.music.previous": "The previous song, or `null`.",
+  "home.workout": "The running workout `{ app, appName, kind, state, title, figures }`, or `null`; also mirrored.",
+  "home.workout.control": "`true` when the workout took the control; the app hears `workout.control`.",
+  "home.live": "Each app's live line `{ app, appName, label, text, action? }`; also mirrored.",
+  "home.live.action": "`null`: the app hears `live.action` and wakes.",
   "home.open": "`null`: the app opens. Fails with `carlOS has no app <id>` when there is none.",
   "apps.open":
     "`null`: the app opens, or comes to the front, at its route when it is a framed bundle. Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none.",
@@ -302,6 +350,22 @@ const ANSWERS = {
   "messages.markRead": "`null`: the conversation's received messages are marked read.",
   "messages.remove": "`null`: the conversation's messages and its row are forgotten.",
   "messages.draft": "`null`: the conversation keeps the text the person typed and did not send.",
+  "workout.start": "`{ id }`: the workout's id. Refused while the app is not in front, and with `a workout is already running in <app>` while another one runs.",
+  "workout.update": "`true` when the lock and home have it, `false` when an update came less than a second ago.",
+  "workout.pause": "`true` when the workout is paused; also told to the app as `workout.state`.",
+  "workout.resume": "`true` when the workout records again; also told to the app as `workout.state`.",
+  "workout.lap": "`true` when the lap is marked; the app is told as `workout.state`.",
+  "workout.end": "`true` when the workout ends; the app is told as `workout.state` with `null`.",
+  "workout.samples": "An array of `WorkoutSample`: the positions kept after `since`, at most 5,000.",
+  "workout.announce": "`true` when the lock shows the line, `false` when one was shown less than 30 s ago.",
+  "workout.state": "The current workout `{ id, app, kind, state, startedAt, title, figures, gps }`, or `null`.",
+  "activity.today": "`{ available, steps, activeMinutes, byHour }`: today's steps and active minutes; also mirrored as `activity.today`.",
+  "activity.days": "An array of `{ date, steps, activeMinutes, byHour }`, one per kept day in the span.",
+  "heart.pick": "`{ device }`: the sensor the person picked (`{ id, name }`), or `null` when they cancelled.",
+  "heart.connect": "`{ ok, reason }`: whether the app now hears the sensor, and why not when it does not.",
+  "heart.disconnect": "`true` when the app stopped listening to its own sensor.",
+  "heart.devices": "An array of the sensors the app owns, each with `connected`.",
+  "live.set": "`true`: the app's one live line is set; `null` clears it.",
 };
 
 const GROUPS = [
@@ -359,6 +423,30 @@ const GROUPS = [
     kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). What an app's live tile on Start says now.",
   },
   {
+    namespace: "workout",
+    title: "workout.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The one workout, kept running with the screen off; its control, samples and state reach only the app that started it.",
+  },
+  {
+    namespace: "activity",
+    title: "activity.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The day's steps and active minutes, with `activity:read` asked.",
+  },
+  {
+    namespace: "heart",
+    title: "heart.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The system's Bluetooth picker needs no permission; an app hears only the sensor it picked.",
+  },
+  {
+    namespace: "live",
+    title: "live.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). What the app is doing now, drawn on the home and the lock with one action.",
+  },
+  {
     namespace: "stores",
     title: "stores",
     kinds:
@@ -401,6 +489,14 @@ const LIMIT_NAMES = [
   "MAX_FIELD",
   "MAX_FIELDS",
   "MAX_MESSAGE",
+  "MAX_WORKOUT_TITLE",
+  "MAX_FIGURE",
+  "MAX_FIGURES",
+  "MAX_ANNOUNCE",
+  "MAX_LIVE_LABEL",
+  "MAX_LIVE_TEXT",
+  "MAX_LIVE_ACTION",
+  "MAX_LIVE_ACTION_LABEL",
 ];
 
 /** The level each limit was added at; a limit absent here was there at level 1. */
@@ -417,6 +513,14 @@ const LIMIT_LEVELS = {
   MAX_FIELD: 4,
   MAX_FIELDS: 4,
   MAX_MESSAGE: 4,
+  MAX_WORKOUT_TITLE: 5,
+  MAX_FIGURE: 5,
+  MAX_FIGURES: 5,
+  MAX_ANNOUNCE: 5,
+  MAX_LIVE_LABEL: 5,
+  MAX_LIVE_TEXT: 5,
+  MAX_LIVE_ACTION: 5,
+  MAX_LIVE_ACTION_LABEL: 5,
 };
 
 /** Sort every object's keys, so the JSON is stable however it was built. */
@@ -460,14 +564,29 @@ const buildSurface = (api, permissions, modelCaps) => {
     };
   }
 
+  // A capability a model names but no method does (the shared record's `fitness:read` and
+  // `fitness:write`) belongs to this level: the models are what it guards.
+  for (const caps of Object.values(modelCaps)) {
+    for (const id of [caps.read, caps.write]) {
+      if (id.length === 0 || capabilities[id] !== undefined) continue;
+      const entry = PERMISSIONS[id];
+      capabilities[id] = {
+        kind: entry === undefined ? null : entry.kind,
+        level: API_LEVEL,
+        privileged: PRIVILEGED.has(id),
+      };
+    }
+  }
+
   const models = {};
   for (const model of Object.keys(modelCaps).sort()) {
     const caps = modelCaps[model];
     const levels = Object.keys(CAPABILITIES)
       .filter((method) => CAPABILITIES[method] === caps.read || CAPABILITIES[method] === caps.write)
       .map((method) => METHOD_LEVELS[method] ?? 1);
+    const capLevel = (id) => (id.length > 0 && capabilities[id] !== undefined ? capabilities[id].level : Number.POSITIVE_INFINITY);
     models[model] = {
-      level: levels.length === 0 ? 1 : Math.min(...levels),
+      level: levels.length > 0 ? Math.min(...levels) : Math.min(capLevel(caps.read), capLevel(caps.write)),
       read: caps.read,
       write: caps.write,
     };

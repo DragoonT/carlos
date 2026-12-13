@@ -10,6 +10,8 @@ class PermissionPrompt extends View {
   render() {
     const prompt = permissions.prompt.value;
     if (prompt === null) return nothing;
+    if (prompt.permission.id === "fitness:read" || prompt.permission.id === "fitness:write")
+      return html`<carlos-fitness-access></carlos-fitness-access>`;
     return html`<carlos-sheet ?open=${true} ?grip=${true} @close=${() => void permissions.answer("dismiss")}>
       <div class="perm-head">
         <div class="perm-icon">

@@ -32,6 +32,10 @@ const METHODS = [
   "lock.music.toggle",
   "lock.music.next",
   "lock.music.previous",
+  "lock.workout",
+  "lock.workout.control",
+  "lock.live",
+  "lock.live.action",
   "home.info",
   "home.lines",
   "home.apps",
@@ -39,6 +43,10 @@ const METHODS = [
   "home.music.toggle",
   "home.music.next",
   "home.music.previous",
+  "home.workout",
+  "home.workout.control",
+  "home.live",
+  "home.live.action",
   "home.open",
   "home.search",
   "home.shown",
@@ -49,10 +57,26 @@ const METHODS = [
   "games.progressRead",
   "tile.set",
   "system.vibrate",
+  "workout.start",
+  "workout.update",
+  "workout.pause",
+  "workout.resume",
+  "workout.lap",
+  "workout.end",
+  "workout.samples",
+  "workout.announce",
+  "workout.state",
+  "activity.today",
+  "activity.days",
+  "heart.pick",
+  "heart.connect",
+  "heart.disconnect",
+  "heart.devices",
+  "live.set",
 ];
 
-const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.glance", "lock.theme"];
-const HOME_MIRRORS = ["home.info", "home.lines", "home.apps", "home.music"];
+const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.workout", "lock.live", "lock.glance", "lock.theme"];
+const HOME_MIRRORS = ["home.info", "home.lines", "home.apps", "home.music", "home.workout", "home.live"];
 
 /** The mirror a music or info command updates. @type {Record<string, string>} */
 const COMMAND_MIRROR = {
@@ -62,6 +86,10 @@ const COMMAND_MIRROR = {
   "home.music.toggle": "home.music",
   "home.music.next": "home.music",
   "home.music.previous": "home.music",
+  "lock.workout.control": "lock.workout",
+  "home.workout.control": "home.workout",
+  "lock.live.action": "lock.live",
+  "home.live.action": "home.live",
 };
 
 /**
@@ -193,7 +221,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   const options = { layout: "lines", marks: "square" };
   const insets = { top: 44, bottom: 62 };
   const person = { name: "Alan" };
-  const privacy = { messages: "names", task: "title", weather: true, music: true };
+  const privacy = { messages: "names", task: "title", weather: true, music: true, live: true };
   const lines = /** @type {Line[]} */ (LINES.map((line) => ({ ...line })));
   const glance = /** @type {Record<string, unknown>} */ (JSON.parse(JSON.stringify(GLANCE)));
   const apps = /** @type {Record<string, unknown>} */ (JSON.parse(JSON.stringify(APPS)));
@@ -206,6 +234,43 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   const playedTo = (now) => (music.playing ? music.position + (now - music.at) / 1000 : music.position);
   const musicNow = () => (playing === null ? null : { ...music });
   const infoNow = () => ({ theme: { ...theme }, options: { ...options }, insets: { ...insets }, person: { ...person }, now: Date.now() });
+  const workout = {
+    app: "fitness",
+    appName: "Fitness",
+    kind: "run",
+    state: "recording",
+    title: "Run · 5.24 km",
+    figures: [
+      { label: "Time", value: "28:41" },
+      { label: "Pace", value: "5:28 /km" },
+      { label: "Heart", value: "152 bpm" },
+      { label: "Zone", value: "zone 3" },
+    ],
+  };
+  const workoutNow = () => ({ ...workout, figures: workout.figures.map((figure) => ({ ...figure })) });
+  /** A request's arguments as `serve` delivers them: one payload, the args' array. */
+  const argOf = (/** @type {unknown} */ payload, /** @type {number} */ index) => {
+    const list = Array.isArray(payload) ? payload : [payload];
+    return String(list[index]);
+  };
+  const workoutControl = (/** @type {string} */ action) => {
+    if (action === "pause") workout.state = "paused";
+    else if (action === "resume") workout.state = "recording";
+    return workoutNow();
+  };
+  const live = [
+    { app: "fitness", appName: "Fitness", label: "Moved", text: "6,240 steps · 40 push-ups", action: { id: "count", label: "+20" } },
+  ];
+  let pushups = 40;
+  const liveNow = () => live.map((line) => (line.action === null ? { ...line } : { ...line, action: { ...line.action } }));
+  const liveAction = (/** @type {string} */ app, /** @type {string} */ actionId) => {
+    const line = live[0];
+    if (line !== undefined && line.action !== null && app === "fitness" && actionId === "count") {
+      pushups += 20;
+      line.text = "6,240 steps · " + String(pushups) + " push-ups";
+    }
+    return liveNow();
+  };
 
   /** @type {Record<string, (...args: unknown[]) => unknown>} */
   const defaults = {
@@ -227,6 +292,10 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     },
     "lock.music.next": () => musicNow(),
     "lock.music.previous": () => musicNow(),
+    "lock.workout": () => workoutNow(),
+    "lock.workout.control": (/** @type {unknown} */ payload) => workoutControl(argOf(payload, 0)),
+    "lock.live": () => liveNow(),
+    "lock.live.action": (/** @type {unknown} */ payload) => liveAction(argOf(payload, 0), argOf(payload, 1)),
     "home.info": () => infoNow(),
     "home.lines": () => lines,
     "home.apps": () => apps,
@@ -238,6 +307,10 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     },
     "home.music.next": () => musicNow(),
     "home.music.previous": () => musicNow(),
+    "home.workout": () => workoutNow(),
+    "home.workout.control": (/** @type {unknown} */ payload) => workoutControl(argOf(payload, 0)),
+    "home.live": () => liveNow(),
+    "home.live.action": (/** @type {unknown} */ payload) => liveAction(argOf(payload, 0), argOf(payload, 1)),
     "home.open": () => null,
     "home.search": () => null,
     "home.shown": () => null,
@@ -278,6 +351,22 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
       if (typeof navigatorValue?.vibrate === "function") navigatorValue.vibrate(durations[String(effect)] ?? 10);
       return true;
     },
+    "workout.start": () => ({ id: "dev-workout-1" }),
+    "workout.update": () => true,
+    "workout.pause": () => true,
+    "workout.resume": () => true,
+    "workout.lap": () => true,
+    "workout.end": () => true,
+    "workout.samples": () => [],
+    "workout.announce": () => true,
+    "workout.state": () => null,
+    "activity.today": () => ({ available: true, steps: 6240, activeMinutes: 32, byHour: [0, 0, 0, 0, 0, 0, 40, 210, 780, 420, 160, 380, 620, 540, 310, 260, 430, 690, 750, 410, 150, 90, 0, 0] }),
+    "activity.days": () => [],
+    "heart.pick": () => ({ device: { id: "C8:1F:2A:3B:4C:5D", name: "Polar H10" } }),
+    "heart.connect": () => ({ ok: true, reason: "" }),
+    "heart.disconnect": () => true,
+    "heart.devices": () => [],
+    "live.set": () => true,
   };
 
   const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery", "system.theme", "system.window"];
@@ -286,11 +375,15 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     "lock.theme": theme,
     "lock.lines": lines,
     "lock.music": musicNow(),
+    "lock.workout": workoutNow(),
+    "lock.live": liveNow(),
     "lock.glance": glance,
     "home.info": infoNow(),
     "home.lines": lines,
     "home.apps": apps,
     "home.music": musicNow(),
+    "home.workout": workoutNow(),
+    "home.live": liveNow(),
     "system.battery": battery,
     "system.theme": SYSTEM_THEME,
     "system.window": windowValue(),

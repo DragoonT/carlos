@@ -16,6 +16,7 @@ const setting = defineModel("setting", {
   lockTask: T.string({ defaultValue: "title" }),
   lockWeather: T.boolean({ defaultValue: true }),
   lockMusic: T.boolean({ defaultValue: true }),
+  lockLive: T.boolean({ defaultValue: true }),
   homeLook: T.string({ defaultValue: "" }),
   homeOptions: T.object({ defaultValue: {} }),
   /** Browser sites' permissions, by origin: `{ [origin]: { granted: string[], refused: string[] } }`. */

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
   ALWAYS_ALLOWED,
+  FITNESS_KINDS,
   PERMISSIONS,
   PRIVILEGED,
   SYSTEM_FEATURES,
@@ -14,6 +15,8 @@ import {
   keptAfter,
   labelOf,
   permissionOf,
+  scopeOf,
+  scopedAfter,
 } from "../src/lib/permissions.js";
 
 /** @typedef {import("../src/lib/permissions.js").AppSubject} AppSubject */
@@ -54,7 +57,7 @@ const system = (changes = {}) => ({
 
 describe("the permissions table", () => {
   it("names every permission carlOS offers, in the person's words", () => {
-    assert.equal(Object.keys(PERMISSIONS).length, 28);
+    assert.equal(Object.keys(PERMISSIONS).length, 33);
     assert.deepEqual(PERMISSIONS.camera, {
       id: "camera",
       name: "Camera",
@@ -71,6 +74,12 @@ describe("the permissions table", () => {
     assert.deepEqual(PERMISSIONS["games:saves"], { id: "games:saves", name: "Your saves", sentence: "keep its save in your files", kind: "install", sign: false });
     assert.deepEqual(PERMISSIONS.tile, { id: "tile", name: "Live tile", sentence: "put what it is doing on its tile", kind: "install", sign: false });
     assert.deepEqual(PERMISSIONS.vibrate, { id: "vibrate", name: "Vibration", sentence: "vibrate the phone", kind: "install", sign: false });
+    assert.deepEqual(PERMISSIONS.workout, { id: "workout", name: "Workouts", sentence: "keep a workout running with the screen off and show it on the lock", kind: "install", sign: true });
+    assert.deepEqual(PERMISSIONS["activity:read"], { id: "activity:read", name: "Your steps", sentence: "read your steps and active minutes", kind: "asked", sign: false });
+    assert.deepEqual(PERMISSIONS["fitness:read"], { id: "fitness:read", name: "Your fitness record", sentence: "read your workouts, routes or heart rate", kind: "asked", sign: false });
+    assert.deepEqual(PERMISSIONS["fitness:write"], { id: "fitness:write", name: "Your fitness record", sentence: "add workouts, routes or heart rate", kind: "asked", sign: false });
+    assert.deepEqual(PERMISSIONS.live, { id: "live", name: "Live state", sentence: "show what it is doing on your home and lock, with one action", kind: "install", sign: false });
+    assert.deepEqual(FITNESS_KINDS, ["workout", "route", "day", "pulse", "count"]);
     assert.equal(isPermission("camera"), true);
     assert.equal(isPermission("midi"), false);
     assert.deepEqual(permissionOf("location"), PERMISSIONS.location);
@@ -280,6 +289,22 @@ describe("keeping an answer", () => {
     assert.deepEqual(kept, { granted: ["camera", "microphone"], refused: [] });
     assert.deepEqual(keptAfter(kept, "location", "allow"), { granted: ["camera", "location", "microphone"], refused: [] });
     assert.deepEqual(keptAfter(kept, "camera", "refuse"), { granted: ["microphone"], refused: ["camera"] });
+  });
+
+  it("keeps a fitness grant's kinds with it, reads them back, and lets an old kept record stand", () => {
+    const scoped = scopedAfter({ granted: [], refused: [] }, "fitness:read", ["workout", "route"], 1234);
+    assert.deepEqual(scoped, { granted: ["fitness:read"], refused: [], scopes: { "fitness:read": { kinds: ["workout", "route"], since: 1234 } } });
+    assert.deepEqual(scopeOf(scoped, "fitness:read"), { kinds: ["workout", "route"], since: 1234 });
+    assert.deepEqual(scopeOf({ granted: ["fitness:read"], refused: [] }, "fitness:read"), { kinds: [...FITNESS_KINDS], since: 0 });
+    assert.deepEqual(scopeOf(null, "fitness:read"), { kinds: [...FITNESS_KINDS], since: 0 });
+    const kept = keptAfter(scoped, "fitness:write", "allow");
+    assert.deepEqual(kept.scopes, { "fitness:read": { kinds: ["workout", "route"], since: 1234 } });
+    assert.deepEqual(keptAfter(scoped, "fitness:read", "refuse"), { granted: [], refused: ["fitness:read"], scopes: {} });
+  });
+
+  it("keeps only the fitness kinds a grant names", () => {
+    const scoped = scopedAfter({ granted: [], refused: [] }, "fitness:write", ["workout", "day", "bogus"], 1);
+    assert.deepEqual(scoped.scopes?.["fitness:write"].kinds, ["workout", "day"]);
   });
 });
 

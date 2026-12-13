@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MODEL_CAPS, capabilityRefusal, capsOf, eventAllowed, planOf, usesModels } from "../src/lib/host-rows.js";
+import { MODEL_CAPS, capabilityRefusal, capsOf, eventAllowed, filterRows, fitnessModel, planOf, restrictRemove, rowOwned, rowTime, stampWrite, usesModels } from "../src/lib/host-rows.js";
 
 /** @param {string} id @param {string} name @param {unknown} payload @returns {Record<string, unknown>} */
 const request = (id, name, payload) => ({ kind: "request", id, name, payload });
@@ -26,8 +26,12 @@ describe("the rows an app in a frame may see", () => {
     assert.equal(usesModels(["people:all"]), true);
     assert.equal(usesModels(["calls:all"]), true);
     assert.equal(usesModels(["messages:all"]), true);
+    assert.equal(usesModels(["fitness:read"]), true);
+    assert.equal(usesModels(["fitness:write"]), true);
     assert.equal(usesModels(["notifications"]), false);
-    assert.deepEqual(Object.keys(MODEL_CAPS), ["photo", "album", "track", "person", "record", "link", "call", "conversation", "message"]);
+    assert.deepEqual(Object.keys(MODEL_CAPS), ["photo", "album", "track", "person", "record", "link", "call", "conversation", "message", "workout", "route", "day", "pulse", "count"]);
+    assert.deepEqual(capsOf("workout"), { read: "fitness:read", write: "fitness:write" });
+    assert.deepEqual(capsOf("day"), { read: "fitness:read", write: "" });
   });
 
   it("allows a read the app may make, and opens the shell's stores without naming a model", () => {
@@ -101,6 +105,43 @@ describe("the rows an app in a frame may see", () => {
     assert.deepEqual(planOf(command("MODEL:EXPLODE", "photo")), { error: "the store channel does not answer MODEL:EXPLODE" });
     assert.deepEqual(planOf(request("r1", "store.drop", {})), { error: "the store channel does not answer store.drop" });
     assert.deepEqual(planOf({ kind: "event", event: "modelChanged" }), { error: "the store channel answers requests only" });
+  });
+
+  it("serves the fitness record's rows, reads only the granted kinds and since, and keeps day write-free", () => {
+    for (const model of ["workout", "route", "day", "pulse", "count"]) assert.equal(fitnessModel(model), model, model);
+    assert.equal(fitnessModel("photo"), null);
+    const readPlan = planOf(command("MODEL:QUERY", "workout"));
+    const writePlan = planOf(command("MODEL:ADD", "workout"));
+    assert.equal("capability" in readPlan ? readPlan.capability : null, "fitness:read");
+    assert.equal("capability" in writePlan ? writePlan.capability : null, "fitness:write");
+    assert.deepEqual(planOf(command("MODEL:ADD", "day")), { error: "carlOS does not give an app to change the day rows" });
+
+    const rows = [
+      { id: "w1", app: "fitness", start: 100 },
+      { id: "w2", app: "runs", start: 500 },
+    ];
+    assert.equal(rowTime("workout", rows[0]), 100);
+    assert.equal(rowTime("pulse", { at: 42 }), 42);
+    assert.equal(rowTime("route", { points: [[7, 1, 2, 3]] }), 7);
+    assert.equal(rowTime("day", { date: "2026-01-02" }), Date.parse("2026-01-02T00:00:00Z"));
+    /** @param {unknown} value @returns {{ rows: Array<Record<string, unknown>> }} */
+    const page = (value) => /** @type {{ rows: Array<Record<string, unknown>> }} */ (value);
+    assert.deepEqual(page(filterRows("workout", { rows, total: 2 }, { kinds: ["workout"], since: 0 })).rows.map((row) => row["id"]), ["w1", "w2"]);
+    assert.deepEqual(page(filterRows("workout", { rows, total: 2 }, { kinds: [], since: 0 })).rows, []);
+    assert.deepEqual(page(filterRows("workout", { rows, total: 2 }, { kinds: ["workout"], since: 200 })).rows.map((row) => row["id"]), ["w2"]);
+    const routePage = page(filterRows("route", { rows: [{ id: "r1", app: "fitness", points: [[1, 0, 0, 0], [9, 1, 1, 1]] }], total: 1 }, { kinds: ["route"], since: 5 }));
+    assert.deepEqual(routePage.rows[0]?.["points"], [[9, 1, 1, 1]]);
+  });
+
+  it("stamps a write with its app and keeps an app to its own rows", () => {
+    assert.equal(rowOwned({ app: "fitness" }, "fitness"), true);
+    assert.equal(rowOwned({ app: "runs" }, "fitness"), false);
+    assert.equal(rowOwned(null, "fitness"), false);
+    assert.deepEqual(stampWrite("workout", "MODEL:ADD", { row: { id: "w1" } }, "fitness"), { value: { row: { id: "w1", app: "fitness" } } });
+    assert.deepEqual(stampWrite("count", "MODEL:ADD_MANY", { rows: [{ id: "c1" }, { id: "c2" }] }, "fitness"), { value: { rows: [{ id: "c1", app: "fitness" }, { id: "c2", app: "fitness" }] } });
+    assert.deepEqual(stampWrite("workout", "MODEL:EDIT", { id: "w1", patch: { title: "Run" } }, "fitness"), { value: { id: "w1", patch: { title: "Run", app: "fitness" } } });
+    assert.deepEqual(stampWrite("day", "MODEL:ADD", { row: {} }, "fitness"), { error: "an app may not write the day rows" });
+    assert.deepEqual(restrictRemove({ where: { app: "runs" } }, "fitness"), { value: { where: { app: "fitness" } } });
   });
 
   it("relays a model's changes only to an app that may read it", () => {

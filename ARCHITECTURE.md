@@ -150,6 +150,19 @@ never reaches it: only the page's own context at the page's origin may post on i
   `/usr/share/carlos/music`, where `carlos-sample-music` installs), one album per folder with
   its cover beside; the person's albums come first, and every stream is held inside the folder its
   track was found in.
+- **Fitness** ([docs/fitness.md](docs/fitness.md), the carlOS API's level 5): `workout.ts` runs the
+  one workout on the phone for the app that started it: a logind sleep inhibitor from start to end
+  (`suspend.ts`, through `elogind-inhibit` or `systemd-inhibit`; the session's auto-suspend loop
+  already honours it), the GPS held at about 1 Hz through `location.ts` without a frame using
+  location, the samples appended to `<state>/workouts/<app>/<id>.jsonl` (read back by that app
+  only), and the workout kept in `<state>/workout.json`, so a restart brings it back paused.
+  `activity.ts` reads a hardware step counter where Linux exposes one (IIO's `in_steps_input`)
+  every minute and at resume, into hours and days kept two years; a phone without one answers
+  `available: false`. `heart.ts` finds Bluetooth LE heart-rate sensors through BlueZ (`busctl`
+  calls, a `gdbus monitor` for the readings), parses the Heart Rate Profile's measurement, keeps
+  each device owned by the app that picked it, and feeds a running workout of that app. The
+  shared fitness record is five models (`workout`, `route`, `day`, `pulse`, `count`), served
+  as rows narrowed to the kinds of data the person granted each app.
 - **Privilege**: the backend runs as the person. Power and brightness go through logind. Updates
   go through `carlos-root` (Settings › Updates: the channel, Check, what would change, Install,
   and Go back to the carlos version kept before the last install); the disk's encryption expected
@@ -509,10 +522,13 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   (the song while one is loaded, with its position and the moment it was read, so a lock counts
   the time left by its own clock; sent again only on another song, play or pause, or a seek;
   nothing when Settings keeps music off the lock) with `lock.music.toggle`, `.next` and
-  `.previous`, which act without unlocking, `lock.unlock`
+  `.previous`, which act without unlocking, `lock.workout` (the running workout as the app set it,
+  or `null`) with `lock.workout.control` for pause, resume and lap, and `lock.live` (each app's live
+  line with at most one action, only while Settings allows live lines on the lock) with
+  `lock.live.action`, which act without unlocking, `lock.unlock`
   (the shell decides: `"open"`, or `"pin"` and its own keypad), `lock.opened` and `lock.shown`.
-  `lock.lines`, `lock.glance`, `lock.music` and `lock.theme` are mirrored, `lock.wake` and
-  `lock.pin` relayed. The shell owns locking: a package never sees a
+  `lock.lines`, `lock.glance`, `lock.music`, `lock.workout`, `lock.live` and `lock.theme` are
+  mirrored, `lock.wake` and `lock.pin` relayed. The shell owns locking: a package never sees a
   digit, and `lock.opened` finishes only an opening the shell granted. A lock picked apart from the
   layout, the typeface and privacy are the `setting` row's `lock*` fields (the `lock-look`
   controller); the address bar's `lock` and `lockFont` try them without saving.
@@ -522,7 +538,9 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   unfiltered: a home is behind the lock), `home.apps` (its first block: the shell's set order, then
   the apps on Start; every other app by name; the dock's four; each with its mark as a URL and what
   it has to say, and whether the mark rule draws it in the ink, `src/lib/home-apps.js`),
-  `home.music` with its controls, `home.open(id)`, `home.search` and `home.shown`. A home picked
+  `home.music` with its controls, `home.workout` and `home.workout.control` (the running workout),
+  `home.live` and `home.live.action` (each app's live line), `home.open(id)`, `home.search` and
+  `home.shown`. A home picked
   apart from the layout and its settings are the `setting` row's `home*` fields (the `home-look`
   controller); `home` and `homeOptions` (`layout:words,marks:glyph`) in the address bar try them
   without saving.

@@ -58,7 +58,15 @@ export const PERMISSIONS = Object.freeze({
   "games:saves": Object.freeze({ id: "games:saves", name: "Your saves", sentence: "keep its save in your files", kind: "install", sign: false }),
   tile: Object.freeze({ id: "tile", name: "Live tile", sentence: "put what it is doing on its tile", kind: "install", sign: false }),
   vibrate: Object.freeze({ id: "vibrate", name: "Vibration", sentence: "vibrate the phone", kind: "install", sign: false }),
+  workout: Object.freeze({ id: "workout", name: "Workouts", sentence: "keep a workout running with the screen off and show it on the lock", kind: "install", sign: true }),
+  "activity:read": Object.freeze({ id: "activity:read", name: "Your steps", sentence: "read your steps and active minutes", kind: "asked", sign: false }),
+  "fitness:read": Object.freeze({ id: "fitness:read", name: "Your fitness record", sentence: "read your workouts, routes or heart rate", kind: "asked", sign: false }),
+  "fitness:write": Object.freeze({ id: "fitness:write", name: "Your fitness record", sentence: "add workouts, routes or heart rate", kind: "asked", sign: false }),
+  live: Object.freeze({ id: "live", name: "Live state", sentence: "show what it is doing on your home and lock, with one action", kind: "install", sign: false }),
 });
+
+/** The kinds of the shared fitness record; `day` is read only, written by the system. */
+export const FITNESS_KINDS = Object.freeze(["workout", "route", "day", "pulse", "count"]);
 
 /**
  * carlOS's own features that ask the broker, keyed by id. A feature declares its uses exactly as an
@@ -245,12 +253,19 @@ export const decide = (subject, permission, context = {}, privileged = PRIVILEGE
 };
 
 /**
- * @typedef {{ granted: string[], refused: string[] }} Kept
+ * A narrowed grant: the kinds of the fitness record it covers, and from when history is read.
+ * @typedef {{ kinds: string[], since?: number }} GrantScope
+ */
+
+/**
+ * @typedef {{ granted: string[], refused: string[], scopes?: Record<string, GrantScope> }} Kept
  */
 
 /**
  * What is kept after an answer: allow moves the permission to `granted`, refuse moves it to
- * `refused`, ask forgets it. Both lists stay sorted and without duplicates.
+ * `refused`, ask forgets it. Both lists stay sorted and without duplicates. A grant's narrowed
+ * scope stays while it is granted and is forgotten when it is refused or asked again; a kept record
+ * written before scopes existed stays valid.
  * @param {Kept} kept
  * @param {string} permission
  * @param {"allow" | "refuse" | "ask"} answer
@@ -263,7 +278,45 @@ export const keptAfter = (kept, permission, answer) => {
   refused.delete(permission);
   if (answer === "allow") granted.add(permission);
   if (answer === "refuse") refused.add(permission);
-  return { granted: [...granted].sort(), refused: [...refused].sort() };
+  const scopes = { ...(kept.scopes ?? {}) };
+  if (answer !== "allow") delete scopes[permission];
+  /** @type {Kept} */
+  const next = { granted: [...granted].sort(), refused: [...refused].sort() };
+  if (kept.scopes !== undefined || Object.keys(scopes).length > 0) next.scopes = scopes;
+  return next;
+};
+
+/**
+ * Record the kinds a fitness grant covers, keeping the grant; the access sheet calls this once it
+ * asks for them. `since` is when the grant was given: history before it is not read unless the
+ * scope says otherwise.
+ * @param {Kept} kept
+ * @param {string} permission
+ * @param {ReadonlyArray<string>} kinds
+ * @param {number} [since]
+ * @returns {Kept}
+ */
+export const scopedAfter = (kept, permission, kinds, since) => {
+  const granted = new Set(kept.granted);
+  granted.add(permission);
+  const scopes = { ...(kept.scopes ?? {}) };
+  const allowed = kinds.filter((kind) => FITNESS_KINDS.includes(kind));
+  scopes[permission] = since === undefined ? { kinds: allowed } : { kinds: allowed, since };
+  return { granted: [...granted].sort(), refused: kept.refused.filter((id) => id !== permission).sort(), scopes };
+};
+
+/**
+ * The narrowed scope of a fitness grant: the kinds it covers and the instant history is read from.
+ * A kept record with no scope covers every kind from the beginning.
+ * @param {Kept | undefined | null} kept
+ * @param {string} permission
+ * @returns {{ kinds: string[], since: number }}
+ */
+export const scopeOf = (kept, permission) => {
+  const scope = kept?.scopes?.[permission];
+  const kinds = Array.isArray(scope?.kinds) ? scope.kinds.filter((kind) => FITNESS_KINDS.includes(kind)) : [...FITNESS_KINDS];
+  const since = typeof scope?.since === "number" && Number.isFinite(scope.since) ? scope.since : 0;
+  return { kinds, since };
 };
 
 /**

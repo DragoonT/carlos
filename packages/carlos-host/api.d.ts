@@ -163,6 +163,118 @@ export interface MessageDeliver {
   at: number;
 }
 
+export type WorkoutKind = "run" | "walk" | "ride" | "strength" | "other";
+
+export interface WorkoutFigure {
+  label: string;
+  value: string;
+}
+
+export interface WorkoutStart {
+  kind: WorkoutKind;
+  gps?: boolean;
+  heart?: string;
+}
+
+export interface WorkoutUpdate {
+  id: string;
+  title: string;
+  figures: WorkoutFigure[];
+}
+
+export interface WorkoutSample {
+  at: number;
+  lat: number;
+  lon: number;
+  alt: number;
+  accuracy: number;
+  speed: number;
+  heading: number;
+  bpm?: number;
+}
+
+export interface WorkoutState {
+  id: string;
+  app: string;
+  kind: WorkoutKind;
+  state: "recording" | "paused";
+  startedAt: number;
+  title: string;
+  figures: WorkoutFigure[];
+  gps: { on: boolean; fix: boolean; accuracy: number };
+}
+
+export interface WorkoutControl {
+  id: string;
+  action: "pause" | "resume" | "lap" | "end";
+  from: "app" | "lock" | "home";
+}
+
+export interface ActivityToday {
+  available: boolean;
+  steps: number;
+  activeMinutes: number;
+  byHour: number[];
+}
+
+export interface ActivityDay {
+  date: string;
+  steps: number;
+  activeMinutes: number;
+  byHour: number[];
+}
+
+export interface HeartDevice {
+  id: string;
+  name: string;
+  rssi: number;
+  battery: number;
+  paired: boolean;
+}
+
+export interface HeartOwnedDevice extends HeartDevice {
+  connected: boolean;
+}
+
+export interface HeartResult {
+  ok: boolean;
+  reason: string;
+}
+
+export interface HeartRate {
+  device: string;
+  app: string;
+  at: number;
+  bpm: number;
+  rr: number[];
+  contact: boolean | null;
+}
+
+export interface LiveState {
+  label: string;
+  text: string;
+  action?: { id: string; label: string } | null;
+}
+
+/** A running workout as a lock or a home draws it. */
+export interface WorkoutBox {
+  app: string;
+  appName: string;
+  kind: WorkoutKind;
+  state: "recording" | "paused";
+  title: string;
+  figures: WorkoutFigure[];
+}
+
+/** An app's live line as a lock or a home draws it. */
+export interface LiveLine {
+  app: string;
+  appName: string;
+  label: string;
+  text: string;
+  action?: { id: string; label: string };
+}
+
 export interface StoreAnswer {
   kind: "response";
   id: string;
@@ -187,6 +299,10 @@ export interface CarlosRequest {
   "lock.music.toggle": { args: []; answer: Music | null };
   "lock.music.next": { args: []; answer: Music | null };
   "lock.music.previous": { args: []; answer: Music | null };
+  "lock.workout": { args: []; answer: WorkoutBox | null };
+  "lock.workout.control": { args: [action: "pause" | "resume" | "lap"]; answer: boolean };
+  "lock.live": { args: []; answer: LiveLine[] };
+  "lock.live.action": { args: [app: string, actionId: string]; answer: null };
   "home.info": { args: []; answer: unknown };
   "home.lines": { args: []; answer: Line[] };
   "home.apps": { args: []; answer: unknown };
@@ -194,6 +310,10 @@ export interface CarlosRequest {
   "home.music.toggle": { args: []; answer: Music | null };
   "home.music.next": { args: []; answer: Music | null };
   "home.music.previous": { args: []; answer: Music | null };
+  "home.workout": { args: []; answer: WorkoutBox | null };
+  "home.workout.control": { args: [action: "pause" | "resume" | "lap"]; answer: boolean };
+  "home.live": { args: []; answer: LiveLine[] };
+  "home.live.action": { args: [app: string, actionId: string]; answer: null };
   "home.open": { args: [id: string]; answer: null };
   "home.search": { args: []; answer: null };
   "home.shown": { args: []; answer: null };
@@ -254,6 +374,11 @@ export interface CarlosRequest {
   "people.unlink": { args: [{ person: string; record: string }]; answer: null };
   "people.import": { args: [{ path: string }]; answer: { added: number } };
   "people.export": { args: [{ id: string }]; answer: { vcard: string } };
+  "people.importSim": { args: []; answer: { added: number } };
+  "people.accounts": { args: []; answer: unknown[] };
+  "people.addAccount": { args: [{ name?: string; url: string; username: string; password: string }]; answer: unknown };
+  "people.removeAccount": { args: [{ id: string }]; answer: null };
+  "people.syncAccount": { args: [{ id: string }]; answer: unknown };
   "calls.dial": { args: [{ handle: string }]; answer: { placed: boolean } };
   "calls.place": { args: [{ handle: string }]; answer: { ok: boolean } };
   "calls.forget": { args: [{ id?: string }]; answer: null };
@@ -264,6 +389,22 @@ export interface CarlosRequest {
   "messages.markRead": { args: [{ conversation: string }]; answer: null };
   "messages.remove": { args: [{ conversation: string }]; answer: null };
   "messages.draft": { args: [{ conversation: string; text: string }]; answer: null };
+  "workout.start": { args: [input: WorkoutStart]; answer: { id: string } };
+  "workout.update": { args: [input: WorkoutUpdate]; answer: boolean };
+  "workout.pause": { args: [{ id: string }]; answer: boolean };
+  "workout.resume": { args: [{ id: string }]; answer: boolean };
+  "workout.lap": { args: [{ id: string }]; answer: boolean };
+  "workout.end": { args: [{ id: string }]; answer: boolean };
+  "workout.samples": { args: [{ id: string; since?: number }]; answer: WorkoutSample[] };
+  "workout.announce": { args: [{ id: string; text: string }]; answer: boolean };
+  "workout.state": { args: []; answer: WorkoutState | null };
+  "activity.today": { args: []; answer: ActivityToday };
+  "activity.days": { args: [{ from: string; to: string }]; answer: ActivityDay[] };
+  "heart.pick": { args: []; answer: { device: { id: string; name: string } | null } };
+  "heart.connect": { args: [{ device: string }]; answer: HeartResult };
+  "heart.disconnect": { args: [{ device: string }]; answer: boolean };
+  "heart.devices": { args: []; answer: HeartOwnedDevice[] };
+  "live.set": { args: [state: LiveState | null]; answer: true };
 }
 
 export type CarlosMethod = keyof CarlosRequest;
@@ -278,6 +419,11 @@ export interface CarlosEvent {
   "stores.event": { model: string; action: string; row: unknown };
   "calls.on": { app: string; action: "dial" | "answer" | "hangup" | "hold" | "dtmf"; id: string; handle?: string; digits?: string };
   "messages.onSend": { app: string; action: "send"; id: string; handle: string; text: string };
+  "workout.control": WorkoutControl;
+  "workout.sample": WorkoutSample & { id: string };
+  "workout.state": WorkoutState | null;
+  "heart.rate": HeartRate;
+  "live.action": { action: { id: string; label: string } };
 }
 
 export type CarlosEventName = keyof CarlosEvent;

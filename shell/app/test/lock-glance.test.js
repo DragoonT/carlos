@@ -50,7 +50,7 @@ const music = {
 };
 
 /** @type {LockPrivacy} */
-const privacy = { messages: "count", task: "title", weather: true, music: true };
+const privacy = { messages: "count", task: "title", weather: true, music: true, live: true };
 
 const missed = [
   { id: "c1", provider: "modem", handle: "tel:+552155500100", person: "p1", number: "+55 21 5550-0100", name: "Ana", direction: /** @type {const} */ ("in"), missed: true, at: 5000, seconds: 0 },

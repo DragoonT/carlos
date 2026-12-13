@@ -20,7 +20,118 @@ export const MODEL_CAPS = Object.freeze({
   call: Object.freeze({ read: "calls:all", write: "" }),
   conversation: Object.freeze({ read: "messages:all", write: "" }),
   message: Object.freeze({ read: "messages:all", write: "" }),
+  workout: Object.freeze({ read: "fitness:read", write: "fitness:write" }),
+  route: Object.freeze({ read: "fitness:read", write: "fitness:write" }),
+  day: Object.freeze({ read: "fitness:read", write: "" }),
+  pulse: Object.freeze({ read: "fitness:read", write: "fitness:write" }),
+  count: Object.freeze({ read: "fitness:read", write: "fitness:write" }),
 });
+
+/** The models of the shared fitness record; each model's name is the kind its grant narrows. */
+export const FITNESS_MODELS = Object.freeze(["workout", "route", "day", "pulse", "count"]);
+
+/** The fitness model a name stands for, or null. @param {unknown} model @returns {string | null} */
+export const fitnessModel = (model) =>
+  typeof model === "string" && FITNESS_MODELS.includes(model) ? model : null;
+
+/**
+ * When a fitness row happened, for the grant's `since`: a workout's start, a route's first point, a
+ * day's date, and a reading's or a count's `at`.
+ * @param {string} model
+ * @param {Record<string, unknown>} row
+ * @returns {number}
+ */
+export const rowTime = (model, row) => {
+  if (model === "workout") return typeof row.start === "number" ? row.start : 0;
+  if (model === "route") {
+    const points = Array.isArray(row.points) ? row.points : [];
+    const point = points[points.length - 1];
+    return Array.isArray(point) && typeof point[0] === "number" ? point[0] : 0;
+  }
+  if (model === "day") {
+    const date = typeof row.date === "string" ? row.date : "";
+    const at = Date.parse(date + "T00:00:00Z");
+    return Number.isFinite(at) ? at : 0;
+  }
+  return typeof row.at === "number" ? row.at : 0;
+};
+
+/**
+ * A row as the grant lets it be read: its kind ticked and not from before the grant's `since`; a
+ * route also loses the points from before it.
+ * @param {string} model
+ * @param {Record<string, unknown>} row
+ * @param {{ kinds: string[], since: number }} scope
+ * @returns {Record<string, unknown> | null}
+ */
+export const rowInScope = (model, row, scope) => {
+  if (!scope.kinds.includes(model)) return null;
+  if (rowTime(model, row) < scope.since) return null;
+  if (model !== "route" || !Array.isArray(row.points)) return row;
+  return {
+    ...row,
+    points: row.points.filter((point) => Array.isArray(point) && typeof point[0] === "number" && point[0] >= scope.since),
+  };
+};
+
+/**
+ * A query's answer with only the rows the grant covers: a page `{ rows, total }`, a list, or one
+ * row.
+ * @param {string} model
+ * @param {unknown} value
+ * @param {{ kinds: string[], since: number }} scope
+ * @returns {unknown}
+ */
+export const filterRows = (model, value, scope) => {
+  /** @param {unknown} row @returns {Record<string, unknown> | null} */
+  const keep = (row) => (isRecord(row) ? rowInScope(model, row, scope) : null);
+  if (Array.isArray(value)) return value.map(keep).filter((row) => row !== null);
+  if (isRecord(value) && Array.isArray(value.rows)) {
+    const rows = value.rows.map(keep).filter((row) => row !== null);
+    return { ...value, rows, total: typeof value.total === "number" ? Math.min(value.total, rows.length) : rows.length };
+  }
+  if (isRecord(value)) return keep(value);
+  return value;
+};
+
+/**
+ * Whether a row was written by this app; a row without an app is nobody's to change.
+ * @param {unknown} row
+ * @param {string} app
+ * @returns {boolean}
+ */
+export const rowOwned = (row, app) => isRecord(row) && typeof row.app === "string" && row.app === app;
+
+/**
+ * A write's inner payload with the app stamped on what it adds or changes, so an app cannot write
+ * in another's name. `day` is never written by an app.
+ * @param {string} model
+ * @param {string} action
+ * @param {unknown} inner
+ * @param {string} app
+ * @returns {{ value: unknown } | { error: string }}
+ */
+export const stampWrite = (model, action, inner, app) => {
+  if (model === "day") return { error: "an app may not write the day rows" };
+  if (!isRecord(inner)) return { value: inner };
+  if (action === "MODEL:ADD" && isRecord(inner.row)) return { value: { ...inner, row: { ...inner.row, app } } };
+  if (action === "MODEL:ADD_MANY" && Array.isArray(inner.rows))
+    return { value: { ...inner, rows: inner.rows.filter(isRecord).map((row) => ({ ...row, app })) } };
+  if (action === "MODEL:EDIT" && isRecord(inner.patch)) return { value: { ...inner, patch: { ...inner.patch, app } } };
+  return { value: inner };
+};
+
+/**
+ * A remove-many's inner payload narrowed to the app's own rows: `where.app` is the caller.
+ * @param {unknown} inner
+ * @param {string} app
+ * @returns {{ value: unknown } | { error: string }}
+ */
+export const restrictRemove = (inner, app) => {
+  if (!isRecord(inner)) return { value: inner };
+  const where = isRecord(inner.where) ? inner.where : {};
+  return { value: { ...inner, where: { ...where, app } } };
+};
 
 const READ_ACTIONS = new Set(["MODEL:GET", "MODEL:QUERY", "MODEL:COUNT", "MODEL:EXISTS", "MODEL:FACETS"]);
 const WRITE_ACTIONS = new Set(["MODEL:ADD", "MODEL:ADD_MANY", "MODEL:EDIT", "MODEL:REMOVE", "MODEL:REMOVE_MANY"]);

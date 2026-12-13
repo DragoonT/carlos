@@ -13,5 +13,6 @@ import permissions from "./en/permissions.js";
 import looks from "./en/looks.js";
 import passwords from "./en/passwords.js";
 import carlos from "./en/carlos.js";
+import fitness from "./en/fitness.js";
 
-export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, onboarding, permissions, looks, passwords, carlos };
+export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, onboarding, permissions, looks, passwords, carlos, fitness };

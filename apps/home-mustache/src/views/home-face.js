@@ -97,16 +97,49 @@ class HomeFace extends View {
       </dd>`;
   }
 
-  /** @param {Line[]} lines @param {Music | null} music @param {Date} now @param {"en" | "pt"} language */
-  glance(lines, music, now, language) {
-    const shown = music === null ? lines : lines.filter((line) => line.kind !== "playing" && line.kind !== "weather");
+  /** @param {import("@carlos/host").LiveLine} line */
+  liveLine(line) {
+    const action = line.action;
+    return html`<dt>${line.label}</dt><dd class="mh-live">
+      <button type="button" class="mh-line mh-live-open" @click=${() => home.open(line.app)}>${line.text}</button>
+      ${action === undefined ? nothing : html`<button type="button" class="mh-live-action" aria-label=${line.appName + ": " + action.label}
+        @click=${() => void home.liveAction(line.app, action.id)}>${action.label}</button>`}
+    </dd>`;
+  }
+
+  /**
+   * The workout block, last and nearest the thumb: its title, the first figure large, the rest as
+   * one caption, and Pause (Resume) and Lap.
+   * @param {import("@carlos/host").WorkoutBox} workout
+   * @param {"en" | "pt"} language
+   */
+  workout(workout, language) {
+    const first = workout.figures[0];
+    const rest = workout.figures.slice(1).map((figure) => figure.value).join(" · ");
+    const paused = workout.state === "paused";
+    return html`<dt>${paused ? t(language, "paused") : t(language, "running")}</dt><dd class="mh-workout">
+      <button type="button" class="mh-line mh-workout-title" @click=${() => home.open(workout.app)}>${workout.title}</button>
+      ${first === undefined ? nothing : html`<div class="mh-workout-figure">${first.value}</div>`}
+      ${rest.length === 0 ? nothing : html`<div class="mh-workout-caption">${rest}</div>`}
+      <div class="mh-controls mh-workout-controls">
+        <button type="button" class="mh-workout-action" @click=${() => void home.workoutControl(paused ? "resume" : "pause")}>${paused ? t(language, "resume") : t(language, "pause")}</button>
+        <button type="button" class="mh-workout-action" @click=${() => void home.workoutControl("lap")}>${t(language, "lap")}</button>
+      </div>
+    </dd>`;
+  }
+
+  /** @param {Line[]} lines @param {Music | null} music @param {import("@carlos/host").WorkoutBox | null} workout @param {import("@carlos/host").LiveLine[]} live @param {Date} now @param {"en" | "pt"} language */
+  glance(lines, music, workout, live, now, language) {
+    const shown = lines.filter((line) => !(music !== null && (line.kind === "playing" || line.kind === "weather")) && !(workout !== null && line.kind === "weather"));
     return html`<dl class="mh-glance">
       ${shown.map((line) => {
         const app = lineApp(line.kind);
         const words = html`${line.text}${line.detail.length > 0 ? html` <small>· ${line.detail}</small>` : nothing}`;
         return html`<dt>${line.label}</dt><dd>${app.length > 0 ? html`<button type="button" class="mh-line" @click=${() => home.open(app)}>${words}</button>` : html`<span class="mh-line">${words}</span>`}</dd>`;
       })}
+      ${live.map((line) => this.liveLine(line))}
       ${music === null ? nothing : this.music(music, now, language)}
+      ${workout === null ? nothing : this.workout(workout, language)}
     </dl>`;
   }
 
@@ -156,7 +189,7 @@ class HomeFace extends View {
           <div class="mh-hi">${greeting(now, home.name.value, language)}</div>
           ${layout === "words"
             ? this.words(lines, apps.pinned, apps.others, language)
-            : html`${this.glance(lines, home.music.value, now, language)}${this.blocks(appBlocks(apps.pinned, apps.others, BLOCK), marks, language)}`}
+            : html`${this.glance(lines, home.music.value, home.workout.value, home.live.value, now, language)}${this.blocks(appBlocks(apps.pinned, apps.others, BLOCK), marks, language)}`}
         </div>
         ${this.dock(apps.dock)}
       </div>

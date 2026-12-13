@@ -6,6 +6,7 @@
  */
 import type {
   About,
+  ActivityDay,
   App,
   CallAudio,
   CallInfo,
@@ -19,6 +20,9 @@ import type {
   Display,
   Duty,
   Entry,
+  HeartDevice,
+  HeartOwnedDevice,
+  HeartResult,
   Installed,
   Listing,
   LoginOffer,
@@ -38,6 +42,10 @@ import type {
   TerminalStatus,
   Updates,
   WifiNetworks,
+  WorkoutFigure,
+  WorkoutKind,
+  WorkoutSample,
+  WorkoutState,
 } from "../../../../../contract.ts";
 
 /** The catalogue file as `apps/catalogue.py` writes it: the apps and a fresh machine's defaults. */
@@ -327,6 +335,244 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("framePermission", () => Promise.resolve(undefined));
   app.handle("locationInUse", () => Promise.resolve(undefined));
   app.handle("locateOnce", () => Promise.resolve({ latitude: -22.9, longitude: -43.2 }));
+
+  // A workout that runs along a short loop by the Aterro do Flamengo, its sample every second.
+  const workoutLoop: Array<[number, number]> = [
+    [-22.9279, -43.1735],
+    [-22.9282, -43.1729],
+    [-22.9286, -43.1722],
+    [-22.9291, -43.1716],
+    [-22.9297, -43.1711],
+    [-22.9303, -43.1708],
+    [-22.9310, -43.1707],
+    [-22.9317, -43.1709],
+    [-22.9323, -43.1713],
+    [-22.9328, -43.1719],
+    [-22.9332, -43.1727],
+    [-22.9334, -43.1736],
+    [-22.9333, -43.1745],
+    [-22.9330, -43.1753],
+    [-22.9325, -43.1759],
+    [-22.9319, -43.1763],
+    [-22.9312, -43.1764],
+    [-22.9305, -43.1763],
+    [-22.9299, -43.1760],
+    [-22.9294, -43.1756],
+    [-22.9290, -43.1751],
+    [-22.9286, -43.1745],
+    [-22.9282, -43.1740],
+    [-22.9279, -43.1735],
+  ];
+  const workoutKinds: WorkoutKind[] = ["run", "walk", "ride", "strength", "other"];
+  let demoWorkout: WorkoutState | null = null;
+  let demoSamples: WorkoutSample[] = [];
+  let demoSampleIndex = 0;
+  let demoSampleTimer: ReturnType<typeof setInterval> | null = null;
+  let demoWorkoutSerial = 0;
+  let demoWorkoutUpdate = 0;
+  let demoWorkoutAnnounce = 0;
+  const workoutView = (): WorkoutState | null => demoWorkout === null ? null : {
+    ...demoWorkout,
+    figures: demoWorkout.figures.map((figure) => ({ ...figure })),
+    gps: { ...demoWorkout.gps },
+  };
+  const stopDemoSamples = (): void => {
+    if (demoSampleTimer === null) return;
+    clearInterval(demoSampleTimer);
+    demoSampleTimer = null;
+  };
+  const startDemoSamples = (): void => {
+    stopDemoSamples();
+    demoSampleTimer = setInterval(() => {
+      if (demoWorkout === null || demoWorkout.state !== "recording") return;
+      const point = workoutLoop[demoSampleIndex % workoutLoop.length] ?? workoutLoop[0]!;
+      demoSampleIndex += 1;
+      const sample: WorkoutSample = { at: now(), lat: point[0], lon: point[1], alt: 3, accuracy: 5, speed: 2.9, heading: 90 };
+      demoSamples.push(sample);
+      app.emit("workoutSample", { id: demoWorkout.id, ...sample });
+    }, 1000);
+    if (typeof demoSampleTimer.unref === "function") demoSampleTimer.unref();
+  };
+  app.handle("workoutStart", (args: unknown[]) => {
+    const appId = str(args, 0) || "fitness";
+    const kind = str(args, 1) as WorkoutKind;
+    const gps = args[2] === true;
+    if (demoWorkout !== null) throw new Error("a workout is already running in " + demoWorkout.app);
+    if (!workoutKinds.includes(kind)) throw new Error("kind must be run, walk, ride, strength or other");
+    demoWorkoutSerial += 1;
+    demoWorkout = {
+      id: "demo-workout-" + String(demoWorkoutSerial),
+      app: appId,
+      kind,
+      state: "recording",
+      startedAt: now(),
+      title: "",
+      figures: [],
+      gps: { on: gps, fix: false, accuracy: 0 },
+    };
+    demoSamples = [];
+    demoSampleIndex = 0;
+    demoWorkoutUpdate = 0;
+    demoWorkoutAnnounce = 0;
+    if (gps) startDemoSamples();
+    app.emit("workout", workoutView());
+    return Promise.resolve({ id: demoWorkout.id });
+  });
+  const otherApp = (appId: string, id: string): void => {
+    if (demoWorkout !== null && demoWorkout.app !== appId) throw new Error(appId + " has no workout " + id);
+  };
+  app.handle("workoutUpdate", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const id = str(args, 1);
+    otherApp(appId, id);
+    const current = demoWorkout;
+    if (current === null || current.id !== id) return Promise.resolve(false);
+    const at = now();
+    if (at - demoWorkoutUpdate < 1000) return Promise.resolve(false);
+    demoWorkoutUpdate = at;
+    current.title = str(args, 2).trim().slice(0, 60);
+    const figures: WorkoutFigure[] = [];
+    if (Array.isArray(args[3])) {
+      for (const item of args[3] as unknown[]) {
+        if (figures.length >= 4) break;
+        const record = recordOf(item);
+        if (record === null) continue;
+        figures.push({ label: str([record["label"]], 0).trim().slice(0, 40), value: str([record["value"]], 0).trim().slice(0, 40) });
+      }
+    }
+    current.figures = figures;
+    app.emit("workout", workoutView());
+    return Promise.resolve(true);
+  });
+  app.handle("workoutControl", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const id = str(args, 1);
+    const action = str(args, 2);
+    const from = str(args, 3);
+    otherApp(appId, id);
+    const current = demoWorkout;
+    if (current === null || current.id !== id) return Promise.resolve(false);
+    if (action === "pause") current.state = "paused";
+    else if (action === "resume") current.state = "recording";
+    else if (action === "end") {
+      stopDemoSamples();
+      demoWorkout = null;
+    }
+    app.emit("workout", workoutView());
+    if (from !== "app") app.emit("workoutControl", { id, action, from });
+    return Promise.resolve(true);
+  });
+  app.handle("workoutSamples", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const id = str(args, 1);
+    otherApp(appId, id);
+    const since = typeof args[2] === "number" ? args[2] : 0;
+    return Promise.resolve(demoSamples.filter((sample) => sample.at > since).slice(0, 5000).map((sample) => ({ ...sample })));
+  });
+  app.handle("workoutAnnounce", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const id = str(args, 1);
+    otherApp(appId, id);
+    const at = now();
+    if (demoWorkout === null || demoWorkout.id !== id) return Promise.resolve(false);
+    if (at - demoWorkoutAnnounce < 30000) return Promise.resolve(false);
+    demoWorkoutAnnounce = at;
+    app.emit("workoutAnnounce", { id, text: str(args, 2).trim().slice(0, 80) });
+    return Promise.resolve(true);
+  });
+  app.handle("workoutState", () => Promise.resolve(workoutView()));
+
+  // The day's steps: 6,240 by hour, and days that fall off as they go back.
+  const demoByHour: number[] = [0, 0, 0, 0, 0, 0, 40, 210, 780, 420, 160, 380, 620, 540, 310, 260, 430, 690, 750, 410, 150, 90, 0, 0];
+  app.handle("activityToday", () => Promise.resolve({ available: true, steps: demoByHour.reduce((sum, value) => sum + value, 0), activeMinutes: 74, byHour: [...demoByHour] }));
+  app.handle("activityDays", (args: unknown[]) => {
+    const from = str(args, 0);
+    const to = str(args, 1);
+    const pattern = /^\d{4}-\d{2}-\d{2}$/;
+    if (!pattern.test(from) || !pattern.test(to)) throw new Error("from and to must be YYYY-MM-DD");
+    const start = Date.parse(from + "T00:00:00Z");
+    const end = Date.parse(to + "T00:00:00Z");
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) throw new Error("from must be before to");
+    const count = Math.round((end - start) / 86400000) + 1;
+    if (count > 366) throw new Error("at most 366 days");
+    const days: ActivityDay[] = [];
+    for (let at = start; at <= end; at += 86400000) {
+      const index = Math.round((end - at) / 86400000);
+      const byHour = demoByHour.map((value) => Math.max(0, value - index * 7));
+      const steps = byHour.reduce((sum, value) => sum + value, 0);
+      days.push({ date: new Date(at).toISOString().slice(0, 10), steps, activeMinutes: Math.max(0, 74 - index), byHour });
+    }
+    return Promise.resolve(days);
+  });
+
+  // Two Bluetooth heart-rate straps: a Polar H10 with a battery, and an Amazfit Bip without one.
+  const demoHeartFound: HeartDevice[] = [
+    { id: "C8:1F:2A:3B:4C:5D", name: "Polar H10", rssi: -58, battery: 82, paired: false },
+    { id: "E7:2B:4C:6D:8E:0F", name: "Amazfit Bip", rssi: -72, battery: -1, paired: true },
+  ];
+  const demoHeartOwners: Record<string, string> = {};
+  const demoHeartConnected: Record<string, boolean> = {};
+  const demoHeartTimers: Record<string, ReturnType<typeof setInterval>> = {};
+  const stopDemoHeart = (id: string): void => {
+    const timer = demoHeartTimers[id];
+    if (timer !== undefined) {
+      clearInterval(timer);
+      delete demoHeartTimers[id];
+    }
+  };
+  const demoHeartList = (): HeartDevice[] => demoHeartFound.map((device) => ({ ...device }));
+  app.handle("heartScan", () => {
+    app.emit("heartDevices", demoHeartList());
+    return Promise.resolve(demoHeartList());
+  });
+  app.handle("heartConnect", (args: unknown[]) => {
+    const appId = str(args, 0) || "fitness";
+    const id = str(args, 1).toUpperCase();
+    const owner = demoHeartOwners[id];
+    if (owner !== undefined && owner !== appId) return Promise.resolve({ ok: false, reason: id + " belongs to " + owner } satisfies HeartResult);
+    const found = demoHeartFound.find((device) => device.id.toUpperCase() === id);
+    if (found === undefined) return Promise.resolve({ ok: false, reason: "the device was not found" } satisfies HeartResult);
+    demoHeartOwners[id] = appId;
+    demoHeartConnected[id] = true;
+    stopDemoHeart(id);
+    const emitRate = (): void => {
+      const at = now();
+      const bpm = 150 + (Math.round(at / 1000) % 5) - 2;
+      app.emit("heartRate", { device: id, app: appId, at, bpm, rr: [60 / bpm], contact: true });
+    };
+    emitRate();
+    if (found.name === "Polar H10") {
+      const timer = setInterval(emitRate, 1000);
+      if (typeof timer.unref === "function") timer.unref();
+      demoHeartTimers[id] = timer;
+    }
+    return Promise.resolve({ ok: true, reason: "" } satisfies HeartResult);
+  });
+  app.handle("heartDisconnect", (args: unknown[]) => {
+    const id = str(args, 0).toUpperCase();
+    stopDemoHeart(id);
+    demoHeartConnected[id] = false;
+    return Promise.resolve(true);
+  });
+  app.handle("heartForget", (args: unknown[]) => {
+    const appId = str(args, 0) || "fitness";
+    const id = str(args, 1).toUpperCase();
+    const owner = demoHeartOwners[id];
+    if (owner !== undefined && owner !== appId) return Promise.resolve(false);
+    stopDemoHeart(id);
+    demoHeartConnected[id] = false;
+    delete demoHeartOwners[id];
+    return Promise.resolve(true);
+  });
+  app.handle("heartDevices", (args: unknown[]) => {
+    const appId = str(args, 0) || "fitness";
+    const list: HeartOwnedDevice[] = [];
+    for (const device of demoHeartFound) {
+      if (demoHeartOwners[device.id.toUpperCase()] !== appId) continue;
+      list.push({ ...device, connected: demoHeartConnected[device.id.toUpperCase()] === true });
+    }
+    return Promise.resolve(list);
+  });
   let demoZone = "America/Sao_Paulo";
   const zoneState = () => ({ zone: demoZone, networkCountry: "BR", networkOffset: -180, countryZones: ["America/Noronha", "America/Belem", "America/Fortaleza", "America/Recife", "America/Araguaina", "America/Maceio", "America/Bahia", "America/Sao_Paulo", "America/Campo_Grande", "America/Cuiaba", "America/Santarem", "America/Porto_Velho", "America/Boa_Vista", "America/Manaus", "America/Eirunepe", "America/Rio_Branco"], state: "idle" as const, message: "" });
   app.handle("timeZone", () => Promise.resolve(zoneState()));

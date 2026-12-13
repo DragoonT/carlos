@@ -11,7 +11,7 @@ import { signal } from "@lightstart/light/signals";
 import { follow, isMusic, whenCarlos } from "@carlos/host";
 import { modeOf } from "../lib/look.js";
 
-/** @import { Carlos, Line, Music } from "@carlos/host" */
+/** @import { Carlos, Line, LiveLine, Music, WorkoutBox } from "@carlos/host" */
 
 /**
  * @typedef {{ id: string, name: string, ground: string, ink: string, inkDim: string, accent: string, font: string, fontUrl: string }} Theme
@@ -33,6 +33,10 @@ class Lock extends Controller {
   wakes = signal(0);
   /** @type {import("@lightstart/light/signals").Signal<Music | null>} */
   music = signal(/** @type {Music | null} */ (null));
+  /** @type {import("@lightstart/light/signals").Signal<WorkoutBox | null>} */
+  workout = signal(/** @type {WorkoutBox | null} */ (null));
+  /** @type {import("@lightstart/light/signals").Signal<LiveLine[]>} */
+  live = signal(/** @type {LiveLine[]} */ ([]));
   /** The person's language, as `lock.info` gives it. @type {import("@lightstart/light/signals").Signal<"en" | "pt">} */
   language = signal(/** @type {"en" | "pt"} */ ("en"));
   /** The machine to draw for, as `lock.info` gives it. @type {import("@lightstart/light/signals").Signal<"phone" | "desktop">} */
@@ -80,6 +84,8 @@ class Lock extends Controller {
     if (this._drawn) requestAnimationFrame(() => this._tellShown(carlos));
     this.$own(follow("lock.lines", this.lines));
     this.$own(follow("lock.music", this.music));
+    this.$own(follow("lock.workout", this.workout));
+    this.$own(follow("lock.live", this.live));
     this.$own(follow("lock.theme", this.theme));
     this.$own(carlos.on("lock.wake", () => {
       this.now.value = new Date();
@@ -148,6 +154,23 @@ class Lock extends Controller {
     }
     this.phase.value = "pin";
     return "pin";
+  }
+
+  /**
+   * Pause, resume or lap the running workout without unlocking; ending stays the app's.
+   * @param {"pause" | "resume" | "lap"} action
+   */
+  async workoutControl(action) {
+    await this._carlos?.request("lock.workout.control", [action]).catch(() => false);
+  }
+
+  /**
+   * An app's live action, without unlocking.
+   * @param {string} app
+   * @param {string} actionId
+   */
+  liveAction(app, actionId) {
+    void this._carlos?.request("lock.live.action", [app, actionId]).catch(() => null);
   }
 
   /** @param {"toggle" | "next" | "previous"} control */

@@ -34,4 +34,9 @@ export default {
   "games:saves": { name: "Your saves", sentence: "keep its save in your files" },
   tile: { name: "Live tile", sentence: "put what it is doing on its tile" },
   vibrate: { name: "Vibration", sentence: "vibrate the phone" },
+  workout: { name: "Workouts", sentence: "keep a workout running with the screen off and show it on the lock" },
+  "activity:read": { name: "Your steps", sentence: "read your steps and active minutes" },
+  "fitness:read": { name: "Your fitness record", sentence: "read your workouts, routes or heart rate" },
+  "fitness:write": { name: "Your fitness record", sentence: "add workouts, routes or heart rate" },
+  live: { name: "Live state", sentence: "show what it is doing on your home and lock, with one action" },
 };

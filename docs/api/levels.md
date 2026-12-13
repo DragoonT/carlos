@@ -6,6 +6,18 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
+## Level 5 — not released yet
+
+Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record.
+
+Added:
+
+- Methods: `activity.days`, `activity.today`, `heart.connect`, `heart.devices`, `heart.disconnect`, `heart.pick`, `home.live`, `home.live.action`, `home.workout`, `home.workout.control`, `live.set`, `lock.live`, `lock.live.action`, `lock.workout`, `lock.workout.control`, `workout.announce`, `workout.end`, `workout.lap`, `workout.pause`, `workout.resume`, `workout.samples`, `workout.start`, `workout.state`, `workout.update`.
+- Events: `heart.rate`, `live.action`, `workout.control`, `workout.sample`, `workout.state`.
+- Mirrored values: `activity.today`, `home.live`, `home.workout`, `lock.live`, `lock.workout`.
+- Models: `count`, `day`, `pulse`, `route`, `workout`.
+- Capabilities: `activity:read` (asked), `fitness:read` (asked), `fitness:write` (asked), `live` (install), `location` (asked), `workout` (install).
+
 ## Level 4 — carlOS 0.5.0
 
 People, calls and messages: the system's picker, dialer and composer; people as rows; an app's own people, calls and messages as providers.

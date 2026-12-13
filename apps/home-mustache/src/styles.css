@@ -59,6 +59,7 @@ home-face {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
   padding: calc(var(--carlos-top) + 28px) var(--carlos-side) 0;
 }
 :where(home-face, home-face *).mh-date {
@@ -140,11 +141,71 @@ home-face {
   height: 52px;
 }
 
+:where(home-face, home-face *).mh-glance dd.mh-live {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+:where(home-face, home-face *).mh-live-open {
+  flex: 1;
+  min-width: 0;
+}
+:where(home-face, home-face *).mh-live-action {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 4px;
+  background: var(--text-color);
+  color: var(--canvas-background);
+  font: 600 14px/1 var(--font-family-base);
+  text-align: center;
+  cursor: pointer;
+}
+:where(home-face, home-face *).mh-live-action:active {
+  transform: scale(0.96);
+}
+
+:where(home-face, home-face *).mh-glance dd.mh-workout {
+  margin-top: 2px;
+}
+:where(home-face, home-face *).mh-workout-title {
+  display: block;
+  max-width: 100%;
+}
+:where(home-face, home-face *).mh-workout-figure {
+  margin-top: 4px;
+  font: 300 34px/1.1 var(--font-family-base);
+  letter-spacing: -0.01em;
+  font-feature-settings: "tnum";
+}
+:where(home-face, home-face *).mh-workout-caption {
+  margin-top: 2px;
+  font: 400 13px/1.4 var(--font-family-base);
+  color: var(--text-secondary);
+}
+:where(home-face, home-face *).mh-workout-controls {
+  gap: 12px;
+  margin: 12px 0 0;
+}
+:where(home-face, home-face *).mh-controls button.mh-workout-action {
+  width: auto;
+  min-width: 88px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-color) 16%, transparent);
+  font: 600 14px/1 var(--font-family-base);
+  text-align: center;
+}
+
 /* The apps in blocks, side by side: the next block's first column shows at the edge, a swipe brings
    it in. The strip runs to the screen's edges; each block snaps to the side margin. */
 :where(home-face, home-face *).mh-pages {
   display: flex;
   gap: var(--carlos-side);
+  flex: 0 1 auto;
+  min-height: 0;
   margin: auto calc(-1 * var(--carlos-side)) 0;
   padding: 18px calc(var(--carlos-side) + var(--carlos-peek)) 6px var(--carlos-side);
   overflow-x: auto;

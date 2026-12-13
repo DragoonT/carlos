@@ -259,6 +259,46 @@ class LockFace extends View {
       </dd>`;
   }
 
+  /**
+   * An app's live line: its label as the key, its text, and its one action at the end, which acts
+   * without unlocking.
+   * @param {import("@carlos/host").LiveLine} line
+   */
+  liveLine(line) {
+    const action = line.action;
+    return html`
+      <dt>${line.label}</dt>
+      <dd class="mu-live">
+        <span class="mu-live-text">${line.text}</span>
+        ${action === undefined ? nothing : html`<button type="button" class="mu-live-action" aria-label=${line.appName + ": " + action.label}
+          @click=${() => void lock.liveAction(line.app, action.id)}>${action.label}</button>`}
+      </dd>`;
+  }
+
+  /**
+   * The workout block (LockMustacheWorkout): its title, the first figure large, the rest as one
+   * caption, and Pause (Resume) and Lap, which act without unlocking.
+   * @param {import("@carlos/host").WorkoutBox} workout
+   * @param {"en" | "pt"} language
+   */
+  workout(workout, language) {
+    const first = workout.figures[0];
+    const rest = workout.figures.slice(1).map((figure) => figure.value).join(" · ");
+    const paused = workout.state === "paused";
+    const stop = (/** @type {Event} */ event) => event.stopPropagation();
+    return html`
+      <dt>${paused ? t(language, "paused") : t(language, "running")}</dt>
+      <dd class="mu-workout">
+        <div class="mu-workout-title">${workout.title}</div>
+        ${first === undefined ? nothing : html`<div class="mu-workout-figure">${first.value}</div>`}
+        ${rest.length === 0 ? nothing : html`<div class="mu-workout-caption">${rest}</div>`}
+        <div class="mu-controls mu-workout-controls" @pointerdown=${stop}>
+          <button type="button" class="mu-workout-action" @click=${() => void lock.workoutControl(paused ? "resume" : "pause")}>${paused ? t(language, "resume") : t(language, "pause")}</button>
+          <button type="button" class="mu-workout-action" @click=${() => void lock.workoutControl("lap")}>${t(language, "lap")}</button>
+        </div>
+      </dd>`;
+  }
+
   render() {
     const now = lock.now.value;
     const language = lock.language.value;
@@ -266,14 +306,17 @@ class LockFace extends View {
     const phase = lock.phase.value;
     const lines = lock.lines.value;
     const music = lock.music.value;
+    const workout = lock.workout.value;
     return html`
       <div class=${"mu " + phase}>
         <div class="mu-face">
           <div class="mu-date">${dateText(now, language)}</div>
           <div class="mu-clock" aria-label=${hours + ":" + minutes}><span>${hours}</span><span>${minutes}</span></div>
           <dl class="mu-glance">
-            ${linesBeside(lines, music !== null).map((line) => html`<dt>${line.label}</dt><dd>${line.text}${line.detail.length > 0 ? html` <small>· ${line.detail}</small>` : nothing}</dd>`)}
+            ${linesBeside(lines, music !== null, workout !== null).map((line) => html`<dt>${line.label}</dt><dd>${line.text}${line.detail.length > 0 ? html` <small>· ${line.detail}</small>` : nothing}</dd>`)}
+            ${lock.live.value.map((line) => this.liveLine(line))}
             ${music === null ? nothing : this.music(music, now, language)}
+            ${workout === null ? nothing : this.workout(workout, language)}
           </dl>
         </div>
         <div class="mu-slide" role="button" tabindex="0" aria-label=${t(language, "unlock")} ?hidden=${phase === "pin"}

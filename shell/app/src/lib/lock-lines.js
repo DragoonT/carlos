@@ -8,7 +8,7 @@
 /** @import { Weather } from "./weather.js" */
 
 /**
- * @typedef {{ messages: "count" | "names", task: "title" | "count", weather: boolean, music: boolean }} LockPrivacy
+ * @typedef {{ messages: "count" | "names", task: "title" | "count", weather: boolean, music: boolean, live: boolean }} LockPrivacy
  * @typedef {{ kind: "messages" | "next" | "weather" | "playing" | "battery", label: string, text: string, detail: string }} LockLine
  * @typedef {{ count: number, senders: string[] }} LockMessages
  * @typedef {{ level: number, charging: boolean, low: boolean }} LockBattery

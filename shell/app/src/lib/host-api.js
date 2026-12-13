@@ -33,13 +33,27 @@ export const MAX_HANDLE = 300;
 export const MAX_FIELD = 40;
 export const MAX_FIELDS = 8;
 export const MAX_MESSAGE = 4096;
+export const MAX_WORKOUT_TITLE = 60;
+export const MAX_FIGURE = 40;
+export const MAX_FIGURES = 4;
+export const MAX_ANNOUNCE = 80;
+export const MAX_LIVE_LABEL = 24;
+export const MAX_LIVE_TEXT = 60;
+export const MAX_LIVE_ACTION = 24;
+export const MAX_LIVE_ACTION_LABEL = 12;
 
 /** The directions and states an app's call report may name. */
 export const CALL_DIRECTIONS = Object.freeze(["in", "out"]);
 export const CALL_STATES = Object.freeze(["ringing", "dialing", "active", "held", "ended"]);
 
+/** The kinds of workout an app may start. */
+export const WORKOUT_KINDS = Object.freeze(["run", "walk", "ride", "strength", "other"]);
+
+/** The controls a lock or a home may give a running workout: ending stays the app's own. */
+export const WORKOUT_CONTROLS = Object.freeze(["pause", "resume", "lap"]);
+
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 4;
+export const API_LEVEL = 5;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -65,6 +79,10 @@ export const LEVELS = Object.freeze({
     released: "0.5.0",
     summary: "People, calls and messages: the system's picker, dialer and composer; people as rows; an app's own people, calls and messages as providers.",
   }),
+  5: Object.freeze({
+    released: null,
+    summary: "Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record.",
+  }),
 });
 
 /**
@@ -88,6 +106,10 @@ export const CAPABILITIES = Object.freeze({
   "lock.music.toggle": null,
   "lock.music.next": null,
   "lock.music.previous": null,
+  "lock.workout": null,
+  "lock.workout.control": null,
+  "lock.live": null,
+  "lock.live.action": null,
   "home.info": null,
   "home.lines": null,
   "home.apps": null,
@@ -95,6 +117,10 @@ export const CAPABILITIES = Object.freeze({
   "home.music.toggle": null,
   "home.music.next": null,
   "home.music.previous": null,
+  "home.workout": null,
+  "home.workout.control": null,
+  "home.live": null,
+  "home.live.action": null,
   "home.open": null,
   "home.search": null,
   "home.shown": null,
@@ -170,14 +196,31 @@ export const CAPABILITIES = Object.freeze({
   "messages.markRead": "messages:all",
   "messages.remove": "messages:all",
   "messages.draft": "messages:all",
+  "workout.start": "workout",
+  "workout.update": "workout",
+  "workout.pause": "workout",
+  "workout.resume": "workout",
+  "workout.lap": "workout",
+  "workout.end": "workout",
+  "workout.samples": "location",
+  "workout.announce": "workout",
+  "workout.state": "workout",
+  "activity.today": "activity:read",
+  "activity.days": "activity:read",
+  "heart.pick": null,
+  "heart.connect": null,
+  "heart.disconnect": null,
+  "heart.devices": null,
+  "live.set": "live",
 });
 
 /**
  * The level each method belongs to: a method is added at a level and never changed in place.
  * Every method carlOS serves today is level 1, except `apps.open`, `terminal.*`, `camera.*`,
  * `photos.*`, the files' level 2 methods, `media.*`, `music.*` and `stores.request`, added at
- * level 2, and `window.setTitle`, `files.move`, `files.copy`, the games' methods, `tile.set` and
- * `system.vibrate`, added at level 3.
+ * level 2, `window.setTitle`, `files.move`, `files.copy`, the games' methods, `tile.set` and
+ * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, and the
+ * workout, activity, heart and live methods at level 5.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -249,6 +292,30 @@ export const METHOD_LEVELS = Object.freeze({
   "messages.markRead": 4,
   "messages.remove": 4,
   "messages.draft": 4,
+  "workout.start": 5,
+  "workout.update": 5,
+  "workout.pause": 5,
+  "workout.resume": 5,
+  "workout.lap": 5,
+  "workout.end": 5,
+  "workout.samples": 5,
+  "workout.announce": 5,
+  "workout.state": 5,
+  "activity.today": 5,
+  "activity.days": 5,
+  "heart.pick": 5,
+  "heart.connect": 5,
+  "heart.disconnect": 5,
+  "heart.devices": 5,
+  "live.set": 5,
+  "lock.workout": 5,
+  "lock.workout.control": 5,
+  "lock.live": 5,
+  "lock.live.action": 5,
+  "home.workout": 5,
+  "home.workout.control": 5,
+  "home.live": 5,
+  "home.live.action": 5,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -892,6 +959,185 @@ export const readMessagesDraft = (args) => {
   return { value: { conversation, text } };
 };
 
+/**
+ * A workout's start, checked: a kind and whether it records the route or listens to a sensor.
+ * @param {unknown[]} args
+ * @returns {{ value: { kind: string, gps: boolean, heart: string } } | { error: string }}
+ */
+export const readWorkoutStart = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "workout.start takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const kind = record.kind;
+  if (typeof kind !== "string" || !WORKOUT_KINDS.includes(kind))
+    return { error: "workout.start's kind is one of " + WORKOUT_KINDS.join(", ") };
+  const gps = record.gps === undefined ? false : record.gps;
+  if (typeof gps !== "boolean") return { error: "workout.start's gps must be a boolean" };
+  const heart = record.heart === undefined ? "" : record.heart;
+  if (typeof heart !== "string" || heart.length > MAX_HANDLE)
+    return { error: "workout.start's heart is a device id of at most " + String(MAX_HANDLE) + " characters" };
+  return { value: { kind, gps, heart } };
+};
+
+/**
+ * A workout's update, checked: its id, a title and up to four `{ label, value }` figures.
+ * @param {unknown[]} args
+ * @returns {{ value: { id: string, title: string, figures: Array<{ label: string, value: string }> } } | { error: string }}
+ */
+export const readWorkoutUpdate = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "workout.update takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const id = readIdField(record.id, "workout.update", "id");
+  if ("error" in id) return id;
+  const title = record.title;
+  if (typeof title !== "string" || title.length > MAX_WORKOUT_TITLE)
+    return { error: "workout.update's title is text of at most " + String(MAX_WORKOUT_TITLE) + " characters" };
+  const given = record.figures === undefined ? [] : record.figures;
+  if (!Array.isArray(given) || given.length > MAX_FIGURES)
+    return { error: "workout.update's figures are at most " + String(MAX_FIGURES) + " entries" };
+  /** @type {Array<{ label: string, value: string }>} */
+  const figures = [];
+  for (const item of given) {
+    if (typeof item !== "object" || item === null || Array.isArray(item))
+      return { error: "workout.update's figures each take a label and a value" };
+    const figure = /** @type {Record<string, unknown>} */ (item);
+    if (typeof figure.label !== "string" || figure.label.length > MAX_FIGURE)
+      return { error: "workout.update's figure labels are text of at most " + String(MAX_FIGURE) + " characters" };
+    if (typeof figure.value !== "string" || figure.value.length > MAX_FIGURE)
+      return { error: "workout.update's figure values are text of at most " + String(MAX_FIGURE) + " characters" };
+    figures.push({ label: figure.label, value: figure.value });
+  }
+  return { value: { id: id.value, title, figures } };
+};
+
+/** @param {unknown[]} args @param {string} method @returns {{ value: { id: string } } | { error: string }} */
+const readWorkoutId = (args, method) => {
+  const read = readOneId(args, method, "id");
+  return "error" in read ? read : { value: { id: read.value } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { id: string } } | { error: string }} */
+export const readWorkoutPause = (args) => readWorkoutId(args, "workout.pause");
+
+/** @param {unknown[]} args @returns {{ value: { id: string } } | { error: string }} */
+export const readWorkoutResume = (args) => readWorkoutId(args, "workout.resume");
+
+/** @param {unknown[]} args @returns {{ value: { id: string } } | { error: string }} */
+export const readWorkoutLap = (args) => readWorkoutId(args, "workout.lap");
+
+/** @param {unknown[]} args @returns {{ value: { id: string } } | { error: string }} */
+export const readWorkoutEnd = (args) => readWorkoutId(args, "workout.end");
+
+/**
+ * A workout's samples read, checked: its id and the instant to read after.
+ * @param {unknown[]} args
+ * @returns {{ value: { id: string, since: number } } | { error: string }}
+ */
+export const readWorkoutSamples = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "workout.samples takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const id = readIdField(record.id, "workout.samples", "id");
+  if ("error" in id) return id;
+  const since = record.since === undefined ? 0 : record.since;
+  if (typeof since !== "number" || !Number.isFinite(since) || since < 0)
+    return { error: "workout.samples's since is a time in milliseconds" };
+  return { value: { id: id.value, since } };
+};
+
+/**
+ * A line a workout asks the lock to show, checked.
+ * @param {unknown[]} args
+ * @returns {{ value: { id: string, text: string } } | { error: string }}
+ */
+export const readWorkoutAnnounce = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "workout.announce takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const id = readIdField(record.id, "workout.announce", "id");
+  if ("error" in id) return id;
+  const text = record.text;
+  if (typeof text !== "string" || text.trim().length === 0 || text.length > MAX_ANNOUNCE)
+    return { error: "workout.announce's text is 1 to " + String(MAX_ANNOUNCE) + " characters" };
+  return { value: { id: id.value, text: text.trim() } };
+};
+
+/** Whether a value is a calendar day, YYYY-MM-DD. @param {unknown} value @returns {value is string} */
+const isDay = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * A span of days to read, checked: both ends YYYY-MM-DD, the first not after the second, at most
+ * 366 days.
+ * @param {unknown[]} args
+ * @returns {{ value: { from: string, to: string } } | { error: string }}
+ */
+export const readActivityDays = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "activity.days takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const from = record.from;
+  const to = record.to;
+  if (!isDay(from) || !isDay(to)) return { error: "activity.days's from and to are YYYY-MM-DD" };
+  const start = Date.parse(from + "T00:00:00Z");
+  const end = Date.parse(to + "T00:00:00Z");
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return { error: "activity.days's from must be before to" };
+  if (Math.round((end - start) / 86400000) + 1 > 366) return { error: "activity.days takes at most 366 days" };
+  return { value: { from, to } };
+};
+
+/**
+ * A heart-rate sensor's id, checked.
+ * @param {unknown[]} args
+ * @param {string} method
+ * @returns {{ value: { device: string } } | { error: string }}
+ */
+const readHeartDevice = (args, method) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: method + " takes one object" };
+  const device = /** @type {Record<string, unknown>} */ (args[0]).device;
+  if (typeof device !== "string" || device.trim().length === 0 || device.length > MAX_HANDLE)
+    return { error: method + " needs a device of 1 to " + String(MAX_HANDLE) + " characters" };
+  return { value: { device: device.trim() } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { device: string } } | { error: string }} */
+export const readHeartConnect = (args) => readHeartDevice(args, "heart.connect");
+
+/** @param {unknown[]} args @returns {{ value: { device: string } } | { error: string }} */
+export const readHeartDisconnect = (args) => readHeartDevice(args, "heart.disconnect");
+
+/**
+ * An app's live state, checked: null to clear it, or `{ label, text, action? }`.
+ * @param {unknown[]} args
+ * @returns {{ value: { label: string, text: string, action: { id: string, label: string } | null } | null } | { error: string }}
+ */
+export const readLive = (args) => {
+  if (args.length !== 1) return { error: "live.set takes one object or null" };
+  if (args[0] === null) return { value: null };
+  if (typeof args[0] !== "object" || Array.isArray(args[0])) return { error: "live.set takes one object or null" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const label = record.label;
+  const text = record.text;
+  if (typeof label !== "string") return { error: "live.set needs a label" };
+  if (typeof text !== "string") return { error: "live.set needs a text" };
+  if (label.length > MAX_LIVE_LABEL) return { error: "live.set's label is at most " + String(MAX_LIVE_LABEL) + " characters" };
+  if (text.length > MAX_LIVE_TEXT) return { error: "live.set's text is at most " + String(MAX_LIVE_TEXT) + " characters" };
+  /** @type {{ id: string, label: string } | null} */
+  let action = null;
+  if (record.action !== undefined && record.action !== null) {
+    const given = record.action;
+    if (typeof given !== "object" || Array.isArray(given)) return { error: "live.set's action takes an id and a label" };
+    const entry = /** @type {Record<string, unknown>} */ (given);
+    if (typeof entry.id !== "string" || entry.id.length === 0 || entry.id.length > MAX_LIVE_ACTION)
+      return { error: "live.set's action id is 1 to " + String(MAX_LIVE_ACTION) + " characters" };
+    if (typeof entry.label !== "string" || entry.label.length > MAX_LIVE_ACTION_LABEL)
+      return { error: "live.set's action label is at most " + String(MAX_LIVE_ACTION_LABEL) + " characters" };
+    action = { id: entry.id, label: entry.label };
+  }
+  return { value: { label, text, action } };
+};
+
 /** The effects `system.vibrate` plays. */
 export const VIBRATE_EFFECTS = Object.freeze(["tap", "drop", "win"]);
 
@@ -1065,6 +1311,60 @@ export const argumentError = (method, args) => {
   }
   if (method === "messages.draft") {
     const read = readMessagesDraft(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "workout.start") {
+    const read = readWorkoutStart(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "workout.update") {
+    const read = readWorkoutUpdate(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "workout.pause") {
+    const read = readWorkoutPause(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "workout.resume") {
+    const read = readWorkoutResume(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "workout.lap") {
+    const read = readWorkoutLap(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "workout.end") {
+    const read = readWorkoutEnd(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "workout.samples") {
+    const read = readWorkoutSamples(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "workout.announce") {
+    const read = readWorkoutAnnounce(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "lock.workout.control" || method === "home.workout.control")
+    return args.length === 1 && typeof args[0] === "string" && WORKOUT_CONTROLS.includes(args[0]) ? null : method + " takes one of " + WORKOUT_CONTROLS.join(", ");
+  if (method === "lock.live.action" || method === "home.live.action")
+    return args.length === 2 && typeof args[0] === "string" && APP_ID.test(args[0]) && typeof args[1] === "string" && args[1].length >= 1 && args[1].length <= MAX_LIVE_ACTION
+      ? null
+      : method + " takes an app's id and an action id of 1 to " + String(MAX_LIVE_ACTION) + " characters";
+  if (method === "activity.days") {
+    const read = readActivityDays(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "heart.connect") {
+    const read = readHeartConnect(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "heart.disconnect") {
+    const read = readHeartDisconnect(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "live.set") {
+    const read = readLive(args);
     return "error" in read ? read.error : null;
   }
   if (method === "notify") {

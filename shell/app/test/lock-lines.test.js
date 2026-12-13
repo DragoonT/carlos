@@ -22,7 +22,7 @@ const tasks = {
 };
 
 /** @type {LockPrivacy} */
-const privacy = { messages: "count", task: "title", weather: true, music: true };
+const privacy = { messages: "count", task: "title", weather: true, music: true, live: true };
 
 const input = (patch = {}) => ({
   messages: { count: 3, senders: ["Ana", "Ben"] },

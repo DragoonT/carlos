@@ -1,7 +1,12 @@
 {
   "API_FLOOR": 1,
-  "API_LEVEL": 4,
+  "API_LEVEL": 5,
   "capabilities": {
+    "activity:read": {
+      "kind": "asked",
+      "level": 5,
+      "privileged": false
+    },
     "calls:all": {
       "kind": "install",
       "level": 4,
@@ -22,9 +27,29 @@
       "level": 2,
       "privileged": true
     },
+    "fitness:read": {
+      "kind": "asked",
+      "level": 5,
+      "privileged": false
+    },
+    "fitness:write": {
+      "kind": "asked",
+      "level": 5,
+      "privileged": false
+    },
     "games:saves": {
       "kind": "install",
       "level": 3,
+      "privileged": false
+    },
+    "live": {
+      "kind": "install",
+      "level": 5,
+      "privileged": false
+    },
+    "location": {
+      "kind": "asked",
+      "level": 5,
       "privileged": false
     },
     "media": {
@@ -101,6 +126,11 @@
       "kind": "install",
       "level": 3,
       "privileged": false
+    },
+    "workout": {
+      "kind": "install",
+      "level": 5,
+      "privileged": false
     }
   },
   "events": {
@@ -130,6 +160,24 @@
         "light"
       ],
       "level": 4
+    },
+    "heart.rate": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "live.action": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
     },
     "lock.pin": {
       "kinds": [
@@ -178,19 +226,53 @@
         "light"
       ],
       "level": 2
+    },
+    "workout.control": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "workout.sample": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "workout.state": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
     }
   },
   "limits": {
     "MAX_ALBUM_ID": 200,
     "MAX_ALBUM_IDS": 60,
+    "MAX_ANNOUNCE": 80,
     "MAX_BODY": 300,
     "MAX_CAMERA_ID": 100,
     "MAX_FIELD": 40,
     "MAX_FIELDS": 8,
+    "MAX_FIGURE": 40,
+    "MAX_FIGURES": 4,
     "MAX_FILE_BATCH": 500,
     "MAX_FILE_NAME": 255,
     "MAX_GAME_SAVE": 262144,
     "MAX_HANDLE": 300,
+    "MAX_LIVE_ACTION": 24,
+    "MAX_LIVE_ACTION_LABEL": 12,
+    "MAX_LIVE_LABEL": 24,
+    "MAX_LIVE_TEXT": 60,
     "MAX_MEDIA_TRACKS": 1000,
     "MAX_MEDIA_TRACK_ID": 200,
     "MAX_MESSAGE": 4096,
@@ -203,9 +285,30 @@
     "MAX_TILE_TEXT": 60,
     "MAX_TITLE": 120,
     "MAX_TYPED": 64,
-    "MAX_WINDOW_TITLE": 200
+    "MAX_WINDOW_TITLE": 200,
+    "MAX_WORKOUT_TITLE": 60
   },
   "methods": {
+    "activity.days": {
+      "capability": "activity:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "activity.today": {
+      "capability": "activity:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
     "app.info": {
       "capability": null,
       "kinds": [
@@ -429,6 +532,46 @@
       ],
       "level": 3
     },
+    "heart.connect": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "heart.devices": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "heart.disconnect": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "heart.pick": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
     "home.apps": {
       "capability": null,
       "kinds": [
@@ -449,6 +592,20 @@
         "home"
       ],
       "level": 1
+    },
+    "home.live": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 5
+    },
+    "home.live.action": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 5
     },
     "home.music": {
       "capability": null,
@@ -499,6 +656,20 @@
       ],
       "level": 1
     },
+    "home.workout": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 5
+    },
+    "home.workout.control": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 5
+    },
     "keyboard.field": {
       "capability": null,
       "kinds": [
@@ -541,6 +712,16 @@
       ],
       "level": 1
     },
+    "live.set": {
+      "capability": "live",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
     "lock.glance": {
       "capability": null,
       "kinds": [
@@ -561,6 +742,20 @@
         "lockscreen"
       ],
       "level": 1
+    },
+    "lock.live": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 5
+    },
+    "lock.live.action": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 5
     },
     "lock.music": {
       "capability": null,
@@ -610,6 +805,20 @@
         "lockscreen"
       ],
       "level": 1
+    },
+    "lock.workout": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 5
+    },
+    "lock.workout.control": {
+      "capability": null,
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 5
     },
     "media.next": {
       "capability": "media",
@@ -1100,9 +1309,108 @@
         "light"
       ],
       "level": 3
+    },
+    "workout.announce": {
+      "capability": "workout",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "workout.end": {
+      "capability": "workout",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "workout.lap": {
+      "capability": "workout",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "workout.pause": {
+      "capability": "workout",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "workout.resume": {
+      "capability": "workout",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "workout.samples": {
+      "capability": "location",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "workout.start": {
+      "capability": "workout",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "workout.state": {
+      "capability": "workout",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "workout.update": {
+      "capability": "workout",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
     }
   },
   "mirrors": {
+    "activity.today": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
     "home.apps": {
       "kinds": [
         "home"
@@ -1121,11 +1429,23 @@
       ],
       "level": 1
     },
+    "home.live": {
+      "kinds": [
+        "home"
+      ],
+      "level": 5
+    },
     "home.music": {
       "kinds": [
         "home"
       ],
       "level": 1
+    },
+    "home.workout": {
+      "kinds": [
+        "home"
+      ],
+      "level": 5
     },
     "keyboard.field": {
       "kinds": [
@@ -1151,6 +1471,12 @@
       ],
       "level": 1
     },
+    "lock.live": {
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 5
+    },
     "lock.music": {
       "kinds": [
         "lockscreen"
@@ -1162,6 +1488,12 @@
         "lockscreen"
       ],
       "level": 1
+    },
+    "lock.workout": {
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 5
     },
     "media.now": {
       "kinds": [
@@ -1216,6 +1548,16 @@
       "read": "messages:all",
       "write": ""
     },
+    "count": {
+      "level": 5,
+      "read": "fitness:read",
+      "write": "fitness:write"
+    },
+    "day": {
+      "level": 5,
+      "read": "fitness:read",
+      "write": ""
+    },
     "link": {
       "level": 4,
       "read": "people:all",
@@ -1236,15 +1578,30 @@
       "read": "photos:read",
       "write": "photos:write"
     },
+    "pulse": {
+      "level": 5,
+      "read": "fitness:read",
+      "write": "fitness:write"
+    },
     "record": {
       "level": 4,
       "read": "people:all",
       "write": ""
     },
+    "route": {
+      "level": 5,
+      "read": "fitness:read",
+      "write": "fitness:write"
+    },
     "track": {
       "level": 2,
       "read": "music:read",
       "write": ""
+    },
+    "workout": {
+      "level": 5,
+      "read": "fitness:read",
+      "write": "fitness:write"
     }
   }
 }
