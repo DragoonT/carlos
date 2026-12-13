@@ -1,0 +1,60 @@
+/**
+ * @file Carlos's tools for a turn: his own first, then the frames' WebMCP tools as the backend lists
+ * them, carlOS's own apps trusted, and his own alone when the backend cannot be asked.
+ */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { TOOLS } from "@carlos/ai";
+import { turnTools } from "../src/lib/carlos-frame-tools.js";
+
+/** @import { WebMcpTool } from "@carlos/ai" */
+
+/** @param {Partial<WebMcpTool>} fields @returns {WebMcpTool} */
+const listed = (fields) => ({
+  frame: "s1/f1",
+  owner: { kind: "app", id: "people", origin: "http://people.apps.localhost:8471" },
+  name: "add_contact",
+  title: "add_contact",
+  description: "Add a contact",
+  inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] },
+  outputSchema: null,
+  annotations: { readOnly: false, consequential: false, untrustedContent: false },
+  ...fields,
+});
+
+test("Carlos's own tools come first, then the frames', carlOS's own apps trusted", async () => {
+  /** @type {{ frame: string, name: string, input: string }[]} */
+  const calls = [];
+  const tools = await turnTools({
+    call: {
+      webmcpTools: async () => [listed({}), listed({ owner: { kind: "site", id: "", origin: "https://shop.example" }, name: "checkout", frame: "s2/f1" })],
+      webmcpCall: async (frame, name, input) => {
+        calls.push({ frame, name, input });
+        return { status: "completed", output: "\"ok\"", error: "" };
+      },
+    },
+    isSystemApp: (id) => id === "people",
+  })();
+  assert.deepEqual(tools.slice(0, TOOLS.length).map((tool) => tool.name), TOOLS.map((tool) => tool.name));
+  const people = tools.find((tool) => tool.name === "people__add_contact");
+  const shop = tools.find((tool) => tool.name === "shop_example__checkout");
+  assert.equal(people?.risk, "none", "carlOS's own app is trusted");
+  assert.equal(shop?.risk, "confirm", "a site asks before anything but a read-only tool");
+  assert.equal(people?.personal, true);
+  const outcome = await people?.run(/** @type {never} */ ({}), { name: "Ana" });
+  assert.equal(outcome?.isError, undefined);
+  assert.deepEqual(calls, [{ frame: "s1/f1", name: "add_contact", input: "{\"name\":\"Ana\"}" }]);
+});
+
+test("Carlos keeps his own tools when the backend cannot be asked", async () => {
+  const tools = await turnTools({
+    call: {
+      webmcpTools: async () => {
+        throw new Error("no backend");
+      },
+      webmcpCall: async () => ({ status: "gone", output: "", error: "" }),
+    },
+    isSystemApp: () => false,
+  })();
+  assert.deepEqual(tools.map((tool) => tool.name), TOOLS.map((tool) => tool.name));
+});

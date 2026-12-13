@@ -9,15 +9,15 @@ import { Controller } from "@lightstart/light/controller/class";
 import { effect, signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { READING_NAMES } from "@carlos/models/device.ts";
-import { TOOLS, hostModel, pairedHostModel, runTool, runTurn, toolNamed } from "@carlos/ai";
+import { hostModel, pairedHostModel, runTool, runTurn, toolNamed } from "@carlos/ai";
 import navigation from "./navigation.js";
 import { act } from "../lib/actions.js";
-import { isNative } from "../lib/backend/index.js";
+import { backend, isNative } from "../lib/backend/index.js";
 import { relayFetch } from "../lib/carlos-relay.js";
 import carlosSpeech from "../lib/carlos-speech.js";
 import { confirmHeadline } from "../lib/carlos-confirm.js";
 
-/** @import { Environment, Model, PairedHostModelOptions, TurnEvent } from "@carlos/ai" */
+/** @import { Environment, Model, PairedHostModelOptions, Tool, TurnEvent } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
 /** @import { PairingRecord } from "../lib/carlos-keys.js" */
 /** @import { Voice } from "../attach/carlos-voice.js" */
@@ -33,6 +33,7 @@ import { confirmHeadline } from "../lib/carlos-confirm.js";
  *   pairing?: () => Promise<PairingRecord | null>,
  *   phoneKey?: () => Promise<KeyPair>,
  *   env?: Environment,
+ *   tools?: () => Promise<Tool[]>,
  *   voice?: Voice | null,
  *   speech?: Speech,
  *   config?: Config,
@@ -99,6 +100,8 @@ class Carlos extends Controller {
   _pairingRead = false;
   /** @type {Environment | null} */
   _env = null;
+  /** The turn's tools, read again by the loop after every call: Carlos's own and the frames' (WebMCP). @type {(() => Promise<Tool[]>) | null} */
+  _tools = null;
   /** @type {Voice | null} */
   _voice = null;
   /** @type {Speech} */
@@ -134,6 +137,7 @@ class Carlos extends Controller {
     }
     if (options.phoneKey !== undefined) this._phoneKeyFn = options.phoneKey;
     if (options.env !== undefined) this._env = options.env;
+    if (options.tools !== undefined) this._tools = options.tools;
     if (options.voice !== undefined) this._voice = options.voice;
     if (options.speech !== undefined) this._speech = options.speech;
     if (options.config !== undefined) this._config = options.config;
@@ -334,7 +338,7 @@ class Carlos extends Controller {
       for await (const event of runTurn({
         text: words,
         model,
-        tools: TOOLS,
+        tools: await this._turnTools(),
         env,
         locked: this._lockedFn !== null ? this._lockedFn() : this._locked,
         confirm: (tool, input) => this._awaitConfirm(tool, input, turn),
@@ -542,6 +546,21 @@ class Carlos extends Controller {
   }
 
   /** @returns {Promise<Environment>} */
+  /** The turn's tools, Carlos's own and those the apps' and sites' frames register with WebMCP. @returns {Promise<() => Promise<Tool[]>>} */
+  async _turnTools() {
+    if (this._tools !== null) return this._tools;
+    const [{ default: apps }, { turnTools }] = await Promise.all([import("./apps.js"), import("../lib/carlos-frame-tools.js")]);
+    this._tools = turnTools({
+      call: {
+        webmcpTools: () => backend().call.webmcpTools(),
+        webmcpCall: (frame, name, input, timeoutMs) => backend().call.webmcpCall(frame, name, input, timeoutMs),
+      },
+      isSystemApp: (id) => apps.byId(id)?.system === true,
+      log: (text) => console.warn(text),
+    });
+    return this._tools;
+  }
+
   async _environment() {
     if (this._env !== null) return this._env;
     const [{ default: device }, { default: contact }, { default: apps }] = await Promise.all([

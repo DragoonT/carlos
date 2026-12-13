@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { TOOLS } from "@carlos/ai";
 import test from "node:test";
 import { Carlos } from "../src/controllers/carlos.js";
 
@@ -88,6 +89,7 @@ const scripted = (calls) => ({
 const config = (env, model, speech) => ({
   model,
   env,
+  tools: async () => TOOLS,
   speech,
   config: { url: "http://127.0.0.1:8765", token: "test-token", agent: "claude" },
   language: () => "en",

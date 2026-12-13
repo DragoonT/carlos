@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { TOOLS } from "@carlos/ai";
 import test from "node:test";
 import { Carlos } from "../src/controllers/carlos.js";
 
@@ -45,6 +46,7 @@ test("without a pairing the v1 host is built", async () => {
   let builtPaired = false;
   const carlos = new Carlos({
     env: environment(),
+    tools: async () => TOOLS,
     config,
     pairing: async () => null,
     makeModel: () => {
@@ -70,6 +72,7 @@ test("with a pairing the paired host is built, with the chosen agent and no toke
   const built = [];
   const carlos = new Carlos({
     env: environment(),
+    tools: async () => TOOLS,
     config: { ...config, token: "" },
     pairing: async () => pairing,
     phoneKey: async () => /** @type {import("@carlos/pair").KeyPair} */ ({ publicKey: {}, privateKey: {} }),
