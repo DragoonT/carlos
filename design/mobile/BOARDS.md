@@ -228,3 +228,14 @@ Fitness is one app for movement: runs, walks and rides tracked with the phone's 
 - FitnessCounts: Fitness: the day's counts, and one just added
 - HomeMustacheCount: HomeMustache, with a count that adds from the line
 - SearchCount: Search: 20 push-ups, added from the first suggestion
+
+## Bluetooth · Dec 13
+
+Bluetooth as the person meets it: one switch in Settings and Quick settings, the name other devices see, the paired devices with connect, disconnect and forget, and Add a device, which scans while it is open and pairs what it finds. BlueZ asks an agent for a passkey to compare or a PIN to type, so the question comes up in carlOS's own sheet over the scan; a device picked by an app through Web Bluetooth opens the same kind of picker, the system listing what is nearby and sharing only the one device picked. A device is marked by its kind's nearest icon in the ink, battery only when BlueZ reports it, and the accent is the one action a screen asks for. Drawn in Cobalt, the Mustache look's theme.
+
+- SettingsBluetooth: Settings › Bluetooth: the switch, the name, My devices
+- BluetoothAdd: Add a device: the scan finds what is nearby
+- BluetoothPair: Pairing: the passkey to compare
+- BluetoothPin: Pairing an older device: the PIN to type
+- BluetoothDevice: One device: connect, disconnect, forget
+- BluetoothAppPicker: An app asks through Web Bluetooth: the system's picker

@@ -5014,6 +5014,11 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
 .mu-glance dd.mu-count { display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow: visible; }
 .mu-glance dd.mu-count .mu-count-line { white-space: nowrap; }
 .mu-count-add { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 52px; height: 44px; padding: 0 12px; background: var(--accent-soft); font: 400 15px/1 var(--font); font-feature-settings: "tnum"; }
+/* Bluetooth (Dec 13): a device's kind is a plain icon in the text's second step, as the shell's
+   Settings rows draw it; a passkey to compare is one large tabular number; the scan's line is quiet. */
+.btmark { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: var(--text2); }
+.btpasskey { margin: 14px 0 4px; text-align: center; font: 300 52px/1 var(--font); letter-spacing: 0.14em; font-feature-settings: "tnum"; }
+.btlooking { display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: var(--text2); font: var(--type-caption); }
 
 
 </style>

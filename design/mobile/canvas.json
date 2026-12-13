@@ -929,6 +929,48 @@
       "w": 390,
       "h": 844,
       "title": "Search: 20 push-ups, added from the first suggestion"
+    },
+    "SettingsBluetooth.dc.html": {
+      "x": 0,
+      "y": 30030,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › Bluetooth: the switch, the name, My devices"
+    },
+    "BluetoothAdd.dc.html": {
+      "x": 510,
+      "y": 30030,
+      "w": 390,
+      "h": 844,
+      "title": "Add a device: the scan finds what is nearby"
+    },
+    "BluetoothPair.dc.html": {
+      "x": 1020,
+      "y": 30030,
+      "w": 390,
+      "h": 844,
+      "title": "Pairing: the passkey to compare"
+    },
+    "BluetoothPin.dc.html": {
+      "x": 1530,
+      "y": 30030,
+      "w": 390,
+      "h": 844,
+      "title": "Pairing an older device: the PIN to type"
+    },
+    "BluetoothDevice.dc.html": {
+      "x": 2040,
+      "y": 30030,
+      "w": 390,
+      "h": 844,
+      "title": "One device: connect, disconnect, forget"
+    },
+    "BluetoothAppPicker.dc.html": {
+      "x": 2550,
+      "y": 30030,
+      "w": 390,
+      "h": 844,
+      "title": "An app asks through Web Bluetooth: the system's picker"
     }
   },
   "order": [
@@ -1063,7 +1105,13 @@
     "SettingsFitness.dc.html",
     "FitnessCounts.dc.html",
     "HomeMustacheCount.dc.html",
-    "SearchCount.dc.html"
+    "SearchCount.dc.html",
+    "SettingsBluetooth.dc.html",
+    "BluetoothAdd.dc.html",
+    "BluetoothPair.dc.html",
+    "BluetoothPin.dc.html",
+    "BluetoothDevice.dc.html",
+    "BluetoothAppPicker.dc.html"
   ],
   "notes": {
     "band-0": {
@@ -2104,6 +2152,55 @@
       "y": 29273,
       "w": 390,
       "text": "Typing an amount and an exercise in Start's search puts Fitness's Add first, with the app's mark, the same way a typed line becomes a task: 20 push-ups is read as the amount and the exercise, and Fitness takes it as a count. The keyboard stays up for another."
+    },
+    "band-19": {
+      "x": 0,
+      "y": 29734,
+      "text": "Bluetooth · Dec 13",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-19-note": {
+      "x": 0,
+      "y": 29814,
+      "w": 900,
+      "text": "Bluetooth as the person meets it: one switch in Settings and Quick settings, the name other devices see, the paired devices with connect, disconnect and forget, and Add a device, which scans while it is open and pairs what it finds. BlueZ asks an agent for a passkey to compare or a PIN to type, so the question comes up in carlOS's own sheet over the scan; a device picked by an app through Web Bluetooth opens the same kind of picker, the system listing what is nearby and sharing only the one device picked. A device is marked by its kind's nearest icon in the ink, battery only when BlueZ reports it, and the accent is the one action a screen asks for. Drawn in Cobalt, the Mustache look's theme."
+    },
+    "SettingsBluetooth": {
+      "x": 0,
+      "y": 30904,
+      "w": 390,
+      "text": "The switch first, then the name other devices see (Visible as carlos, editable). My devices lists the paired ones, each with its kind's icon and whether it is connected, the battery when BlueZ knows it; the Polar H10 says it is used by Fitness. A row opens that device's sheet. Add a device is the one action, and it starts the scan."
+    },
+    "BluetoothAdd": {
+      "x": 510,
+      "y": 30904,
+      "w": 390,
+      "text": "The paired devices stay above as they were, and Nearby fills in as the scan finds each device: its name and its kind, the signal while scanning, and Pair at its end. A device with no name yet is Unnamed device with the last characters of its address, so two are told apart. The quiet Looking… line says the scan is still going, and Stop looking closes the list and the scan."
+    },
+    "BluetoothPair": {
+      "x": 1020,
+      "y": 30904,
+      "w": 390,
+      "text": "BlueZ asks the agent to confirm a passkey, and carlOS's sheet comes up over Add a device: the device's name, the number large enough to read across a table, and the question Does it show this number. No and Yes are the same size, because a pairing that was not asked for must be as easy to refuse as to accept; both answer the agent."
+    },
+    "BluetoothPin": {
+      "x": 1530,
+      "y": 30904,
+      "w": 390,
+      "text": "Some cars and headsets show a PIN to type instead of a number to confirm. The same sheet asks for it: a field large enough to read, and the plain hint that many use 0000. Cancel answers no; Pair answers the agent only when something is typed."
+    },
+    "BluetoothDevice": {
+      "x": 2040,
+      "y": 30904,
+      "w": 390,
+      "text": "Tapping Sony WH-1000XM4 in My devices opens its sheet: its name, its kind, that it is connected and its battery. Disconnect is the primary action; Forget says what it does, that the headset will need to be paired again to connect, so it is never a surprise."
+    },
+    "BluetoothAppPicker": {
+      "x": 2550,
+      "y": 30904,
+      "w": 390,
+      "text": "Kitchen Scale, an app made in the Workshop, asks for a Bluetooth device. The system, not the app, raises the picker over it and lists what is nearby, with the signal; tapping one answers Chromium with that device, and Cancel (or closing the sheet) rejects the request. Only the device picked is shared with the app, and only the app's use it declares."
     }
   },
   "designSystems": []
