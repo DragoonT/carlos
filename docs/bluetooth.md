@@ -1,0 +1,181 @@
+# Bluetooth
+
+Bluetooth as the person meets it: turning it on and off, pairing a headset or a watch, seeing what
+is connected, and forgetting a device. A design for review (2026-12-13); nothing below is built yet
+except what "What exists" says.
+
+## Contents
+
+- [What exists](#what-exists)
+- [What v1 does, and does not](#what-v1-does-and-does-not)
+- [The model](#the-model)
+- [Pairing needs an agent](#pairing-needs-an-agent)
+- [The backend](#the-backend)
+- [The carlOS API](#the-carlos-api)
+- [The screens](#the-screens)
+- [Audio](#audio)
+- [The phone's chip](#the-phones-chip)
+- [The plan](#the-plan)
+- [Still open](#still-open)
+
+## What exists
+
+- **The system.** BlueZ 5.86 runs on the phone and the desktop (`bluez`, `bluez-openrc`, from
+  `carlos-phone` and `carlos-desktop`). On the Xiaomi its controller is powered once Wi-Fi is up
+  (`carlos-xiaomi-excalibur`'s `bluetooth-after-wifi`), because the WCN399x crashes when nothing
+  drives it; `carlos-sleep` keeps a stuck chip from blocking suspend. On the phone on 2026-12-13:
+  powered, not pairable, not discoverable, nothing paired, and the adapter offers Audio Sink and
+  Source (A2DP) and Handsfree (HFP) through PipeWire.
+- **No agent.** No program answers BlueZ's pairing questions (a passkey to compare, a PIN to type);
+  `bluetoothctl` is installed, `bt-agent` is not.
+- **Heart-rate sensors** (the fitness work, `shell/src/heart.ts`, in progress): BlueZ over D-Bus
+  through `busctl --json=short`, one `gdbus monitor` waking a refresh, an LE scan filtered to the
+  Heart Rate service, pair and connect of the one picked, `heart.pick` and the system's Bluetooth
+  picker sheet over the asking app. Its docs already name a "Settings › Bluetooth" where a picked
+  sensor is forgotten; that page does not exist.
+- **Audio routes for calls** (`shell/src/calls.ts`) already follow WirePlumber, Bluetooth included.
+- **Nothing in Settings, Quick settings or the status bar** shows Bluetooth.
+
+## What v1 does, and does not
+
+Does:
+
+- Bluetooth on and off (Settings and a Quick settings toggle), remembered across boots.
+- My devices: the paired ones, connected or not; connect, disconnect, forget.
+- Add a device: a scan while the page is open, the found devices by name and kind, pairing with the
+  passkey or PIN asked in carlOS's own sheet.
+- A headset or speaker as the sound output, and in calls (with what the phone's audio allows).
+- The status bar's Bluetooth mark when on, and when something is connected.
+- One BlueZ module in the backend that the heart-rate sensors use too.
+
+Does not (later, each its own decision): sending files (OBEX), sharing the connection (PAN),
+other phones finding this one outside the pairing sheet, an app asking for any Bluetooth device
+beyond the system picker (Web Bluetooth), and a device's battery beyond what BlueZ reports.
+
+## The model
+
+The backend keeps one picture, pushed to the page whenever BlueZ changes it:
+
+```ts
+interface BluetoothState {
+  available: boolean;        // a controller exists and BlueZ answers
+  powered: boolean;
+  name: string;              // what other devices see ("carlOS", the hostname by default)
+  scanning: boolean;         // only while Add a device is open
+  devices: BluetoothDevice[];
+}
+
+interface BluetoothDevice {
+  id: string;                // the address, as BlueZ keys it
+  name: string;              // Alias, else Name, else the address
+  kind: "headset" | "speaker" | "keyboard" | "mouse" | "watch" | "heart" | "phone" | "computer" | "other";
+  paired: boolean;
+  connected: boolean;
+  battery: number;           // -1 when BlueZ does not know it (the fitness contract's convention)
+  rssi: number | null;       // only while scanning
+}
+```
+
+Kind comes from BlueZ's `Icon` and service UUIDs. Paired devices persist in BlueZ itself
+(`/var/lib/bluetooth`); carlOS keeps no second list.
+
+## Pairing needs an agent
+
+BlueZ asks an agent, an object registered on the system bus, to confirm a passkey or supply a PIN;
+without one, pairing a headset or keyboard fails or silently accepts. `busctl` can call BlueZ but
+cannot be called back, so the backend alone cannot be the agent. Three ways:
+
+1. **`bluetoothctl` as a child process** in agent mode (`agent KeyboardDisplay`, `default-agent`),
+   its prompts ("Confirm passkey 123456 (yes/no)") read from its output and the answers written to
+   it. Nothing new to build or package; prompts are text and can change between BlueZ versions.
+2. **A small agent helper of carlOS's own** in C (`pkgs/`, like `chromium-launch`), statically
+   built, that registers the agent and speaks one JSON line per question and answer over its
+   standard input and output. Exact, but a D-Bus library to link statically (or a minimal wire
+   client) and one more binary per architecture.
+3. **`bt-agent` from bluez-tools**: fixed answers only (no passkey shown to the person), so a
+   keyboard's PIN cannot be typed. Not enough on its own.
+
+Recommendation: 1 now, behind one small interface in the backend, so 2 can replace it if the text
+proves brittle.
+
+## The backend
+
+- `shell/src/bluetooth.ts`: the module. Reads adapters and devices from BlueZ's object manager,
+  follows changes through the one `gdbus monitor` (shared with `heart.ts`, which becomes a user of
+  this module rather than its own client), and runs the calls: `Powered`, `Alias`, `StartDiscovery`
+  and `StopDiscovery` (stopped when the page closes or after 30 s), `Pair`, `Trusted`, `Connect`,
+  `Disconnect`, `RemoveDevice`. Every call answers in plain words and never throws, as `heart.ts` does.
+- The agent (above) runs only while Bluetooth is on; a question it receives becomes a
+  `bluetooth.ask` event to the page, answered by `bluetooth.answer`; no answer in 30 s is a no.
+- Pairable and discoverable are on only while Add a device is open.
+- Power is BlueZ's `Powered`; on the Xiaomi the power-up waits for Wi-Fi as today.
+
+## The carlOS API
+
+A new area for the shell page (`shell/contract.ts`), privileged: the page only, not apps.
+
+| Method | Answer |
+|---|---|
+| `bluetooth.state()` | `BluetoothState` |
+| `bluetooth.setPowered(on)` | the new state |
+| `bluetooth.setName(name)` | the new state |
+| `bluetooth.scan(on)` | the new state; off by itself after 30 s |
+| `bluetooth.pair(id)` | `{ ok, reason }` |
+| `bluetooth.connect(id)`, `bluetooth.disconnect(id)` | `{ ok, reason }` |
+| `bluetooth.forget(id)` | `{ ok, reason }` |
+| `bluetooth.answer(askId, accept, pin?)` | nothing |
+
+Events: `bluetooth.state` (the whole state, on every change) and `bluetooth.ask` (`{ askId, device,
+kind: "confirm" | "pin" | "passkey", passkey? }`). Apps keep only `heart.pick`, which opens the same
+picker; anything wider for apps is a later API level.
+
+## The screens
+
+Following `design/GUIDELINES.md`; each row is the Settings list-row pattern the other pages use.
+
+- **Settings › Bluetooth** (`carlos-settings-bluetooth.js`): the switch at the top; "Visible as
+  carlOS" with the name editable; **My devices**, each with its kind's icon, connected or not, and
+  its battery when known; tapping one opens its sheet (Connect or Disconnect, Forget); **Add a
+  device**, which starts the scan, lists what it finds under the paired ones, and stops when the
+  page closes.
+- **The pairing sheet** (`carlos-sheet`): "Pair with Sony WH-1000XM4?" with the passkey large when
+  there is one to compare ("Does it show 123456?" Yes / No), or a field for a PIN; it is the
+  `bluetooth.ask` event's answer.
+- **Quick settings**: a Bluetooth toggle beside Wi-Fi; a long press opens Settings › Bluetooth.
+- **The status bar**: the Bluetooth mark while on, filled while something is connected.
+- **The heart-rate picker** (fitness) becomes this picker filtered to heart sensors.
+- **The demo backend** answers all of it with two paired devices and two found ones, so the page
+  works in a tab.
+
+## Audio
+
+PipeWire and WirePlumber already handle A2DP (music) and HFP (calls) once a device is connected;
+carlOS's part is choosing the output. Settings › Sound lists a connected headset among the outputs,
+and a call's route button gains it (`calls.ts`'s routes). On the Xiaomi a call's audio runs through
+the modem's own path (q6voice); whether HFP can carry it there is unknown and is the first thing to
+try on the phone.
+
+## The phone's chip
+
+The WCN399x crashed a minute after setup when nothing drove it; with `bluetoothd` running it powers
+up and scans on most boots, and on some its first command times out. Turning Bluetooth off in
+Settings must power the adapter off through BlueZ only, never unload the driver, and turning it on
+must survive one timeout (retry once, then say it failed in plain words).
+
+## The plan
+
+1. The backend module and the agent, with tests against a fake bus (as `heart.ts` has); `heart.ts`
+   moved onto it, together with the fitness work's owner.
+2. The contract, the demo handlers, Settings › Bluetooth and the pairing sheet; Quick settings and
+   the status bar.
+3. On the phone: a headset paired and playing, a keyboard paired with a PIN, a heart strap through
+   the picker, a call through the headset; the desktop VM with a USB dongle if one is at hand.
+4. Audio routing in Settings › Sound and calls.
+
+## Still open
+
+- **The agent:** `bluetoothctl` as a child process now (recommended), or the C helper from the start.
+- **Calls over Bluetooth on the Xiaomi:** in v1 if HFP works with the modem's audio path, otherwise
+  music only and calls on the phone's own audio.
+- **Apps:** whether any app gets wider Bluetooth than the heart-rate picker in a later level.
+- **The name:** "carlOS", the hostname, or the person's name from setup.
