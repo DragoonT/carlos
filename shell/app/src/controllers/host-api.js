@@ -69,6 +69,7 @@ import {
   refusal,
 } from "../lib/host-api.js";
 import { servesApi } from "../lib/components.js";
+import { ANNOUNCEMENT_MS, announcedTitle, lastAnnouncement } from "../lib/fitness.js";
 import { capabilityRefusal, eventAllowed, filterRows, fitnessModel, planOf, restrictRemove, rowOwned, stampWrite, usesModels } from "../lib/host-rows.js";
 import { scopeOf } from "../lib/permissions.js";
 import { hostScripts } from "../lib/host-scripts.js";
@@ -182,6 +183,12 @@ class HostApi extends Controller {
   _workoutApp = "";
   /** The running workout as the lock and the home draw it, or null. @type {Signal<import("../../../contract.ts").WorkoutState | null>} */
   _workout = signal(/** @type {import("../../../contract.ts").WorkoutState | null} */ (null));
+  /** The line the workout last announced and when it arrived, which titles it for four seconds. @type {Signal<{ text: string, at: number } | null>} */
+  _announced = signal(/** @type {{ text: string, at: number } | null} */ (null));
+  /** Bumped for each announcement, so an older timer does not clear a newer line. */
+  _announceToken = 0;
+  /** The timer that gives the workout's own title back. @type {ReturnType<typeof setTimeout> | 0} */
+  _announceTimer = 0;
   /** Each app's `live` line, one per app, cleared by `null` and when the app goes. @type {Map<string, { label: string, text: string, action: { id: string, label: string } | null }>} */
   _live = new Map();
   /** Bumped when a `live` line is set or cleared, so the mirrored lists follow. */
@@ -299,6 +306,25 @@ class HostApi extends Controller {
         this._workout.value = state;
       })
       .catch(() => {});
+
+    // A workout's announced line titles it for four seconds; a newer one starts the four again, and
+    // the app's own title comes back when the last one runs out.
+    const announcements = effect(() => {
+      const text = lastAnnouncement.value;
+      if (typeof text !== "string" || text.trim().length === 0) return;
+      this._announceToken += 1;
+      const token = this._announceToken;
+      this._announced.value = { text, at: Date.now() };
+      if (this._announceTimer !== 0) clearTimeout(this._announceTimer);
+      this._announceTimer = setTimeout(() => {
+        this._announceTimer = 0;
+        if (this._announceToken === token) this._announced.value = null;
+      }, ANNOUNCEMENT_MS);
+    });
+    this.$own(() => announcements.dispose());
+    this.$own(() => {
+      if (this._announceTimer !== 0) clearTimeout(this._announceTimer);
+    });
 
     const pruneLive = effect(() => {
       const installed = new Set(apps.installed.value.map((record) => record.id));
@@ -612,7 +638,7 @@ class HostApi extends Controller {
       appName: record?.name ?? workout.app,
       kind: workout.kind,
       state: workout.state,
-      title: workout.title,
+      title: announcedTitle(workout.title, this._announced.value, Date.now()),
       figures: workout.figures.map((figure) => ({ label: figure.label, value: figure.value })),
     };
   }

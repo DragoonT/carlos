@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  ANNOUNCEMENT_MS,
   HEART_SCAN_SECONDS,
   SCOPE_SWITCHES,
   STEPS_FIELD,
+  announcedTitle,
   defaultSwitches,
   heartDeviceName,
   heartPickerState,
@@ -75,5 +77,21 @@ describe("the rest of the shell's fitness state", () => {
   it("keeps the last announced line for the lock", () => {
     lastAnnouncement.value = "Kilometre 5 · 5:21";
     assert.equal(lastAnnouncement.value, "Kilometre 5 · 5:21");
+  });
+
+  it("titles the workout with its announced line for four seconds, then its own title", () => {
+    const announced = { text: "Kilometre 5 · 5:30", at: 1000 };
+    assert.equal(ANNOUNCEMENT_MS, 4000);
+    assert.equal(announcedTitle("Run · 5.24 km", null, 1000), "Run · 5.24 km");
+    assert.equal(announcedTitle("Run · 5.24 km", announced, 1000), "Kilometre 5 · 5:30");
+    assert.equal(announcedTitle("Run · 5.24 km", announced, 4900), "Kilometre 5 · 5:30");
+    assert.equal(announcedTitle("Run · 5.24 km", announced, 5000), "Run · 5.24 km");
+  });
+
+  it("starts the four seconds again for a newer announcement", () => {
+    const second = { text: "Kilometre 6 · 5:34", at: 4900 };
+    assert.equal(announcedTitle("Run · 5.24 km", second, 5000), "Kilometre 6 · 5:34");
+    assert.equal(announcedTitle("Run · 5.24 km", second, 8800), "Kilometre 6 · 5:34");
+    assert.equal(announcedTitle("Run · 5.24 km", second, 8900), "Run · 5.24 km");
   });
 });

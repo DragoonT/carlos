@@ -114,3 +114,19 @@ export const stepsOn = (saved) => {
 
 /** The last line a workout asked the lock to show, drawn there for a moment; the lock reads it. */
 export const lastAnnouncement = signal("");
+
+/** How long an announced line stands in for the workout's title, in milliseconds. */
+export const ANNOUNCEMENT_MS = 4000;
+
+/**
+ * The title the lock and the home give the running workout: the line it just announced, for four
+ * seconds from when it arrived, and the app's own title after.
+ * @param {string} title
+ * @param {{ text: string, at: number } | null} announcement
+ * @param {number} now
+ * @returns {string}
+ */
+export const announcedTitle = (title, announcement, now) => {
+  if (announcement === null || announcement.text.length === 0) return title;
+  return now < announcement.at + ANNOUNCEMENT_MS ? announcement.text : title;
+};
