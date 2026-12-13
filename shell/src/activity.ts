@@ -2,12 +2,17 @@
  * @file The day's steps and active minutes, from the step counter a phone exposes through IIO
  * (`in_steps_input`, enabled with `in_steps_en`). The counter is cumulative, so each reading adds
  * the steps since the last one to the current hour; a counter that went backwards was reset, and
- * is counted from zero. A day lives in `<state>/activity.json` for two years. Without a counter
- * the day is unavailable, not zero. "Active minutes" is a proxy: a read whose steps average at
- * least 60 a minute marks the minutes it covers as active.
+ * is counted from zero. A day lives in `<state>/activity.json` for two years, and each day is a
+ * `day` row in the backend's model store as well, which apps read. Without a counter the day is
+ * unavailable, not zero. "Active minutes" is a proxy: a read whose steps average at least 60 a
+ * minute marks the minutes it covers as active. Settings › Privacy › Fitness keeps counting on or
+ * off; while it is off the counter is not read, and the gap's steps are never counted.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { onChange } from "@lightstart/light/model";
+import dayModel from "@carlos/models/day.ts";
+import settingModel from "@carlos/models/setting.ts";
 import type { ActivityDay, ActivityToday } from "../contract.ts";
 import { numberOf, recordOf, textOf } from "../host/check.ts";
 import { readJson, writeJson } from "../host/json-file.ts";
@@ -21,6 +26,13 @@ export interface ActivityOptions {
   now?: () => number;
   emit?: (event: string, value: unknown) => void;
 }
+
+/** The person's one `setting` row, as the Settings backend names it. */
+const SETTINGS_ID = "device";
+/** How often today's `day` row is written at most, in ms. */
+const ROW_INTERVAL = 60000;
+/** How many times the setting is asked for again before the default (on) stands. */
+const SETTING_TRIES = 10;
 
 const DAY = 24 * 60 * 60 * 1000;
 const TWO_YEARS = 730 * DAY;
@@ -39,6 +51,16 @@ const dateText = (ms: number): string => {
 const emptyDay = (date: string): ActivityDay => ({ date, steps: 0, activeMinutes: 0, byHour: new Array<number>(24).fill(0) });
 
 const zeros = (): number[] => new Array<number>(24).fill(0);
+
+/** A day as the `day` model's row. */
+const dayRecord = (day: ActivityDay): Record<string, unknown> => ({
+  date: day.date,
+  steps: day.steps,
+  activeMinutes: day.activeMinutes,
+  byHour: [...day.byHour],
+});
+
+const unavailable = (): ActivityToday => ({ available: false, steps: 0, activeMinutes: 0, byHour: zeros() });
 
 /** A stored day back as one, with exactly 24 hours. */
 const dayOf = (value: unknown): ActivityDay | null => {
@@ -73,6 +95,20 @@ export class Activity {
   private lastAt = 0;
   private hasLast = false;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private stopWatching: (() => void) | null = null;
+  /** Whether Settings › Privacy › Fitness keeps counting; on until the row says otherwise. */
+  private enabled = true;
+  /** Whether the setting row has been read (or the default stood after a store that never opened). */
+  private settingRead = false;
+  private settingTries = 0;
+  /** A read after the switch came back on is a new baseline, so the gap's steps are not counted. */
+  private baselineNext = false;
+  /** The `day` rows: the day they were last synced for, today's row id, and whether the past ones are in. */
+  private rowDay = "";
+  private rowId: string | null = null;
+  private pastRows = false;
+  private lastRowAt = 0;
+  private pending: Promise<void> = Promise.resolve();
 
   constructor(options: ActivityOptions) {
     this.dir = options.dir;
@@ -158,13 +194,16 @@ export class Activity {
 
   /**
    * Read the counter once: add the delta since the last read to this hour, mark active minutes,
-   * keep two years of days, and say the day changed. Answers today's figures.
+   * keep two years of days, and say the day changed. While counting is off the counter is not read
+   * and the day is unavailable.
    */
   read(): ActivityToday {
-    const counter = this.counter();
-    if (counter === null) {
-      return { available: false, steps: 0, activeMinutes: 0, byHour: zeros() };
+    if (!this.enabled) {
+      this.scheduleRows(this.days.get(dateText(this.clock())) ?? emptyDay(dateText(this.clock())), false, false);
+      return unavailable();
     }
+    const counter = this.counter();
+    if (counter === null) return unavailable();
     const now = this.clock();
     const date = dateText(now);
     let day = this.days.get(date);
@@ -173,7 +212,7 @@ export class Activity {
       this.days.set(date, day);
     }
     let changed = false;
-    if (this.hasLast) {
+    if (this.hasLast && !this.baselineNext) {
       const delta = counter < this.lastCounter ? counter : counter - this.lastCounter;
       const elapsed = this.lastAt > 0 ? Math.max(1, Math.round((now - this.lastAt) / 60000)) : 1;
       if (delta > 0) {
@@ -185,22 +224,110 @@ export class Activity {
         changed = true;
       }
     }
+    this.baselineNext = false;
     this.lastCounter = counter;
     this.lastAt = now;
     this.hasLast = true;
     this.prune();
     this.save();
     const today: ActivityToday = { available: true, steps: day.steps, activeMinutes: day.activeMinutes, byHour: [...day.byHour] };
+    this.scheduleRows(day, true, changed);
     if (changed) this.emit("activity", today);
     return today;
   }
 
-  /** Today's steps, active minutes and hours; unavailable and zero without a counter. */
+  /** Today's steps, active minutes and hours; unavailable and zero without a counter or with counting off. */
   today(): ActivityToday {
-    if (this.counterPath() === null) return { available: false, steps: 0, activeMinutes: 0, byHour: zeros() };
+    if (!this.enabled) return unavailable();
+    if (this.counterPath() === null) return unavailable();
     const day = this.days.get(dateText(this.clock()));
     if (day === undefined) return { available: true, steps: 0, activeMinutes: 0, byHour: zeros() };
     return { available: true, steps: day.steps, activeMinutes: day.activeMinutes, byHour: [...day.byHour] };
+  }
+
+  /**
+   * Keep the `day` rows in the backend's model store: today's row when its figures changed, at
+   * most once a minute, and the past days `activity.json` already holds, once if missing.
+   */
+  private scheduleRows(day: ActivityDay, writeToday: boolean, changed: boolean): void {
+    const next = (): Promise<void> => this.writeRows(day, writeToday, changed).catch(() => undefined);
+    this.pending = this.pending.then(next, next);
+  }
+
+  private async writeRows(day: ActivityDay, writeToday: boolean, changed: boolean): Promise<void> {
+    if (this.rowDay !== day.date) {
+      this.rowDay = day.date;
+      this.rowId = null;
+      this.pastRows = false;
+      this.lastRowAt = 0;
+    }
+    if (writeToday) {
+      if (this.rowId === null) {
+        const existing = await dayModel.get({ where: { date: day.date } });
+        if (existing !== null) this.rowId = String(existing["id"]);
+        else {
+          const added = await dayModel.add(dayRecord(day));
+          this.rowId = String(added["id"]);
+          this.lastRowAt = this.clock();
+        }
+      }
+      if (this.rowId !== null && changed) {
+        const now = this.clock();
+        if (now - this.lastRowAt >= ROW_INTERVAL) {
+          await dayModel.edit(this.rowId, dayRecord(day));
+          this.lastRowAt = now;
+        }
+      }
+    }
+    if (this.pastRows) return;
+    const kept = new Set<string>();
+    for (const row of await dayModel.getAll({})) {
+      const date = row["date"];
+      if (typeof date === "string") kept.add(date);
+    }
+    for (const past of this.days.values()) {
+      if (past.date >= day.date || kept.has(past.date)) continue;
+      await dayModel.add(dayRecord(past));
+    }
+    this.pastRows = true;
+  }
+
+  /** Wait for the pending writes to the `day` rows; tests and an orderly stop use it. */
+  flush(): Promise<void> {
+    return this.pending;
+  }
+
+  /** Read the setting once, keeping counting on unless the row's `fitnessSteps` is false. */
+  private async loadEnabled(): Promise<void> {
+    try {
+      const row = recordOf(await settingModel.get(SETTINGS_ID));
+      this.settingRead = true;
+      this.setEnabled(row === null || row["fitnessSteps"] !== false);
+      this.read();
+    } catch {
+      // The model store is not open yet; ask again, and after a while let the default (on) stand.
+      if (this.settingRead) return;
+      this.settingTries += 1;
+      if (this.settingTries >= SETTING_TRIES) {
+        this.settingRead = true;
+        this.read();
+        return;
+      }
+      setTimeout(() => {
+        void this.loadEnabled();
+      }, 2000);
+    }
+  }
+
+  /**
+   * Settings › Privacy › Fitness turned all-day counting on or off. Off stops reading the counter;
+   * on starts again from the counter's value now, so the steps in between are never counted.
+   * @param on whether counting is on
+   */
+  setEnabled(on: boolean): void {
+    if (on === this.enabled) return;
+    this.enabled = on;
+    if (on) this.baselineNext = true;
   }
 
   /** The kept days from `from` to `to` (YYYY-MM-DD), at most 366; a longer span is refused. */
@@ -220,24 +347,37 @@ export class Activity {
     return days;
   }
 
-  /** Read once now and every 60 s while the shell runs. */
+  /** Read the step-counting setting once and the counter; the backend's start calls it. */
+  async open(): Promise<void> {
+    await this.loadEnabled();
+  }
+
+  /** Read once now and every 60 s while the shell runs, following the step-counting setting. */
   start(): void {
-    this.read();
+    void this.open();
+    if (this.stopWatching === null) this.stopWatching = onChange("setting", undefined, () => void this.loadEnabled());
     if (this.timer !== null) return;
     this.timer = setInterval(() => {
-      this.read();
+      if (this.settingRead) this.read();
+      else void this.loadEnabled();
     }, 60000);
   }
 
   /** The screen came on: read at once, since the counter kept counting while the phone slept. */
   resume(): void {
-    this.read();
+    if (this.settingRead) this.read();
+    else void this.loadEnabled();
   }
 
   stop(): void {
-    if (this.timer === null) return;
-    clearInterval(this.timer);
-    this.timer = null;
+    if (this.timer !== null) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+    if (this.stopWatching !== null) {
+      this.stopWatching();
+      this.stopWatching = null;
+    }
   }
 }
 

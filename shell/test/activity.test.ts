@@ -3,10 +3,16 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { defineApp } from "@lightstart/app";
+import { openServedStore } from "@lightstart/app/serve";
+import { models } from "@carlos/models/index.ts";
+import { stores } from "@carlos/models/stores.ts";
+import dayModel from "@carlos/models/day.ts";
+import settingModel from "@carlos/models/setting.ts";
 import { Activity } from "../src/activity.ts";
 import type { ActivityToday } from "../contract.ts";
 
-const at = (hours: number, minutes: number): number => new Date(2026, 11, 12, hours, minutes).getTime();
+const at = (hours: number, minutes: number, seconds = 0): number => new Date(2026, 11, 12, hours, minutes, seconds).getTime();
 
 const withActivity = async (run: (dir: string, sysfs: string) => Promise<void>): Promise<void> => {
   const root = mkdtempSync(join(tmpdir(), "os-activity-"));
@@ -14,9 +20,11 @@ const withActivity = async (run: (dir: string, sysfs: string) => Promise<void>):
   const sysfs = join(root, "sys");
   mkdirSync(dir, { recursive: true });
   mkdirSync(sysfs, { recursive: true });
+  const store = await openServedStore({ app: defineApp({ name: "activity-test", host: "web", stores }), models, memoryOnly: true });
   try {
     await run(dir, sysfs);
   } finally {
+    await store.close();
     rmSync(root, { recursive: true, force: true });
   }
 };
@@ -29,6 +37,8 @@ const setCounter = (sysfs: string, value: number): void => {
   writeFileSync(join(folder, "in_steps_input"), String(value));
   writeFileSync(join(folder, "in_steps_en"), "0");
 };
+
+const rowOn = async (date: string): Promise<Record<string, unknown> | null> => dayModel.get({ where: { date } });
 
 describe("the step counter", () => {
   it("adds each read's delta to the current hour and marks active minutes", async () => {
@@ -101,6 +111,100 @@ describe("the step counter", () => {
       const kept = activity.daysBetween("2025-01-01", "2025-12-31");
       assert.equal(kept.length, 365);
       assert.equal(kept[0]?.date, "2025-01-01");
+    });
+  });
+
+  it("writes today's day row, and updates it at most once a minute", async () => {
+    await withActivity(async (dir, sysfs) => {
+      let now = at(10, 5);
+      setCounter(sysfs, 100);
+      const activity = new Activity({ dir, sysfs, now: () => now });
+
+      activity.read();
+      await activity.flush();
+      assert.equal((await rowOn("2026-12-12"))?.["steps"], 0, "the day's row is made at the baseline");
+
+      now = at(10, 6);
+      setCounter(sysfs, 170);
+      activity.read();
+      await activity.flush();
+      assert.equal((await rowOn("2026-12-12"))?.["steps"], 70);
+
+      now = at(10, 6, 30);
+      setCounter(sysfs, 190);
+      activity.read();
+      await activity.flush();
+      assert.equal((await rowOn("2026-12-12"))?.["steps"], 70, "the next write waits a minute");
+
+      now = at(10, 7);
+      setCounter(sysfs, 200);
+      activity.read();
+      await activity.flush();
+      assert.equal((await rowOn("2026-12-12"))?.["steps"], 100);
+    });
+  });
+
+  it("writes the past days activity.json holds once, if missing", async () => {
+    await withActivity(async (dir, sysfs) => {
+      let now = at(12, 0);
+      setCounter(sysfs, 10);
+      const past = { date: "2026-12-11", steps: 400, activeMinutes: 12, byHour: new Array<number>(24).fill(0) };
+      writeFileSync(join(dir, "activity.json"), JSON.stringify({ days: [past], last: { counter: 10, at: at(11, 59) } }));
+      const activity = new Activity({ dir, sysfs, now: () => now });
+
+      activity.read();
+      await activity.flush();
+      assert.equal((await rowOn("2026-12-11"))?.["steps"], 400);
+      assert.equal(await dayModel.count({ where: { date: "2026-12-11" } }), 1);
+
+      now = at(12, 1);
+      setCounter(sysfs, 20);
+      activity.read();
+      await activity.flush();
+      assert.equal(await dayModel.count({ where: { date: "2026-12-11" } }), 1, "the past day is written once");
+    });
+  });
+
+  it("reads the setting: counting is off when its row says false", async () => {
+    await withActivity(async (dir, sysfs) => {
+      setCounter(sysfs, 500);
+      await settingModel.add({ id: "device", fitnessSteps: false } as never);
+      const activity = new Activity({ dir, sysfs, now: () => at(12, 0) });
+
+      await activity.open();
+      assert.deepEqual(activity.today(), { available: false, steps: 0, activeMinutes: 0, byHour: new Array<number>(24).fill(0) });
+      const today = activity.read();
+      assert.equal(today.available, false);
+    });
+  });
+
+  it("stops counting while off, and resumes without the gap's steps", async () => {
+    await withActivity(async (dir, sysfs) => {
+      let now = at(10, 0);
+      setCounter(sysfs, 100);
+      const activity = new Activity({ dir, sysfs, now: () => now });
+      activity.read();
+      await activity.flush();
+
+      activity.setEnabled(false);
+      now = at(11, 0);
+      setCounter(sysfs, 900);
+      const off = activity.read();
+      assert.deepEqual(off, { available: false, steps: 0, activeMinutes: 0, byHour: new Array<number>(24).fill(0) });
+
+      activity.setEnabled(true);
+      now = at(11, 1);
+      const back = activity.read();
+      assert.equal(back.steps, 0, "the steps in between are not counted");
+      await activity.flush();
+      assert.equal((await rowOn("2026-12-12"))?.["steps"], 0);
+
+      now = at(11, 2);
+      setCounter(sysfs, 930);
+      const next = activity.read();
+      assert.equal(next.steps, 30);
+      await activity.flush();
+      assert.equal((await rowOn("2026-12-12"))?.["steps"], 30);
     });
   });
 });
