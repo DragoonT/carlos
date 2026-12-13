@@ -12,10 +12,12 @@ except what "What exists" says.
 - [Pairing needs an agent](#pairing-needs-an-agent)
 - [The backend](#the-backend)
 - [The carlOS API](#the-carlos-api)
+- [Apps: Web Bluetooth](#apps-web-bluetooth)
 - [The screens](#the-screens)
 - [Audio](#audio)
 - [The phone's chip](#the-phones-chip)
 - [The plan](#the-plan)
+- [Decided](#decided)
 - [Still open](#still-open)
 
 ## What exists
@@ -48,9 +50,12 @@ Does:
 - The status bar's Bluetooth mark when on, and when something is connected.
 - One BlueZ module in the backend that the heart-rate sensors use too.
 
+- Apps talk to their own devices (a sensor, a watch, a scale) through Web Bluetooth, with carlOS's
+  picker in place of Chromium's ([below](#apps-web-bluetooth)).
+
 Does not (later, each its own decision): sending files (OBEX), sharing the connection (PAN),
-other phones finding this one outside the pairing sheet, an app asking for any Bluetooth device
-beyond the system picker (Web Bluetooth), and a device's battery beyond what BlueZ reports.
+other phones finding this one outside the pairing sheet, and a device's battery beyond what BlueZ
+reports.
 
 ## The model
 
@@ -126,8 +131,39 @@ A new area for the shell page (`shell/contract.ts`), privileged: the page only, 
 | `bluetooth.answer(askId, accept, pin?)` | nothing |
 
 Events: `bluetooth.state` (the whole state, on every change) and `bluetooth.ask` (`{ askId, device,
-kind: "confirm" | "pin" | "passkey", passkey? }`). Apps keep only `heart.pick`, which opens the same
-picker; anything wider for apps is a later API level.
+kind: "confirm" | "pin" | "passkey", passkey? }`). This is the system's own Bluetooth: an app never
+gets it; apps use Web Bluetooth.
+
+## Apps: Web Bluetooth
+
+Two kinds of Bluetooth, two interfaces. The system's (the adapter's power, pairing a headset or a
+keyboard, classic audio devices, forgetting) is the backend's API above, for the shell page only.
+An app talking to its own device (a heart strap, a watch, a scale, a toy) uses Web Bluetooth, the
+web's standard: `navigator.bluetooth.requestDevice` with the services it wants, then GATT reads,
+writes and notifications. Light apps, installed sites and PWAs then all use one API documented
+everywhere, and carlOS does not grow a GATT API of its own to keep in step with the standard.
+
+Tried on the phone on 2026-12-13 with Alpine's Chromium 158, in a throwaway browser:
+
+- Off by default on Linux (`navigator.bluetooth` is undefined). With `--enable-features=WebBluetooth`
+  and `--enable-blink-features=WebBluetooth` it is there and `getAvailability()` answers true.
+- `requestDevice` opens Chromium's device chooser, which the DevTools protocol hands to the
+  backend: `DeviceAccess.enable`, then `DeviceAccess.deviceRequestPrompted` with the devices found
+  so far (it fired 90 times in 12 s as the scan found the devices nearby), answered by
+  `DeviceAccess.selectPrompt` or `DeviceAccess.cancelPrompt` (the page's promise then rejects with
+  `NotFoundError`, as when a person cancels).
+
+So the backend shows carlOS's own picker sheet over the asking app (the fitness work's heart-rate
+picker, generalised) and answers Chromium with the device picked.
+
+**The permission.** An app declares `bluetooth` in its record's `uses`. Declared, its request opens
+the picker with no prompt before it: the picker is the consent (the person picks one device, or
+none), as the standard intends. Not declared, the backend cancels the request without showing
+anything, as carlOS does for every use an app did not declare. A device picked stays the app's
+(Chromium remembers it per origin, `navigator.bluetooth.getDevices()` finds it again) until the
+person removes it in the app's permissions in Settings. The permission is documented with the next
+API level, with `heart.pick` either kept as a shortcut over this or folded into it, decided with
+the fitness work.
 
 ## The screens
 
@@ -172,10 +208,18 @@ must survive one timeout (retry once, then say it failed in plain words).
    the picker, a call through the headset; the desktop VM with a USB dongle if one is at hand.
 4. Audio routing in Settings › Sound and calls.
 
+## Decided
+
+- **The agent:** `bluetoothctl` as a child process, behind one small interface, so a helper of
+  carlOS's own can replace it.
+- **Calls over Bluetooth on the Xiaomi:** in v1 if HFP carries the modem's audio when tried on the
+  phone; otherwise music first and calls after.
+- **Apps:** Web Bluetooth with carlOS's picker, declared as `bluetooth` in `uses`, no prompt beyond
+  the picker; documented in the next API level.
+- **The name:** the device's hostname, as BlueZ already answers, editable in Settings › Bluetooth.
+
 ## Still open
 
-- **The agent:** `bluetoothctl` as a child process now (recommended), or the C helper from the start.
-- **Calls over Bluetooth on the Xiaomi:** in v1 if HFP works with the modem's audio path, otherwise
-  music only and calls on the phone's own audio.
-- **Apps:** whether any app gets wider Bluetooth than the heart-rate picker in a later level.
-- **The name:** "carlOS", the hostname, or the person's name from setup.
+- Which Chromium switch is needed for Web Bluetooth (both were passed together in the test).
+- Revoking a picked device for an app: Chromium keeps it per origin; how the backend removes one
+  (site settings over the DevTools protocol, or the profile) is to be found.
