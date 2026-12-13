@@ -119,6 +119,29 @@ The process and the refused list draw on Anthropic's `frontend-design` skill and
 
 Fill this in at step 1 and keep it current. It is the brief every later screen is checked against, and it wins over the block above.
 
+## Working the canvases: always through `light design`
+
+The canvases (`design/mobile`, `design/desktop`, ...) are built, previewed, rendered and checked
+only through Light's design CLI, from the repository root. The full workflow is Light's skill,
+`node_modules/@lightstart/design/skills/design-canvas.md` (Claude Code loads it as the
+`design-canvas` skill from `.claude/skills/`); read it before touching a canvas. In short:
+
+1. Edit the source only: `design/<canvas>/directions.mjs`. `BOARDS.md`, `canvas.json`, the
+   `*.dc.html` boards and `preview.html` are outputs; never edit them by hand.
+2. `light design:build <canvas>`: runs the canvas's `build.mjs` and then writes `preview.html`.
+   Never run `node build.mjs` yourself: it writes the boards but not the preview, so the owner's
+   preview (http://localhost:8090/<canvas>/preview.html) keeps showing the old boards
+   (2026-12-13, the feed band).
+3. `light design:render <canvas> <Board> ...`: writes `design/renders/<canvas>/<Board>.png`
+   (git-ignored). Open the PNGs and look at them before saying a screen is done.
+4. `light design:check <canvas> <Board> ...`: fix every error in what you drew (contrast first);
+   read the warnings as questions. An error in a shared part you reused (the keyboard, an app
+   mark) is reported to the owner, not left unsaid.
+5. Commit the canvas's source and its outputs together, only that canvas's folder. Another
+   agent may be working on another canvas at the same time: build only your canvas
+   (`light design:build mobile`, not every canvas) and never commit or stash another canvas's
+   files.
+
 - **Subject and reader:**
 - **Mode:**
 - **Direction** (one sentence):

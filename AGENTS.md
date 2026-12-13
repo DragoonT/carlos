@@ -18,7 +18,7 @@ commit.
 | The backend (Chromium, the system) | `shell/` | `pnpm test` (headless Chromium), `pnpm typecheck` |
 | carlOS on a postmarketOS phone | `phone/` | `phone/build.sh`, then `phone/smoke.sh` on the phone (an ssh host alias named `phone`) |
 | The website | `website/` | `pnpm test:e2e`; `scripts/deploy.sh` publishes it |
-| The design | `design/` | `light design:build` from the root renders the canvases |
+| The design | `design/` | `light design:build <canvas>`, `light design:render`, `light design:check`, from the root; never `node build.mjs` (`design/AGENTS.md`, the `design-canvas` skill) |
 | Guides, phones, apps, the skill | `skills/carlos/`, `phones/`, `apps/` | `CONTRIBUTING.md` |
 
 `DEVELOPMENT.md` has the commands for each area, and how the backend's services are built;
