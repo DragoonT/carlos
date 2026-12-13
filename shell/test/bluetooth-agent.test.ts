@@ -171,13 +171,15 @@ describe("the shared bluetoothctl scan", () => {
     assert.deepEqual(child.writes.slice(before), [
       "menu scan\n",
       "transport auto\n",
+      "clear uuids\n",
       "back\n",
       "scan on\n",
     ]);
     assert.equal(agent.scanStop(), true);
-    assert.deepEqual(child.writes.slice(before + 4), [
+    assert.deepEqual(child.writes.slice(before + 5), [
       "scan off\n",
       "menu scan\n",
+      "clear uuids\n",
       "transport auto\n",
       "back\n",
     ]);
@@ -191,6 +193,19 @@ describe("the shared bluetoothctl scan", () => {
       "menu scan\n",
       "transport le\n",
       "uuids 0000180d-0000-1000-8000-00805f9b34fb\n",
+      "back\n",
+      "scan on\n",
+    ]);
+  });
+
+  it("clears a filter left by an earlier scan when a later scan names no UUIDs", () => {
+    const { child, agent } = opened();
+    const before = child.writes.length;
+    assert.equal(agent.scanStart("le"), true);
+    assert.deepEqual(child.writes.slice(before), [
+      "menu scan\n",
+      "transport le\n",
+      "clear uuids\n",
       "back\n",
       "scan on\n",
     ]);

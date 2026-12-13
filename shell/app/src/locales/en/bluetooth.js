@@ -40,12 +40,14 @@ export default {
   cancel: "Cancel",
   unknownDevice: "Unknown device",
   picker: {
-    title: "{app} wants a Bluetooth device",
+    title: "{app} wants to use a Bluetooth device",
     caption: "Pick the device the app may use.",
     nearby: "Nearby",
     unnamed: "Unnamed device",
     looking: "Looking…",
-    note: "The app gets only the device you pick.",
+    empty: "No devices found. Make sure the device is on and nearby.",
+    lookAgain: "Look again",
+    note: "The app will be able to use only the device you pick.",
   },
   kinds: {
     headset: "Headset",

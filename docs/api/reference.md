@@ -279,6 +279,21 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `heart.disconnect` | 5 | None | One object: `{ device }`, the sensor's id. | `true` when the app stopped listening to its own sensor. |
 | `heart.pick` | 5 | None | Takes no arguments. | `{ device }`: the sensor the person picked (`{ id, name }`), or `null` when they cancelled. |
 
+## bluetooth.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The carlOS Bluetooth API and the `navigator.bluetooth` layer over it; the picker is the consent, and an app reaches only the devices it picked.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `bluetooth.connect` | 5 | `bluetooth` — Bluetooth devices (install; allowed at install, not prompted) | One object: `{ device }`, the device's `XX:XX:XX:XX:XX:XX` address. | `{ ok, reason, services }`: whether the device connected and its services `{ uuid, characteristics: [{ uuid, properties }] }`, blocklisted services left out. |
+| `bluetooth.devices` | 5 | `bluetooth` — Bluetooth devices (install; allowed at install, not prompted) | Takes no arguments. | An array of the app's granted devices, each `{ id, name, connected }`. |
+| `bluetooth.disconnect` | 5 | `bluetooth` — Bluetooth devices (install; allowed at install, not prompted) | One object: `{ device }`, the device's `XX:XX:XX:XX:XX:XX` address. | `{ ok, reason }`: whether the device was let go. |
+| `bluetooth.forget` | 5 | `bluetooth` — Bluetooth devices (install; allowed at install, not prompted) | One object: `{ device }`, the device's `XX:XX:XX:XX:XX:XX` address. | `{ ok, reason }`: whether the device was the app's (`not granted` when it was not). |
+| `bluetooth.notify` | 5 | `bluetooth` — Bluetooth devices (install; allowed at install, not prompted) | One object: `{ device, service, characteristic, on }`, the device's address, the service and characteristic UUIDs, and whether to start or stop its notifications. | `{ ok, reason }`: whether the characteristic's notifications start or stop; values then arrive as `bluetooth.value`. |
+| `bluetooth.pick` | 5 | `bluetooth` — Bluetooth devices (install; allowed at install, not prompted) | One object, `{ services?, name?, namePrefix?, all? }`: up to 32 service UUIDs (each a full 128-bit UUID or 4 or 8 hex digits, expanded with the Bluetooth base UUID), an optional name or name prefix of at most 248 characters, and whether every device may be picked. | `{ device }`: the device the person picked (`{ id, name }`), granted to the app, or `null` when they cancelled. |
+| `bluetooth.read` | 5 | `bluetooth` — Bluetooth devices (install; allowed at install, not prompted) | One object: `{ device, service, characteristic }`, the device's address and the service and characteristic UUIDs. | `{ ok, reason, value }`: the characteristic's bytes, base64. |
+| `bluetooth.write` | 5 | `bluetooth` — Bluetooth devices (install; allowed at install, not prompted) | One object: `{ device, service, characteristic, value, response }`, the device's address, the service and characteristic UUIDs, the base64 bytes (at most 700 characters) and whether BlueZ waits for a response. | `{ ok, reason }`: whether the bytes were written. |
+
 ## live.*
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). What the app is doing now, drawn on the home and the lock with one action.
@@ -326,6 +341,13 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 |---|---|---|---|
 | `app.paused` | 3 | `shell`, `site`, `pwa`, `light` | `null`: the app's window stopped being visible. |
 | `app.resumed` | 3 | `shell`, `site`, `pwa`, `light` | `null`: the app's window is visible again. |
+
+### bluetooth
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `bluetooth.disconnected` | 5 | `shell`, `site`, `pwa`, `light` | `{ device }`: a device an app was using dropped by itself. |
+| `bluetooth.value` | 5 | `shell`, `site`, `pwa`, `light` | `{ device, service, characteristic, value }`: one notification from a device an app subscribed to, to its owner only. |
 
 ### calls
 

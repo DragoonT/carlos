@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { BluetoothGatt, normalizeUuid } from "../src/bluetooth-gatt.ts";
-import type { BusCall, BusMonitor, BusRead } from "../src/heart.ts";
+import { BluetoothGatt, normalizeUuid, type BluetoothGattOptions } from "../src/bluetooth-gatt.ts";
+import type { BusCall, BusMonitor, BusRead, ScanSession } from "../src/heart.ts";
 import type { BluetoothAppValueEvent } from "../contract.ts";
 
 const ADAPTER_PATH = "/org/bluez/hci0";
@@ -16,6 +16,11 @@ const HID_SERVICE = "00001812-0000-1000-8000-00805f9b34fb";
 const SERVICE_PATH = SCALE_PATH + "/service001d";
 const CHARACTERISTIC_PATH = SERVICE_PATH + "/char002b";
 const HID_PATH = SCALE_PATH + "/service0012";
+const HEART_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb";
+const STRAP = "C8:1F:2A:3B:4C:5D";
+const STRAP_PATH = ADAPTER_PATH + "/dev_C8_1F_2A_3B_4C_5D";
+const BEACON = "74:9A:9C:03:C2:82";
+const BEACON_PATH = ADAPTER_PATH + "/dev_74_9A_9C_03_C2_82";
 
 const prop = (type: string, data: unknown): Record<string, unknown> => ({ type, data });
 
@@ -38,6 +43,37 @@ const objectsWith = (value = [0x00, 0x14, 0x37]): Objects => ({
     "org.bluez.GattCharacteristic1": { UUID: prop("s", WEIGHT_CHARACTERISTIC), Flags: prop("as", ["read", "notify"]), Value: prop("ay", value) },
   },
   [HID_PATH]: { "org.bluez.GattService1": { UUID: prop("s", HID_SERVICE) } },
+});
+
+const scanObjects = (): Objects => ({
+  [ADAPTER_PATH]: { "org.bluez.Adapter1": {} },
+  [SCALE_PATH]: {
+    "org.bluez.Device1": {
+      Address: prop("s", SCALE),
+      Alias: prop("s", "Kitchen Scale"),
+      RSSI: prop("n", -70),
+      Paired: prop("b", false),
+      UUIDs: prop("as", [WEIGHT_SERVICE]),
+    },
+  },
+  [STRAP_PATH]: {
+    "org.bluez.Device1": {
+      Address: prop("s", STRAP),
+      Alias: prop("s", "Polar H10"),
+      RSSI: prop("n", -50),
+      Paired: prop("b", false),
+      UUIDs: prop("as", [HEART_SERVICE]),
+    },
+  },
+  [BEACON_PATH]: {
+    "org.bluez.Device1": {
+      Address: prop("s", BEACON),
+      Alias: prop("s", BEACON.replace(/:/g, "-")),
+      RSSI: prop("n", -80),
+      Paired: prop("b", false),
+      UUIDs: prop("as", [WEIGHT_SERVICE]),
+    },
+  },
 });
 
 const interfaceProps = (objects: Objects, path: string, iface: string): Record<string, unknown> | undefined => {
@@ -147,7 +183,13 @@ const withDir = async (run: (dir: string) => Promise<void>): Promise<void> => {
   }
 };
 
-const make = (dir: string, bus: FakeBus, timers: FakeTimers, emit: (event: string, value: unknown) => void = () => undefined): BluetoothGatt =>
+const make = (
+  dir: string,
+  bus: FakeBus,
+  timers: FakeTimers,
+  emit: (event: string, value: unknown) => void = () => undefined,
+  extra: Partial<BluetoothGattOptions> = {},
+): BluetoothGatt =>
   new BluetoothGatt({
     dir,
     call: bus.call,
@@ -157,7 +199,29 @@ const make = (dir: string, bus: FakeBus, timers: FakeTimers, emit: (event: strin
     now: () => 0,
     setTimer: timers.set,
     clearTimer: timers.clear,
+    ...extra,
   });
+
+class FakeSession implements ScanSession {
+  starts: Array<[string, string[] | undefined]> = [];
+  stops = 0;
+
+  start(): void {
+    // The session is already running.
+  }
+
+  scanStart(transport: "auto" | "le", uuids?: string[]): boolean {
+    this.starts.push([transport, uuids]);
+    return true;
+  }
+
+  scanStop(): boolean {
+    this.stops += 1;
+    return true;
+  }
+}
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("Bluetooth UUIDs", () => {
   it("normalises 16-bit, 32-bit, dashed and undashed forms", () => {
@@ -307,6 +371,76 @@ describe("the Bluetooth core for apps", () => {
       assert.deepEqual(await second.granted("fitness"), []);
       const third = make(dir, new FakeBus(), new FakeTimers());
       assert.deepEqual(await third.granted("fitness"), [], "a revoked grant stays gone");
+    });
+  });
+});
+
+describe("the picker's scan", () => {
+  it("lists only devices advertising the service, strongest first, and stops the session", async () => {
+    await withDir(async (dir) => {
+      const bus = new FakeBus();
+      bus.objects = scanObjects();
+      const timers = new FakeTimers();
+      const session = new FakeSession();
+      const events: Array<{ name: string; value: unknown }> = [];
+      let clock = 0;
+      const gatt = make(dir, bus, timers, (name, value) => events.push({ name, value }), {
+        session,
+        now: () => (clock += 600),
+      });
+      const found = await gatt.scan(["181D"], 1);
+      assert.deepEqual(found.map((device) => [device.id, device.name]), [
+        [SCALE, "Kitchen Scale"],
+        [BEACON, ""],
+      ]);
+      assert.deepEqual(session.starts, [["le", [WEIGHT_SERVICE]]]);
+      assert.equal(session.stops, 1);
+      assert.equal(events.filter((event) => event.name === "bluetoothAppFound").length >= 1, true);
+      const announced = events.filter((event) => event.name === "bluetoothAppFound").at(-1)?.value;
+      assert.deepEqual(announced, found);
+    });
+  });
+
+  it("scans every low-energy device when no service is asked for", async () => {
+    await withDir(async (dir) => {
+      const bus = new FakeBus();
+      bus.objects = scanObjects();
+      const session = new FakeSession();
+      let clock = 0;
+      const gatt = make(dir, bus, new FakeTimers(), () => undefined, { session, now: () => (clock += 600) });
+      const found = await gatt.scan([], 1);
+      assert.deepEqual(session.starts, [["le", undefined]]);
+      assert.deepEqual(found.map((device) => device.id), [STRAP, SCALE, BEACON]);
+    });
+  });
+
+  it("ends a running scan early when another starts, and answers what the first found", async () => {
+    await withDir(async (dir) => {
+      const bus = new FakeBus();
+      bus.objects = scanObjects();
+      const session = new FakeSession();
+      const gatt = make(dir, bus, new FakeTimers(), () => undefined, { session, now: () => 0 });
+      const first = gatt.scan([WEIGHT_SERVICE], 30);
+      await pause(600);
+      const second = gatt.scan([WEIGHT_SERVICE], 30);
+      const firstList = await first;
+      assert.deepEqual(firstList.map((device) => device.id), [SCALE, BEACON]);
+      while (session.starts.length < 2) await pause(20);
+      let stopped = false;
+      while (!stopped) {
+        await pause(20);
+        stopped = gatt.scanStop();
+      }
+      const secondList = await second;
+      assert.deepEqual(secondList.map((device) => device.id), [SCALE, BEACON]);
+      assert.equal(session.stops, 2);
+    });
+  });
+
+  it("answers false from scanStop when no scan ran", async () => {
+    await withDir(async (dir) => {
+      const gatt = make(dir, new FakeBus(), new FakeTimers());
+      assert.equal(gatt.scanStop(), false);
     });
   });
 });

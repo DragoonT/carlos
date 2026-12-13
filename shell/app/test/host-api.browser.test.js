@@ -15,6 +15,7 @@ import hostMedia from "../src/controllers/host-media.js";
 import hostTerminal from "../src/controllers/host-terminal.js";
 import photoModel from "../src/models/photo.js";
 import notifications from "../src/controllers/notifications.js";
+import permissions from "../src/controllers/permissions.js";
 import system from "../src/controllers/system.js";
 import windows from "../src/controllers/windows.js";
 import { act } from "../src/lib/actions.js";
@@ -262,6 +263,28 @@ describe("a Light app's window", () => {
       assert.equal(ran, 0);
     } finally {
       notifications.notify = original;
+      host.forget(record.id);
+    }
+  });
+
+  it("refuses Bluetooth to an app that did not declare it, with no prompt", async () => {
+    const app = { ...lightApp, id: "nobt-demo", name: "No Bluetooth Demo", entry: "https://example.com/nobt-demo/", uses: [], api: 5 };
+    await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (app)), choice: { granted: [], refused: [], start: false, notifications: false } });
+    await until(() => apps.byId("nobt-demo") !== null);
+    const record = apps.byId("nobt-demo");
+    assert.ok(record !== null);
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    try {
+      host.accept(record.id, session.token + JSON.stringify({ kind: "request", id: "r1", name: "bluetooth.devices", payload: [{}] }));
+      await until(() => sent.some((message) => message.kind === "response"));
+      const response = sent.find((message) => message.kind === "response");
+      assert.equal(response?.ok, false);
+      const error = /** @type {Record<string, unknown>} */ (response?.error);
+      assert.match(String(error.message), /may not use bluetooth/);
+      assert.equal(permissions.prompt.value, null, "no prompt is shown for an install permission");
+    } finally {
       host.forget(record.id);
     }
   });

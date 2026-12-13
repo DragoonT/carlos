@@ -33,6 +33,9 @@ import {
   MAX_LIVE_TEXT,
   MAX_LIVE_ACTION,
   MAX_LIVE_ACTION_LABEL,
+  MAX_BLUETOOTH_SERVICES,
+  MAX_BLUETOOTH_NAME,
+  MAX_BLUETOOTH_VALUE,
   LEVELS,
   METHOD_LEVELS,
   argumentError,
@@ -48,6 +51,11 @@ import {
   readNotify,
   readTile,
   readLive,
+  readBluetoothConnect,
+  readBluetoothNotify,
+  readBluetoothPick,
+  readBluetoothRead,
+  readBluetoothWrite,
   readWorkoutStart,
   readWorkoutUpdate,
   refusal,
@@ -253,6 +261,8 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("workout.samples"), "location");
     for (const method of ["activity.today", "activity.days"]) assert.equal(capabilityOf(method), "activity:read", method);
     for (const method of ["heart.pick", "heart.connect", "heart.disconnect", "heart.devices"]) assert.equal(capabilityOf(method), null, method);
+    for (const method of ["bluetooth.pick", "bluetooth.devices", "bluetooth.connect", "bluetooth.disconnect", "bluetooth.forget", "bluetooth.read", "bluetooth.write", "bluetooth.notify"])
+      assert.equal(capabilityOf(method), "bluetooth", method);
     assert.equal(capabilityOf("live.set"), "live");
   });
 
@@ -336,6 +346,14 @@ describe("the host API's methods and capabilities", () => {
       "heart.connect",
       "heart.disconnect",
       "heart.devices",
+      "bluetooth.pick",
+      "bluetooth.devices",
+      "bluetooth.connect",
+      "bluetooth.disconnect",
+      "bluetooth.forget",
+      "bluetooth.read",
+      "bluetooth.write",
+      "bluetooth.notify",
       "live.set",
       "lock.workout",
       "lock.workout.control",
@@ -818,6 +836,44 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("heart.connect", [{}]), "heart.connect needs a device of 1 to " + String(MAX_HANDLE) + " characters");
     assert.equal(argumentError("heart.disconnect", [{ device: "C8:1F" }]), null);
     assert.equal(argumentError("heart.disconnect", []), "heart.disconnect takes one object");
+
+    assert.equal(argumentError("bluetooth.pick", [{ services: ["181d"], all: false }]), null);
+    assert.equal(argumentError("bluetooth.pick", [{ name: "Kitchen Scale", namePrefix: "Kit" }]), null);
+    assert.equal(argumentError("bluetooth.pick", []), "bluetooth.pick takes one object");
+    assert.equal(argumentError("bluetooth.pick", [{ services: ["nope"] }]), "bluetooth.pick's services are full UUIDs or 4 or 8 hex digits");
+    assert.equal(argumentError("bluetooth.pick", [{ services: Array.from({ length: MAX_BLUETOOTH_SERVICES + 1 }, () => "181d") }]), "bluetooth.pick's services are at most " + String(MAX_BLUETOOTH_SERVICES) + " UUIDs");
+    assert.equal(argumentError("bluetooth.pick", [{ name: "x".repeat(MAX_BLUETOOTH_NAME + 1) }]), "bluetooth.pick's name is text of at most " + String(MAX_BLUETOOTH_NAME) + " characters");
+    assert.equal(argumentError("bluetooth.pick", [{ all: "yes" }]), "bluetooth.pick's all must be a boolean");
+    assert.deepEqual(readBluetoothPick([{ services: ["181d", "0000180D-0000-1000-8000-00805F9B34FB"], name: "Scale", all: true }]), {
+      value: {
+        services: ["0000181d-0000-1000-8000-00805f9b34fb", "0000180d-0000-1000-8000-00805f9b34fb"],
+        name: "Scale",
+        all: true,
+      },
+    });
+    assert.deepEqual(readBluetoothPick([{ services: ["0000181d"] }]), { value: { services: ["0000181d-0000-1000-8000-00805f9b34fb"], all: false } });
+    assert.equal(argumentError("bluetooth.devices", []), null);
+    assert.equal(argumentError("bluetooth.devices", [{}]), null);
+    assert.equal(argumentError("bluetooth.devices", ["x"]), "bluetooth.devices takes no arguments");
+    assert.deepEqual(readBluetoothConnect([{ device: "C4:7A:19:3B:52:0E" }]), { value: { device: "C4:7A:19:3B:52:0E" } });
+    assert.equal(argumentError("bluetooth.connect", [{ device: "C4:7A:19:3B:52" }]), "bluetooth.connect needs a device as an XX:XX:XX:XX:XX:XX address");
+    assert.equal(argumentError("bluetooth.connect", [{ device: "zz:7A:19:3B:52:0E" }]), "bluetooth.connect needs a device as an XX:XX:XX:XX:XX:XX address");
+    assert.equal(argumentError("bluetooth.disconnect", [{ device: "c4:7a:19:3b:52:0e" }]), null);
+    assert.equal(argumentError("bluetooth.forget", [{ device: "C4:7A:19:3B:52:0E" }]), null);
+    assert.deepEqual(readBluetoothRead([{ device: "C4:7A:19:3B:52:0E", service: "181d", characteristic: "2a9d" }]), {
+      value: { device: "C4:7A:19:3B:52:0E", service: "0000181d-0000-1000-8000-00805f9b34fb", characteristic: "00002a9d-0000-1000-8000-00805f9b34fb" },
+    });
+    assert.equal(argumentError("bluetooth.read", [{ device: "C4:7A:19:3B:52:0E", service: "nope", characteristic: "2a9d" }]), "bluetooth.read's service is a full UUID or 4 or 8 hex digits");
+    assert.equal(argumentError("bluetooth.read", [{ device: "C4:7A:19:3B:52:0E", service: "181d", characteristic: "nope" }]), "bluetooth.read's characteristic is a full UUID or 4 or 8 hex digits");
+    assert.deepEqual(readBluetoothWrite([{ device: "C4:7A:19:3B:52:0E", service: "181d", characteristic: "2a9d", value: "AQI=", response: false }]), {
+      value: { device: "C4:7A:19:3B:52:0E", service: "0000181d-0000-1000-8000-00805f9b34fb", characteristic: "00002a9d-0000-1000-8000-00805f9b34fb", value: "AQI=", response: false },
+    });
+    assert.equal(argumentError("bluetooth.write", [{ device: "C4:7A:19:3B:52:0E", service: "181d", characteristic: "2a9d", value: "x".repeat(MAX_BLUETOOTH_VALUE + 1) }]), "bluetooth.write's value is base64 text of at most " + String(MAX_BLUETOOTH_VALUE) + " characters");
+    assert.equal(argumentError("bluetooth.write", [{ device: "C4:7A:19:3B:52:0E", service: "181d", characteristic: "2a9d", value: "AQI=", response: "yes" }]), "bluetooth.write's response must be a boolean");
+    assert.deepEqual(readBluetoothNotify([{ device: "C4:7A:19:3B:52:0E", service: "181d", characteristic: "2a9d", on: true }]), {
+      value: { device: "C4:7A:19:3B:52:0E", service: "0000181d-0000-1000-8000-00805f9b34fb", characteristic: "00002a9d-0000-1000-8000-00805f9b34fb", on: true },
+    });
+    assert.equal(argumentError("bluetooth.notify", [{ device: "C4:7A:19:3B:52:0E", service: "181d", characteristic: "2a9d", on: "yes" }]), "bluetooth.notify's on must be a boolean");
 
     assert.equal(argumentError("live.set", [{ label: "Push-ups", text: "40 today", action: { id: "add20", label: "+20" } }]), null);
     assert.equal(argumentError("live.set", [null]), null);

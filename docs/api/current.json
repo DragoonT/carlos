@@ -157,6 +157,24 @@
       ],
       "level": 3
     },
+    "bluetooth.disconnected": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "bluetooth.value": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
     "calls.on": {
       "kinds": [
         "shell",
@@ -336,6 +354,86 @@
         "light"
       ],
       "level": 2
+    },
+    "bluetooth.connect": {
+      "capability": "bluetooth",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "bluetooth.devices": {
+      "capability": "bluetooth",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "bluetooth.disconnect": {
+      "capability": "bluetooth",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "bluetooth.forget": {
+      "capability": "bluetooth",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "bluetooth.notify": {
+      "capability": "bluetooth",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "bluetooth.pick": {
+      "capability": "bluetooth",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "bluetooth.read": {
+      "capability": "bluetooth",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
+    },
+    "bluetooth.write": {
+      "capability": "bluetooth",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 5
     },
     "calls.dial": {
       "capability": null,

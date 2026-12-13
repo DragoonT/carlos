@@ -50,8 +50,9 @@ Does:
 - The status bar's Bluetooth mark when on, and when something is connected.
 - One BlueZ module in the backend that the heart-rate sensors use too.
 
-- Apps talk to their own devices (a sensor, a watch, a scale) through Web Bluetooth, with carlOS's
-  picker in place of Chromium's ([below](#apps-web-bluetooth)).
+- Apps talk to their own low-energy devices (a sensor, a watch, a scale) through the backend's
+  core, with the carlOS API or the standard `navigator.bluetooth` over it, and carlOS's picker
+  ([below](#apps-one-core-two-apis)).
 
 Does not (later, each its own decision): sending files (OBEX), sharing the connection (PAN),
 other phones finding this one outside the pairing sheet, and a device's battery beyond what BlueZ
@@ -166,7 +167,7 @@ A new area for the shell page (`shell/contract.ts`), privileged: the page only, 
 
 Events: `bluetooth.state` (the whole state, on every change) and `bluetooth.ask` (`{ askId, device,
 kind: "confirm" | "pin" | "passkey", passkey? }`). This is the system's own Bluetooth: an app never
-gets it; apps use Web Bluetooth.
+gets it; apps use their own API ([below](#apps-one-core-two-apis)).
 
 ## Apps: one core, two APIs
 
@@ -196,7 +197,7 @@ So apps get Bluetooth from the backend, through two interfaces over one core:
 | `bluetooth.read({ device, service, characteristic })` | `{ ok, reason, value }` (base64) |
 | `bluetooth.write({ device, service, characteristic, value, response })` | `{ ok, reason }` |
 | `bluetooth.notify({ device, service, characteristic, on })` | `{ ok, reason }` |
-| `bluetooth.forget({ device })` | the app gives the device back |
+| `bluetooth.forget({ device })` | `{ ok, reason }`: the app gives the device back (`not granted` when it was not the app's) |
 
   Events: `bluetooth.value` (`{ device, service, characteristic, value }`) and
   `bluetooth.disconnected` (`{ device }`).

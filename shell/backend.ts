@@ -170,6 +170,7 @@ const bluetooth = new Bluetooth({
 // notifications, and a connection held while an app subscribes or the workout runs.
 const gatt = new BluetoothGatt({
   dir: stateDir,
+  session: bluetooth.session,
   emit: (event, value) => route("bluetooth-gatt", event, value),
 });
 // The heart-rate sensors: paired through BlueZ, connected and subscribed through the core, scanning
@@ -232,8 +233,6 @@ const store = new Store({
   clearPartition: (partition, url) => app.clearPartition(partition, url),
 });
 setLightApps({ dir: stateDir, systemDir: systemAppsDir, installed: (id) => store.isLightApp(id) });
-// A frame's Web Bluetooth request is mapped to the installed record its origin belongs to.
-app.apps = () => store.list();
 
 // carlOS's own logins for sites live in the state folder, on the phone only.
 const passwords = new Passwords({ dir: stateDir });

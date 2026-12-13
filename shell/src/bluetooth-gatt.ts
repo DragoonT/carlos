@@ -3,7 +3,9 @@
  * keeps which app may use which device (grants on disk, like `heart.json`), connects through
  * `Device1.Connect`, waits for `ServicesResolved`, lists the GATT services and characteristics,
  * and reads, writes and subscribes. A subscription's `Value` changes are read from BlueZ's managed
- * objects (through `gvariant.ts`) and pushed to the app that subscribed, and only to it.
+ * objects (through `gvariant.ts`) and pushed to the app that subscribed, and only to it. An app's
+ * picker also scans here: an LE-only discovery through the shared bluetoothctl, filtered to the
+ * services it asks for, its list growing as `bluetoothAppFound`.
  *
  * A connection stays while an app has a notification or a session holds the device, and is let go
  * 30 s after neither. A device that drops by itself tells every app using it. Services on Web
@@ -13,6 +15,7 @@
 import type {
   BluetoothAppConnectResult,
   BluetoothAppDevice,
+  BluetoothAppFound,
   BluetoothAppReadResult,
   BluetoothAppResult,
   BluetoothAppService,
@@ -31,6 +34,7 @@ import {
   defaultRead,
   interfaceAt,
   keyOf,
+  numberProperty,
   plainError,
   stringOf,
   stringsOf,
@@ -38,6 +42,7 @@ import {
   type BusCall,
   type BusMonitor,
   type BusRead,
+  type ScanSession,
 } from "./heart.ts";
 
 const SERVICE = "org.bluez.GattService1";
@@ -49,6 +54,10 @@ const TIMEOUT_MS = { default: 5000, connect: 30000, disconnect: 15000 } as const
 /** How long `ServicesResolved` may take after connecting, and how long after the last user goes. */
 const SERVICES_MS = 3000;
 const RELEASE_MS = 30000;
+/** How long a picker scan waits between BlueZ reads; a scan only sees what discovery added. */
+const SCAN_POLL_MS = 500;
+/** The RSSI a paired device that this scan has not seen sorts by, after every seen device. */
+const UNSEEN_RSSI = -999;
 
 /**
  * Web Bluetooth's GATT blocklist: services an app may never reach. HID would let a page become a
@@ -103,6 +112,8 @@ export interface BluetoothGattOptions {
   /** The property monitor; tests give a fake. */
   monitor?: BusMonitor;
   emit?: (event: string, value: unknown) => void;
+  /** The shared bluetoothctl session for an LE scan; without one the scan uses the bus. */
+  session?: ScanSession | null;
   /** Milliseconds now; tests give a fake clock. */
   now?: () => number;
   /** How the release timer is set and cleared; tests give a fake. */
@@ -125,6 +136,21 @@ interface Subscription {
   service: string;
   characteristic: string;
 }
+
+/** The one picker scan running: whether it was ended early, and when it has let go. */
+interface PickerScan {
+  stopped: boolean;
+  done: Promise<void>;
+  markDone: () => void;
+}
+
+/** True when a name is only the device's address, in the colon or dash form BlueZ may use. */
+const addressName = (name: string, address: string): boolean => {
+  if (address.length === 0) return false;
+  const text = name.trim().toLowerCase();
+  const colon = address.trim().toLowerCase();
+  return text === colon || text === colon.replace(/:/g, "-");
+};
 
 interface Access {
   ok: boolean;
@@ -184,6 +210,8 @@ export class BluetoothGatt {
   private clearTimer: ClearTimer;
   private releaseMs: number;
   private servicesMs: number;
+  private session: ScanSession | null;
+  private picker: PickerScan | null = null;
   private grants = new Map<string, Map<string, StoredGrant>>();
   private users = new Map<string, Set<string>>();
   private notifications = new Map<string, Map<string, Subscription>>();
@@ -208,6 +236,7 @@ export class BluetoothGatt {
     this.clearTimer = options.clearTimer ?? defaultClearTimer;
     this.releaseMs = options.releaseMs ?? RELEASE_MS;
     this.servicesMs = options.servicesMs ?? SERVICES_MS;
+    this.session = options.session ?? null;
     this.load();
   }
 
@@ -434,6 +463,148 @@ export class BluetoothGatt {
     }
     this.scheduleRelease(access.key);
     return { ok: true, reason: "" };
+  }
+
+  /**
+   * Scan for low-energy devices for an app's picker, advertising any of `services` (a device's
+   * UUIDs must include one; every device when empty), for 1 to 30 s. The growing list arrives as
+   * `bluetoothAppFound`, the final one is the answer. A second scan or `scanStop` ends this one
+   * early, and this call then answers what it found so far. Empty without an adapter.
+   * @param services the full UUIDs to filter by, invalid and blocklisted ones dropped
+   * @param seconds how long to scan, clamped to 1..30
+   */
+  async scan(services: string[], seconds: number): Promise<BluetoothAppFound[]> {
+    const adapter = await this.adapterPath();
+    if (adapter === "") return [];
+    const filters: string[] = [];
+    if (Array.isArray(services)) {
+      for (const raw of services) {
+        if (typeof raw !== "string") continue;
+        const uuid = normalizeUuid(raw);
+        if (uuid === "" || isBlockedService(uuid)) continue;
+        if (!filters.includes(uuid)) filters.push(uuid);
+      }
+    }
+    const length = Math.max(1, Math.min(30, Number.isFinite(seconds) ? Math.round(seconds) : 1));
+    const previous = this.picker;
+    if (previous !== null) {
+      previous.stopped = true;
+      await previous.done;
+    }
+    // The picker is this scan's from here, so a stop that arrives while it starts still ends it.
+    const current = this.newPicker();
+    this.picker = current;
+    if (!(await this.startScan(adapter, filters))) {
+      current.markDone();
+      if (this.picker === current) this.picker = null;
+      return [];
+    }
+    let found: BluetoothAppFound[] = [];
+    let announced = "";
+    try {
+      const deadline = this.clock() + length * 1000;
+      for (;;) {
+        const objects = await this.objects();
+        if (objects !== null) {
+          found = this.foundIn(objects, adapter, filters);
+          const text = JSON.stringify(found);
+          if (text !== announced) {
+            announced = text;
+            this.emit("bluetoothAppFound", found);
+          }
+        }
+        if (current.stopped || this.clock() >= deadline) break;
+        await wait(SCAN_POLL_MS);
+      }
+    } finally {
+      await this.stopScan(adapter);
+      current.markDone();
+      if (this.picker === current) this.picker = null;
+    }
+    this.emit("bluetoothAppFound", found);
+    return found;
+  }
+
+  /** End the picker's scan early; false when none ran. */
+  scanStop(): boolean {
+    const current = this.picker;
+    if (current === null) return false;
+    current.stopped = true;
+    return true;
+  }
+
+  private newPicker(): PickerScan {
+    let markDone: () => void = () => undefined;
+    const done = new Promise<void>((resolve) => {
+      markDone = () => resolve();
+    });
+    return { stopped: false, done, markDone };
+  }
+
+  /** Start an LE-only scan through the shared bluetoothctl, or through the bus without one. */
+  private async startScan(adapter: string, uuids: string[]): Promise<boolean> {
+    if (this.session !== null) {
+      this.session.start();
+      return this.session.scanStart("le", uuids.length > 0 ? uuids : undefined);
+    }
+    const args: string[] = uuids.length > 0 ? ["2", "UUIDs", "as", String(uuids.length)] : ["1"];
+    for (const uuid of uuids) args.push(uuid);
+    args.push("Transport", "s", "le");
+    const filter = await this.call("org.bluez", adapter, ADAPTER, "SetDiscoveryFilter", "a{sv}", args);
+    if (!filter.ok) {
+      this.noteFailure("filtering the scan", plainError(filter.error));
+      return false;
+    }
+    const started = await this.call("org.bluez", adapter, ADAPTER, "StartDiscovery", "", []);
+    if (!started.ok) {
+      this.noteFailure("starting a scan", plainError(started.error));
+      return false;
+    }
+    return true;
+  }
+
+  private async stopScan(adapter: string): Promise<void> {
+    if (this.session !== null) {
+      this.session.scanStop();
+      return;
+    }
+    await this.call("org.bluez", adapter, ADAPTER, "StopDiscovery", "", []);
+  }
+
+  /** The devices a picker shows: seen in this scan (an RSSI) or paired, filtered by services. */
+  private foundIn(objects: Record<string, unknown>, adapter: string, services: string[]): BluetoothAppFound[] {
+    const list: BluetoothAppFound[] = [];
+    for (const entry of Object.entries(objects)) {
+      if (!entry[0].startsWith(adapter + "/")) continue;
+      const props = interfaceAt(objects, entry[0], DEVICE);
+      if (props === null) continue;
+      const rssi = numberProperty(props, "RSSI", Number.NaN);
+      const paired = boolProperty(props, "Paired");
+      if (!Number.isFinite(rssi) && !paired) continue;
+      const uuids: string[] = [];
+      for (const raw of stringsOf(props, "UUIDs")) {
+        const uuid = normalizeUuid(raw);
+        if (uuid !== "" && !uuids.includes(uuid)) uuids.push(uuid);
+      }
+      if (services.length > 0) {
+        let matched = false;
+        for (const service of services) if (uuids.includes(service)) matched = true;
+        if (!matched) continue;
+      }
+      const address = stringOf(props, "Address");
+      let name = stringOf(props, "Alias");
+      if (name.length === 0 || addressName(name, address)) name = stringOf(props, "Name");
+      if (addressName(name, address)) name = "";
+      list.push({
+        id: address,
+        name,
+        rssi: Number.isFinite(rssi) ? Math.round(rssi) : UNSEEN_RSSI,
+        uuids,
+        paired,
+      });
+    }
+    list.sort((left, right) => right.rssi - left.rssi);
+    return list;
   }
 
   /** Drop whatever the app left open on a device, and let go once nothing else needs it. */
@@ -828,6 +999,8 @@ export const bluetoothGattService = (gatt: BluetoothGatt): Service =>
       asyncMethod("bluetoothAppNotify", ["string", "string", "string", "string", "boolean"], (args) =>
         gatt.notify(args.str(0), args.str(1), args.str(2), args.str(3), args.bool(4)),
       ),
+      asyncMethod("bluetoothAppScan", ["strings", "number"], (args) => gatt.scan(args.strings(0), args.num(1))),
+      asyncMethod("bluetoothAppScanStop", [], () => Promise.resolve(gatt.scanStop())),
     ],
-    events: ["bluetoothAppValue", "bluetoothAppDisconnected"],
+    events: ["bluetoothAppValue", "bluetoothAppDisconnected", "bluetoothAppFound"],
   });

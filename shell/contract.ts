@@ -149,6 +149,14 @@ export interface Api {
   bluetoothAppWrite(app: string, device: string, service: string, characteristic: string, value: string, withResponse: boolean): BluetoothAppResult;
   /** Start or stop a characteristic's notifications; its values then arrive as bluetoothAppValue. */
   bluetoothAppNotify(app: string, device: string, service: string, characteristic: string, on: boolean): BluetoothAppResult;
+  /**
+   * Scan for low-energy devices for 1 to 30 s for an app's picker, advertising any of `services`
+   * (full lower-case UUIDs; every device when empty). The list grows through bluetoothAppFound and
+   * the final one is the answer; another scan, or bluetoothAppScanStop, ends this one early.
+   */
+  bluetoothAppScan(services: string[], seconds: number): BluetoothAppFound[];
+  /** End the picker's scan early (the person picked or closed it); false when none ran. */
+  bluetoothAppScanStop(): boolean;
   /** The system's Bluetooth: whether it is on, its name, a scan, and the devices BlueZ knows. */
   bluetoothState(): BluetoothState;
   /** Turn the system's Bluetooth on or off through BlueZ; answers the new state. */
@@ -167,12 +175,6 @@ export interface Api {
   bluetoothForget(id: string): BluetoothResult;
   /** Answer the pairing question `askId`: accept or decline, with a PIN or passkey when one is asked. */
   bluetoothAnswer(askId: string, accept: boolean, pin?: string): void;
-  /**
-   * Answer an app's Web Bluetooth chooser `promptId`: a device id from the latest `bluetoothChoose`
-   * event selects it, an empty id cancels (the app's request then fails as if the person did). This
-   * is the page's way to answer an app's request; apps use `navigator.bluetooth` themselves.
-   */
-  bluetoothChoose(promptId: string, deviceId: string): void;
   /** Whether a modem with messaging is available (mmcli and a modem). */
   messagesAvailable(): boolean;
   /** The current call, the recent calls (newest first) and the call audio. */
@@ -1326,6 +1328,18 @@ export interface BluetoothAppReadResult extends BluetoothAppResult {
   value: string;
 }
 
+/** A low-energy device an app's picker scan found. */
+export interface BluetoothAppFound {
+  /** The address, as BlueZ keys it. */
+  id: string;
+  /** Alias, else Name, else "" when the device gives none. */
+  name: string;
+  rssi: number;
+  /** The service UUIDs it advertises or BlueZ resolved, full and lower-case. */
+  uuids: string[];
+  paired: boolean;
+}
+
 /** One notification's value, for the app that subscribed to it and no other. */
 export interface BluetoothAppValueEvent {
   app: string;
@@ -1382,20 +1396,8 @@ export interface BluetoothAsk {
 }
 
 /**
- * An app's Web Bluetooth chooser (docs/bluetooth.md, "Apps: Web Bluetooth"): the app asking, and
- * the devices Chromium found so far. A device Chromium names only by its address has name "".
+ * Whether a Bluetooth action worked, and plain words for why not.
  */
-export interface BluetoothChoice {
-  /** The chooser to answer with `bluetoothChoose`; the same while the device list grows. */
-  promptId: string;
-  /** The asking app's id. */
-  app: string;
-  /** Its display name. */
-  name: string;
-  devices: { id: string; name: string }[];
-}
-
-/** Whether a Bluetooth action worked, and plain words for why not. */
 export interface BluetoothResult {
   ok: boolean;
   reason: string;
@@ -1455,12 +1457,12 @@ export interface Events {
   bluetoothAppValue: BluetoothAppValueEvent;
   /** A device an app was using dropped by itself. */
   bluetoothAppDisconnected: BluetoothAppDisconnectedEvent;
+  /** The devices an app's picker scan has found so far. */
+  bluetoothAppFound: BluetoothAppFound[];
   /** The system's Bluetooth whenever BlueZ changes it. */
   bluetoothState: BluetoothState;
   /** A pairing question the agent asks, for the page's sheet. */
   bluetoothAsk: BluetoothAsk;
-  /** An app's Web Bluetooth chooser, and its devices as the scan finds them; answered with bluetoothChoose. */
-  bluetoothChoose: BluetoothChoice;
   /** A message that arrived or was sent, kept by the messages broker. */
   message: Message;
   /** A conversation whose last message, names or unread count changed. */

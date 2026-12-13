@@ -22,10 +22,9 @@ import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts"
 import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
 import { Location } from "./location.ts";
 import { BridgePort, portShim } from "./port.ts";
-import { BluetoothPrompts, appForFrame } from "./web-bluetooth.ts";
 import { WebMcp } from "./webmcp.ts";
 import { defineService, method, type Service } from "../host/service.ts";
-import type { App, GpuInfo, SystemInfo } from "../contract.ts";
+import type { GpuInfo, SystemInfo } from "../contract.ts";
 
 /** One method the page may call. */
 export class Route {
@@ -265,8 +264,6 @@ export interface ChromiumAppOptions {
   camera?: Camera;
   /** The music whose tracks the page streams from the IWA server; none: no music. */
   music?: Music;
-  /** The installed apps, so a frame's URL can name the record its Web Bluetooth request belongs to. */
-  apps?: () => App[];
   /** Gather the controlled frames' WebMCP tools (the `WebMCP` feature); on unless false, for measuring what the flag costs. */
   webmcp?: boolean;
 }
@@ -453,10 +450,6 @@ export class ChromiumApp {
   webmcp: WebMcp;
   /** The modem's GPS, fed to controlled frames while any of them uses location. */
   location: Location;
-  /** The installed apps, for mapping a frame's origin to the record its request belongs to. */
-  apps: () => App[];
-  /** Apps' Web Bluetooth choosers waiting for the page's answer, one per app. */
-  bluetoothPrompts: BluetoothPrompts;
   /** File names seen in Content-Disposition headers, by response URL. */
   downloadNames: Map<string, string>;
   downloads: Map<string, DownloadRecord>;
@@ -525,13 +518,6 @@ export class ChromiumApp {
           });
         },
       },
-    });
-    this.apps = options.apps ?? (() => []);
-    this.bluetoothPrompts = new BluetoothPrompts({
-      emit: (event, value) => this.emit(event, value),
-      log: (text) => process.stderr.write(text + "\n"),
-      cancel: (sessionId, promptId) => this.cancelDevicePrompt(sessionId, promptId),
-      select: (sessionId, promptId, deviceId) => this.selectDevicePrompt(sessionId, promptId, deviceId),
     });
     this.downloadNames = new Map();
     this.downloads = new Map();
@@ -686,7 +672,6 @@ export class ChromiumApp {
     this.mainFrameId = null;
     this.ready = false;
     this.trusted.clear();
-    for (const id of this.webviewSessions) this.bluetoothPrompts.dropSession(id);
     this.webviewSessions.clear();
     this.deniedContexts.clear();
     this.hints = null;
@@ -814,7 +799,7 @@ export class ChromiumApp {
     // to the default search engine opened ahead (carlOS's own search setting is what the Browser
     // uses). Measured in a carlOS VM (docs/privacy.md).
     const merged = mergeFeatures(
-      ["IsolatedWebApps", "IsolatedWebAppDevMode", "SkipListAccountsWithoutGaiaCookies", "WebBluetooth", ...(this.webmcpEnabled ? ["WebMCP"] : [])],
+      ["IsolatedWebApps", "IsolatedWebAppDevMode", "SkipListAccountsWithoutGaiaCookies", ...(this.webmcpEnabled ? ["WebMCP"] : [])],
       this.flags,
       ["AimEnabled", "PreconnectToSearch"],
     );
@@ -846,7 +831,7 @@ export class ChromiumApp {
         "--host-resolver-rules=MAP update.googleapis.com ~NOTFOUND, MAP optimizationguide-pa.googleapis.com ~NOTFOUND, MAP clients2.google.com ~NOTFOUND",
         merged.features,
         ...(merged.disabled.length > 0 ? [merged.disabled] : []),
-        "--enable-blink-features=ControlledFrame,WebBluetooth",
+        "--enable-blink-features=ControlledFrame",
         ...(reuse.length > 0 ? [] : ["--install-isolated-web-app-from-url=" + installUrl]),
         ...merged.rest,
       ],
@@ -1430,56 +1415,8 @@ export class ChromiumApp {
       if (typeof id !== "string") return;
       this.webviewSessions.delete(id);
       this.webmcp.detach(id);
-      this.bluetoothPrompts.dropSession(id);
-    });
-    cdp.on("DeviceAccess.deviceRequestPrompted", (params, from) => {
-      if (typeof from === "string") this.onDeviceRequestPrompted(cdp, params, from);
     });
     await startupSend(cdp, "Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
-  }
-
-  /**
-   * A frame's Web Bluetooth request: Chromium names the prompt and the devices found so far, and
-   * the frame's URL names the app. The prompt waits for the page's `bluetoothChoose`.
-   * @param cdp
-   * @param params the DeviceAccess.deviceRequestPrompted event's
-   * @param sessionId the frame's session
-   */
-  onDeviceRequestPrompted(cdp: Cdp, params: Record<string, unknown>, sessionId: string): void {
-    if (!this.webviewSessions.has(sessionId)) return;
-    const promptId = params["id"];
-    if (typeof promptId !== "string" || promptId.length === 0) return;
-    cdp.send("Page.getFrameTree", {}, sessionId).then((tree) => {
-      const url = frameTreeUrl(tree);
-      const app = url === null ? null : appForFrame(url, this.apps());
-      this.bluetoothPrompts.update({ promptId, sessionId, app, devices: params["devices"] });
-    }).catch((error: Error) => {
-      process.stderr.write("carlos-shell: a frame's Bluetooth request could not be read: " + error.message + "\n");
-    });
-  }
-
-  /** The page answered an app's chooser: a device selects it, an empty id cancels it. @param promptId @param deviceId */
-  bluetoothChoose(promptId: string, deviceId: string): void {
-    this.bluetoothPrompts.answer(promptId, deviceId);
-  }
-
-  /** @param sessionId @param promptId */
-  private cancelDevicePrompt(sessionId: string, promptId: string): void {
-    this.sendDevicePrompt(sessionId, "DeviceAccess.cancelPrompt", { id: promptId });
-  }
-
-  /** @param sessionId @param promptId @param deviceId */
-  private selectDevicePrompt(sessionId: string, promptId: string, deviceId: string): void {
-    this.sendDevicePrompt(sessionId, "DeviceAccess.selectPrompt", { id: promptId, deviceId });
-  }
-
-  /** @param sessionId @param method @param params */
-  private sendDevicePrompt(sessionId: string, method: string, params: Record<string, unknown>): void {
-    const cdp = this.cdp;
-    if (cdp === null) return;
-    cdp.send(method, params, sessionId).catch((error: Error) => {
-      process.stderr.write("carlos-shell: a Bluetooth prompt could not be answered: " + error.message + "\n");
-    });
   }
 
   /** @param cdp @param params */
@@ -1494,12 +1431,6 @@ export class ChromiumApp {
       if (controlled) {
         this.webviewSessions.add(id);
         this.location.attach(id);
-        // An app's navigator.bluetooth.requestDevice becomes a prompt for the page's chooser.
-        try {
-          await cdp.send("DeviceAccess.enable", {}, id);
-        } catch (error) {
-          process.stderr.write("carlos-shell: a frame's Bluetooth requests could not be enabled: " + (error instanceof Error ? error.message : String(error)) + "\n");
-        }
         // The frames live in the app's own browser context, where the startup denials (made
         // without a context: the default one) do not reach: once per context seen.
         if (typeof context === "string" && !this.deniedContexts.has(context)) {
@@ -1730,15 +1661,11 @@ export const shellService = (app: ChromiumApp): Service =>
       method("insertText", ["string"], (args) => app.insertText(args.str(0))),
       method("pressKey", ["string"], (args) => app.pressKey(args.str(0))),
       method("gpuInfo", [], () => app.gpuInfo()),
-      method("bluetoothChoose", ["string", "string"], (args) => {
-        app.bluetoothChoose(args.str(0), args.str(1));
-        return Promise.resolve(null);
-      }),
       method("systemInfo", [], () => {
         const info: SystemInfo = { hostname: hostname(), uptime: uptime(), kernel: release() };
         const value: unknown = info;
         return Promise.resolve(value);
       }),
     ],
-    events: ["open", "download", "siteNotification", "screen", "powerHold", "volumeKey", "screenshot", "screenshotPrepare", "screenFading", "shortcut", "tick", "bluetoothChoose"],
+    events: ["open", "download", "siteNotification", "screen", "powerHold", "volumeKey", "screenshot", "screenshotPrepare", "screenFading", "shortcut", "tick"],
   });

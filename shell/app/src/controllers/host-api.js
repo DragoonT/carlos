@@ -37,6 +37,14 @@ import {
   readActivityDays,
   readHeartConnect,
   readHeartDisconnect,
+  readBluetoothConnect,
+  readBluetoothDevices,
+  readBluetoothDisconnect,
+  readBluetoothForget,
+  readBluetoothNotify,
+  readBluetoothPick,
+  readBluetoothRead,
+  readBluetoothWrite,
   readLive,
   readWorkoutAnnounce,
   readWorkoutSamples,
@@ -80,6 +88,7 @@ import appearance from "./appearance.js";
 import { compose, confirmDial, pickPeople } from "./people-sheets.js";
 import system from "./system.js";
 import apps from "./apps.js";
+import bluetooth from "./bluetooth.js";
 import boot, { CAP_MS } from "./boot.js";
 import device from "./device.js";
 import homeLook from "./home-look.js";
@@ -121,7 +130,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -275,10 +284,14 @@ class HostApi extends Controller {
     const workoutControl = backend().on("workoutControl", (value) => this._relayWorkout("workoutControl", value));
     const workoutSample = backend().on("workoutSample", (value) => this._relayWorkout("workoutSample", value));
     const heartRate = backend().on("heartRate", (value) => this._heartRate(value));
+    const bluetoothValue = backend().on("bluetoothAppValue", (value) => this._bluetoothValue(value));
+    const bluetoothDisconnected = backend().on("bluetoothAppDisconnected", (value) => this._bluetoothDisconnected(value));
     this.$own(workoutState);
     this.$own(workoutControl);
     this.$own(workoutSample);
     this.$own(heartRate);
+    this.$own(bluetoothValue);
+    this.$own(bluetoothDisconnected);
     void backend()
       .call.workoutState()
       .then((state) => {
@@ -424,6 +437,12 @@ class HostApi extends Controller {
       session.events = { ...(session.events ?? {}), workoutControl, workoutSample, workoutState, heart, live };
       session.stops.push(relay(port, { "workout.control": workoutControl, "workout.sample": workoutSample, "workout.state": workoutState, "heart.rate": heart, "live.action": live }));
     }
+    if (record.kind !== "lockscreen" && record.kind !== "home" && record.kind !== "keyboard" && apiOf(record) >= 5 && record.uses.includes("bluetooth")) {
+      const bluetoothValue = /** @type {Emitter<unknown>} */ (event());
+      const bluetoothDisconnected = /** @type {Emitter<unknown>} */ (event());
+      session.events = { ...(session.events ?? {}), bluetoothValue, bluetoothDisconnected };
+      session.stops.push(relay(port, { "bluetooth.value": bluetoothValue, "bluetooth.disconnected": bluetoothDisconnected }));
+    }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
       const wake = /** @type {Emitter<unknown>} */ (event());
@@ -435,7 +454,7 @@ class HostApi extends Controller {
       session.stops.push(relay(port, { "terminal.data": events.data, "terminal.exit": events.exit }));
     }
     this._sessions.set(record.id, session);
-    return { token, scripts: hostScripts(origin, token) };
+    return { token, scripts: hostScripts(origin, token, record.uses) };
   }
 
   /** Drops a frame's Port and its subscriptions when its window closes or the app goes. @param {string} id */
@@ -446,6 +465,13 @@ class HostApi extends Controller {
     for (const stop of session.stops) try {
       stop.dispose();
     } catch {}
+    // What the app left open on its Bluetooth devices (notifications) goes with its window, so a
+    // device is let go 30 s later unless a workout holds it.
+    if (session.record.uses.includes("bluetooth")) {
+      backend().call.bluetoothAppDevices(id).then((devices) => {
+        for (const device of devices) if (device.connected) backend().call.bluetoothAppDisconnect(id, device.id).catch(() => {});
+      }).catch(() => {});
+    }
   }
 
   /**
@@ -498,6 +524,46 @@ class HostApi extends Controller {
     const app = /** @type {Record<string, unknown>} */ (value)["app"];
     if (typeof app !== "string") return;
     this._sessions.get(app)?.events?.heart?.emit(value);
+  }
+
+  /**
+   * Passes a Bluetooth notification to the app that subscribed to it only, without the app field.
+   * @param {unknown} value
+   */
+  _bluetoothValue(value) {
+    if (typeof value !== "object" || value === null) return;
+    const record = /** @type {Record<string, unknown>} */ (value);
+    const app = record["app"];
+    if (typeof app !== "string") return;
+    const rest = { ...record };
+    delete rest["app"];
+    this._sessions.get(app)?.events?.bluetoothValue?.emit(rest);
+  }
+
+  /**
+   * Passes a Bluetooth disconnect to each app using the device only, without the app field.
+   * @param {unknown} value
+   */
+  _bluetoothDisconnected(value) {
+    if (typeof value !== "object" || value === null) return;
+    const record = /** @type {Record<string, unknown>} */ (value);
+    const app = record["app"];
+    if (typeof app !== "string") return;
+    const rest = { ...record };
+    delete rest["app"];
+    this._sessions.get(app)?.events?.bluetoothDisconnected?.emit(rest);
+  }
+
+  /**
+   * The system's Bluetooth picker over the asking app: the person picks one device, granted to the
+   * app, or cancels.
+   * @param {string} app
+   * @param {string} appName
+   * @param {{ services: string[], name?: string, namePrefix?: string, all: boolean }} filter
+   * @returns {Promise<{ id: string, name: string } | null>}
+   */
+  pickBluetooth(app, appName, filter) {
+    return bluetooth.pickForApp(app, appName, filter);
   }
 
   /**
@@ -1288,7 +1354,69 @@ class HostApi extends Controller {
       const owned = await backend().call.heartDevices(session.record.id);
       value = owned.some((device) => device.id === read.value.device) ? await backend().call.heartDisconnect(read.value.device) : false;
     } else if (method === "heart.devices") value = await backend().call.heartDevices(session.record.id);
-    else if (method === "live.set") {
+    else if (method === "bluetooth.pick") {
+      const read = readBluetoothPick(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const picked = await this.pickBluetooth(session.record.id, session.record.name, read.value);
+      if (picked === null) value = { device: null };
+      else {
+        await backend().call.bluetoothAppGrant(session.record.id, picked.id, picked.name);
+        value = { device: { id: picked.id, name: picked.name } };
+      }
+    } else if (method === "bluetooth.devices") {
+      const read = readBluetoothDevices(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.bluetoothAppDevices(session.record.id);
+    } else if (method === "bluetooth.connect") {
+      const read = readBluetoothConnect(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.bluetoothAppConnect(session.record.id, read.value.device);
+    } else if (method === "bluetooth.disconnect") {
+      const read = readBluetoothDisconnect(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.bluetoothAppDisconnect(session.record.id, read.value.device);
+    } else if (method === "bluetooth.forget") {
+      const read = readBluetoothForget(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const ok = await backend().call.bluetoothAppForget(session.record.id, read.value.device);
+      value = { ok, reason: ok ? "" : "not granted" };
+    } else if (method === "bluetooth.read") {
+      const read = readBluetoothRead(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.bluetoothAppRead(session.record.id, read.value.device, read.value.service, read.value.characteristic);
+    } else if (method === "bluetooth.write") {
+      const read = readBluetoothWrite(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.bluetoothAppWrite(session.record.id, read.value.device, read.value.service, read.value.characteristic, read.value.value, read.value.response);
+    } else if (method === "bluetooth.notify") {
+      const read = readBluetoothNotify(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.bluetoothAppNotify(session.record.id, read.value.device, read.value.service, read.value.characteristic, read.value.on);
+    } else if (method === "live.set") {
       const read = readLive(args);
       if ("error" in read) {
         this._log(session, method, read.error);

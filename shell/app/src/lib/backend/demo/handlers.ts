@@ -10,6 +10,7 @@ import type {
   App,
   BluetoothAppConnectResult,
   BluetoothAppDevice,
+  BluetoothAppFound,
   BluetoothAppResult,
   BluetoothAppReadResult,
   BluetoothAppService,
@@ -678,6 +679,36 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     }
     return Promise.resolve({ ok: true, reason: "" } satisfies BluetoothAppResult);
   });
+  // The picker's scan: the granted Kitchen Scale, a heart-rate strap and an unnamed beacon, kept
+  // only while they advertise one of the services asked for (all of them when none is).
+  const demoHeartService = "0000180d-0000-1000-8000-00805f9b34fb";
+  const demoBeaconService = "0000feaa-0000-1000-8000-00805f9b34fb";
+  const demoAppFound: BluetoothAppFound[] = [
+    { id: "C4:7A:19:3B:52:0E", name: "Kitchen Scale", rssi: -52, uuids: [demoWeightService], paired: true },
+    { id: "C8:1F:2A:3B:4C:5D", name: "Polar H10", rssi: -58, uuids: [demoHeartService], paired: false },
+    { id: "74:9A:9C:03:C2:82", name: "", rssi: -80, uuids: [demoBeaconService], paired: false },
+  ];
+  const demoFullUuid = (value: string): string => {
+    const text = value.trim().toLowerCase().replace(/[{}-]/g, "");
+    if (text.length === 4) return "0000" + text + "-0000-1000-8000-00805f9b34fb";
+    if (text.length === 8) return text + "-0000-1000-8000-00805f9b34fb";
+    return value.trim().toLowerCase();
+  };
+  const demoScanServices = (args: unknown[]): string[] => {
+    const value = args[0];
+    const list: string[] = [];
+    if (!Array.isArray(value)) return list;
+    for (const item of value) if (typeof item === "string" && item.length > 0) list.push(demoFullUuid(item));
+    return list;
+  };
+  app.handle("bluetoothAppScan", (args: unknown[]) => {
+    const services = demoScanServices(args);
+    const found = demoAppFound.filter((device) => services.length === 0 || device.uuids.some((uuid) => services.includes(uuid)));
+    const list = found.map((device) => ({ ...device, uuids: device.uuids.slice() }));
+    app.emit("bluetoothAppFound", list);
+    return Promise.resolve(list);
+  });
+  app.handle("bluetoothAppScanStop", () => Promise.resolve(false));
   // The system's Bluetooth: two paired devices, two found while scanning, and a passkey to confirm
   // before the found one pairs.
   let demoBluetoothPowered = true;
@@ -697,8 +728,6 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     { id: "A1:B2:C3:D4:E5:F6", name: "A1-B2-C3-D4-E5-F6", kind: "other", paired: false, connected: false, battery: -1, rssi: -90 },
   ];
   const demoBluetoothPending = new Map<string, { resolve: (result: BluetoothResult) => void; timer: ReturnType<typeof setTimeout>; id: string }>();
-  /** Whether a chooser asked for by the test's prompt id waits for its answer. */
-  let demoBluetoothChoicePending = false;
   const demoBluetoothAll = (): BluetoothDevice[] => {
     const list = demoBluetoothPaired.map((device) => ({ ...device }));
     if (!demoBluetoothScanning) return list;
@@ -779,24 +808,6 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     }
     emitDemoBluetooth();
     pending.resolve(accept ? { ok: true, reason: "" } : { ok: false, reason: "the passkey did not match" });
-    return Promise.resolve(undefined);
-  });
-  // Answering an app's Web Bluetooth chooser changes nothing here: the demo has no app asking. A
-  // test asks for the event by answering the prompt id "demo" while no chooser is waiting; the
-  // answer to that chooser (a device or "") ends it, so a later "demo" asks again.
-  app.handle("bluetoothChoose", (args: unknown[]) => {
-    if (str(args, 0) !== "demo") return Promise.resolve(undefined);
-    if (demoBluetoothChoicePending) {
-      demoBluetoothChoicePending = false;
-      return Promise.resolve(undefined);
-    }
-    demoBluetoothChoicePending = true;
-    app.emit("bluetoothChoose", {
-      promptId: "demo",
-      app: "fitness",
-      name: "Fitness",
-      devices: demoBluetoothFound.map((device) => ({ id: device.id, name: device.name })),
-    });
     return Promise.resolve(undefined);
   });
   app.handle("bluetoothConnect", (args: unknown[]) => {

@@ -9,7 +9,7 @@ import { t } from "@lightstart/i18n";
 import { signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 
-/** @import { BluetoothAsk, BluetoothChoice, BluetoothDevice, BluetoothResult, BluetoothState, BluetoothStateResult } from "../../../contract.ts" */
+/** @import { BluetoothAppFound, BluetoothAsk, BluetoothDevice, BluetoothResult, BluetoothState, BluetoothStateResult } from "../../../contract.ts" */
 /** @import { Signal } from "@lightstart/light/signals" */
 
 /** @param {unknown} error @returns {string} */
@@ -32,24 +32,35 @@ const isAsk = (value) =>
   typeof value === "object" && value !== null && typeof (/** @type {Record<string, unknown>} */ (value))["askId"] === "string";
 
 /**
- * Whether a value is an app's Web Bluetooth chooser the picker can show.
- * @param {unknown} value
- * @returns {value is BluetoothChoice}
+ * One app picker's request: the app asking, what it asked for, and how to answer it.
+ * @typedef {{
+ *   app: string,
+ *   appName: string,
+ *   services: string[],
+ *   name?: string,
+ *   namePrefix?: string,
+ *   all: boolean,
+ *   resolve: (device: { id: string, name: string } | null) => void,
+ * }} AppPick
  */
-const isChoice = (value) =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (/** @type {Record<string, unknown>} */ (value))["promptId"] === "string" &&
-  typeof (/** @type {Record<string, unknown>} */ (value))["name"] === "string" &&
-  Array.isArray(/** @type {Record<string, unknown>} */ (value)["devices"]);
 
 class Bluetooth extends Controller {
   /** The system's picture: null until the backend's first answer. @type {Signal<BluetoothState | null>} */
   state = signal(/** @type {BluetoothState | null} */ (null));
   /** The pairing question to answer, or null. @type {Signal<BluetoothAsk | null>} */
   ask = signal(/** @type {BluetoothAsk | null} */ (null));
-  /** An app's Web Bluetooth chooser waiting for an answer, or null. @type {Signal<BluetoothChoice | null>} */
-  choice = signal(/** @type {BluetoothChoice | null} */ (null));
+  /** The app's picker request on screen, or null. @type {Signal<{ app: string, appName: string } | null>} */
+  appPick = signal(/** @type {{ app: string, appName: string } | null} */ (null));
+  /** The devices the app picker's scan has found, strongest first. @type {Signal<BluetoothAppFound[]>} */
+  appFound = signal(/** @type {BluetoothAppFound[]} */ ([]));
+  /** Whether the app picker's scan is running. */
+  appScanning = signal(false);
+  /** Why the app picker's scan failed, in plain words. */
+  appError = signal("");
+  /** @type {AppPick | null} */
+  _appPick = null;
+  /** @type {AppPick[]} */
+  _appQueue = [];
   /** Why the last change failed, in plain words, shown where it was taken. */
   error = signal("");
   /** Why the pairing sheet's answer failed, in plain words. */
@@ -74,7 +85,7 @@ class Bluetooth extends Controller {
   connected() {
     this.$own(backend().on("bluetoothState", (value) => this._receive(value)));
     this.$own(backend().on("bluetoothAsk", (value) => this._question(value)));
-    this.$own(backend().on("bluetoothChoose", (value) => this._choose(value)));
+    this.$own(backend().on("bluetoothAppFound", (value) => this._foundForApp(value)));
     void this.load();
     return null;
   }
@@ -133,33 +144,114 @@ class Bluetooth extends Controller {
   }
 
   /** @param {unknown} value */
-  _choose(value) {
-    if (!isChoice(value)) return;
-    this.choice.value = value;
+  _foundForApp(value) {
+    if (this._appPick === null || !Array.isArray(value)) return;
+    this.appFound.value = this._visibleForApp(value);
   }
 
   /**
-   * Answer the app's chooser with a device id, or with "" when the person cancelled. A chooser that
-   * already left the screen is answered once, so a late event cannot pick for it.
-   * @param {string} deviceId
+   * The devices a scan found, kept only while they match the app's filter and sorted strongest
+   * first.
+   * @param {unknown[]} list
+   * @returns {BluetoothAppFound[]}
    */
-  answerChoice(deviceId) {
-    const choice = this.choice.value;
-    if (choice === null) return;
-    this.choice.value = null;
-    try {
-      backend().call.bluetoothChoose(choice.promptId, deviceId);
-    } catch {}
+  _visibleForApp(list) {
+    const entry = this._appPick;
+    if (entry === null) return [];
+    /** @type {BluetoothAppFound[]} */
+    const found = [];
+    for (const item of list) {
+      if (typeof item !== "object" || item === null) continue;
+      const device = /** @type {BluetoothAppFound} */ (item);
+      if (typeof device.id !== "string") continue;
+      const name = typeof device.name === "string" ? device.name : "";
+      if (typeof entry.name === "string" && name !== entry.name) continue;
+      if (typeof entry.namePrefix === "string" && !name.startsWith(entry.namePrefix)) continue;
+      if (name.length === 0 && entry.all !== true && entry.services.length === 0) continue;
+      found.push({ ...device, name });
+    }
+    found.sort((a, b) => (Number(b.rssi) || 0) - (Number(a.rssi) || 0));
+    return found;
+  }
+
+  /**
+   * Show the picker for an app and resolve the device the person picks, or null when they cancel.
+   * One request is on screen at a time; later ones wait their turn.
+   * @param {string} app
+   * @param {string} appName
+   * @param {{ services: string[], name?: string, namePrefix?: string, all: boolean }} filter
+   * @returns {Promise<{ id: string, name: string } | null>}
+   */
+  pickForApp(app, appName, filter) {
+    return new Promise((resolve) => {
+      const request = { app, appName, services: filter.services, name: filter.name, namePrefix: filter.namePrefix, all: filter.all === true, resolve };
+      if (this._appPick === null) this._startAppPick(request);
+      else this._appQueue.push(request);
+    });
+  }
+
+  /** @param {AppPick} entry */
+  _startAppPick(entry) {
+    this._appPick = entry;
+    this.appPick.value = { app: entry.app, appName: entry.appName };
+    this.appFound.value = [];
+    this.appError.value = "";
+    this._scanForApp();
+  }
+
+  _scanForApp() {
+    const entry = this._appPick;
+    if (entry === null) return;
+    this.appScanning.value = true;
+    this.appFound.value = [];
+    this.appError.value = "";
+    backend().call.bluetoothAppScan(entry.services, 20).then((found) => {
+      if (this._appPick !== entry) return;
+      this.appScanning.value = false;
+      this.appFound.value = this._visibleForApp(Array.isArray(found) ? found : []);
+    }).catch((error) => {
+      if (this._appPick !== entry) return;
+      this.appScanning.value = false;
+      this.appError.value = messageOf(error);
+    });
+  }
+
+  /** Look again for devices nearby. */
+  scanAppAgain() {
+    this._scanForApp();
   }
 
   /** Pick one device for the asking app. @param {string} id */
-  choose(id) {
-    this.answerChoice(id);
+  pickApp(id) {
+    const entry = this._appPick;
+    if (entry === null) return;
+    const device = this.appFound.value.find((found) => found.id === id);
+    if (device === undefined) return;
+    this._finishAppPick(entry, { id: device.id, name: device.name });
   }
 
   /** Close the picker without a device. */
-  cancelChoice() {
-    this.answerChoice("");
+  cancelAppPick() {
+    const entry = this._appPick;
+    if (entry === null) return;
+    this._finishAppPick(entry, null);
+  }
+
+  /** @param {AppPick} entry @param {{ id: string, name: string } | null} answer */
+  _finishAppPick(entry, answer) {
+    if (this._appPick === entry) {
+      this._appPick = null;
+      this.appPick.value = null;
+      this.appScanning.value = false;
+      this.appFound.value = [];
+      this.appError.value = "";
+      try {
+        backend().call.bluetoothAppScanStop();
+      } catch {}
+      const next = this._appQueue.shift();
+      if (next !== undefined) this._startAppPick(next);
+    }
+    entry.resolve(answer);
   }
 
   /** @param {unknown} result @returns {boolean} */
@@ -230,7 +322,11 @@ class Bluetooth extends Controller {
     this.unnamedOpen.value = false;
     this.selected.value = "";
     this.confirmingForget.value = false;
-    this.choice.value = null;
+    this._appPick = null;
+    this._appQueue = [];
+    this.appPick.value = null;
+    this.appScanning.value = false;
+    this.appFound.value = [];
     if (this.state.value?.scanning !== true) return;
     try {
       const result = await backend().call.bluetoothScan(false);

@@ -250,6 +250,71 @@ export interface HeartRate {
   contact: boolean | null;
 }
 
+/** A device an app may use through the Bluetooth core. */
+export interface BluetoothAppDevice {
+  id: string;
+  name: string;
+  connected: boolean;
+}
+
+/** One GATT characteristic an app may reach, with BlueZ's flags lowercased. */
+export interface BluetoothAppCharacteristic {
+  uuid: string;
+  properties: string[];
+}
+
+/** One GATT service an app may reach. */
+export interface BluetoothAppService {
+  uuid: string;
+  characteristics: BluetoothAppCharacteristic[];
+}
+
+/** Whether an app's Bluetooth call worked, and plain words for why not. */
+export interface BluetoothAppResult {
+  ok: boolean;
+  reason: string;
+}
+
+/** The services a connect answered; blocklisted services are left out. */
+export interface BluetoothAppConnectResult extends BluetoothAppResult {
+  services: BluetoothAppService[];
+}
+
+/** A characteristic read's value, base64. */
+export interface BluetoothAppReadResult extends BluetoothAppResult {
+  value: string;
+}
+
+/** A low-energy device an app's picker scan found. */
+export interface BluetoothAppFound {
+  id: string;
+  name: string;
+  rssi: number;
+  uuids: string[];
+  paired: boolean;
+}
+
+/** One notification's value, for the app that subscribed to it and no other. */
+export interface BluetoothAppValue {
+  device: string;
+  service: string;
+  characteristic: string;
+  value: string;
+}
+
+/** A granted device that dropped by itself, for each app using it. */
+export interface BluetoothAppDisconnected {
+  device: string;
+}
+
+/** What an app asks the picker for. */
+export interface BluetoothPick {
+  services?: string[];
+  name?: string;
+  namePrefix?: string;
+  all?: boolean;
+}
+
 export interface LiveState {
   label: string;
   text: string;
@@ -404,6 +469,14 @@ export interface CarlosRequest {
   "heart.connect": { args: [{ device: string }]; answer: HeartResult };
   "heart.disconnect": { args: [{ device: string }]; answer: boolean };
   "heart.devices": { args: []; answer: HeartOwnedDevice[] };
+  "bluetooth.pick": { args: [filter?: BluetoothPick]; answer: { device: { id: string; name: string } | null } };
+  "bluetooth.devices": { args: [filter?: Record<string, never>]; answer: BluetoothAppDevice[] };
+  "bluetooth.connect": { args: [{ device: string }]; answer: BluetoothAppConnectResult };
+  "bluetooth.disconnect": { args: [{ device: string }]; answer: BluetoothAppResult };
+  "bluetooth.forget": { args: [{ device: string }]; answer: { ok: boolean; reason: string } };
+  "bluetooth.read": { args: [{ device: string; service: string; characteristic: string }]; answer: BluetoothAppReadResult };
+  "bluetooth.write": { args: [{ device: string; service: string; characteristic: string; value: string; response?: boolean }]; answer: BluetoothAppResult };
+  "bluetooth.notify": { args: [{ device: string; service: string; characteristic: string; on: boolean }]; answer: BluetoothAppResult };
   "live.set": { args: [state: LiveState | null]; answer: true };
 }
 
@@ -423,6 +496,8 @@ export interface CarlosEvent {
   "workout.sample": WorkoutSample & { id: string };
   "workout.state": WorkoutState | null;
   "heart.rate": HeartRate;
+  "bluetooth.value": BluetoothAppValue;
+  "bluetooth.disconnected": BluetoothAppDisconnected;
   "live.action": { action: { id: string; label: string } };
 }
 

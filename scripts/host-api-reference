@@ -64,6 +64,7 @@ const KINDS = {
   workout: APP_KINDS,
   activity: APP_KINDS,
   heart: APP_KINDS,
+  bluetooth: APP_KINDS,
   live: APP_KINDS,
   stores: APP_KINDS,
   terminal: APP_KINDS,
@@ -85,6 +86,8 @@ const EVENTS = {
   "workout.sample": { kinds: APP_KINDS, level: 5, value: "`{ id, at, lat, lon, alt, accuracy, speed, heading, bpm? }`: one route sample as the system records it, to the workout's app only." },
   "workout.state": { kinds: APP_KINDS, level: 5, value: "The workout `{ id, app, kind, state, startedAt, title, figures, gps }`, or `null` when it ended; to its app only." },
   "heart.rate": { kinds: APP_KINDS, level: 5, value: "`{ device, app, at, bpm, rr, contact }`: one notification from the sensor the app picked, to its owner only." },
+  "bluetooth.value": { kinds: APP_KINDS, level: 5, value: "`{ device, service, characteristic, value }`: one notification from a device an app subscribed to, to its owner only." },
+  "bluetooth.disconnected": { kinds: APP_KINDS, level: 5, value: "`{ device }`: a device an app was using dropped by itself." },
   "live.action": { kinds: APP_KINDS, level: 5, value: "`{ action }`: the person tapped the app's live action; the app's frame wakes to answer it." },
 };
 
@@ -239,6 +242,14 @@ const buildArguments = (api) => {
     "activity.days": "One object: `{ from, to }`, two days as YYYY-MM-DD, the first not after the second, at most 366 days.",
     "heart.connect": "One object: `{ device }`, the sensor's id.",
     "heart.disconnect": "One object: `{ device }`, the sensor's id.",
+    "bluetooth.pick": "One object, `{ services?, name?, namePrefix?, all? }`: up to 32 service UUIDs (each a full 128-bit UUID or 4 or 8 hex digits, expanded with the Bluetooth base UUID), an optional name or name prefix of at most 248 characters, and whether every device may be picked.",
+    "bluetooth.devices": "Takes no arguments.",
+    "bluetooth.connect": "One object: `{ device }`, the device's `XX:XX:XX:XX:XX:XX` address.",
+    "bluetooth.disconnect": "One object: `{ device }`, the device's `XX:XX:XX:XX:XX:XX` address.",
+    "bluetooth.forget": "One object: `{ device }`, the device's `XX:XX:XX:XX:XX:XX` address.",
+    "bluetooth.read": "One object: `{ device, service, characteristic }`, the device's address and the service and characteristic UUIDs.",
+    "bluetooth.write": "One object: `{ device, service, characteristic, value, response }`, the device's address, the service and characteristic UUIDs, the base64 bytes (at most 700 characters) and whether BlueZ waits for a response.",
+    "bluetooth.notify": "One object: `{ device, service, characteristic, on }`, the device's address, the service and characteristic UUIDs, and whether to start or stop its notifications.",
     "live.set": "One object, `{ label, text, action? }` (a label of at most " + MAX_LIVE_LABEL + " characters, a text of at most " + MAX_LIVE_TEXT + ", and an action `{ id, label }` with an id of at most " + MAX_LIVE_ACTION + " and a label of at most " + MAX_LIVE_ACTION_LABEL + "), or `null` to clear it.",
   };
 };
@@ -365,6 +376,14 @@ const ANSWERS = {
   "heart.connect": "`{ ok, reason }`: whether the app now hears the sensor, and why not when it does not.",
   "heart.disconnect": "`true` when the app stopped listening to its own sensor.",
   "heart.devices": "An array of the sensors the app owns, each with `connected`.",
+  "bluetooth.pick": "`{ device }`: the device the person picked (`{ id, name }`), granted to the app, or `null` when they cancelled.",
+  "bluetooth.devices": "An array of the app's granted devices, each `{ id, name, connected }`.",
+  "bluetooth.connect": "`{ ok, reason, services }`: whether the device connected and its services `{ uuid, characteristics: [{ uuid, properties }] }`, blocklisted services left out.",
+  "bluetooth.disconnect": "`{ ok, reason }`: whether the device was let go.",
+  "bluetooth.forget": "`{ ok, reason }`: whether the device was the app's (`not granted` when it was not).",
+  "bluetooth.read": "`{ ok, reason, value }`: the characteristic's bytes, base64.",
+  "bluetooth.write": "`{ ok, reason }`: whether the bytes were written.",
+  "bluetooth.notify": "`{ ok, reason }`: whether the characteristic's notifications start or stop; values then arrive as `bluetooth.value`.",
   "live.set": "`true`: the app's one live line is set; `null` clears it.",
 };
 
@@ -439,6 +458,12 @@ const GROUPS = [
     title: "heart.*",
     kinds:
       "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The system's Bluetooth picker needs no permission; an app hears only the sensor it picked.",
+  },
+  {
+    namespace: "bluetooth",
+    title: "bluetooth.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The carlOS Bluetooth API and the `navigator.bluetooth` layer over it; the picker is the consent, and an app reaches only the devices it picked.",
   },
   {
     namespace: "live",
@@ -576,17 +601,6 @@ const buildSurface = (api, permissions, modelCaps) => {
         privileged: PRIVILEGED.has(id),
       };
     }
-  }
-
-  // A permission with its own level although no host method names it (Web Bluetooth's `bluetooth`).
-  for (const [id, level] of Object.entries(api.PERMISSION_LEVELS ?? {})) {
-    if (capabilities[id] !== undefined) continue;
-    const entry = PERMISSIONS[id];
-    capabilities[id] = {
-      kind: entry === undefined ? null : entry.kind,
-      level,
-      privileged: PRIVILEGED.has(id),
-    };
   }
 
   const models = {};

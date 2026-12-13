@@ -41,6 +41,9 @@ export const MAX_LIVE_LABEL = 24;
 export const MAX_LIVE_TEXT = 60;
 export const MAX_LIVE_ACTION = 24;
 export const MAX_LIVE_ACTION_LABEL = 12;
+export const MAX_BLUETOOTH_SERVICES = 32;
+export const MAX_BLUETOOTH_NAME = 248;
+export const MAX_BLUETOOTH_VALUE = 700;
 
 /** The directions and states an app's call report may name. */
 export const CALL_DIRECTIONS = Object.freeze(["in", "out"]);
@@ -81,17 +84,8 @@ export const LEVELS = Object.freeze({
   }),
   5: Object.freeze({
     released: null,
-    summary: "Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record. Apps use Web Bluetooth with the `bluetooth` use: carlOS shows its own picker, and a request from an app that did not declare it is cancelled silently.",
+    summary: "Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record. Apps use a Bluetooth device with the `bluetooth` use through the carlOS `bluetooth.*` API or the `navigator.bluetooth` layer over it: carlOS shows its own picker, and a request from an app that did not declare it is refused silently.",
   }),
-});
-
-/**
- * Permissions that belong to a level although no host method names them. Web Bluetooth is the
- * web's own API (`navigator.bluetooth`), so the `bluetooth` use enters the level this way.
- * @type {Readonly<Record<string, number>>}
- */
-export const PERMISSION_LEVELS = Object.freeze({
-  bluetooth: 5,
 });
 
 /**
@@ -220,6 +214,14 @@ export const CAPABILITIES = Object.freeze({
   "heart.connect": null,
   "heart.disconnect": null,
   "heart.devices": null,
+  "bluetooth.pick": "bluetooth",
+  "bluetooth.devices": "bluetooth",
+  "bluetooth.connect": "bluetooth",
+  "bluetooth.disconnect": "bluetooth",
+  "bluetooth.forget": "bluetooth",
+  "bluetooth.read": "bluetooth",
+  "bluetooth.write": "bluetooth",
+  "bluetooth.notify": "bluetooth",
   "live.set": "live",
 });
 
@@ -229,7 +231,7 @@ export const CAPABILITIES = Object.freeze({
  * `photos.*`, the files' level 2 methods, `media.*`, `music.*` and `stores.request`, added at
  * level 2, `window.setTitle`, `files.move`, `files.copy`, the games' methods, `tile.set` and
  * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, and the
- * workout, activity, heart and live methods at level 5.
+ * workout, activity, heart, bluetooth and live methods at level 5.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -316,6 +318,14 @@ export const METHOD_LEVELS = Object.freeze({
   "heart.connect": 5,
   "heart.disconnect": 5,
   "heart.devices": 5,
+  "bluetooth.pick": 5,
+  "bluetooth.devices": 5,
+  "bluetooth.connect": 5,
+  "bluetooth.disconnect": 5,
+  "bluetooth.forget": 5,
+  "bluetooth.read": 5,
+  "bluetooth.write": 5,
+  "bluetooth.notify": 5,
   "live.set": 5,
   "lock.workout": 5,
   "lock.workout.control": 5,
@@ -1116,6 +1126,147 @@ export const readHeartConnect = (args) => readHeartDevice(args, "heart.connect")
 /** @param {unknown[]} args @returns {{ value: { device: string } } | { error: string }} */
 export const readHeartDisconnect = (args) => readHeartDevice(args, "heart.disconnect");
 
+/** The suffix the Bluetooth base UUID adds after a shortened service or characteristic UUID. */
+const BLUETOOTH_SUFFIX = "-0000-1000-8000-00805f9b34fb";
+/** A BlueZ device address: six hex pairs, upper or lower case, separated by colons. */
+const BLUETOOTH_ADDRESS = /^[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}$/;
+
+/**
+ * A Bluetooth UUID as its full 128-bit lower-case form, or null: a full UUID, or 4 or 8 hex digits
+ * expanded with the Bluetooth base UUID.
+ * @param {unknown} value
+ * @returns {string | null}
+ */
+const bluetoothUuid = (value) => {
+  if (typeof value !== "string") return null;
+  const lower = value.trim().toLowerCase();
+  if (/^[0-9a-f]{4}$/.test(lower)) return "0000" + lower + BLUETOOTH_SUFFIX;
+  if (/^[0-9a-f]{8}$/.test(lower)) return lower + BLUETOOTH_SUFFIX;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(lower)) return lower;
+  return null;
+};
+
+/**
+ * An app's picker request, checked: the services, a name or name prefix, and whether every device
+ * may be picked.
+ * @param {unknown[]} args
+ * @returns {{ value: { services: string[], name?: string, namePrefix?: string, all: boolean } } | { error: string }}
+ */
+export const readBluetoothPick = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "bluetooth.pick takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const given = record.services === undefined ? [] : record.services;
+  if (!Array.isArray(given) || given.length > MAX_BLUETOOTH_SERVICES)
+    return { error: "bluetooth.pick's services are at most " + String(MAX_BLUETOOTH_SERVICES) + " UUIDs" };
+  /** @type {string[]} */
+  const services = [];
+  for (const service of given) {
+    const uuid = bluetoothUuid(service);
+    if (uuid === null) return { error: "bluetooth.pick's services are full UUIDs or 4 or 8 hex digits" };
+    if (!services.includes(uuid)) services.push(uuid);
+  }
+  const name = record.name;
+  if (name !== undefined && (typeof name !== "string" || name.length > MAX_BLUETOOTH_NAME))
+    return { error: "bluetooth.pick's name is text of at most " + String(MAX_BLUETOOTH_NAME) + " characters" };
+  const namePrefix = record.namePrefix;
+  if (namePrefix !== undefined && (typeof namePrefix !== "string" || namePrefix.length > MAX_BLUETOOTH_NAME))
+    return { error: "bluetooth.pick's namePrefix is text of at most " + String(MAX_BLUETOOTH_NAME) + " characters" };
+  const all = record.all === undefined ? false : record.all;
+  if (typeof all !== "boolean") return { error: "bluetooth.pick's all must be a boolean" };
+  /** @type {{ services: string[], name?: string, namePrefix?: string, all: boolean }} */
+  const value = { services, all };
+  if (typeof name === "string") value.name = name;
+  if (typeof namePrefix === "string") value.namePrefix = namePrefix;
+  return { value };
+};
+
+/**
+ * A granted device's address, checked.
+ * @param {unknown[]} args
+ * @param {string} method
+ * @returns {{ value: { device: string } } | { error: string }}
+ */
+const readBluetoothDevice = (args, method) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: method + " takes one object" };
+  const device = /** @type {Record<string, unknown>} */ (args[0]).device;
+  if (typeof device !== "string" || !BLUETOOTH_ADDRESS.test(device.trim()))
+    return { error: method + " needs a device as an XX:XX:XX:XX:XX:XX address" };
+  return { value: { device: device.trim() } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { device: string } } | { error: string }} */
+export const readBluetoothConnect = (args) => readBluetoothDevice(args, "bluetooth.connect");
+
+/** @param {unknown[]} args @returns {{ value: { device: string } } | { error: string }} */
+export const readBluetoothDisconnect = (args) => readBluetoothDevice(args, "bluetooth.disconnect");
+
+/** @param {unknown[]} args @returns {{ value: { device: string } } | { error: string }} */
+export const readBluetoothForget = (args) => readBluetoothDevice(args, "bluetooth.forget");
+
+/**
+ * The app's granted devices; the call takes no arguments, and an empty object for the layer.
+ * @param {unknown[]} args
+ * @returns {{ value: Record<string, never> } | { error: string }}
+ */
+export const readBluetoothDevices = (args) => {
+  if (args.length === 0) return { value: {} };
+  if (args.length === 1 && typeof args[0] === "object" && args[0] !== null && !Array.isArray(args[0])) return { value: {} };
+  return { error: "bluetooth.devices takes no arguments" };
+};
+
+/**
+ * A device, its service and its characteristic, checked.
+ * @param {unknown[]} args
+ * @param {string} method
+ * @returns {{ value: { device: string, service: string, characteristic: string } } | { error: string }}
+ */
+const readBluetoothCharacteristic = (args, method) => {
+  const read = readBluetoothDevice(args, method);
+  if ("error" in read) return read;
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const service = bluetoothUuid(record.service);
+  if (service === null) return { error: method + "'s service is a full UUID or 4 or 8 hex digits" };
+  const characteristic = bluetoothUuid(record.characteristic);
+  if (characteristic === null) return { error: method + "'s characteristic is a full UUID or 4 or 8 hex digits" };
+  return { value: { device: read.value.device, service, characteristic } };
+};
+
+/** @param {unknown[]} args @returns {{ value: { device: string, service: string, characteristic: string } } | { error: string }} */
+export const readBluetoothRead = (args) => readBluetoothCharacteristic(args, "bluetooth.read");
+
+/**
+ * A write, checked: the characteristic, base64 bytes of at most 700 characters, and whether BlueZ
+ * waits for a response.
+ * @param {unknown[]} args
+ * @returns {{ value: { device: string, service: string, characteristic: string, value: string, response: boolean } } | { error: string }}
+ */
+export const readBluetoothWrite = (args) => {
+  const read = readBluetoothCharacteristic(args, "bluetooth.write");
+  if ("error" in read) return read;
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const value = record.value;
+  if (typeof value !== "string" || value.length > MAX_BLUETOOTH_VALUE)
+    return { error: "bluetooth.write's value is base64 text of at most " + String(MAX_BLUETOOTH_VALUE) + " characters" };
+  const response = record.response === undefined ? true : record.response;
+  if (typeof response !== "boolean") return { error: "bluetooth.write's response must be a boolean" };
+  return { value: { ...read.value, value, response } };
+};
+
+/**
+ * A notification request, checked: the characteristic and whether to start or stop it.
+ * @param {unknown[]} args
+ * @returns {{ value: { device: string, service: string, characteristic: string, on: boolean } } | { error: string }}
+ */
+export const readBluetoothNotify = (args) => {
+  const read = readBluetoothCharacteristic(args, "bluetooth.notify");
+  if ("error" in read) return read;
+  const on = /** @type {Record<string, unknown>} */ (args[0]).on;
+  if (typeof on !== "boolean") return { error: "bluetooth.notify's on must be a boolean" };
+  return { value: { ...read.value, on } };
+};
+
 /**
  * An app's live state, checked: null to clear it, or `{ label, text, action? }`.
  * @param {unknown[]} args
@@ -1370,6 +1521,38 @@ export const argumentError = (method, args) => {
   }
   if (method === "heart.disconnect") {
     const read = readHeartDisconnect(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "bluetooth.pick") {
+    const read = readBluetoothPick(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "bluetooth.devices") {
+    const read = readBluetoothDevices(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "bluetooth.connect") {
+    const read = readBluetoothConnect(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "bluetooth.disconnect") {
+    const read = readBluetoothDisconnect(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "bluetooth.forget") {
+    const read = readBluetoothForget(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "bluetooth.read") {
+    const read = readBluetoothRead(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "bluetooth.write") {
+    const read = readBluetoothWrite(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "bluetooth.notify") {
+    const read = readBluetoothNotify(args);
     return "error" in read ? read.error : null;
   }
   if (method === "live.set") {

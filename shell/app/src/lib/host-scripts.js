@@ -4,6 +4,7 @@
  * as token-prefixed console lines, and the scripts that inject them. The channel's tables, parsing
  * and answers stay in lib/host-api.js.
  */
+import { WEB_BLUETOOTH_LAYER } from "./layers/web-bluetooth.js";
 
 /**
  * The client's code: the main world's `window.carlos`. It sends rpc request frames and settles each
@@ -92,17 +93,29 @@ export const CLIENT_CODE = `(() => {
 })();`;
 
 /**
- * The content script for a frame: it holds the token, injects the client into the main world (the
- * app's origin is plain http, so a script element's text is allowed), and relays each frame as a
- * token-prefixed console line. It holds nothing else.
+ * Main-world code injected right after the client into the frames of apps that declare a use,
+ * keyed by that use; the layers run after `window.carlos` exists, so a new capability adds a line
+ * here.
+ * @type {Readonly<Record<string, string>>}
+ */
+export const CAPABILITY_LAYERS = Object.freeze({
+  bluetooth: WEB_BLUETOOTH_LAYER,
+});
+
+/**
+ * The content script for a frame: it holds the token, injects the client and the declared layers
+ * into the main world (the app's origin is plain http, so a script element's text is allowed), and
+ * relays each frame as a token-prefixed console line. It holds nothing else.
  * @param {string} token
+ * @param {string[]} [layers]
  * @returns {string}
  */
-export const contentScript = (token) => {
+export const contentScript = (token, layers = []) => {
+  const client = [CLIENT_CODE, ...layers].join("\n");
   const lines = [
     "(() => {",
     "  const token = " + JSON.stringify(token) + ";",
-    "  const client = " + JSON.stringify(CLIENT_CODE) + ";",
+    "  const client = " + JSON.stringify(client) + ";",
     "  const inject = () => {",
     "    const script = document.createElement(\"script\");",
     "    script.textContent = client;",
@@ -121,21 +134,27 @@ export const contentScript = (token) => {
 };
 
 /**
- * The scripts `addContentScripts` takes for a Light app's frame, on its origin.
+ * The scripts `addContentScripts` takes for a Light app's frame, on its origin, with the layers for
+ * the uses the app declared.
  * @param {string} origin
  * @param {string} token
+ * @param {unknown} [uses]
  * @returns {unknown[]}
  */
-export const hostScripts = (origin, token) => {
+export const hostScripts = (origin, token, uses = []) => {
   let pattern = "";
   try {
     pattern = new URL(origin).origin + "/*";
   } catch {
     return [];
   }
+  const declared = Array.isArray(uses) ? uses : [];
+  const layers = Object.keys(CAPABILITY_LAYERS)
+    .filter((name) => declared.includes(name))
+    .map((name) => CAPABILITY_LAYERS[name]);
   return [{
     name: "carlos-host-api",
-    js: { code: contentScript(token) },
+    js: { code: contentScript(token, layers) },
     urlPatterns: [pattern],
     runAt: "document-start",
     allFrames: false,

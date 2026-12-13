@@ -8,12 +8,12 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 5 — not released yet
 
-Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record. Apps use Web Bluetooth with the `bluetooth` use: carlOS shows its own picker, and a request from an app that did not declare it is cancelled silently.
+Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record. Apps use a Bluetooth device with the `bluetooth` use through the carlOS `bluetooth.*` API or the `navigator.bluetooth` layer over it: carlOS shows its own picker, and a request from an app that did not declare it is refused silently.
 
 Added:
 
-- Methods: `activity.days`, `activity.today`, `heart.connect`, `heart.devices`, `heart.disconnect`, `heart.pick`, `home.live`, `home.live.action`, `home.workout`, `home.workout.control`, `live.set`, `lock.live`, `lock.live.action`, `lock.workout`, `lock.workout.control`, `workout.announce`, `workout.end`, `workout.lap`, `workout.pause`, `workout.resume`, `workout.samples`, `workout.start`, `workout.state`, `workout.update`.
-- Events: `heart.rate`, `live.action`, `workout.control`, `workout.sample`, `workout.state`.
+- Methods: `activity.days`, `activity.today`, `bluetooth.connect`, `bluetooth.devices`, `bluetooth.disconnect`, `bluetooth.forget`, `bluetooth.notify`, `bluetooth.pick`, `bluetooth.read`, `bluetooth.write`, `heart.connect`, `heart.devices`, `heart.disconnect`, `heart.pick`, `home.live`, `home.live.action`, `home.workout`, `home.workout.control`, `live.set`, `lock.live`, `lock.live.action`, `lock.workout`, `lock.workout.control`, `workout.announce`, `workout.end`, `workout.lap`, `workout.pause`, `workout.resume`, `workout.samples`, `workout.start`, `workout.state`, `workout.update`.
+- Events: `bluetooth.disconnected`, `bluetooth.value`, `heart.rate`, `live.action`, `workout.control`, `workout.sample`, `workout.state`.
 - Mirrored values: `activity.today`, `home.live`, `home.workout`, `lock.live`, `lock.workout`.
 - Models: `count`, `day`, `pulse`, `route`, `workout`.
 - Capabilities: `activity:read` (asked), `bluetooth` (install), `fitness:read` (asked), `fitness:write` (asked), `live` (install), `location` (asked), `workout` (install).

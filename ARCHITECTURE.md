@@ -168,9 +168,8 @@ never reaches it: only the page's own context at the page's origin may post on i
   the adapter's name, a scan, and pairing, connecting, disconnecting and forgetting devices.
   `shell/src/bluetooth-agent.ts` runs `bluetoothctl` as the pairing agent while Bluetooth is on,
   and its questions become `bluetoothAsk` events for the page. It is the shell page's alone; apps
-  talk to their own devices through Web Bluetooth, which `app.ts` enables on each controlled frame
-  and `web-bluetooth.ts` turns into one chooser per app (`bluetoothChoose`), after checking that
-  the app's record declares `bluetooth`.
+  reach Bluetooth through the backend's core (`shell/src/bluetooth-gatt.ts`) via the host API and a
+  `navigator.bluetooth` layer in their frames (docs/bluetooth.md, "Apps: one core, two APIs").
 - **WebMCP** ([docs/webmcp.md](docs/webmcp.md)): Chromium runs with the `WebMCP` feature, and
   `shell/src/webmcp.ts` enables its DevTools domain on each controlled frame's session as the frame
   starts. It keeps the tools each frame's page registers (an app's when the frame is
