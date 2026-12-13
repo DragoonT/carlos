@@ -244,11 +244,12 @@ else
   echo "the page could not be prepared; the first boot will install it" >&2
 fi
 
-# Clear the build harness: the cloud-init seed and its packages, the build key, and the machine id,
+# Clear the build harness: the cloud-init seed and its packages, the cloud image's login on the
+# serial port (cloud-getty: a PC has none to offer), the build key, and the machine id,
 # so the image is a new machine at its first boot. The machine id and the SSH host keys go before
 # openssh does; the last ssh command may take its own server away.
 vm_in user 'doas cloud-init clean --logs >/dev/null 2>&1 || true'
-vm_in user 'for s in cloud-init cloud-config cloud-final cloud-init-local cloud-init-hotplugd; do doas rc-update del "$s" default >/dev/null 2>&1 || true; doas rc-update del "$s" boot >/dev/null 2>&1 || true; done'
+vm_in user 'for s in cloud-init cloud-config cloud-final cloud-init-local cloud-init-hotplugd cloud-getty; do doas rc-update del "$s" default >/dev/null 2>&1 || true; doas rc-update del "$s" boot >/dev/null 2>&1 || true; done'
 vm_in user 'doas apk del -q cloud-init cloud-init-openrc >/dev/null 2>&1 || true'
 vm_in user 'doas rm -rf /var/lib/cloud /etc/cloud'
 vm_in user 'doas rm -f /etc/ssh/ssh_host_*'
