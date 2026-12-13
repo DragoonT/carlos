@@ -50,6 +50,7 @@ import { Workout } from "./src/workout.ts";
 import { Activity } from "./src/activity.ts";
 import { Heart } from "./src/heart.ts";
 import { Bluetooth } from "./src/bluetooth.ts";
+import { BluetoothGatt } from "./src/bluetooth-gatt.ts";
 import { ProcessMemory } from "./src/process-memory.ts";
 import { modem } from "./src/modem.ts";
 import { choiceOf } from "./src/network.ts";
@@ -165,11 +166,18 @@ const activity = new Activity({
 const bluetooth = new Bluetooth({
   emit: (event, value) => route("bluetooth", event, value),
 });
-// The heart-rate sensors: BlueZ over D-Bus, scanning through Bluetooth's shared bluetoothctl,
-// feeding readings to the running workout.
+// The Bluetooth core apps share: granted low-energy devices, their GATT services, reads, writes and
+// notifications, and a connection held while an app subscribes or the workout runs.
+const gatt = new BluetoothGatt({
+  dir: stateDir,
+  emit: (event, value) => route("bluetooth-gatt", event, value),
+});
+// The heart-rate sensors: paired through BlueZ, connected and subscribed through the core, scanning
+// through Bluetooth's shared bluetoothctl, feeding readings to the running workout.
 const heart = new Heart({
   dir: stateDir,
   workout,
+  gatt,
   session: bluetooth.session,
   emit: (event, value) => route("heart", event, value),
 });
@@ -269,6 +277,7 @@ host = new ServiceHost(
     activity,
     heart,
     bluetooth,
+    gatt,
     devices,
     network,
     settings,
@@ -375,6 +384,7 @@ const shutdown = (signal: string): void => {
   stopping = true;
   process.stderr.write("carlos-shell: " + signal + ", closing Chromium\n");
   bluetooth.stop();
+  gatt.stop();
   app.quit();
   const child = app.child;
   const deadline = Date.now() + 5000;

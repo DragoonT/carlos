@@ -131,6 +131,24 @@ export interface Api {
   heartForget(app: string, id: string): boolean;
   /** The sensors an app owns, with whether each is connected now. */
   heartDevices(app: string): HeartOwnedDevice[];
+  // Bluetooth for apps: the backend's core for a granted low-energy device (docs/bluetooth.md,
+  // "Apps: one core, two APIs"). The page passes the app id, as heart's calls do.
+  /** The devices an app has been granted, with whether each is connected now. */
+  bluetoothAppDevices(app: string): BluetoothAppDevice[];
+  /** Grant an app a device (its address) and a name to show; answers the app's new device list. */
+  bluetoothAppGrant(app: string, device: string, name: string): BluetoothAppDevice[];
+  /** Take a device back from an app; false when it had not been granted. */
+  bluetoothAppForget(app: string, device: string): boolean;
+  /** Connect a granted device and answer its services, with the blocklisted ones left out. */
+  bluetoothAppConnect(app: string, device: string): BluetoothAppConnectResult;
+  /** Drop what the app left open on a device and let go once nothing else needs it. */
+  bluetoothAppDisconnect(app: string, device: string): BluetoothAppResult;
+  /** Read a characteristic; the value is its bytes in base64. */
+  bluetoothAppRead(app: string, device: string, service: string, characteristic: string): BluetoothAppReadResult;
+  /** Write base64 bytes to a characteristic, with or without a response. */
+  bluetoothAppWrite(app: string, device: string, service: string, characteristic: string, value: string, withResponse: boolean): BluetoothAppResult;
+  /** Start or stop a characteristic's notifications; its values then arrive as bluetoothAppValue. */
+  bluetoothAppNotify(app: string, device: string, service: string, characteristic: string, on: boolean): BluetoothAppResult;
   /** The system's Bluetooth: whether it is on, its name, a scan, and the devices BlueZ knows. */
   bluetoothState(): BluetoothState;
   /** Turn the system's Bluetooth on or off through BlueZ; answers the new state. */
@@ -1270,6 +1288,60 @@ export interface HeartRateEvent {
   contact: boolean | null;
 }
 
+/** A device an app may use through the Bluetooth core. */
+export interface BluetoothAppDevice {
+  /** The address, as BlueZ keys it. */
+  id: string;
+  name: string;
+  connected: boolean;
+}
+
+/** One GATT characteristic an app may reach, with BlueZ's flags lowercased. */
+export interface BluetoothAppCharacteristic {
+  /** Full 128-bit lower-case UUID. */
+  uuid: string;
+  properties: string[];
+}
+
+/** One GATT service an app may reach. */
+export interface BluetoothAppService {
+  /** Full 128-bit lower-case UUID. */
+  uuid: string;
+  characteristics: BluetoothAppCharacteristic[];
+}
+
+/** Whether an app's Bluetooth call worked, and plain words for why not. */
+export interface BluetoothAppResult {
+  ok: boolean;
+  reason: string;
+}
+
+/** The services a connect answered; blocklisted services are left out. */
+export interface BluetoothAppConnectResult extends BluetoothAppResult {
+  services: BluetoothAppService[];
+}
+
+/** A characteristic read's value, base64. */
+export interface BluetoothAppReadResult extends BluetoothAppResult {
+  value: string;
+}
+
+/** One notification's value, for the app that subscribed to it and no other. */
+export interface BluetoothAppValueEvent {
+  app: string;
+  device: string;
+  service: string;
+  characteristic: string;
+  /** The bytes, base64. */
+  value: string;
+}
+
+/** A granted device that dropped by itself, for each app using it. */
+export interface BluetoothAppDisconnectedEvent {
+  app: string;
+  device: string;
+}
+
 /** The system's Bluetooth as the shell page sees it (docs/bluetooth.md, "The model"). */
 export interface BluetoothState {
   /** A controller exists and BlueZ answers. */
@@ -1379,6 +1451,10 @@ export interface Events {
   heartDevices: HeartDevice[];
   /** One heart-rate notification from a sensor an app connected. */
   heartRate: HeartRateEvent;
+  /** One notification value from a device an app subscribed to. */
+  bluetoothAppValue: BluetoothAppValueEvent;
+  /** A device an app was using dropped by itself. */
+  bluetoothAppDisconnected: BluetoothAppDisconnectedEvent;
   /** The system's Bluetooth whenever BlueZ changes it. */
   bluetoothState: BluetoothState;
   /** A pairing question the agent asks, for the page's sheet. */

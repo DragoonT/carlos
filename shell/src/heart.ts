@@ -2,8 +2,9 @@
  * @file Heart-rate sensors over BlueZ. A scan filters the adapter's discovery to LE and the Heart
  * Rate service, pairs and connects the one picked, and subscribes to the `0x2A37` measurement
  * characteristic. A device belongs to the app that connected it first, kept in
- * `<state>/heart.json`. The notifications are parsed by `parseHeartRate` and pushed as `heartRate`
- * events; while the running workout's app owns the device they also reach `workout.noteHeart`.
+ * `<state>/heart.json`. The notifications come from `bluetooth-gatt.ts`, which owns the LE
+ * connection; this file parses them with `parseHeartRate` and pushes `heartRate` events, and while
+ * the running workout's app owns the device it also reaches `workout.noteHeart`.
  * A machine without BlueZ answers empty, fails to connect in plain words, and never throws.
  *
  * Reads go through `gdbus` and its GVariant text (through `gvariant.ts`), because `busctl`'s
@@ -19,13 +20,13 @@ import { readJson, writeJson } from "../host/json-file.ts";
 import { run as hostRun } from "../host/run.ts";
 import { asyncMethod, defineService, type Service } from "../host/service.ts";
 import { parseGVariant } from "./gvariant.ts";
+import { BluetoothGatt } from "./bluetooth-gatt.ts";
 
 const HEART_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb";
 const HEART_CHARACTERISTIC = "00002a37-0000-1000-8000-00805f9b34fb";
 export const ADAPTER = "org.bluez.Adapter1";
 export const DEVICE = "org.bluez.Device1";
 export const BATTERY = "org.bluez.Battery1";
-const CHARACTERISTIC = "org.bluez.GattCharacteristic1";
 export const OBJECT_MANAGER = "org.freedesktop.DBus.ObjectManager";
 
 /** What a D-Bus call answered: its parsed `data`, and plain words when it failed. */
@@ -89,6 +90,8 @@ export interface HeartOptions {
   /** The state folder; ownership lives in `heart.json` under it. */
   dir: string;
   workout?: HeartWorkout | null;
+  /** The Bluetooth core that owns the connection; without one this file makes its own. */
+  gatt?: BluetoothGatt;
   /** A D-Bus call; tests give a fake. */
   call?: BusCall;
   /** A BlueZ read through gdbus's text; tests give a fake. */
@@ -103,7 +106,6 @@ export interface HeartOptions {
 
 interface Subscription {
   app: string;
-  path: string;
 }
 
 const isByte = (value: number): boolean => Number.isInteger(value) && value >= 0 && value <= 255;
@@ -275,14 +277,6 @@ export const stringsOf = (props: Record<string, unknown>, key: string): string[]
   return list;
 };
 
-const bytesOf = (props: Record<string, unknown>, key: string): number[] => {
-  const value = valueOf(props, key);
-  if (!Array.isArray(value)) return [];
-  const list: number[] = [];
-  for (const item of value as unknown[]) if (typeof item === "number" && Number.isFinite(item)) list.push(item);
-  return list;
-};
-
 /** The interface's properties at a path in a GetManagedObjects answer, or null. */
 export const interfaceAt = (objects: Record<string, unknown>, path: string, iface: string): Record<string, unknown> | null => {
   const object = recordOf(objects[path]);
@@ -302,28 +296,32 @@ export class Heart {
   private workout: HeartWorkout | null;
   private call: BusCall;
   private read: BusRead;
-  private monitor: BusMonitor;
+  private gatt: BluetoothGatt;
   private session: ScanSession | null;
   private clock: () => number;
   private emit: (event: string, value: unknown) => void;
   private owners = new Map<string, string>();
   private subscriptions = new Map<string, Subscription>();
-  private lastBytes = new Map<string, string>();
-  private reconnecting = new Set<string>();
-  private reconnectTimer: ReturnType<typeof setInterval> | null = null;
-  private unmonitor: (() => void) | null = null;
-  private refreshing = false;
-  private refreshAgain = false;
+  private held = new Set<string>();
 
   constructor(options: HeartOptions) {
     this.dir = options.dir;
     this.workout = options.workout ?? null;
     this.call = options.call ?? defaultCall;
     this.read = options.read ?? defaultRead;
-    this.monitor = options.monitor ?? defaultMonitor;
     this.session = options.session ?? null;
     this.clock = options.now ?? (() => Date.now());
     this.emit = options.emit ?? (() => undefined);
+    this.gatt =
+      options.gatt ??
+      new BluetoothGatt({
+        dir: options.dir,
+        call: this.call,
+        read: this.read,
+        monitor: options.monitor ?? defaultMonitor,
+        now: this.clock,
+      });
+    this.gatt.onValue((event) => this.onValue(event));
     this.load();
   }
 
@@ -379,19 +377,6 @@ export class Heart {
     if (found !== "") return found;
     const guess = adapter + "/dev_" + keyOf(id).replace(/:/g, "_");
     return recordOf(objects[guess]) === null ? "" : guess;
-  }
-
-  /** The path of the device's `0x2A37` characteristic, or "" until BlueZ discovered it. */
-  private async findCharacteristic(device: string): Promise<string> {
-    const objects = await this.objects();
-    if (objects === null) return "";
-    for (const entry of Object.entries(objects)) {
-      if (!entry[0].startsWith(device + "/")) continue;
-      const props = interfaceAt(objects, entry[0], CHARACTERISTIC);
-      if (props === null) continue;
-      if (stringOf(props, "UUID").toLowerCase() === HEART_CHARACTERISTIC) return entry[0];
-    }
-    return "";
   }
 
   /** One device's reading in the shape both calls answer. */
@@ -513,33 +498,37 @@ export class Heart {
     const device = await this.devicePath(adapter, key);
     if (device === "") return { ok: false, reason: "the device was not found" };
 
-    let objects = await this.objects();
-    let props = objects === null ? null : interfaceAt(objects, device, DEVICE);
+    const objects = await this.objects();
+    const props = objects === null ? null : interfaceAt(objects, device, DEVICE);
     if (props === null) return { ok: false, reason: "the device was not found" };
+    const name = stringOf(props, "Alias") || stringOf(props, "Name");
     if (!boolProperty(props, "Paired")) {
       const paired = await this.call("org.bluez", device, DEVICE, "Pair", "", []);
       if (!paired.ok) return { ok: false, reason: plainError(paired.error) };
     }
-    if (!boolProperty(props, "Connected")) {
-      const connected = await this.call("org.bluez", device, DEVICE, "Connect", "", []);
-      if (!connected.ok) return { ok: false, reason: plainError(connected.error) };
-    }
 
-    let characteristic = "";
-    for (let attempt = 0; attempt < 8 && characteristic === ""; attempt += 1) {
-      characteristic = await this.findCharacteristic(device);
-      if (characteristic === "") await wait(250);
+    this.gatt.grant(app, key, name);
+    const connected = await this.gatt.connect(app, key);
+    if (!connected.ok) return { ok: false, reason: connected.reason };
+    let sensor = false;
+    for (const service of connected.services) {
+      if (service.uuid !== HEART_SERVICE) continue;
+      for (const characteristic of service.characteristics) if (characteristic.uuid === HEART_CHARACTERISTIC) sensor = true;
     }
-    if (characteristic === "") return { ok: false, reason: "the device has no heart rate sensor" };
-    const notify = await this.call("org.bluez", characteristic, CHARACTERISTIC, "StartNotify", "", []);
-    if (!notify.ok) return { ok: false, reason: plainError(notify.error) };
+    if (!sensor) {
+      await this.gatt.disconnect(app, key);
+      return { ok: false, reason: "the device has no heart rate sensor" };
+    }
+    const notify = await this.gatt.notify(app, key, HEART_SERVICE, HEART_CHARACTERISTIC, true);
+    if (!notify.ok) {
+      await this.gatt.disconnect(app, key);
+      return { ok: false, reason: notify.reason };
+    }
 
     this.owners.set(key, app);
     this.save();
-    this.subscriptions.set(key, { app, path: characteristic });
-    this.lastBytes.delete(key);
-    this.reconnecting.delete(key);
-    this.startMonitor();
+    this.subscriptions.set(key, { app });
+    this.syncHold(app, key);
     return { ok: true, reason: "" };
   }
 
@@ -547,15 +536,11 @@ export class Heart {
   async disconnect(id: string): Promise<boolean> {
     const key = keyOf(id);
     const subscription = this.subscriptions.get(key);
+    if (subscription === undefined) return false;
     this.subscriptions.delete(key);
-    this.lastBytes.delete(key);
-    this.reconnecting.delete(key);
-    if (this.reconnecting.size === 0) this.stopReconnect();
-    const adapter = await this.adapterPath();
-    if (adapter === "") return subscription !== undefined;
-    const device = await this.devicePath(adapter, key);
-    if (device === "") return subscription !== undefined;
-    await this.call("org.bluez", device, DEVICE, "Disconnect", "", []);
+    this.releaseHold(key);
+    await this.gatt.notify(subscription.app, key, HEART_SERVICE, HEART_CHARACTERISTIC, false);
+    await this.gatt.disconnect(subscription.app, key);
     return true;
   }
 
@@ -567,6 +552,7 @@ export class Heart {
     await this.disconnect(key);
     this.owners.delete(key);
     this.save();
+    await this.gatt.revoke(app, key);
     const adapter = await this.adapterPath();
     if (adapter === "") return true;
     const device = await this.devicePath(adapter, key);
@@ -596,122 +582,50 @@ export class Heart {
     return list;
   }
 
-  private startMonitor(): void {
-    if (this.unmonitor !== null) return;
-    this.unmonitor = this.monitor(() => {
-      void this.refresh();
-    });
-  }
-
-  /** Read every subscribed device's value from BlueZ, once, no overlap. */
-  private async refresh(): Promise<void> {
-    if (this.refreshing) {
-      this.refreshAgain = true;
-      return;
-    }
-    this.refreshing = true;
-    try {
-      do {
-        this.refreshAgain = false;
-        await this.refreshOnce();
-      } while (this.refreshAgain);
-    } finally {
-      this.refreshing = false;
-    }
-  }
-
-  private async refreshOnce(): Promise<void> {
-    if (this.subscriptions.size === 0) return;
-    const objects = await this.objects();
-    if (objects === null) return;
-    for (const entry of this.subscriptions) {
-      const key = entry[0];
-      const subscription = entry[1];
-      const props = interfaceAt(objects, subscription.path, CHARACTERISTIC);
-      const devicePath = this.pathOfDevice(objects, key);
-      const deviceProps = devicePath === "" ? null : interfaceAt(objects, devicePath, DEVICE);
-      if (props === null || deviceProps === null || !boolProperty(deviceProps, "Connected")) {
-        this.dropped(key, subscription);
-        continue;
-      }
-      const bytes = bytesOf(props, "Value");
-      if (bytes.length === 0) continue;
-      const text = bytes.join(",");
-      if (this.lastBytes.get(key) === text) continue;
-      this.lastBytes.set(key, text);
-      const reading = parseHeartRate(bytes);
-      if (reading === null) continue;
-      const at = this.clock();
-      const event: HeartRateEvent = { device: key, app: subscription.app, at, bpm: reading.bpm, rr: reading.rr, contact: reading.contact };
-      this.emit("heartRate", event);
-      const workout = this.workout === null ? null : this.workout.state();
-      if (workout !== null && workout !== undefined && workout.app === subscription.app) this.workout?.noteHeart(at, reading.bpm);
-    }
-  }
-
-  /** A subscribed device dropped: reconnect every 10 s while its app's workout runs. */
-  private dropped(key: string, subscription: Subscription): void {
+  /** A value the core read for a subscribed characteristic: parse and push it if it is a heart rate. */
+  private onValue(event: { app: string; device: string; characteristic: string; value: string }): void {
+    if (event.characteristic !== HEART_CHARACTERISTIC) return;
+    const key = keyOf(event.device);
+    const subscription = this.subscriptions.get(key);
+    if (subscription === undefined || subscription.app !== event.app) return;
+    const reading = parseHeartRate(bytesOfBase64(event.value));
+    if (reading === null) return;
+    const at = this.clock();
+    const heartRate: HeartRateEvent = { device: key, app: subscription.app, at, bpm: reading.bpm, rr: reading.rr, contact: reading.contact };
+    this.emit("heartRate", heartRate);
     const workout = this.workout === null ? null : this.workout.state();
-    if (workout === null || workout === undefined || workout.app !== subscription.app) return;
-    if (this.reconnecting.has(key)) return;
-    this.reconnecting.add(key);
-    this.startReconnect();
+    if (workout !== null && workout !== undefined && workout.app === subscription.app) this.workout?.noteHeart(at, reading.bpm);
+    this.syncHold(subscription.app, key);
   }
 
-  private startReconnect(): void {
-    if (this.reconnectTimer !== null) return;
-    this.reconnectTimer = setInterval(() => {
-      void this.recoverAll();
-    }, 10000);
-  }
-
-  private stopReconnect(): void {
-    if (this.reconnectTimer === null) return;
-    clearInterval(this.reconnectTimer);
-    this.reconnectTimer = null;
-  }
-
-  private async recoverAll(): Promise<void> {
+  /** A running workout keeps its sensor's connection through the core's hold. */
+  private syncHold(app: string, key: string): void {
     const workout = this.workout === null ? null : this.workout.state();
-    if (workout === null || workout === undefined) {
-      this.reconnecting.clear();
-      this.stopReconnect();
-      return;
-    }
-    const keys: string[] = [];
-    for (const key of this.reconnecting) keys.push(key);
-    for (const key of keys) {
-      const subscription = this.subscriptions.get(key);
-      if (subscription === undefined || subscription.app !== workout.app) {
-        this.reconnecting.delete(key);
-        continue;
+    const running = workout !== null && workout !== undefined && workout.app === app;
+    if (running) {
+      if (!this.held.has(key)) {
+        this.held.add(key);
+        this.gatt.hold("workout", key);
       }
-      await this.recover(key, subscription);
+    } else {
+      this.releaseHold(key);
     }
-    if (this.reconnecting.size === 0) this.stopReconnect();
   }
 
-  private async recover(key: string, subscription: Subscription): Promise<void> {
-    const adapter = await this.adapterPath();
-    if (adapter === "") return;
-    const device = await this.devicePath(adapter, key);
-    if (device === "") return;
-    const objects = await this.objects();
-    const props = objects === null ? null : interfaceAt(objects, device, DEVICE);
-    if (props === null) return;
-    if (!boolProperty(props, "Connected")) {
-      const connected = await this.call("org.bluez", device, DEVICE, "Connect", "", []);
-      if (!connected.ok) return;
-    }
-    const characteristic = await this.findCharacteristic(device);
-    if (characteristic === "") return;
-    const notify = await this.call("org.bluez", characteristic, CHARACTERISTIC, "StartNotify", "", []);
-    if (!notify.ok) return;
-    subscription.path = characteristic;
-    this.lastBytes.delete(key);
-    this.reconnecting.delete(key);
+  private releaseHold(key: string): void {
+    if (!this.held.has(key)) return;
+    this.held.delete(key);
+    this.gatt.release("workout", key);
   }
 }
+
+/** The bytes a base64 value carries. */
+const bytesOfBase64 = (text: string): number[] => {
+  const buffer = Buffer.from(text, "base64");
+  const list: number[] = [];
+  for (const byte of buffer) list.push(byte);
+  return list;
+};
 
 export const heartService = (heart: Heart): Service =>
   defineService({

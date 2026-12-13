@@ -8,6 +8,11 @@ import type {
   About,
   ActivityDay,
   App,
+  BluetoothAppConnectResult,
+  BluetoothAppDevice,
+  BluetoothAppResult,
+  BluetoothAppReadResult,
+  BluetoothAppService,
   BluetoothDevice,
   BluetoothResult,
   BluetoothState,
@@ -576,6 +581,102 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
       list.push({ ...device, connected: demoHeartConnected[device.id.toUpperCase()] === true });
     }
     return Promise.resolve(list);
+  });
+  // Bluetooth for apps: one granted Kitchen Scale, with the Weight Scale service (0x181D) and its
+  // Weight Measurement characteristic (0x2A9D), which notifies a new weight every second.
+  const demoWeightService = "0000181d-0000-1000-8000-00805f9b34fb";
+  const demoWeightCharacteristic = "00002a9d-0000-1000-8000-00805f9b34fb";
+  const demoWeightValues = ["ABQ3", "AB43", "AHg3", "ANg2"];
+  const demoAppGrants: Record<string, BluetoothAppDevice[]> = {
+    fitness: [{ id: "C4:7A:19:3B:52:0E", name: "Kitchen Scale", connected: false }],
+  };
+  const demoAppNotifyTimers: Record<string, ReturnType<typeof setInterval>> = {};
+  const demoAppGrant = (appId: string, id: string): BluetoothAppDevice | undefined => {
+    const key = id.trim().toUpperCase();
+    return (demoAppGrants[appId] ?? []).find((device) => device.id.toUpperCase() === key);
+  };
+  const demoAppServices = (): BluetoothAppService[] => [
+    { uuid: demoWeightService, characteristics: [{ uuid: demoWeightCharacteristic, properties: ["read", "notify"] }] },
+  ];
+  const stopDemoAppNotify = (appId: string, id: string): void => {
+    const key = appId + "|" + id.toUpperCase();
+    const timer = demoAppNotifyTimers[key];
+    if (timer !== undefined) {
+      clearInterval(timer);
+      delete demoAppNotifyTimers[key];
+    }
+  };
+  app.handle("bluetoothAppDevices", (args: unknown[]) => {
+    const appId = str(args, 0);
+    return Promise.resolve((demoAppGrants[appId] ?? []).map((device) => ({ ...device })));
+  });
+  app.handle("bluetoothAppGrant", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const id = str(args, 1).trim();
+    const name = str(args, 2).trim() || id;
+    if (id.length > 0) {
+      const list = demoAppGrants[appId] ?? [];
+      const existing = list.find((device) => device.id.toUpperCase() === id.toUpperCase());
+      if (existing === undefined) list.push({ id, name, connected: false });
+      else existing.name = name;
+      demoAppGrants[appId] = list;
+    }
+    return Promise.resolve((demoAppGrants[appId] ?? []).map((device) => ({ ...device })));
+  });
+  app.handle("bluetoothAppForget", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const id = str(args, 1);
+    const list = demoAppGrants[appId] ?? [];
+    const at = list.findIndex((device) => device.id.toUpperCase() === id.trim().toUpperCase());
+    if (at < 0) return Promise.resolve(false);
+    stopDemoAppNotify(appId, id);
+    list.splice(at, 1);
+    return Promise.resolve(true);
+  });
+  app.handle("bluetoothAppConnect", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const device = demoAppGrant(appId, str(args, 1));
+    if (device === undefined) return Promise.resolve({ ok: false, reason: "the device was not granted to this app", services: [] } satisfies BluetoothAppConnectResult);
+    device.connected = true;
+    return Promise.resolve({ ok: true, reason: "", services: demoAppServices() } satisfies BluetoothAppConnectResult);
+  });
+  app.handle("bluetoothAppDisconnect", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const id = str(args, 1);
+    const device = demoAppGrant(appId, id);
+    if (device !== undefined) device.connected = false;
+    stopDemoAppNotify(appId, id);
+    return Promise.resolve({ ok: true, reason: "" } satisfies BluetoothAppResult);
+  });
+  app.handle("bluetoothAppRead", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const device = demoAppGrant(appId, str(args, 1));
+    if (device === undefined) return Promise.resolve({ ok: false, reason: "the device was not granted to this app", value: "" } satisfies BluetoothAppReadResult);
+    return Promise.resolve({ ok: true, reason: "", value: demoWeightValues[0] ?? "" } satisfies BluetoothAppReadResult);
+  });
+  app.handle("bluetoothAppWrite", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const device = demoAppGrant(appId, str(args, 1));
+    if (device === undefined) return Promise.resolve({ ok: false, reason: "the device was not granted to this app" } satisfies BluetoothAppResult);
+    return Promise.resolve({ ok: true, reason: "" } satisfies BluetoothAppResult);
+  });
+  app.handle("bluetoothAppNotify", (args: unknown[]) => {
+    const appId = str(args, 0);
+    const id = str(args, 1);
+    const device = demoAppGrant(appId, id);
+    if (device === undefined) return Promise.resolve({ ok: false, reason: "the device was not granted to this app" } satisfies BluetoothAppResult);
+    stopDemoAppNotify(appId, id);
+    if (args[4] === true) {
+      let step = 0;
+      const timer = setInterval(() => {
+        const value = demoWeightValues[step % demoWeightValues.length] ?? "";
+        step += 1;
+        app.emit("bluetoothAppValue", { app: appId, device: device.id, service: demoWeightService, characteristic: demoWeightCharacteristic, value });
+      }, 1000);
+      if (typeof timer.unref === "function") timer.unref();
+      demoAppNotifyTimers[appId + "|" + id.toUpperCase()] = timer;
+    }
+    return Promise.resolve({ ok: true, reason: "" } satisfies BluetoothAppResult);
   });
   // The system's Bluetooth: two paired devices, two found while scanning, and a passkey to confirm
   // before the found one pairs.

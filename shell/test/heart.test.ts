@@ -35,6 +35,7 @@ const objectsWith = (value: number[], connected = true): Objects => ({
       RSSI: prop("n", -58),
       Paired: prop("b", false),
       Connected: prop("b", connected),
+      ServicesResolved: prop("b", connected),
       UUIDs: prop("as", [HEART]),
     },
     "org.bluez.Battery1": { Percentage: prop("y", 82) },
