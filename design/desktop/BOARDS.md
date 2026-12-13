@@ -65,3 +65,12 @@ People is an app of its own; Phone and Messages name people through it. Every re
 - MessagesDesktop: Messages: the conversations, and one open beside them
 - PickPersonDesktop: The people picker: a dialog over the app that asked
 - DialConfirmDesktop: A site's tel: link asks before it calls
+
+## Studio and editor · Dec 13
+
+The Studio owns the live mix: the screen, one program or window, the webcam, an image, a video. The Editor cuts the take. The preview is the biggest surface on both; Record is the only red; the scenes and sources wait quietly around it. Both are 1440 × 848 windows above the taskbar.
+
+- Studio: Studio: the stage, the sources and the record button
+- StudioRecording: Studio: recording, with the scene live
+- Editor: Editor: the take, its captions and the music
+- EditorExport: Editor: export the episode

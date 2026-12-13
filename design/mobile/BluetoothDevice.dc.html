@@ -62,6 +62,8 @@
   --app-store: var(--cyan);
   --app-camera: var(--orange);
   --app-tasks: var(--crimson);
+  --app-studio: var(--crimson);
+  --app-editor: var(--violet);
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
@@ -5019,6 +5021,110 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
 .btpasskey { margin: 14px 0 4px; text-align: center; font: 300 52px/1 var(--font); letter-spacing: 0.14em; font-feature-settings: "tnum"; }
 .btlooking { display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: var(--text2); font: var(--type-caption); }
 
+/* Studio, webcam and editor (Dec 13): Studio mixes the screen, the webcam, code and images and
+   records the mix; the Webcam is Camera's video mode; the Editor trims, captions and exports the
+   take. Record is the only red. The stage comes first and the controls stay within thumb reach. */
+.st-title { margin-top: 2px; font: 300 34px/1.1 var(--font); letter-spacing: -0.01em; }
+.st-recbar { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; background: var(--crimson); color: #fff; flex: none; }
+.st-recbar .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; flex: none; }
+.st-recbar .rec { font: 700 13px/1 var(--font); letter-spacing: 0.14em; }
+.st-recbar .time { margin-left: auto; font: 400 16px/1 var(--mono); font-feature-settings: "tnum"; }
+.st-stage { position: relative; flex: 1; min-height: 0; margin: 8px 16px 0; background: var(--field); overflow: hidden; }
+.st-stage::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(var(--text3) 1px, transparent 1px); background-size: 16px 16px; opacity: 0.42; }
+.st-demo { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px; }
+.st-nav { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; }
+.st-brand { display: grid; place-items: center; width: 26px; height: 26px; flex: none; background: var(--accent); color: var(--ground); font: 700 12px/1 var(--mono); }
+.st-tab { display: grid; place-items: center; height: 26px; padding: 0 9px; background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text2); font: 500 12px/1 var(--font); }
+.st-tab.on { background: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--text); }
+.st-hud { position: relative; z-index: 1; align-self: flex-end; margin-top: 7px; padding: 3px 7px; background: rgba(0, 0, 0, 0.55); color: var(--text); font: 400 12px/1.3 var(--mono); font-feature-settings: "tnum"; }
+.st-canvas { position: relative; flex: 1; min-height: 0; margin-top: 8px; }
+.st-feed { position: absolute; left: 0; top: 0; max-width: 150px; }
+.st-feedh { font: 350 15px/1.25 var(--font); color: var(--text); }
+.st-feedc { margin-top: 3px; font: var(--type-caption); color: var(--text2); }
+.st-pip { position: absolute; right: 0; top: 34px; width: 100px; height: 72px; background: url(../assets/profile.jpg) center / cover; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85), var(--shadow3); }
+.st-pip::after { content: ""; position: absolute; left: 7px; bottom: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+.st-code { position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 10px 40px; background: rgba(0, 0, 0, 0.72); box-shadow: inset 0 0 0 1px var(--chrome); color: var(--text2); font: 400 12px/1.5 var(--mono); white-space: pre; overflow: hidden; }
+.st-code .k { color: var(--accent-text); }
+.st-code .p { color: var(--text); }
+.st-chip { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; background: rgba(0, 0, 0, 0.66); color: var(--text); font: var(--type-caption); }
+.st-scenes { display: flex; gap: 2px; padding: 8px 16px 0; flex: none; }
+.st-scene { flex: 1; display: grid; place-items: center; height: 38px; background: var(--raised); color: var(--text2); font: var(--type-label); }
+.st-scene.on { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 600; }
+.st-sources { display: flex; gap: 6px; padding: 8px 16px 0; flex: none; }
+.st-src { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; height: 44px; background: var(--raised); color: var(--text); font: var(--type-caption); white-space: nowrap; }
+.st-src svg { color: var(--text2); }
+.st-foot { display: flex; align-items: center; gap: 12px; padding: 10px 16px 2px; flex: none; }
+.st-record { display: grid; place-items: center; width: 60px; height: 60px; flex: none; background: var(--crimson); color: #fff; }
+.st-record i { width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.st-stop { display: grid; place-items: center; width: 56px; height: 56px; flex: none; background: var(--crimson); color: #fff; }
+.st-stop i { width: 20px; height: 20px; background: #fff; }
+.st-pause { display: grid; place-items: center; width: 56px; height: 56px; flex: none; background: var(--raised); color: var(--text); }
+.st-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.st-meta .caption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-timer { font: 300 30px/1 var(--font); letter-spacing: -0.01em; font-feature-settings: "tnum"; }
+.st-mic { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.st-mic .bars { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
+.st-mic .bars i { width: 4px; background: var(--chrome); }
+.st-mic .bars i.on { background: var(--text); }
+.st-mic .lb { font: var(--type-caption); color: var(--text2); white-space: nowrap; }
+.wbband { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; height: calc(124px + var(--navbar-clear)); padding: 0 22px var(--navbar-clear); background: rgba(0, 0, 0, 0.55); }
+.wbband > :first-child { justify-self: start; }
+.wbband > .wbrec, .wbband > .wbstop { justify-self: center; }
+.wbband .camside { opacity: 0.9; }
+.wbcol { flex-direction: column; gap: 8px; align-items: center; }
+.wbright { justify-self: end; display: flex; align-items: center; gap: 6px; }
+.wbmode { position: absolute; left: 50%; bottom: calc(124px + var(--navbar-clear) + 12px); transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; background: rgba(0, 0, 0, 0.55); }
+.wbmode span { display: grid; place-items: center; height: 34px; padding: 0 20px; color: rgba(255, 255, 255, 0.72); font: var(--type-label); }
+.wbmode span.on { background: #fff; color: #000; font-weight: 600; }
+.wbrec { width: 72px; height: 72px; border-radius: 50%; box-shadow: inset 0 0 0 4px #fff; display: grid; place-items: center; }
+.wbrec i { width: 52px; height: 52px; border-radius: 50%; background: var(--crimson); }
+.wbstop { width: 72px; height: 72px; border-radius: 50%; box-shadow: inset 0 0 0 4px #fff; display: grid; place-items: center; }
+.wbstop i { width: 26px; height: 26px; background: var(--crimson); }
+.wbclip { position: relative; }
+.wbclip .pl { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
+.wbuse { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.wbuseact { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; background: rgba(0, 0, 0, 0.55); color: #fff; font: var(--type-label); }
+.wbusehint { padding: 3px 8px; background: rgba(0, 0, 0, 0.45); color: #fff; font: var(--type-caption); }
+.wbrecbar { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; background: var(--crimson); color: #fff; font: 600 13px/1 var(--mono); font-feature-settings: "tnum"; }
+.wbrecbar i { width: 9px; height: 9px; border-radius: 50%; background: #fff; flex: none; }
+.wbtoast { position: absolute; left: 50%; top: calc(var(--statusbar) + 52px); transform: translateX(-50%); padding: 7px 12px; background: rgba(0, 0, 0, 0.72); color: #fff; font: var(--type-caption); white-space: nowrap; }
+.ex-preview { position: relative; margin: 8px 16px 0; aspect-ratio: 16 / 9; background: url(../assets/wallpaper-dawn.png) center / cover; box-shadow: var(--shadow2); flex: none; }
+.ex-preview::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.18); }
+.ex-playbig { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; color: #fff; }
+.ex-playbig i { display: grid; place-items: center; width: 56px; height: 56px; background: rgba(0, 0, 0, 0.5); }
+.ex-transport { display: flex; align-items: center; gap: 10px; padding: 6px 16px 4px; flex: none; }
+.ex-tbtn { display: grid; place-items: center; width: 44px; height: 44px; color: var(--text); }
+.ex-tplay { display: grid; place-items: center; width: 52px; height: 52px; background: var(--raised); color: var(--text); }
+.ex-time { margin-left: auto; font: 400 13px/1 var(--font); color: var(--text2); font-feature-settings: "tnum"; }
+.ex-time b { font-weight: 400; color: var(--text); }
+.ex-tl { position: relative; margin: 2px 16px 0; flex: none; }
+.ex-caps { position: relative; height: 30px; background: var(--raised); }
+.ex-cap { position: absolute; top: 4px; height: 22px; display: flex; align-items: center; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--chrome); color: var(--text); font: 600 12px/1 var(--font); }
+.ex-strip { display: flex; gap: 1px; height: 46px; margin-top: 2px; overflow: hidden; }
+.ex-strip span { flex: 1; background: url(../assets/wallpaper-dawn.png) center / cover; }
+.ex-strip span:nth-child(even) { background-image: url(../assets/page.png); }
+.ex-wave { display: flex; align-items: center; gap: 2px; height: 28px; margin-top: 2px; padding: 0 1px; background: var(--raised); overflow: hidden; }
+.ex-wave i { flex: 1; min-width: 1px; background: var(--text2); }
+.ex-trim { position: absolute; top: 0; bottom: 0; width: 10px; background: var(--text); z-index: 2; }
+.ex-trim.is-start { left: 0; }
+.ex-trim.is-end { right: 0; }
+.ex-trim::before, .ex-trim::after { content: ""; position: absolute; left: 3px; right: 3px; height: 2px; background: var(--ground); }
+.ex-trim::before { top: 8px; }
+.ex-trim::after { bottom: 8px; }
+.ex-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); z-index: 3; }
+.ex-playhead::before { content: ""; position: absolute; left: -4px; top: 0; width: 10px; height: 10px; background: var(--accent); }
+.ex-ratios { display: flex; gap: 6px; margin-top: 4px; }
+.ex-ratio { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; height: 92px; background: var(--raised); color: var(--text2); font: var(--type-label); }
+.ex-ratio.on { color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+.ex-ratio i { display: block; background: var(--text3); }
+.ex-ratio.on i { background: var(--text); }
+.ex-ratio small { font: var(--type-caption); color: var(--text2); }
+.r916 { width: 22px; height: 38px; }
+.r11 { width: 32px; height: 32px; }
+.r169 { width: 46px; height: 26px; }
+.ex-size { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 8px; padding: 0 14px; background: var(--raised); }
+.ex-size svg { color: var(--text2); }
+
 
 </style>
 <style type="text/css">/* packages/carlos-ui/sheet/sheet.css */
@@ -9054,7 +9160,7 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
         </div>
         <!--$--><!--/-->
       </label>
-    <!--/r--></lc-switch></div><div class="setrow"><div class="grow"><div style="font:300 20px/1.2 var(--font)">Visible as carlos</div><div class="caption">The name other devices see when they look for this phone.</div></div><span class="field" style="width:112px;flex:none"><span class="v">carlos</span></span></div></div><div class="eyebrow secsec">My devices</div><div class="setrow"><span class="btmark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"></path></svg></span><div class="grow"><div style="font:300 20px/1.2 var(--font)">Sony WH-1000XM4</div><div class="caption">Headset · Connected · Battery 80%</div></div><span class="t3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="setrow"><span class="btmark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><circle cx="6" cy="5" r="1.4"></circle><circle cx="12" cy="5" r="1.4"></circle><circle cx="18" cy="5" r="1.4"></circle><circle cx="6" cy="10" r="1.4"></circle><circle cx="12" cy="10" r="1.4"></circle><circle cx="18" cy="10" r="1.4"></circle><circle cx="6" cy="15" r="1.4"></circle><circle cx="12" cy="15" r="1.4"></circle><circle cx="18" cy="15" r="1.4"></circle><circle cx="12" cy="20" r="1.4"></circle></svg></span><div class="grow"><div style="font:300 20px/1.2 var(--font)">Keychron K2</div><div class="caption">Keyboard · Not connected</div></div><span class="t3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="setrow"><span class="btmark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"></path></svg></span><div class="grow"><div style="font:300 20px/1.2 var(--font)">Polar H10</div><div class="caption">Heart rate sensor · Used by Fitness</div></div><span class="t3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="grow"></div><div class="setrow" style="margin-top:4px"><span class="k2" style="background:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M12 5v14M5 12h14"></path></svg></span><div class="grow"><div style="font:300 20px/1.2 var(--font)">Add a device</div><div class="caption">Look for a headset, a speaker, a keyboard or a watch nearby.</div></div><span class="t2">Look</span></div><div class="scrim"></div><div class="sheet" style="padding:0 20px calc(var(--navbar-clear) + 14px)"><div class="grip"></div><div class="title">Sony WH-1000XM4</div><div class="caption" style="margin-top:6px">Headset · Connected · Battery 80%</div><div class="caption" style="margin-top:10px">Sound plays through the headset while it is connected.</div><div class="row" style="gap:8px;margin-top:18px"><lc-button style="flex:1;justify-content:center" size="lg" icon-size="md" tooltip-position="top" class="lc-link lc-button"><!--$r-->
+    <!--/r--></lc-switch></div><div class="setrow"><div class="grow"><div style="font:300 20px/1.2 var(--font)">Visible as carlos</div><div class="caption">The name other devices see when they look for this phone.</div></div><span class="field" style="width:112px;flex:none"><span class="v">carlos</span></span></div></div><div class="eyebrow secsec">My devices</div><div class="setrow"><span class="btmark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"></path></svg></span><div class="grow"><div style="font:300 20px/1.2 var(--font)">Sony WH-1000XM4</div><div class="caption">Headset · Connected · Battery 80%</div></div><span class="t3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="setrow"><span class="btmark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><circle cx="6" cy="5" r="1.4"></circle><circle cx="12" cy="5" r="1.4"></circle><circle cx="18" cy="5" r="1.4"></circle><circle cx="6" cy="10" r="1.4"></circle><circle cx="12" cy="10" r="1.4"></circle><circle cx="18" cy="10" r="1.4"></circle><circle cx="6" cy="15" r="1.4"></circle><circle cx="12" cy="15" r="1.4"></circle><circle cx="18" cy="15" r="1.4"></circle><circle cx="12" cy="20" r="1.4"></circle></svg></span><div class="grow"><div style="font:300 20px/1.2 var(--font)">Keychron K2</div><div class="caption">Keyboard · Not connected</div></div><span class="t3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="setrow"><span class="btmark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"></path></svg></span><div class="grow"><div style="font:300 20px/1.2 var(--font)">Polar H10</div><div class="caption">Heart rate sensor · Used by Fitness</div></div><span class="t3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="grow"></div><div class="setrow" style="margin-top:4px"><span class="k2" style="background:var(--accent);color:var(--ground)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M12 5v14M5 12h14"></path></svg></span><div class="grow"><div style="font:300 20px/1.2 var(--font)">Add a device</div><div class="caption">Look for a headset, a speaker, a keyboard or a watch nearby.</div></div><span class="t2">Look</span></div><div class="scrim"></div><div class="sheet" style="padding:0 20px calc(var(--navbar-clear) + 14px)"><div class="grip"></div><div class="title">Sony WH-1000XM4</div><div class="caption" style="margin-top:6px">Headset · Connected · Battery 80%</div><div class="caption" style="margin-top:10px">Sound plays through the headset while it is connected.</div><div class="row" style="gap:8px;margin-top:18px"><lc-button style="flex:1;justify-content:center" size="lg" icon-size="md" tooltip-position="top" class="lc-link lc-button"><!--$r-->
         <button part="lc-link-anchor" name="" aria-disabled="false" type="button">
           <!--$-->
       <!--$--><!--/-->

@@ -173,6 +173,34 @@
       "w": 1440,
       "h": 900,
       "title": "A site's tel: link asks before it calls"
+    },
+    "Studio.dc.html": {
+      "x": 0,
+      "y": 14030,
+      "w": 1440,
+      "h": 900,
+      "title": "Studio: the stage, the sources and the record button"
+    },
+    "StudioRecording.dc.html": {
+      "x": 1560,
+      "y": 14030,
+      "w": 1440,
+      "h": 900,
+      "title": "Studio: recording, with the scene live"
+    },
+    "Editor.dc.html": {
+      "x": 3120,
+      "y": 14030,
+      "w": 1440,
+      "h": 900,
+      "title": "Editor: the take, its captions and the music"
+    },
+    "EditorExport.dc.html": {
+      "x": 4680,
+      "y": 14030,
+      "w": 1440,
+      "h": 900,
+      "title": "Editor: export the episode"
     }
   },
   "order": [
@@ -199,7 +227,11 @@
     "PhoneDesktop.dc.html",
     "MessagesDesktop.dc.html",
     "PickPersonDesktop.dc.html",
-    "DialConfirmDesktop.dc.html"
+    "DialConfirmDesktop.dc.html",
+    "Studio.dc.html",
+    "StudioRecording.dc.html",
+    "Editor.dc.html",
+    "EditorExport.dc.html"
   ],
   "notes": {
     "band-0": {
@@ -449,6 +481,43 @@
       "y": 13482,
       "w": 620,
       "text": "A site's tel: link never places a call on its own: the shell's confirm names the number and the person, with Cancel the same size as Call."
+    },
+    "band-8": {
+      "x": 0,
+      "y": 13791,
+      "text": "Studio and editor · Dec 13",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-8-note": {
+      "x": 0,
+      "y": 13871,
+      "w": 900,
+      "text": "The Studio owns the live mix: the screen, one program or window, the webcam, an image, a video. The Editor cuts the take. The preview is the biggest surface on both; Record is the only red; the scenes and sources wait quietly around it. Both are 1440 × 848 windows above the taskbar."
+    },
+    "Studio": {
+      "x": 0,
+      "y": 14960,
+      "w": 620,
+      "text": "The source tray is everything the Studio can put in the scene; the stage is the scene as the audience sees it. A program or a window source takes the same slot as the screen: the same row, the same inspector, the same Fit and Crop. The Record button is the only red on the desk."
+    },
+    "StudioRecording": {
+      "x": 1560,
+      "y": 14960,
+      "w": 620,
+      "text": "Recording changes only the state: the scene stays live, the REC chip and Stop take the record's crimson, the record bar says where the take goes, and the mic line is the quiet confirmation that audio is on. No other colour joins them."
+    },
+    "Editor": {
+      "x": 3120,
+      "y": 14960,
+      "w": 620,
+      "text": "The project is the same JSON the series template and scripts/video/assemble read, so the app and the headless path render the same edit: the same cuts, the same captions and the same music track. The accent is the playhead and the selected clip; the app's violet stays in its window mark."
+    },
+    "EditorExport": {
+      "x": 4680,
+      "y": 14960,
+      "w": 620,
+      "text": "Export is the system's sheet, not a new dialog: the aspect choices, the resolution and the two actions. The edit behind it does not change; only the output does."
     }
   },
   "designSystems": []

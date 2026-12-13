@@ -128,6 +128,10 @@ export const apps = {
   store: { name: "Store", color: "cyan", glyph: "bag" },
   camera: { name: "Camera", color: "orange", glyph: "camera" },
   tasks: { name: "Tasks", color: "crimson", glyph: "tasks" },
+  // The video tools: Studio records the live mix, Editor cuts what it made. Studio takes crimson so
+  // the record light is the app's own colour; Editor takes violet, the colour of making.
+  studio: { name: "Studio", color: "crimson", glyph: "camera" },
+  editor: { name: "Editor", color: "violet", glyph: "play" },
 };
 
 // Selawik is Microsoft's open twin of Segoe UI (OFL, design/assets/fonts): Latin, Greek and Cyrillic in

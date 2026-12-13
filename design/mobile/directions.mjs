@@ -734,6 +734,110 @@ ${themeClasses()}
 .btpasskey { margin: 14px 0 4px; text-align: center; font: 300 52px/1 var(--font); letter-spacing: 0.14em; font-feature-settings: "tnum"; }
 .btlooking { display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: var(--text2); font: var(--type-caption); }
 
+/* Studio, webcam and editor (Dec 13): Studio mixes the screen, the webcam, code and images and
+   records the mix; the Webcam is Camera's video mode; the Editor trims, captions and exports the
+   take. Record is the only red. The stage comes first and the controls stay within thumb reach. */
+.st-title { margin-top: 2px; font: 300 34px/1.1 var(--font); letter-spacing: -0.01em; }
+.st-recbar { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; background: var(--crimson); color: #fff; flex: none; }
+.st-recbar .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; flex: none; }
+.st-recbar .rec { font: 700 13px/1 var(--font); letter-spacing: 0.14em; }
+.st-recbar .time { margin-left: auto; font: 400 16px/1 var(--mono); font-feature-settings: "tnum"; }
+.st-stage { position: relative; flex: 1; min-height: 0; margin: 8px 16px 0; background: var(--field); overflow: hidden; }
+.st-stage::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(var(--text3) 1px, transparent 1px); background-size: 16px 16px; opacity: 0.42; }
+.st-demo { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px; }
+.st-nav { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; }
+.st-brand { display: grid; place-items: center; width: 26px; height: 26px; flex: none; background: var(--accent); color: var(--ground); font: 700 12px/1 var(--mono); }
+.st-tab { display: grid; place-items: center; height: 26px; padding: 0 9px; background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text2); font: 500 12px/1 var(--font); }
+.st-tab.on { background: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--text); }
+.st-hud { position: relative; z-index: 1; align-self: flex-end; margin-top: 7px; padding: 3px 7px; background: rgba(0, 0, 0, 0.55); color: var(--text); font: 400 12px/1.3 var(--mono); font-feature-settings: "tnum"; }
+.st-canvas { position: relative; flex: 1; min-height: 0; margin-top: 8px; }
+.st-feed { position: absolute; left: 0; top: 0; max-width: 150px; }
+.st-feedh { font: 350 15px/1.25 var(--font); color: var(--text); }
+.st-feedc { margin-top: 3px; font: var(--type-caption); color: var(--text2); }
+.st-pip { position: absolute; right: 0; top: 34px; width: 100px; height: 72px; background: url(../assets/profile.jpg) center / cover; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85), var(--shadow3); }
+.st-pip::after { content: ""; position: absolute; left: 7px; bottom: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+.st-code { position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 10px 40px; background: rgba(0, 0, 0, 0.72); box-shadow: inset 0 0 0 1px var(--chrome); color: var(--text2); font: 400 12px/1.5 var(--mono); white-space: pre; overflow: hidden; }
+.st-code .k { color: var(--accent-text); }
+.st-code .p { color: var(--text); }
+.st-chip { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; background: rgba(0, 0, 0, 0.66); color: var(--text); font: var(--type-caption); }
+.st-scenes { display: flex; gap: 2px; padding: 8px 16px 0; flex: none; }
+.st-scene { flex: 1; display: grid; place-items: center; height: 38px; background: var(--raised); color: var(--text2); font: var(--type-label); }
+.st-scene.on { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 600; }
+.st-sources { display: flex; gap: 6px; padding: 8px 16px 0; flex: none; }
+.st-src { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; height: 44px; background: var(--raised); color: var(--text); font: var(--type-caption); white-space: nowrap; }
+.st-src svg { color: var(--text2); }
+.st-foot { display: flex; align-items: center; gap: 12px; padding: 10px 16px 2px; flex: none; }
+.st-record { display: grid; place-items: center; width: 60px; height: 60px; flex: none; background: var(--crimson); color: #fff; }
+.st-record i { width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.st-stop { display: grid; place-items: center; width: 56px; height: 56px; flex: none; background: var(--crimson); color: #fff; }
+.st-stop i { width: 20px; height: 20px; background: #fff; }
+.st-pause { display: grid; place-items: center; width: 56px; height: 56px; flex: none; background: var(--raised); color: var(--text); }
+.st-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.st-meta .caption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-timer { font: 300 30px/1 var(--font); letter-spacing: -0.01em; font-feature-settings: "tnum"; }
+.st-mic { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.st-mic .bars { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
+.st-mic .bars i { width: 4px; background: var(--chrome); }
+.st-mic .bars i.on { background: var(--text); }
+.st-mic .lb { font: var(--type-caption); color: var(--text2); white-space: nowrap; }
+.wbband { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; height: calc(124px + var(--navbar-clear)); padding: 0 22px var(--navbar-clear); background: rgba(0, 0, 0, 0.55); }
+.wbband > :first-child { justify-self: start; }
+.wbband > .wbrec, .wbband > .wbstop { justify-self: center; }
+.wbband .camside { opacity: 0.9; }
+.wbcol { flex-direction: column; gap: 8px; align-items: center; }
+.wbright { justify-self: end; display: flex; align-items: center; gap: 6px; }
+.wbmode { position: absolute; left: 50%; bottom: calc(124px + var(--navbar-clear) + 12px); transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; background: rgba(0, 0, 0, 0.55); }
+.wbmode span { display: grid; place-items: center; height: 34px; padding: 0 20px; color: rgba(255, 255, 255, 0.72); font: var(--type-label); }
+.wbmode span.on { background: #fff; color: #000; font-weight: 600; }
+.wbrec { width: 72px; height: 72px; border-radius: 50%; box-shadow: inset 0 0 0 4px #fff; display: grid; place-items: center; }
+.wbrec i { width: 52px; height: 52px; border-radius: 50%; background: var(--crimson); }
+.wbstop { width: 72px; height: 72px; border-radius: 50%; box-shadow: inset 0 0 0 4px #fff; display: grid; place-items: center; }
+.wbstop i { width: 26px; height: 26px; background: var(--crimson); }
+.wbclip { position: relative; }
+.wbclip .pl { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
+.wbuse { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.wbuseact { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; background: rgba(0, 0, 0, 0.55); color: #fff; font: var(--type-label); }
+.wbusehint { padding: 3px 8px; background: rgba(0, 0, 0, 0.45); color: #fff; font: var(--type-caption); }
+.wbrecbar { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; background: var(--crimson); color: #fff; font: 600 13px/1 var(--mono); font-feature-settings: "tnum"; }
+.wbrecbar i { width: 9px; height: 9px; border-radius: 50%; background: #fff; flex: none; }
+.wbtoast { position: absolute; left: 50%; top: calc(var(--statusbar) + 52px); transform: translateX(-50%); padding: 7px 12px; background: rgba(0, 0, 0, 0.72); color: #fff; font: var(--type-caption); white-space: nowrap; }
+.ex-preview { position: relative; margin: 8px 16px 0; aspect-ratio: 16 / 9; background: url(../assets/wallpaper-dawn.png) center / cover; box-shadow: var(--shadow2); flex: none; }
+.ex-preview::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.18); }
+.ex-playbig { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; color: #fff; }
+.ex-playbig i { display: grid; place-items: center; width: 56px; height: 56px; background: rgba(0, 0, 0, 0.5); }
+.ex-transport { display: flex; align-items: center; gap: 10px; padding: 6px 16px 4px; flex: none; }
+.ex-tbtn { display: grid; place-items: center; width: 44px; height: 44px; color: var(--text); }
+.ex-tplay { display: grid; place-items: center; width: 52px; height: 52px; background: var(--raised); color: var(--text); }
+.ex-time { margin-left: auto; font: 400 13px/1 var(--font); color: var(--text2); font-feature-settings: "tnum"; }
+.ex-time b { font-weight: 400; color: var(--text); }
+.ex-tl { position: relative; margin: 2px 16px 0; flex: none; }
+.ex-caps { position: relative; height: 30px; background: var(--raised); }
+.ex-cap { position: absolute; top: 4px; height: 22px; display: flex; align-items: center; padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--chrome); color: var(--text); font: 600 12px/1 var(--font); }
+.ex-strip { display: flex; gap: 1px; height: 46px; margin-top: 2px; overflow: hidden; }
+.ex-strip span { flex: 1; background: url(../assets/wallpaper-dawn.png) center / cover; }
+.ex-strip span:nth-child(even) { background-image: url(../assets/page.png); }
+.ex-wave { display: flex; align-items: center; gap: 2px; height: 28px; margin-top: 2px; padding: 0 1px; background: var(--raised); overflow: hidden; }
+.ex-wave i { flex: 1; min-width: 1px; background: var(--text2); }
+.ex-trim { position: absolute; top: 0; bottom: 0; width: 10px; background: var(--text); z-index: 2; }
+.ex-trim.is-start { left: 0; }
+.ex-trim.is-end { right: 0; }
+.ex-trim::before, .ex-trim::after { content: ""; position: absolute; left: 3px; right: 3px; height: 2px; background: var(--ground); }
+.ex-trim::before { top: 8px; }
+.ex-trim::after { bottom: 8px; }
+.ex-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); z-index: 3; }
+.ex-playhead::before { content: ""; position: absolute; left: -4px; top: 0; width: 10px; height: 10px; background: var(--accent); }
+.ex-ratios { display: flex; gap: 6px; margin-top: 4px; }
+.ex-ratio { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; height: 92px; background: var(--raised); color: var(--text2); font: var(--type-label); }
+.ex-ratio.on { color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+.ex-ratio i { display: block; background: var(--text3); }
+.ex-ratio.on i { background: var(--text); }
+.ex-ratio small { font: var(--type-caption); color: var(--text2); }
+.r916 { width: 22px; height: 38px; }
+.r11 { width: 32px; height: 32px; }
+.r169 { width: 46px; height: 26px; }
+.ex-size { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 8px; padding: 0 14px; background: var(--raised); }
+.ex-size svg { color: var(--text2); }
+
 `;
 
 
@@ -1244,6 +1348,30 @@ const btDeviceSheet = `<div class="scrim"></div><div class="sheet" style="paddin
 const btScaleScreen = (overlay = "") => `<div class="screen">${statusBar()}<div class="head"><div class="eyebrow">Kitchen Scale</div><div style="font:300 40px/1.1 var(--font);margin-top:2px">0 g</div></div><div class="caption" style="padding:4px 16px 10px">No scale connected.</div><div style="padding:6px 16px 12px">${button("Connect a scale", { icon: "bluetooth", primary: true, touch: true }).replace("<lc-button", '<lc-button style="width:100%;justify-content:center"')}</div><div class="note2">Kitchen Scale is an app you made in the Workshop. A device is shared with it only when you pick one.</div>${overlay}${navbar()}</div>`;
 const btPickerSheet = `<div class="scrim"></div><div class="sheet" style="padding:0 20px calc(var(--navbar-clear) + 14px)"><div class="grip"></div><div class="row" style="gap:12px;align-items:flex-start"><span class="btmark" style="background:var(--accent);color:#fff">${icon("wrench", 20)}</span><div><div class="title">Kitchen Scale wants a Bluetooth device</div><div class="caption" style="margin-top:6px">Pick the device the app may use.</div></div></div><div class="eyebrow" style="margin:16px 0 2px">Nearby</div>${fitDevice("Acaia Pearl", "Scale · signal −54 dBm", true)}${fitDevice("Mi Smart Scale 2", "Scale · signal −71 dBm", false)}${fitDevice("Unnamed device", "Device · ends 9C:1E · signal −83 dBm", false)}<div class="caption" style="margin-top:8px">Only the device you pick is shared with Kitchen Scale.</div><div class="row" style="margin-top:14px">${button("Cancel", { touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}</div></div>`;
 
+// Studio, webcam and editor (Dec 13): Studio mixes the screen, the webcam, code and images and
+// records the mix; the Webcam is Camera's video mode; the Editor trims, captions and exports the
+// take. The stage comes first and the controls stay within the thumb's reach; Record is the only red.
+const stMic = (live = false) => `<div class="bars">${[7, 12, 19, 15, 10, 17, 8].map((h, i) => `<i class="${live || i < 4 ? "on" : ""}" style="height:${h}px"></i>`).join("")}</div>`;
+const studioStage = `<div class="st-stage"><div class="st-demo"><div class="st-nav"><span class="st-brand">css</span><span class="st-tab on">For you</span><span class="st-tab">Following</span><span class="st-tab">Popular</span></div><div class="st-hud">Dead zones: 0 of 272 px</div><div class="st-canvas"><div class="st-feed"><div class="st-feedh">Modern CSS in 2026</div><div class="st-feedc">Grid, container queries and subgrid.</div></div><div class="st-pip"></div><div class="st-code"><span class="p">nav</span> { display: <span class="k">grid</span>; gap: <span class="k">.5rem</span>; }
+<span class="p">@container</span> (width &gt; 30rem) {
+  .feed { columns: <span class="k">2</span>; }
+}
+<span class="p">:focus-visible</span> { outline: <span class="k">2px</span> solid; }</div></div></div><span class="st-chip">${icon("camera", 13)}Code + camera</span></div>`;
+const studioScenes = `<div class="st-scenes"><span class="st-scene">Full</span><span class="st-scene">PiP</span><span class="st-scene on">Code</span></div>`;
+const studioSources = `<div class="st-sources"><span class="st-src">${icon("gridview", 15)}Screen</span><span class="st-src">${icon("camera", 15)}Webcam</span><span class="st-src">${icon("terminal", 15)}Code</span><span class="st-src">${icon("star", 15)}Logo</span></div>`;
+const studioRecord = `<div class="st-foot"><span class="st-record" role="button" aria-label="Record"><i></i></span><div class="st-meta"><span class="st-timer">00:00</span><span class="caption">Videos</span></div><div class="st-mic">${stMic(false)}<span class="lb">Mic</span></div></div>`;
+const studioRecording = `<div class="st-foot"><span class="st-stop" role="button" aria-label="Stop recording"><i></i></span><span class="st-pause" role="button" aria-label="Pause recording">${icon("pause", 24)}</span><div class="st-meta"><span class="st-timer">04:12</span><span class="caption">Recording to Videos</span></div><div class="st-mic">${stMic(true)}<span class="lb">Mic live</span></div></div>`;
+const studioScreen = ({ recording = false } = {}) => `<div class="screen">${statusBar()}${recording ? `<div class="st-recbar"><span class="dot"></span><span class="rec">REC</span><span class="time">04:12</span></div>` : ""}<div class="head"><div class="eyebrow">Studio</div><div class="st-title">studio</div></div>${studioStage}${studioScenes}${studioSources}${recording ? studioRecording : studioRecord}${navbar()}</div>`;
+
+const webcamScreen = ({ recording = false } = {}) => `<div class="screen nobar" style="padding-bottom:0"><div class="cam" style="background-image:url(../assets/wallpaper-dawn.png)"></div>${statusBar({ style: "background:transparent;color:#fff" })}<div class="camtop${recording ? "" : " wbcol"}"${recording ? ' style="padding-top:10px"' : ""}>${recording ? `<div class="wbrecbar"><i></i>REC 00:12</div>` : `<span class="camchip">${icon("camera", 14)}Front camera · 1080p</span><div class="wbuse"><span class="wbuseact">${icon("camera", 14)}Use in Studio</span><span class="wbusehint">Studio can use this camera as a source</span></div>`}</div>${recording ? `<div class="wbtoast">Saved to Videos</div>` : ""}<div class="wbmode"><span>Photo</span><span class="on">Video</span></div><div class="wbband"><span class="lastshot wbclip" style="background-image:url(../assets/wallpaper-dawn.png)"><span class="pl">${icon("play", 18)}</span></span>${recording ? `<span class="wbstop" role="button" aria-label="Stop recording"><i></i></span>` : `<span class="wbrec" role="button" aria-label="Record video"><i></i></span>`}<span class="wbright"><span class="camside" aria-label="Microphone">${icon("mic", 24)}</span><span class="camside" aria-label="Switch camera">${icon("reload", 24)}</span></span></div>${navbar()}</div>`;
+
+const exWave = [5, 9, 14, 8, 18, 11, 6, 15, 20, 10, 7, 13, 19, 9, 6, 12, 16, 8, 14, 20, 11, 7, 15, 9, 18, 6, 12, 17, 10, 8, 14, 19, 7, 11, 16, 9, 13, 6, 10, 15];
+const editorPreview = `<div class="ex-preview"><span class="ex-playbig"><i>${icon("play", 28)}</i></span></div>`;
+const editorTransport = `<div class="ex-transport"><span class="ex-tbtn" aria-label="Back 10 seconds">${icon("prev", 20)}</span><span class="ex-tplay" aria-label="Play">${icon("play", 24)}</span><span class="ex-tbtn" aria-label="Forward 10 seconds">${icon("next", 20)}</span><span class="ex-time"><b>0:12</b> / 0:53</span></div>`;
+const editorTimeline = `<div class="ex-tl"><div class="ex-caps"><span class="ex-cap" style="left:4%;width:23%">The cascade</span><span class="ex-cap" style="left:28%;width:35%">Container queries</span><span class="ex-cap" style="left:64%;width:25%">Subgrid</span></div><div class="ex-strip">${Array.from({ length: 7 }, () => "<span></span>").join("")}</div><div class="ex-wave">${exWave.map((h) => `<i style="height:${h}px"></i>`).join("")}</div><span class="ex-trim is-start"></span><span class="ex-trim is-end"></span><span class="ex-playhead" style="left:23%"></span></div>`;
+const editorScreen = (overlay = "") => `<div class="screen">${statusBar()}<div class="head"><div class="eyebrow">Editor</div><div class="st-title">editor</div></div>${editorPreview}${editorTransport}${editorTimeline}<div class="grow"></div>${commandBar([{ icon: "x", text: "Cut" }, { icon: "notes", text: "Caption" }, { icon: "music", text: "Music" }, { icon: "send", text: "Export", primary: true }], { touch: true })}${overlay}${navbar()}</div>`;
+const editorExportSheet = `<div class="scrim"></div><div class="sheet" style="padding:0 20px calc(var(--navbar-clear) + 14px)"><div class="grip"></div><div class="title">Export</div><div class="caption" style="margin:6px 0 12px">The cut, with captions and music.</div><div class="ex-ratios"><span class="ex-ratio on"><i class="r916"></i>9:16<small>Shorts</small></span><span class="ex-ratio"><i class="r11"></i>1:1<small>Post</small></span><span class="ex-ratio"><i class="r169"></i>16:9<small>Landscape</small></span></div><div class="ex-size"><div class="grow"><div>1080p</div><div class="caption">1080 × 1920 · 0:53</div></div>${icon("chevron", 18)}</div><div class="row" style="gap:8px;margin-top:16px">${button("Cancel", { touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}${button("Export", { primary: true, touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}</div></div>`;
+
 export default (tokensCss) => {
   const B = (file, title, body, note, wall = false) => ({ file, title, w: W, h: H, note, html: board({ title, tokensCss, body, css, bodyClass: wall ? "wall" : "" }) });
   return {
@@ -1315,6 +1443,14 @@ export default (tokensCss) => {
         B("Photos.dc.html", "Photos: every photo by day", photosScreen(), "Days are eyebrows (Today, Yesterday, then the date), four thumbnails a row, the backend making and keeping them small so the grid scrolls fast. A tap opens the viewer; a long press selects, as in Files."),
         B("PhotoViewer.dc.html", "One photo", photoViewer(), "The photo alone on black, the whole of it; swipe for the next or the previous, pinch to zoom, a tap hides the bars. Above, when and with which camera; below, Info and Delete."),
         B("PhotoDelete.dc.html", "Delete asks first", photoViewer({ overlay: `<div class="scrim"></div><div class="sheet" style="padding:0 20px var(--navbar-clear)"><div class="grip"></div><div class="title">Delete this photo?</div><div class="caption" style="margin:8px 0 22px">It stays in Trash for 30 days, then goes for good.</div><div class="row" style="gap:8px">${button("Cancel", { touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}${button("Delete", { primary: true, touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}</div></div>` }), "As in Files: a sheet from the bottom, Delete beside Cancel. Deleted photos wait in a Trash for 30 days, so a slip can be undone from Files."),
+      ] },
+      { title: "Studio, webcam and editor", date: "Dec 13", note: "Studio mixes the screen, the webcam, code and images and records the mix. The Webcam app is Camera's video mode; the Editor trims, captions and exports the take. Record is the only red. The phone shows the stage first and keeps the controls within the thumb's reach: the stage is the whole screen, a tap on a source edits it, a long press can remove it later, and the phone records the same mix the desktop does. Drawn in Cobalt, the Mustache look's theme.", boards: [
+        B("Studio.dc.html", "Studio: the stage in your pocket", studioScreen(), "The stage is the whole screen: the modern-CSS demo with its dotted grid, the For you / Following / Popular nav in blue debug hit areas, the dead-zone HUD, the code panel and the webcam PiP, named Code + camera. Full, PiP and Code are the scene strip; Screen, Webcam, Code and Logo are the sources as quiet chips. A tap on a source edits it and a long press can remove it later. The phone records the same mix the desktop does, with the timer and Videos beside Record and the mic level at the thumb. Record is the only red."),
+        B("StudioRecording.dc.html", "Studio: recording, with the stage live", studioScreen({ recording: true }), "Recording changes only what must: a crimson REC band with 04:12, Stop and Pause, Recording to Videos, and a live mic. The stage keeps running and the Code + camera scene stays selected. No other colour is added."),
+        B("Webcam.dc.html", "Webcam: video, not just a photo", webcamScreen(), "The Webcam is Camera's video mode, not another app: the same orange Camera, the picture edge to edge under a transparent status bar, the controls on a dark band above the bar. Photo and Video switch in place with Video selected; the chip names Front camera · 1080p. Record is crimson, the last clip is a square, and the mic and camera switch sit beside it. Use in Studio says the camera can be a Studio source."),
+        B("WebcamRecording.dc.html", "Webcam: recording a clip", webcamScreen({ recording: true }), "The same viewfinder in the recording state: REC 00:12 rides at the top, the record control becomes Stop, and the last clip says Saved to Videos."),
+        B("Editor.dc.html", "Editor: trim, caption and export on the phone", editorScreen(), "The phone Editor is trim, caption and export, not a full NLE: the preview and its transport, then the horizontal timeline with the video strip, caption blocks from the CSS episode, the audio waveform, trim handles and the accent playhead. Cut, Caption, Music and Export are the commands; Export is primary."),
+        B("EditorExport.dc.html", "Export: the system sheet", editorScreen(editorExportSheet), "The system sheet from the bottom: 9:16, 1:1 or 16:9 and 1080p, then Cancel and Export. The same sheet language as the phone's other boards."),
       ] },
       { title: "Store", date: "Nov 22", note: "The store installs web apps: sites and PWAs from a catalogue reviewed in the open (carlOS's apps/), some with an adapter that lays a site out for a phone. An installed app is an app, not a tab: its tile on Start, its row in All apps, its own window and card in the switcher, no address bar, the browser's logins. Installing is where it may notify. Its places are pivots here and the nav pane on the desktop: discover, categories, installed. The browser's More offers Install on a site the catalogue knows or one with a manifest; search finds what isn't installed yet.", boards: [
         B("Store.dc.html", "Store: discover", `<div class="screen">${statusBar()}${storeHead(0)}<div style="padding:10px 16px 0">${field({ text: "Search apps and sites", touch: true })}</div><div class="grow" style="overflow:hidden;padding:14px 16px 0"><div class="hero" style="background:#6965db"><span class="art">${glyph("notes", 64)}</span><span class="eyebrow" style="color:#fff;opacity:.8">This week</span><div style="font:300 28px/1.1 var(--font)">Excalidraw</div><div class="caption" style="color:#fff">Diagrams that look drawn by hand. Works offline.</div></div>${shelf("messaging")}${shelf("ai")}${shelf("read")}</div>${navbar()}</div>`, "The week's pick in its own colour, then the shelves, each a row of the apps' tiles exactly as Start will show them. A tile opens the app's page."),
