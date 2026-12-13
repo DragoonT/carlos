@@ -1626,6 +1626,28 @@ describe("store uninstallApp", () => {
     });
   });
 
+  it("forgets what else belonged to the app, and does not throw when that fails", async () => {
+    await withStore(async (harness) => {
+      const forgotten: string[] = [];
+      const store = await harness.store({
+        onUninstall: async (id) => {
+          forgotten.push(id);
+        },
+      });
+      await store.installApp(validApp({ id: "gone" }), choiceOf());
+      await store.uninstallApp("gone");
+      assert.deepEqual(forgotten, ["gone"]);
+
+      const failing = await harness.store({
+        onUninstall: () => {
+          throw new Error("the cleanup failed");
+        },
+      });
+      await failing.installApp(validApp({ id: "again" }), choiceOf());
+      await assert.doesNotReject(() => failing.uninstallApp("again"));
+    });
+  });
+
   it("removes the app's saved layout folder, and a missing one is fine", async () => {
     await withStore(async (harness) => {
       harness.bodies.set(CATALOGUE_URL, catalogueBody([validApp({ id: "whatsapp" })]));

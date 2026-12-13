@@ -842,16 +842,27 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("bluetooth.pick", []), "bluetooth.pick takes one object");
     assert.equal(argumentError("bluetooth.pick", [{ services: ["nope"] }]), "bluetooth.pick's services are full UUIDs or 4 or 8 hex digits");
     assert.equal(argumentError("bluetooth.pick", [{ services: Array.from({ length: MAX_BLUETOOTH_SERVICES + 1 }, () => "181d") }]), "bluetooth.pick's services are at most " + String(MAX_BLUETOOTH_SERVICES) + " UUIDs");
+    assert.equal(argumentError("bluetooth.pick", [{ optionalServices: ["nope"] }]), "bluetooth.pick's optionalServices are full UUIDs or 4 or 8 hex digits");
+    assert.equal(argumentError("bluetooth.pick", [{ optionalServices: Array.from({ length: MAX_BLUETOOTH_SERVICES + 1 }, () => "180f") }]), "bluetooth.pick's optionalServices are at most " + String(MAX_BLUETOOTH_SERVICES) + " UUIDs");
+    assert.equal(argumentError("bluetooth.pick", [{ optionalServices: "180f" }]), "bluetooth.pick's optionalServices are at most " + String(MAX_BLUETOOTH_SERVICES) + " UUIDs");
     assert.equal(argumentError("bluetooth.pick", [{ name: "x".repeat(MAX_BLUETOOTH_NAME + 1) }]), "bluetooth.pick's name is text of at most " + String(MAX_BLUETOOTH_NAME) + " characters");
     assert.equal(argumentError("bluetooth.pick", [{ all: "yes" }]), "bluetooth.pick's all must be a boolean");
     assert.deepEqual(readBluetoothPick([{ services: ["181d", "0000180D-0000-1000-8000-00805F9B34FB"], name: "Scale", all: true }]), {
       value: {
         services: ["0000181d-0000-1000-8000-00805f9b34fb", "0000180d-0000-1000-8000-00805f9b34fb"],
+        optionalServices: [],
         name: "Scale",
         all: true,
       },
     });
-    assert.deepEqual(readBluetoothPick([{ services: ["0000181d"] }]), { value: { services: ["0000181d-0000-1000-8000-00805f9b34fb"], all: false } });
+    assert.deepEqual(readBluetoothPick([{ services: ["0000181d"] }]), { value: { services: ["0000181d-0000-1000-8000-00805f9b34fb"], optionalServices: [], all: false } });
+    assert.deepEqual(readBluetoothPick([{ services: ["181d"], optionalServices: ["180f", "0000180D-0000-1000-8000-00805F9B34FB", "180f"] }]), {
+      value: {
+        services: ["0000181d-0000-1000-8000-00805f9b34fb"],
+        optionalServices: ["0000180f-0000-1000-8000-00805f9b34fb", "0000180d-0000-1000-8000-00805f9b34fb"],
+        all: false,
+      },
+    });
     assert.equal(argumentError("bluetooth.devices", []), null);
     assert.equal(argumentError("bluetooth.devices", [{}]), null);
     assert.equal(argumentError("bluetooth.devices", ["x"]), "bluetooth.devices takes no arguments");

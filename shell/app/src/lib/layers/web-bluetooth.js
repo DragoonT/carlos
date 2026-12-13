@@ -239,10 +239,8 @@ export function installWebBluetooth(win) {
 
   /** @type {Map<string, BluetoothDevice>} */
   const devices = new Map();
-  /** @type {Map<string, Set<string>>} */
-  const allowed = new Map();
-  /** @type {Set<string>} */
-  const openServices = new Set();
+  /** The services each picked device was granted, as the pick answered them. @type {Map<string, Set<string>>} */
+  const granted = new Map();
   /** @type {Map<string, BluetoothRemoteGATTCharacteristic>} */
   const characteristics = new Map();
 
@@ -261,8 +259,7 @@ export function installWebBluetooth(win) {
 
   /** @param {string} id @param {string} uuid @returns {boolean} */
   const isAllowed = (id, uuid) => {
-    if (openServices.has(id)) return true;
-    const set = allowed.get(id);
+    const set = granted.get(id);
     return set !== undefined && set.has(uuid);
   };
 
@@ -295,8 +292,7 @@ export function installWebBluetooth(win) {
     async forget() {
       await carlos.request("bluetooth.forget", [{ device: this._id }]);
       devices.delete(this._id);
-      allowed.delete(this._id);
-      openServices.delete(this._id);
+      granted.delete(this._id);
     }
   }
 
@@ -344,12 +340,14 @@ export function installWebBluetooth(win) {
       if (!this._connected) throw exception("NetworkError", "the device is not connected");
       const wanted = uuid === undefined ? null : BluetoothUUID.getService(uuid);
       if (wanted !== null && !isAllowed(this._device.id, wanted)) {
-        throw exception("SecurityError", "this service is not granted to the app");
+        throw exception("SecurityError", "Origin is not allowed to access the service. Tip: Add the service UUID to 'optionalServices' in requestDevice() options.");
       }
       /** @type {BluetoothRemoteGATTService[]} */
       const found = [];
       for (const data of this._services) {
         const serviceUuid = canonicalAlias(data.uuid);
+        // Only the services the pick granted, whatever else the connect answered.
+        if (!isAllowed(this._device.id, serviceUuid)) continue;
         if (wanted !== null && serviceUuid !== wanted) continue;
         found.push(new BluetoothRemoteGATTService(this, data, serviceUuid));
       }
@@ -603,7 +601,7 @@ export function installWebBluetooth(win) {
       }
 
       /** @type {Record<string, unknown>} */
-      const payload = { services: services, all: acceptAll };
+      const payload = { services: services, optionalServices: optional, all: acceptAll };
       if (typeof name === "string") payload.name = name;
       if (typeof namePrefix === "string") payload.namePrefix = namePrefix;
 
@@ -629,10 +627,7 @@ export function installWebBluetooth(win) {
       if (id === "") throw exception("NotFoundError", "User cancelled the requestDevice() chooser.");
       const device = deviceOf(id, info.name);
 
-      const granted = allowed.get(id) ?? new Set();
-      for (const uuid of services) granted.add(uuid);
-      for (const uuid of optional) granted.add(uuid);
-      allowed.set(id, granted);
+      granted.set(id, new Set(listOf(info.services).map((service) => canonicalAlias(service))));
       return device;
     }
 
@@ -645,8 +640,8 @@ export function installWebBluetooth(win) {
         const info = record(item);
         const id = typeof info.id === "string" ? info.id : "";
         if (id === "") continue;
-        // A device from getDevices was granted earlier, so the backend may answer every service.
-        openServices.add(id);
+        // The backend answers the services this device was granted; the layer uses exactly those.
+        granted.set(id, new Set(listOf(info.services).map((service) => canonicalAlias(service))));
         found.push(deviceOf(id, info.name));
       }
       return found;

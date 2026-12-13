@@ -6,6 +6,7 @@ import { hostScripts } from "../src/lib/host-scripts.js";
 
 const WEIGHT_SCALE = "0000181d-0000-1000-8000-00805f9b34fb";
 const HEART_RATE = "0000180d-0000-1000-8000-00805f9b34fb";
+const BATTERY_SERVICE = "0000180f-0000-1000-8000-00805f9b34fb";
 const WEIGHT_MEASUREMENT = "00002a9d-0000-1000-8000-00805f9b34fb";
 const BATTERY_LEVEL = "00002a19-0000-1000-8000-00805f9b34fb";
 const DEVICE = "AA:BB:CC:DD:EE:FF";
@@ -73,16 +74,24 @@ const openPage = (answers) => {
 };
 
 /**
- * @typedef {{ requestDevice: (options: unknown) => Promise<DeviceLike>, getDevices: () => Promise<unknown[]>, getAvailability: () => Promise<boolean> }} BluetoothLike
+ * @typedef {{ requestDevice: (options: unknown) => Promise<DeviceLike>, getDevices: () => Promise<DeviceLike[]>, getAvailability: () => Promise<boolean> }} BluetoothLike
  * @typedef {{ id: string, name: string | null, gatt: ServerLike, addEventListener: (type: string, fn: (event: unknown) => void) => void }} DeviceLike
- * @typedef {{ connected: boolean, connect: () => Promise<ServerLike>, getPrimaryService: (uuid: unknown) => Promise<ServiceLike> }} ServerLike
+ * @typedef {{ connected: boolean, connect: () => Promise<ServerLike>, getPrimaryService: (uuid: unknown) => Promise<ServiceLike>, getPrimaryServices: (uuid?: unknown) => Promise<ServiceLike[]> }} ServerLike
  * @typedef {{ uuid: string, getCharacteristic: (uuid: unknown) => Promise<CharacteristicLike> }} ServiceLike
  * @typedef {{ uuid: string, value: DataView | null, properties: Record<string, boolean>, readValue: () => Promise<DataView>, writeValueWithoutResponse: (buffer: unknown) => Promise<void>, startNotifications: () => Promise<CharacteristicLike>, addEventListener: (type: string, fn: (event: unknown) => void) => void }} CharacteristicLike
  * @typedef {{ getService: (name: unknown) => string, getCharacteristic: (name: unknown) => string, canonicalUUID: (alias: unknown) => string }} UuidLike
  */
 
 const CONNECTED = {
-  "bluetooth.pick": () => ({ device: { id: DEVICE, name: "Scale" } }),
+  // The pick grants its filter services plus the optional ones, as the backend does.
+  "bluetooth.pick": (/** @type {Record<string, unknown>} */ payload) => ({
+    device: {
+      id: DEVICE,
+      name: "Scale",
+      services: [...listOf(payload.services), ...listOf(payload.optionalServices)],
+    },
+  }),
+  // The connect may answer more than was granted; the layer keeps to the grant.
   "bluetooth.connect": () => ({
     ok: true,
     services: [{
@@ -91,14 +100,20 @@ const CONNECTED = {
         { uuid: WEIGHT_MEASUREMENT, properties: ["read", "notify"] },
         { uuid: BATTERY_LEVEL, properties: ["read", "write", "write-without-response"] },
       ],
+    }, {
+      uuid: HEART_RATE,
+      characteristics: [{ uuid: "00002a37-0000-1000-8000-00805f9b34fb", properties: ["notify"] }],
     }],
   }),
   "bluetooth.read": () => ({ ok: true, value: base64([1, 2, 3, 4]) }),
   "bluetooth.write": () => ({ ok: true }),
   "bluetooth.notify": () => ({ ok: true }),
   "bluetooth.disconnect": () => ({ ok: true }),
-  "bluetooth.devices": () => [{ id: DEVICE, name: "Scale", connected: false }],
+  "bluetooth.devices": () => [{ id: DEVICE, name: "Scale", connected: false, services: [WEIGHT_SCALE] }],
 };
+
+/** @param {unknown} value @returns {unknown[]} */
+const listOf = (value) => (Array.isArray(value) ? value : []);
 
 /** @param {Record<string, unknown>} page @returns {Promise<CharacteristicLike>} */
 const weightCharacteristic = async (page) => {
@@ -124,7 +139,7 @@ describe("the Web Bluetooth layer", () => {
     assert.equal(device.name, "Scale");
     assert.deepEqual(plain(calls[0]), {
       method: "bluetooth.pick",
-      args: [{ services: [WEIGHT_SCALE], all: false }],
+      args: [{ services: [WEIGHT_SCALE], optionalServices: [BATTERY_SERVICE], all: false }],
     });
 
     await device.gatt.connect();
@@ -178,6 +193,48 @@ describe("the Web Bluetooth layer", () => {
     await device.gatt.connect();
     await assert.rejects(
       device.gatt.getPrimaryService("battery_service"),
+      (error) => error instanceof DOMException && error.name === "SecurityError",
+    );
+  });
+
+  it("answers only granted services, refusing others and not finding a granted one absent", async () => {
+    const page = openPage(CONNECTED);
+    const device = await page.window.navigator.bluetooth.requestDevice({
+      filters: [{ services: ["weight_scale"] }],
+      optionalServices: ["battery_service"],
+    });
+    await device.gatt.connect();
+    const services = await device.gatt.getPrimaryServices();
+    assert.deepEqual(plain(services.map((service) => service.uuid)), [WEIGHT_SCALE]);
+    await assert.rejects(
+      device.gatt.getPrimaryService("heart_rate"),
+      (error) => error instanceof DOMException && error.name === "SecurityError"
+        && error.message === "Origin is not allowed to access the service. Tip: Add the service UUID to 'optionalServices' in requestDevice() options.",
+    );
+    await assert.rejects(
+      device.gatt.getPrimaryService("battery_service"),
+      (error) => error instanceof DOMException && error.name === "NotFoundError",
+    );
+  });
+
+  it("takes getDevices' answered services as the grant", async () => {
+    const page = openPage({
+      ...CONNECTED,
+      "bluetooth.devices": () => [{ id: DEVICE, name: "Scale", connected: false, services: [HEART_RATE] }],
+      "bluetooth.connect": () => ({
+        ok: true,
+        services: [
+          { uuid: HEART_RATE, characteristics: [] },
+          { uuid: WEIGHT_SCALE, characteristics: [] },
+        ],
+      }),
+    });
+    const [device] = await page.window.navigator.bluetooth.getDevices();
+    await device.gatt.connect();
+    const services = await device.gatt.getPrimaryServices();
+    assert.deepEqual(plain(services.map((service) => service.uuid)), [HEART_RATE]);
+    await assert.rejects(
+      device.gatt.getPrimaryService("weight_scale"),
       (error) => error instanceof DOMException && error.name === "SecurityError",
     );
   });

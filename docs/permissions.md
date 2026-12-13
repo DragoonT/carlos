@@ -122,9 +122,10 @@ ways it can be asked for.
 
 **Bluetooth.** An app that declares `bluetooth` gets the carlOS Bluetooth API and
 `navigator.bluetooth` over it: its picker is the consent, and the device the person picks is
-granted to that app, with no prompt before it. An app that did not declare it is refused, with
-nothing shown. It is an install permission: on at install with the declaration, and changeable
-after in the app's permissions.
+granted to that app, with no prompt before it. The person removes a granted device in Settings ›
+Privacy › Permissions › Bluetooth, under the app; the app picking it again grants it again. An app
+that did not declare it is refused, with nothing shown. It is an install permission: on at install
+with the declaration, and changeable after in the app's permissions.
 
 ## The decision
 

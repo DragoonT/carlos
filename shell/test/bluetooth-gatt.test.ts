@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -16,6 +16,10 @@ const HID_SERVICE = "00001812-0000-1000-8000-00805f9b34fb";
 const SERVICE_PATH = SCALE_PATH + "/service001d";
 const CHARACTERISTIC_PATH = SERVICE_PATH + "/char002b";
 const HID_PATH = SCALE_PATH + "/service0012";
+const OTHER_SERVICE = "0000180a-0000-1000-8000-00805f9b34fb";
+const OTHER_CHARACTERISTIC = "00002a29-0000-1000-8000-00805f9b34fb";
+const OTHER_SERVICE_PATH = SCALE_PATH + "/service000a";
+const OTHER_CHARACTERISTIC_PATH = OTHER_SERVICE_PATH + "/char0029";
 const HEART_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb";
 const STRAP = "C8:1F:2A:3B:4C:5D";
 const STRAP_PATH = ADAPTER_PATH + "/dev_C8_1F_2A_3B_4C_5D";
@@ -43,6 +47,10 @@ const objectsWith = (value = [0x00, 0x14, 0x37]): Objects => ({
     "org.bluez.GattCharacteristic1": { UUID: prop("s", WEIGHT_CHARACTERISTIC), Flags: prop("as", ["read", "notify"]), Value: prop("ay", value) },
   },
   [HID_PATH]: { "org.bluez.GattService1": { UUID: prop("s", HID_SERVICE) } },
+  [OTHER_SERVICE_PATH]: { "org.bluez.GattService1": { UUID: prop("s", OTHER_SERVICE) } },
+  [OTHER_CHARACTERISTIC_PATH]: {
+    "org.bluez.GattCharacteristic1": { UUID: prop("s", OTHER_CHARACTERISTIC), Flags: prop("as", ["read"]) },
+  },
 });
 
 const scanObjects = (): Objects => ({
@@ -254,7 +262,7 @@ describe("the Bluetooth core for apps", () => {
       const bus = new FakeBus();
       const timers = new FakeTimers();
       const gatt = make(dir, bus, timers);
-      gatt.grant("fitness", SCALE, "Kitchen Scale");
+      gatt.grant("fitness", SCALE, "Kitchen Scale", [WEIGHT_SERVICE]);
       const result = await gatt.connect("fitness", SCALE);
       assert.equal(result.ok, true, result.reason);
       assert.deepEqual(result.services, [
@@ -266,12 +274,83 @@ describe("the Bluetooth core for apps", () => {
     });
   });
 
+  it("refuses a service outside the grant before touching BlueZ", async () => {
+    await withDir(async (dir) => {
+      const bus = new FakeBus();
+      const timers = new FakeTimers();
+      const gatt = make(dir, bus, timers);
+      gatt.grant("fitness", SCALE, "Kitchen Scale", [WEIGHT_SERVICE]);
+
+      const read = await gatt.read("fitness", SCALE, OTHER_SERVICE, OTHER_CHARACTERISTIC);
+      assert.deepEqual(read, { ok: false, reason: "that service was not granted to this app", value: "" });
+      const write = await gatt.write("fitness", SCALE, OTHER_SERVICE, OTHER_CHARACTERISTIC, "AQID", true);
+      assert.deepEqual(write, { ok: false, reason: "that service was not granted to this app" });
+      const notify = await gatt.notify("fitness", SCALE, OTHER_SERVICE, OTHER_CHARACTERISTIC, true);
+      assert.deepEqual(notify, { ok: false, reason: "that service was not granted to this app" });
+
+      assert.equal(bus.count("org.bluez.Device1", "Connect"), 0);
+      assert.equal(bus.count("org.bluez.GattCharacteristic1", "ReadValue"), 0);
+      assert.equal(bus.count("org.bluez.GattCharacteristic1", "WriteValue"), 0);
+      assert.equal(bus.count("org.bluez.GattCharacteristic1", "StartNotify"), 0);
+    });
+  });
+
+  it("widens a grant on a second request", async () => {
+    await withDir(async (dir) => {
+      const bus = new FakeBus();
+      const timers = new FakeTimers();
+      const gatt = make(dir, bus, timers);
+      gatt.grant("fitness", SCALE, "Kitchen Scale", [WEIGHT_SERVICE]);
+      gatt.grant("fitness", SCALE, "Kitchen Scale", [OTHER_SERVICE, WEIGHT_SERVICE]);
+
+      const devices = await gatt.granted("fitness");
+      assert.deepEqual(devices[0]?.services, [WEIGHT_SERVICE, OTHER_SERVICE]);
+      const result = await gatt.connect("fitness", SCALE);
+      assert.deepEqual(result.services.map((service) => service.uuid), [OTHER_SERVICE, WEIGHT_SERVICE]);
+    });
+  });
+
+  it("reads an old grant with no services as none", async () => {
+    await withDir(async (dir) => {
+      writeFileSync(
+        join(dir, "bluetooth-gatt.json"),
+        JSON.stringify({ fitness: { [SCALE]: { id: SCALE, name: "Kitchen Scale" } } }),
+      );
+      const gatt = make(dir, new FakeBus(), new FakeTimers());
+      const devices = await gatt.granted("fitness");
+      assert.deepEqual(devices, [{ id: SCALE, name: "Kitchen Scale", connected: false, services: [] }]);
+    });
+  });
+
+  it("forgets an app's grants and stops its notifications", async () => {
+    await withDir(async (dir) => {
+      const bus = new FakeBus();
+      const timers = new FakeTimers();
+      const events: Array<{ name: string; value: unknown }> = [];
+      const gatt = make(dir, bus, timers, (name, value) => events.push({ name, value }));
+      gatt.grant("fitness", SCALE, "Kitchen Scale", [WEIGHT_SERVICE]);
+      await gatt.connect("fitness", SCALE);
+      await gatt.notify("fitness", SCALE, WEIGHT_SERVICE, WEIGHT_CHARACTERISTIC, true);
+
+      await gatt.forgetApp("fitness");
+
+      assert.deepEqual(await gatt.granted("fitness"), []);
+      assert.equal(bus.count("org.bluez.GattCharacteristic1", "StopNotify"), 1);
+      setValue(bus.objects, [0x00, 0x1e, 0x37]);
+      bus.fire();
+      await flush();
+      assert.equal(events.filter((event) => event.name === "bluetoothAppValue").length, 0);
+      const reloaded = make(dir, new FakeBus(), new FakeTimers());
+      assert.deepEqual(await reloaded.granted("fitness"), [], "the grant stays gone");
+    });
+  });
+
   it("reads and writes base64, with and without a response", async () => {
     await withDir(async (dir) => {
       const bus = new FakeBus();
       const timers = new FakeTimers();
       const gatt = make(dir, bus, timers);
-      gatt.grant("fitness", SCALE, "Kitchen Scale");
+      gatt.grant("fitness", SCALE, "Kitchen Scale", [WEIGHT_SERVICE]);
       const read = await gatt.read("fitness", SCALE, "181D", "2A9D");
       assert.deepEqual(read, { ok: true, reason: "", value: "ABQ3" });
 
@@ -293,8 +372,8 @@ describe("the Bluetooth core for apps", () => {
       const timers = new FakeTimers();
       const events: Array<{ name: string; value: unknown }> = [];
       const gatt = make(dir, bus, timers, (name, value) => events.push({ name, value }));
-      gatt.grant("fitness", SCALE, "Kitchen Scale");
-      gatt.grant("kitchen", SCALE, "Kitchen Scale");
+      gatt.grant("fitness", SCALE, "Kitchen Scale", [WEIGHT_SERVICE]);
+      gatt.grant("kitchen", SCALE, "Kitchen Scale", [WEIGHT_SERVICE]);
       await gatt.connect("fitness", SCALE);
       await gatt.connect("kitchen", SCALE);
       const notify = await gatt.notify("fitness", SCALE, "181D", "2A9D", true);
@@ -321,7 +400,7 @@ describe("the Bluetooth core for apps", () => {
       const bus = new FakeBus();
       const timers = new FakeTimers();
       const gatt = make(dir, bus, timers);
-      gatt.grant("fitness", SCALE, "Kitchen Scale");
+      gatt.grant("fitness", SCALE, "Kitchen Scale", [WEIGHT_SERVICE]);
       await gatt.connect("fitness", SCALE);
       assert.equal(timers.size, 1);
       assert.equal((timers as unknown as { timers: Map<number, { ms: number }> }).timers.values().next().value?.ms, 30000);
@@ -345,7 +424,7 @@ describe("the Bluetooth core for apps", () => {
       const timers = new FakeTimers();
       const events: Array<{ name: string; value: unknown }> = [];
       const gatt = make(dir, bus, timers, (name, value) => events.push({ name, value }));
-      gatt.grant("fitness", SCALE, "Kitchen Scale");
+      gatt.grant("fitness", SCALE, "Kitchen Scale", [WEIGHT_SERVICE]);
       await gatt.connect("fitness", SCALE);
       await gatt.notify("fitness", SCALE, "181D", "2A9D", true);
 
@@ -362,11 +441,11 @@ describe("the Bluetooth core for apps", () => {
   it("keeps an app's grants across a restart", async () => {
     await withDir(async (dir) => {
       const first = make(dir, new FakeBus(), new FakeTimers());
-      first.grant("fitness", SCALE, "Kitchen Scale");
+      first.grant("fitness", SCALE, "Kitchen Scale", [WEIGHT_SERVICE]);
 
       const second = make(dir, new FakeBus(), new FakeTimers());
       const devices = await second.granted("fitness");
-      assert.deepEqual(devices, [{ id: SCALE, name: "Kitchen Scale", connected: false }]);
+      assert.deepEqual(devices, [{ id: SCALE, name: "Kitchen Scale", connected: false, services: [WEIGHT_SERVICE] }]);
 
       assert.equal(await second.revoke("fitness", SCALE), true);
       assert.deepEqual(await second.granted("fitness"), []);

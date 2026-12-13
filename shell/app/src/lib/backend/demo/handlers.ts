@@ -587,18 +587,23 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   // Weight Measurement characteristic (0x2A9D), which notifies a new weight every second.
   const demoWeightService = "0000181d-0000-1000-8000-00805f9b34fb";
   const demoWeightCharacteristic = "00002a9d-0000-1000-8000-00805f9b34fb";
+  const demoBatteryService = "0000180f-0000-1000-8000-00805f9b34fb";
   const demoWeightValues = ["ABQ3", "AB43", "AHg3", "ANg2"];
   const demoAppGrants: Record<string, BluetoothAppDevice[]> = {
-    fitness: [{ id: "C4:7A:19:3B:52:0E", name: "Kitchen Scale", connected: false }],
+    fitness: [{ id: "C4:7A:19:3B:52:0E", name: "Kitchen Scale", connected: false, services: [demoWeightService, demoBatteryService] }],
   };
   const demoAppNotifyTimers: Record<string, ReturnType<typeof setInterval>> = {};
   const demoAppGrant = (appId: string, id: string): BluetoothAppDevice | undefined => {
     const key = id.trim().toUpperCase();
     return (demoAppGrants[appId] ?? []).find((device) => device.id.toUpperCase() === key);
   };
-  const demoAppServices = (): BluetoothAppService[] => [
-    { uuid: demoWeightService, characteristics: [{ uuid: demoWeightCharacteristic, properties: ["read", "notify"] }] },
-  ];
+  const demoAppServices = (device: BluetoothAppDevice): BluetoothAppService[] => {
+    const services: BluetoothAppService[] = [
+      { uuid: demoWeightService, characteristics: [{ uuid: demoWeightCharacteristic, properties: ["read", "notify"] }] },
+      { uuid: demoBatteryService, characteristics: [] },
+    ];
+    return services.filter((service) => device.services.includes(service.uuid));
+  };
   const stopDemoAppNotify = (appId: string, id: string): void => {
     const key = appId + "|" + id.toUpperCase();
     const timer = demoAppNotifyTimers[key];
@@ -609,7 +614,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   };
   app.handle("bluetoothAppDevices", (args: unknown[]) => {
     const appId = str(args, 0);
-    return Promise.resolve((demoAppGrants[appId] ?? []).map((device) => ({ ...device })));
+    return Promise.resolve((demoAppGrants[appId] ?? []).map((device) => ({ ...device, services: device.services.slice() })));
   });
   app.handle("bluetoothAppGrant", (args: unknown[]) => {
     const appId = str(args, 0);
@@ -618,11 +623,23 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     if (id.length > 0) {
       const list = demoAppGrants[appId] ?? [];
       const existing = list.find((device) => device.id.toUpperCase() === id.toUpperCase());
-      if (existing === undefined) list.push({ id, name, connected: false });
-      else existing.name = name;
+      const services: string[] = existing === undefined ? [] : existing.services.slice();
+      const raw = args[3];
+      if (Array.isArray(raw)) {
+        for (const item of raw) {
+          if (typeof item !== "string" || item.length === 0) continue;
+          const uuid = demoFullUuid(item);
+          if (uuid.length > 0 && !services.includes(uuid)) services.push(uuid);
+        }
+      }
+      if (existing === undefined) list.push({ id, name, connected: false, services });
+      else {
+        existing.name = name;
+        existing.services = services;
+      }
       demoAppGrants[appId] = list;
     }
-    return Promise.resolve((demoAppGrants[appId] ?? []).map((device) => ({ ...device })));
+    return Promise.resolve((demoAppGrants[appId] ?? []).map((device) => ({ ...device, services: device.services.slice() })));
   });
   app.handle("bluetoothAppForget", (args: unknown[]) => {
     const appId = str(args, 0);
@@ -639,7 +656,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     const device = demoAppGrant(appId, str(args, 1));
     if (device === undefined) return Promise.resolve({ ok: false, reason: "the device was not granted to this app", services: [] } satisfies BluetoothAppConnectResult);
     device.connected = true;
-    return Promise.resolve({ ok: true, reason: "", services: demoAppServices() } satisfies BluetoothAppConnectResult);
+    return Promise.resolve({ ok: true, reason: "", services: demoAppServices(device) } satisfies BluetoothAppConnectResult);
   });
   app.handle("bluetoothAppDisconnect", (args: unknown[]) => {
     const appId = str(args, 0);

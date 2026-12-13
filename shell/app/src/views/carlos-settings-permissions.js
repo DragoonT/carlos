@@ -7,7 +7,9 @@
 import View from "@lightstart/light";
 import { html, key } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
+import { effect } from "@lightstart/light/signals";
 import apps from "../controllers/apps.js";
+import bluetooth from "../controllers/bluetooth.js";
 import permissions from "../controllers/permissions.js";
 import preferences from "../controllers/preferences.js";
 import settings from "../controllers/settings.js";
@@ -17,6 +19,7 @@ import { actionItem, endBox, group, item, toggle, valueText } from "./carlos-set
 
 /** @import { Installed } from "../../../contract.ts" */
 /** @import { Permission, SystemFeature } from "../lib/permissions.js" */
+/** @import { Template } from "./carlos-settings-parts.js" */
 
 /** @typedef {{ granted: string[], refused: string[] }} Kept */
 /** @typedef {{ [origin: string]: Kept }} SitePermissions */
@@ -43,6 +46,17 @@ const usedAt = (subject, permission) => {
 };
 
 class SettingsPermissions extends View {
+  connected() {
+    const load = effect(() => {
+      const ids = apps.installed.value
+        .filter((record) => record.uses.includes("bluetooth"))
+        .map((record) => record.id);
+      void bluetooth.loadAppDevices(ids);
+    });
+    this.$own(() => load.dispose());
+    return null;
+  }
+
   /**
    * @param {string} title
    * @param {string} subject
@@ -62,9 +76,11 @@ class SettingsPermissions extends View {
    */
   _appRow(record, permission, install) {
     const subject = "app:" + record.id;
-    if (install)
+    if (install) {
+      const on = permission === "notifications" ? record.notifications : record.granted.includes(permission);
       return key(record.id, item(record.name, usedAt(subject, permission),
-        endBox(toggle(record.notifications, record.name, false, () => void permissions.set(subject, permission, record.notifications ? "refuse" : "allow")))));
+        endBox(toggle(on, record.name, false, () => void permissions.set(subject, permission, on ? "refuse" : "allow")))));
+    }
     const state = stateOf(record, permission);
     return key(record.id, actionItem(record.name, usedAt(subject, permission), valueText(permissionStateWord(state)),
       () => this._choose(t("settings.permissions.appPermissionTitle", { name: record.name, permission: labelOf(permission) }), subject, permission, state)));
@@ -95,6 +111,30 @@ class SettingsPermissions extends View {
     return group(labelOf(permission.id), [...appEntries, ...featureEntries]);
   }
 
+  /**
+   * The apps that declare Bluetooth, each with its switch and the devices it may use, and the
+   * Remove action that takes one back (Settings › Privacy › Permissions › Bluetooth).
+   * @returns {Template}
+   */
+  _bluetoothGroup() {
+    const records = apps.installed.value.filter((record) => record.uses.includes("bluetooth"));
+    if (records.length === 0) return group(labelOf("bluetooth"), [item(t("settings.permissions.noApp"), "")]);
+    /** @type {unknown[]} */
+    const entries = [];
+    for (const record of records) {
+      const subject = "app:" + record.id;
+      const on = record.granted.includes("bluetooth");
+      entries.push(key(record.id, item(record.name, t("settings.permissions.bluetoothCaption"),
+        endBox(toggle(on, record.name, false, () => void permissions.set(subject, "bluetooth", on ? "refuse" : "allow"))))));
+      for (const device of bluetooth.appDevices.value[record.id] ?? []) {
+        const label = device.name.length > 0 ? device.name : t("settings.permissions.unnamedDevice", { address: device.id.slice(-5) });
+        entries.push(key(record.id + ":" + device.id, actionItem(label, device.connected ? t("settings.permissions.connected") : "",
+          valueText(t("settings.permissions.remove")), () => void bluetooth.removeAppDevice(record.id, device.id))));
+      }
+    }
+    return group(labelOf("bluetooth"), entries);
+  }
+
   _sites() {
     const all = /** @type {SitePermissions} */ (preferences.saved.value?.sitePermissions ?? {});
     const origins = Object.keys(all)
@@ -119,6 +159,7 @@ class SettingsPermissions extends View {
     const asked = Object.values(PERMISSIONS).filter((permission) => permission.kind === "asked");
     return html`
       ${asked.map((permission) => this._group(permission))}
+      ${this._bluetoothGroup()}
       ${this._group(PERMISSIONS.notifications)}
       ${this._sites()}
     `;

@@ -231,6 +231,10 @@ const store = new Store({
   emitInstalled: (apps) => route("store", "installed", apps),
   clearSiteData: (origin) => app.clearSiteData(origin),
   clearPartition: (partition, url) => app.clearPartition(partition, url),
+  onUninstall: async (id) => {
+    await heart.forgetApp(id);
+    await gatt.forgetApp(id);
+  },
 });
 setLightApps({ dir: stateDir, systemDir: systemAppsDir, installed: (id) => store.isLightApp(id) });
 

@@ -128,6 +128,7 @@ export interface BluetoothGattOptions {
 interface StoredGrant {
   id: string;
   name: string;
+  services: string[];
 }
 
 interface Subscription {
@@ -158,6 +159,7 @@ interface Access {
   path: string;
   id: string;
   name: string;
+  services: string[];
   reason: string;
 }
 
@@ -269,7 +271,13 @@ export class BluetoothGatt {
         const grant = recordOf(deviceEntry[1]);
         if (grant === null) continue;
         const id = stringOf(grant, "id");
-        grants.set(deviceEntry[0], { id: id.length > 0 ? id : deviceEntry[0], name: stringOf(grant, "name") });
+        const services: string[] = [];
+        for (const raw of stringsOf(grant, "services")) {
+          const uuid = normalizeUuid(raw);
+          if (uuid === "" || isBlockedService(uuid) || services.includes(uuid)) continue;
+          services.push(uuid);
+        }
+        grants.set(deviceEntry[0], { id: id.length > 0 ? id : deviceEntry[0], name: stringOf(grant, "name"), services });
       }
       this.grants.set(appEntry[0], grants);
     }
@@ -279,14 +287,19 @@ export class BluetoothGatt {
     const record: Record<string, Record<string, StoredGrant>> = {};
     for (const appEntry of this.grants) {
       const devices: Record<string, StoredGrant> = {};
-      for (const deviceEntry of appEntry[1]) devices[deviceEntry[0]] = { id: deviceEntry[1].id, name: deviceEntry[1].name };
+      for (const deviceEntry of appEntry[1])
+        devices[deviceEntry[0]] = { id: deviceEntry[1].id, name: deviceEntry[1].name, services: deviceEntry[1].services };
       record[appEntry[0]] = devices;
     }
     writeJson(this.file(), record);
   }
 
-  /** Let an app use a device; the name is what Settings shows before BlueZ answers one. */
-  grant(app: string, device: string, name: string): void {
+  /**
+   * Let an app use a device, adding the services it may use to what it had; the name is what
+   * Settings shows before BlueZ answers one.
+   * @param services full UUIDs, normalised, with invalid and blocklisted ones dropped
+   */
+  grant(app: string, device: string, name: string, services: string[]): void {
     const key = keyOf(device);
     if (app.length === 0 || key.length === 0) return;
     let grants = this.grants.get(app);
@@ -295,7 +308,20 @@ export class BluetoothGatt {
       this.grants.set(app, grants);
     }
     const previous = grants.get(key);
-    grants.set(key, { id: device.trim(), name: name.length > 0 ? name : previous === undefined ? "" : previous.name });
+    const granted = previous === undefined ? [] : previous.services.slice();
+    if (Array.isArray(services)) {
+      for (const raw of services) {
+        if (typeof raw !== "string") continue;
+        const uuid = normalizeUuid(raw);
+        if (uuid === "" || isBlockedService(uuid) || granted.includes(uuid)) continue;
+        granted.push(uuid);
+      }
+    }
+    grants.set(key, {
+      id: device.trim(),
+      name: name.length > 0 ? name : previous === undefined ? "" : previous.name,
+      services: granted,
+    });
     this.save();
   }
 
@@ -308,6 +334,17 @@ export class BluetoothGatt {
     if (had) this.save();
     await this.dropApp(app, key);
     return had;
+  }
+
+  /** Forget an app entirely: drop what it had open, its grants and its hold on each device. */
+  async forgetApp(app: string): Promise<void> {
+    const keys: string[] = [];
+    const grants = this.grants.get(app);
+    if (grants !== undefined) for (const key of grants.keys()) keys.push(key);
+    if (this.grants.delete(app)) this.save();
+    for (const key of keys) await this.dropApp(app, key);
+    for (const holds of this.holds.values()) holds.delete(app);
+    for (const key of keys) if (!this.shouldKeep(key)) this.scheduleRelease(key);
   }
 
   /** The devices an app may use, with whether each is connected now. */
@@ -341,6 +378,7 @@ export class BluetoothGatt {
         id: grant.id,
         name: grant.name.length > 0 ? grant.name : bluezName.length > 0 ? bluezName : grant.id,
         connected: props !== null && boolProperty(props, "Connected"),
+        services: grant.services.slice(),
       });
     }
     list.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0));
@@ -361,7 +399,7 @@ export class BluetoothGatt {
     this.connected.add(access.key);
     this.scheduleRelease(access.key);
     const objects = await this.objects();
-    const services = objects === null ? [] : this.servicesOf(objects, access.path);
+    const services = objects === null ? [] : this.servicesOf(objects, access.path, access.services);
     return { ok: true, reason: "", services };
   }
 
@@ -374,6 +412,7 @@ export class BluetoothGatt {
     const characteristicUuid = normalizeUuid(characteristic);
     if (serviceUuid === "" || characteristicUuid === "") return { ok: false, reason: "a service and a characteristic are needed", value: "" };
     if (isBlockedService(serviceUuid)) return { ok: false, reason: "that service is not available to apps", value: "" };
+    if (!access.services.includes(serviceUuid)) return { ok: false, reason: "that service was not granted to this app", value: "" };
     const connected = await this.ensureConnected(access.path, access.name, access.key);
     if (!connected.ok) return { ok: false, reason: connected.reason, value: "" };
     this.connected.add(access.key);
@@ -405,6 +444,7 @@ export class BluetoothGatt {
     const characteristicUuid = normalizeUuid(characteristic);
     if (serviceUuid === "" || characteristicUuid === "") return { ok: false, reason: "a service and a characteristic are needed" };
     if (isBlockedService(serviceUuid)) return { ok: false, reason: "that service is not available to apps" };
+    if (!access.services.includes(serviceUuid)) return { ok: false, reason: "that service was not granted to this app" };
     const connected = await this.ensureConnected(access.path, access.name, access.key);
     if (!connected.ok) return { ok: false, reason: connected.reason };
     this.connected.add(access.key);
@@ -434,6 +474,7 @@ export class BluetoothGatt {
     const characteristicUuid = normalizeUuid(characteristic);
     if (serviceUuid === "" || characteristicUuid === "") return { ok: false, reason: "a service and a characteristic are needed" };
     if (isBlockedService(serviceUuid)) return { ok: false, reason: "that service is not available to apps" };
+    if (!access.services.includes(serviceUuid)) return { ok: false, reason: "that service was not granted to this app" };
     const connected = await this.ensureConnected(access.path, access.name, access.key);
     if (!connected.ok) return { ok: false, reason: connected.reason };
     this.connected.add(access.key);
@@ -675,19 +716,19 @@ export class BluetoothGatt {
 
   private async access(app: string, device: string): Promise<Access> {
     const key = keyOf(device);
-    if (app.trim().length === 0) return { ok: false, key, path: "", id: "", name: "", reason: "an app is needed" };
-    if (key.length === 0) return { ok: false, key, path: "", id: "", name: "", reason: "a device id is needed" };
+    if (app.trim().length === 0) return { ok: false, key, path: "", id: "", name: "", services: [], reason: "an app is needed" };
+    if (key.length === 0) return { ok: false, key, path: "", id: "", name: "", services: [], reason: "a device id is needed" };
     const grants = this.grants.get(app);
     const grant = grants === undefined ? undefined : grants.get(key);
-    if (grant === undefined) return { ok: false, key, path: "", id: device.trim(), name: "", reason: "the device was not granted to this app" };
+    if (grant === undefined) return { ok: false, key, path: "", id: device.trim(), name: "", services: [], reason: "the device was not granted to this app" };
     const objects = await this.objects();
-    if (objects === null) return { ok: false, key, path: "", id: grant.id, name: grant.name, reason: "Bluetooth is not available" };
+    if (objects === null) return { ok: false, key, path: "", id: grant.id, name: grant.name, services: grant.services, reason: "Bluetooth is not available" };
     const path = this.pathOfDevice(objects, key);
-    if (path === "") return { ok: false, key, path: "", id: grant.id, name: grant.name, reason: "the device was not found" };
+    if (path === "") return { ok: false, key, path: "", id: grant.id, name: grant.name, services: grant.services, reason: "the device was not found" };
     const props = interfaceAt(objects, path, DEVICE);
     const bluezName = props === null ? "" : stringOf(props, "Alias") || stringOf(props, "Name");
     const id = props === null ? grant.id : stringOf(props, "Address") || grant.id;
-    return { ok: true, key, path, id, name: grant.name.length > 0 ? grant.name : bluezName, reason: "" };
+    return { ok: true, key, path, id, name: grant.name.length > 0 ? grant.name : bluezName, services: grant.services, reason: "" };
   }
 
   private async ensureConnected(path: string, name: string, key: string): Promise<BluetoothResult> {
@@ -752,15 +793,15 @@ export class BluetoothGatt {
     return "";
   }
 
-  /** The GATT picture under a device, blocklisted services left out. */
-  private servicesOf(objects: Record<string, unknown>, devicePath: string): BluetoothAppService[] {
+  /** The GATT picture under a device, keeping only the granted services and leaving blocklisted ones out. */
+  private servicesOf(objects: Record<string, unknown>, devicePath: string, allowed: string[]): BluetoothAppService[] {
     const services: BluetoothAppService[] = [];
     for (const entry of Object.entries(objects)) {
       if (!entry[0].startsWith(devicePath + "/")) continue;
       const serviceProps = interfaceAt(objects, entry[0], SERVICE);
       if (serviceProps === null) continue;
       const uuid = normalizeUuid(stringOf(serviceProps, "UUID"));
-      if (uuid === "" || isBlockedService(uuid)) continue;
+      if (uuid === "" || isBlockedService(uuid) || !allowed.includes(uuid)) continue;
       const servicePath = entry[0];
       const characteristics: { uuid: string; properties: string[] }[] = [];
       for (const child of Object.entries(objects)) {
@@ -988,8 +1029,8 @@ export const bluetoothGattService = (gatt: BluetoothGatt): Service =>
     name: "bluetooth-gatt",
     methods: [
       asyncMethod("bluetoothAppDevices", ["string"], (args) => gatt.granted(args.str(0))),
-      asyncMethod("bluetoothAppGrant", ["string", "string", "string"], (args) => {
-        gatt.grant(args.str(0), args.str(1), args.str(2));
+      asyncMethod("bluetoothAppGrant", ["string", "string", "string", "strings"], (args) => {
+        gatt.grant(args.str(0), args.str(1), args.str(2), args.strings(3));
         return gatt.granted(args.str(0));
       }),
       asyncMethod("bluetoothAppForget", ["string", "string"], (args) => gatt.revoke(args.str(0), args.str(1))),

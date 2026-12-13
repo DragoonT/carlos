@@ -12,6 +12,7 @@ import {
   type ScanSession,
   type HeartWorkout,
 } from "../src/heart.ts";
+import { BluetoothGatt } from "../src/bluetooth-gatt.ts";
 import type { HeartRateEvent } from "../contract.ts";
 
 const HEART = "0000180d-0000-1000-8000-00805f9b34fb";
@@ -194,6 +195,9 @@ describe("heart-rate sensors", () => {
       const bus = new FakeBus();
       const heart = new Heart({ dir, call: bus.call, read: bus.read, monitor: bus.monitor, now: () => 1000 });
       assert.deepEqual(await heart.connect("fitness", POLAR), { ok: true, reason: "" });
+      const gatt = new BluetoothGatt({ dir, call: bus.call, read: bus.read, monitor: bus.monitor });
+      const grants = await gatt.granted("fitness");
+      assert.equal(grants[0]?.services.includes(HEART), true, "the heart rate service is granted");
       const refused = await heart.connect("runs", POLAR);
       assert.equal(refused.ok, false);
       assert.equal(refused.reason, POLAR + " belongs to fitness");

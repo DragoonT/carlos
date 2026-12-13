@@ -24,6 +24,7 @@ import { BluetoothGatt } from "./bluetooth-gatt.ts";
 
 const HEART_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb";
 const HEART_CHARACTERISTIC = "00002a37-0000-1000-8000-00805f9b34fb";
+const BATTERY_SERVICE = "0000180f-0000-1000-8000-00805f9b34fb";
 export const ADAPTER = "org.bluez.Adapter1";
 export const DEVICE = "org.bluez.Device1";
 export const BATTERY = "org.bluez.Battery1";
@@ -507,7 +508,7 @@ export class Heart {
       if (!paired.ok) return { ok: false, reason: plainError(paired.error) };
     }
 
-    this.gatt.grant(app, key, name);
+    this.gatt.grant(app, key, name, [HEART_SERVICE, BATTERY_SERVICE]);
     const connected = await this.gatt.connect(app, key);
     if (!connected.ok) return { ok: false, reason: connected.reason };
     let sensor = false;
@@ -558,6 +559,18 @@ export class Heart {
     const device = await this.devicePath(adapter, key);
     if (device !== "") await this.call("org.bluez", adapter, ADAPTER, "RemoveDevice", "o", [device]);
     return true;
+  }
+
+  /** Forget an app entirely: drop its sensors, its ownership and its Bluetooth grants. */
+  async forgetApp(app: string): Promise<void> {
+    const keys: string[] = [];
+    for (const entry of this.owners) if (entry[1] === app) keys.push(entry[0]);
+    for (const key of keys) {
+      await this.disconnect(key);
+      this.owners.delete(key);
+    }
+    if (keys.length > 0) this.save();
+    await this.gatt.forgetApp(app);
   }
 
   /** The devices an app owns, with whether each is connected now. */

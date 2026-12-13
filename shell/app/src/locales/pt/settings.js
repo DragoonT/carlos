@@ -248,6 +248,10 @@ export default {
     noSiteAsked: "Nenhum site pediu nada",
     forget: "Esquecer",
     forgetCaption: "Este site vai perguntar de novo",
+    bluetoothCaption: "Dispositivos que este app pode usar",
+    connected: "Conectado",
+    remove: "Remover",
+    unnamedDevice: "Dispositivo sem nome ({address})",
     systemBy: "carlOS",
   },
   security: {

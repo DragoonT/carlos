@@ -87,6 +87,8 @@ export interface StoreOptions {
   clearSiteData?: (origin: string) => Promise<void>;
   /** Clear a controlled frame's own partition, loading url in it briefly; failures are logged, not thrown. */
   clearPartition?: (partition: string, url: string) => Promise<void>;
+  /** The app was removed from this machine, so its own state goes with it; failures are logged, not thrown. */
+  onUninstall?: (id: string) => void | Promise<void>;
 }
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -866,6 +868,7 @@ export class Store {
   private emitInstalled: ((apps: Installed[]) => void) | null;
   private clearSiteData: ((origin: string) => Promise<void>) | null;
   private clearPartition: ((partition: string, url: string) => Promise<void>) | null;
+  private onUninstall: ((id: string) => void | Promise<void>) | null;
   private apps: Installed[];
   private systemApps: App[];
   private cached: Catalogue | null;
@@ -884,6 +887,7 @@ export class Store {
     this.emitInstalled = options.emitInstalled ?? null;
     this.clearSiteData = options.clearSiteData ?? null;
     this.clearPartition = options.clearPartition ?? null;
+    this.onUninstall = options.onUninstall ?? null;
     this.apps = [];
     this.systemApps = this.loadSystem();
     this.cached = this.loadCatalogue();
@@ -1575,6 +1579,13 @@ export class Store {
         clear(origin).catch((error: unknown) => {
           process.stderr.write("carlos-shell: could not clear " + origin + ": " + messageOf(error) + "\n");
         });
+      }
+    }
+    if (this.onUninstall !== null) {
+      try {
+        await this.onUninstall(id);
+      } catch (error) {
+        process.stderr.write("carlos-shell: could not forget " + id + ": " + messageOf(error) + "\n");
       }
     }
     return this.announce();

@@ -135,8 +135,11 @@ export interface Api {
   // "Apps: one core, two APIs"). The page passes the app id, as heart's calls do.
   /** The devices an app has been granted, with whether each is connected now. */
   bluetoothAppDevices(app: string): BluetoothAppDevice[];
-  /** Grant an app a device (its address) and a name to show; answers the app's new device list. */
-  bluetoothAppGrant(app: string, device: string, name: string): BluetoothAppDevice[];
+  /**
+   * Grant an app a device (its address), a name to show, and the services it may use (full
+   * lower-case UUIDs, added to what it had); answers the app's new device list.
+   */
+  bluetoothAppGrant(app: string, device: string, name: string, services: string[]): BluetoothAppDevice[];
   /** Take a device back from an app; false when it had not been granted. */
   bluetoothAppForget(app: string, device: string): boolean;
   /** Connect a granted device and answer its services, with the blocklisted ones left out. */
@@ -1296,6 +1299,8 @@ export interface BluetoothAppDevice {
   id: string;
   name: string;
   connected: boolean;
+  /** The services the app may use on it, full lower-case UUIDs; connect lists only these. */
+  services: string[];
 }
 
 /** One GATT characteristic an app may reach, with BlueZ's flags lowercased. */

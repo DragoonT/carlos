@@ -1147,25 +1147,40 @@ const bluetoothUuid = (value) => {
 };
 
 /**
- * An app's picker request, checked: the services, a name or name prefix, and whether every device
- * may be picked.
+ * One list of service UUIDs in a picker request, checked and deduplicated.
+ * @param {unknown} given
+ * @param {string} field
+ * @returns {{ value: string[] } | { error: string }}
+ */
+const readBluetoothServices = (given, field) => {
+  if (!Array.isArray(given) || given.length > MAX_BLUETOOTH_SERVICES)
+    return { error: "bluetooth.pick's " + field + " are at most " + String(MAX_BLUETOOTH_SERVICES) + " UUIDs" };
+  /** @type {string[]} */
+  const services = [];
+  for (const service of given) {
+    const uuid = bluetoothUuid(service);
+    if (uuid === null) return { error: "bluetooth.pick's " + field + " are full UUIDs or 4 or 8 hex digits" };
+    if (!services.includes(uuid)) services.push(uuid);
+  }
+  return { value: services };
+};
+
+/**
+ * An app's picker request, checked: the filter services, the optional services that may also be
+ * granted, a name or name prefix, and whether every device may be picked.
  * @param {unknown[]} args
- * @returns {{ value: { services: string[], name?: string, namePrefix?: string, all: boolean } } | { error: string }}
+ * @returns {{ value: { services: string[], optionalServices: string[], name?: string, namePrefix?: string, all: boolean } } | { error: string }}
  */
 export const readBluetoothPick = (args) => {
   if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
     return { error: "bluetooth.pick takes one object" };
   const record = /** @type {Record<string, unknown>} */ (args[0]);
-  const given = record.services === undefined ? [] : record.services;
-  if (!Array.isArray(given) || given.length > MAX_BLUETOOTH_SERVICES)
-    return { error: "bluetooth.pick's services are at most " + String(MAX_BLUETOOTH_SERVICES) + " UUIDs" };
-  /** @type {string[]} */
-  const services = [];
-  for (const service of given) {
-    const uuid = bluetoothUuid(service);
-    if (uuid === null) return { error: "bluetooth.pick's services are full UUIDs or 4 or 8 hex digits" };
-    if (!services.includes(uuid)) services.push(uuid);
-  }
+  const readServices = readBluetoothServices(record.services === undefined ? [] : record.services, "services");
+  if ("error" in readServices) return readServices;
+  const services = readServices.value;
+  const readOptional = readBluetoothServices(record.optionalServices === undefined ? [] : record.optionalServices, "optionalServices");
+  if ("error" in readOptional) return readOptional;
+  const optionalServices = readOptional.value;
   const name = record.name;
   if (name !== undefined && (typeof name !== "string" || name.length > MAX_BLUETOOTH_NAME))
     return { error: "bluetooth.pick's name is text of at most " + String(MAX_BLUETOOTH_NAME) + " characters" };
@@ -1174,8 +1189,8 @@ export const readBluetoothPick = (args) => {
     return { error: "bluetooth.pick's namePrefix is text of at most " + String(MAX_BLUETOOTH_NAME) + " characters" };
   const all = record.all === undefined ? false : record.all;
   if (typeof all !== "boolean") return { error: "bluetooth.pick's all must be a boolean" };
-  /** @type {{ services: string[], name?: string, namePrefix?: string, all: boolean }} */
-  const value = { services, all };
+  /** @type {{ services: string[], optionalServices: string[], name?: string, namePrefix?: string, all: boolean }} */
+  const value = { services, optionalServices, all };
   if (typeof name === "string") value.name = name;
   if (typeof namePrefix === "string") value.namePrefix = namePrefix;
   return { value };

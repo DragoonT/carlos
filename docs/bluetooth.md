@@ -214,10 +214,11 @@ So apps get Bluetooth from the backend, through two interfaces over one core:
   recording with the screen off, as before; its calls do not change.
 
 **The permission.** An app declares `bluetooth` in its record's `uses`; the picker is the consent
-(the person picks one device, or none), with no prompt before it. A device picked stays the app's
-until the person removes it in the app's permissions in Settings, or the app forgets it. An app
-that did not declare `bluetooth` gets `SecurityError` from the layer and a refusal from the API,
-with nothing shown.
+(the person picks one device, or none), with no prompt before it. A grant covers the picker's
+filter services plus `optionalServices`, and nothing else on the device. A device picked stays the
+app's until the person removes it in Settings › Privacy › Permissions › Bluetooth, or the app
+forgets it; picking it again grants it again. An app that did not declare `bluetooth` gets
+`SecurityError` from the layer and a refusal from the API, with nothing shown.
 
 Chromium's own Web Bluetooth is off again: no switches, no chooser handed to the backend.
 

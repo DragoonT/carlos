@@ -9,7 +9,7 @@ import { t } from "@lightstart/i18n";
 import { signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 
-/** @import { BluetoothAppFound, BluetoothAsk, BluetoothDevice, BluetoothResult, BluetoothState, BluetoothStateResult } from "../../../contract.ts" */
+/** @import { BluetoothAppDevice, BluetoothAppFound, BluetoothAsk, BluetoothDevice, BluetoothResult, BluetoothState, BluetoothStateResult } from "../../../contract.ts" */
 /** @import { Signal } from "@lightstart/light/signals" */
 
 /** @param {unknown} error @returns {string} */
@@ -57,6 +57,8 @@ class Bluetooth extends Controller {
   appScanning = signal(false);
   /** Why the app picker's scan failed, in plain words. */
   appError = signal("");
+  /** The devices each app may use, by app id, for Settings. @type {Signal<Record<string, BluetoothAppDevice[]>>} */
+  appDevices = signal(/** @type {Record<string, BluetoothAppDevice[]>} */ ({}));
   /** @type {AppPick | null} */
   _appPick = null;
   /** @type {AppPick[]} */
@@ -103,6 +105,44 @@ class Bluetooth extends Controller {
   /** The devices BlueZ knows, paired or found while scanning. @returns {BluetoothDevice[]} */
   devices() {
     return this.state.value?.devices ?? [];
+  }
+
+  /**
+   * Read the devices some apps may use into `appDevices`, for Settings; a failed app answers no
+   * devices. The other apps' lists stay.
+   * @param {string[]} appIds
+   * @returns {Promise<void>}
+   */
+  async loadAppDevices(appIds) {
+    /** @type {Record<string, BluetoothAppDevice[]>} */
+    const read = {};
+    await Promise.all(appIds.map(async (id) => {
+      try {
+        const list = await backend().call.bluetoothAppDevices(id);
+        read[id] = Array.isArray(list) ? list : [];
+      } catch {
+        read[id] = [];
+      }
+    }));
+    // Peeked, not read: Settings calls this from an effect, which must not follow the list it sets.
+    this.appDevices.value = { ...this.appDevices.peek(), ...read };
+  }
+
+  /**
+   * Take a device back from an app (Settings); the app picks it again to get it back.
+   * @param {string} app
+   * @param {string} device
+   * @returns {Promise<boolean>}
+   */
+  async removeAppDevice(app, device) {
+    try {
+      const ok = await backend().call.bluetoothAppForget(app, device).catch(() => false);
+      await this.loadAppDevices([app]);
+      return ok;
+    } catch (error) {
+      this.error.value = messageOf(error);
+      return false;
+    }
   }
 
   /** The paired devices, connected or not. @returns {BluetoothDevice[]} */

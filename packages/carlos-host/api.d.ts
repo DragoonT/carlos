@@ -255,6 +255,7 @@ export interface BluetoothAppDevice {
   id: string;
   name: string;
   connected: boolean;
+  services: string[];
 }
 
 /** One GATT characteristic an app may reach, with BlueZ's flags lowercased. */
@@ -310,6 +311,7 @@ export interface BluetoothAppDisconnected {
 /** What an app asks the picker for. */
 export interface BluetoothPick {
   services?: string[];
+  optionalServices?: string[];
   name?: string;
   namePrefix?: string;
   all?: boolean;
@@ -469,7 +471,7 @@ export interface CarlosRequest {
   "heart.connect": { args: [{ device: string }]; answer: HeartResult };
   "heart.disconnect": { args: [{ device: string }]; answer: boolean };
   "heart.devices": { args: []; answer: HeartOwnedDevice[] };
-  "bluetooth.pick": { args: [filter?: BluetoothPick]; answer: { device: { id: string; name: string } | null } };
+  "bluetooth.pick": { args: [filter?: BluetoothPick]; answer: { device: { id: string; name: string; services: string[] } | null } };
   "bluetooth.devices": { args: [filter?: Record<string, never>]; answer: BluetoothAppDevice[] };
   "bluetooth.connect": { args: [{ device: string }]; answer: BluetoothAppConnectResult };
   "bluetooth.disconnect": { args: [{ device: string }]; answer: BluetoothAppResult };

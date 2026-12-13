@@ -1363,8 +1363,10 @@ class HostApi extends Controller {
       const picked = await this.pickBluetooth(session.record.id, session.record.name, read.value);
       if (picked === null) value = { device: null };
       else {
-        await backend().call.bluetoothAppGrant(session.record.id, picked.id, picked.name);
-        value = { device: { id: picked.id, name: picked.name } };
+        const services = [...new Set([...read.value.services, ...read.value.optionalServices])];
+        const granted = await backend().call.bluetoothAppGrant(session.record.id, picked.id, picked.name, services);
+        const device = granted.find((entry) => entry.id.toLowerCase() === picked.id.toLowerCase());
+        value = { device: { id: picked.id, name: device?.name ?? picked.name, services: device?.services ?? services } };
       }
     } else if (method === "bluetooth.devices") {
       const read = readBluetoothDevices(args);
