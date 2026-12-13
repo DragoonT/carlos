@@ -38,16 +38,17 @@ refuses a new surface at or below a frozen level.
 
 ## Channels
 
-A release goes to **testing** first. It is promoted to **stable** only after it has been on a phone
-for a day with the scripted phone check passing. That check — boot, lock, home, type, call, sleep
-and wake through the debugging port and ssh — is **future work**: until it exists, a person runs
-`phone/smoke.sh` and uses the phone by hand before promoting.
+**Now (one phone in use, early stage): a release goes straight to stable.** `scripts/release`
+publishes to stable by default; testing (`--channel testing`) is there for a change worth trying on
+a phone before everyone gets it. A bad release is answered by the next one, quickly.
 
-A phone chooses its channel in Settings › Updates. The switch and the `carlos-root` helper it goes
-through are being built by another change; when they land, `docs/updates.md` will say how a phone
-lists the two channels and how it keeps the previous packages for a rollback. Until then, the
-channel is what `scripts/release --channel` prints and what the person publishing the repository
-follows by hand.
+**Later, when carlOS has people relying on it:** a release goes to testing first and is promoted to
+stable after a day on a phone with the scripted phone check passing (boot, lock, home, type, call,
+sleep and wake through the debugging port and ssh; still to be written). Switching is the default
+in `scripts/release` back to testing and this paragraph.
+
+A phone chooses its channel in Settings › Updates; `docs/updates.md` says how the two channels are
+listed and how the previous packages are kept for a rollback.
 
 ## What a release contains
 
@@ -72,7 +73,7 @@ From a clean tree on `main`:
 scripts/check                       # everything a laptop can check (or --quick while iterating)
 scripts/release 0.3.0 --check-version
 scripts/release 0.3.0               # dry run: prints every step and changes nothing but dist/
-scripts/release 0.3.0 --channel testing --publish
+scripts/release 0.3.0 --publish
 ```
 
 `scripts/release VERSION [--channel testing|stable] [--publish] [--dry-run]` does, in order:

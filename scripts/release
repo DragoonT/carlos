@@ -160,7 +160,7 @@ main() {
   cd "$root"
 
   version=""
-  channel="testing"
+  channel="stable"
   publish=0
   mode="release"
 
