@@ -11,3 +11,6 @@ importers:
       '@carlos/pair':
         specifier: link:../carlos-pair
         version: link:../carlos-pair
+      '@lightstart/light':
+        specifier: link:../../../light/packages/light
+        version: link:../../../light/packages/light

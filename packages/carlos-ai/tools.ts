@@ -4,6 +4,7 @@
  * lock it waits for the PIN) or needs a tap to confirm. A tool only asks the integrator's
  * `Environment`; it never touches the device itself.
  */
+import { checkJson, fromJsonSchema } from "@lightstart/light/types/json-schema";
 
 /** A tool's risk, as the phone treats it: undone at once, or never undone and so confirmed. */
 export type ToolRisk = "none" | "confirm";
@@ -119,196 +120,20 @@ const numberIn = (input: unknown, key: string): number => {
 /** A reading's value, or undefined when the reading is absent. */
 const reading = (readings: Record<string, unknown>, name: string): Record<string, unknown> => recordOf(readings[name]);
 
-/** Keywords the validator checks; a schema with any other word is not used (fail closed). */
-const KEYWORDS = new Set([
-  "type",
-  "properties",
-  "required",
-  "additionalProperties",
-  "enum",
-  "const",
-  "minimum",
-  "maximum",
-  "minLength",
-  "maxLength",
-  "items",
-  "minItems",
-  "maxItems",
-]);
-
-/** Words that only describe a schema and change nothing, so a frame may use them freely. */
-const ANNOTATIONS = new Set(["description", "title", "default", "examples", "$schema", "$id", "$comment"]);
-
-const TYPE_NAMES = new Set(["object", "string", "number", "integer", "boolean", "array", "null"]);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** A schema's `type`, as a list of names, or null when it is absent or malformed. */
-const typeNames = (value: unknown): string[] | null => {
-  if (typeof value === "string") return [value];
-  if (Array.isArray(value) && value.every((name) => typeof name === "string")) return value;
-  return null;
-};
-
-/** A tool's schema's own problem, or null when it is a valid schema of the subset. */
+/**
+ * What keeps a schema from being checked, or null when it can be: Light's JSON Schema module turns it
+ * into a strict T descriptor, and a keyword it cannot check is a problem, never a partial check.
+ */
 export const schemaProblem = (schema: unknown): string | null => {
-  if (!isRecord(schema)) return "The schema is not an object.";
-  for (const key of Object.keys(schema)) {
-    if (!KEYWORDS.has(key) && !ANNOTATIONS.has(key)) return `The schema uses a keyword the phone does not check: "${key}".`;
-  }
-  if (schema["type"] !== undefined) {
-    const names = typeNames(schema["type"]);
-    if (names === null || names.length === 0) return "The schema's type is not a type name.";
-    for (const name of names) if (!TYPE_NAMES.has(name)) return `The schema's type "${name}" is unknown.`;
-  }
-  if (schema["properties"] !== undefined) {
-    if (!isRecord(schema["properties"])) return "The schema's properties are not an object.";
-    for (const [name, property] of Object.entries(schema["properties"])) {
-      const problem = schemaProblem(property);
-      if (problem !== null) return `"${name}": ${problem}`;
-    }
-  }
-  if (schema["required"] !== undefined) {
-    if (!Array.isArray(schema["required"]) || schema["required"].some((name) => typeof name !== "string")) {
-      return "The schema's required list is not a list of names.";
-    }
-    const properties = isRecord(schema["properties"]) ? schema["properties"] : {};
-    for (const name of schema["required"] as string[]) {
-      if (!(name in properties)) return `Required "${name}" has no property.`;
-    }
-  }
-  if (schema["additionalProperties"] !== undefined && typeof schema["additionalProperties"] !== "boolean") {
-    const problem = schemaProblem(schema["additionalProperties"]);
-    if (problem !== null) return `additionalProperties: ${problem}`;
-  }
-  if (schema["items"] !== undefined) {
-    const problem = schemaProblem(schema["items"]);
-    if (problem !== null) return `items: ${problem}`;
-  }
-  for (const key of ["minimum", "maximum", "minLength", "maxLength", "minItems", "maxItems"] as const) {
-    const value = schema[key];
-    if (value !== undefined && (typeof value !== "number" || !Number.isFinite(value))) return `The schema's ${key} is not a number.`;
-  }
-  if (schema["enum"] !== undefined && !Array.isArray(schema["enum"])) return "The schema's enum is not a list.";
-  return null;
+  const converted = fromJsonSchema(schema);
+  return "problem" in converted ? converted.problem : null;
 };
 
-const deepEqual = (a: unknown, b: unknown): boolean => {
-  if (a === b) return true;
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((value, index) => deepEqual(value, b[index]));
-  if (isRecord(a) && isRecord(b)) {
-    const keys = Object.keys(a);
-    return keys.length === Object.keys(b).length && keys.every((key) => key in b && deepEqual(a[key], b[key]));
-  }
-  return false;
+/** What is wrong with an input for a schema, in plain words, or null when it is right (Light's checkJson). */
+export const validateInput = (schema: unknown, input: unknown): string | null => {
+  const checked = checkJson(schema, input);
+  return checked.ok ? null : checked.problem;
 };
-
-const typeMatches = (type: string, value: unknown): boolean => {
-  switch (type) {
-    case "null":
-      return value === null;
-    case "array":
-      return Array.isArray(value);
-    case "object":
-      return isRecord(value);
-    case "string":
-      return typeof value === "string";
-    case "boolean":
-      return typeof value === "boolean";
-    case "number":
-      return typeof value === "number" && Number.isFinite(value);
-    case "integer":
-      return typeof value === "number" && Number.isInteger(value);
-    default:
-      return false;
-  }
-};
-
-const readableType = (type: string): string => {
-  switch (type) {
-    case "string":
-      return "a string";
-    case "number":
-    case "integer":
-      return "a number";
-    case "boolean":
-      return "true or false";
-    case "array":
-      return "a list";
-    case "object":
-      return "an object";
-    default:
-      return "null";
-  }
-};
-
-const labelOf = (path: string): string => {
-  if (path.length === 0) return "The input";
-  if (path.startsWith("[")) return `The input${path}`;
-  return `"${path}"`;
-};
-
-const childPath = (path: string, name: string): string => (path.length === 0 ? name : `${path}.${name}`);
-
-const valueProblem = (schema: unknown, value: unknown, path: string): string | null => {
-  if (!isRecord(schema)) return null;
-  if (schema["type"] !== undefined) {
-    const names = typeNames(schema["type"]);
-    if (names !== null && names.length > 0 && !names.some((name) => typeMatches(name, value))) {
-      return `${labelOf(path)} must be ${names.map(readableType).join(" or ")}.`;
-    }
-  }
-  if (schema["const"] !== undefined && !deepEqual(value, schema["const"])) return `${labelOf(path)} must be ${JSON.stringify(schema["const"])}.`;
-  if (Array.isArray(schema["enum"]) && !schema["enum"].some((option) => deepEqual(value, option))) {
-    return `${labelOf(path)} must be one of ${schema["enum"].map((option) => JSON.stringify(option)).join(", ")}.`;
-  }
-  if (typeof value === "string") {
-    if (typeof schema["minLength"] === "number" && value.length < schema["minLength"]) return `${labelOf(path)} must be at least ${schema["minLength"]} characters.`;
-    if (typeof schema["maxLength"] === "number" && value.length > schema["maxLength"]) return `${labelOf(path)} must be at most ${schema["maxLength"]} characters.`;
-  }
-  if (typeof value === "number") {
-    if (typeof schema["minimum"] === "number" && value < schema["minimum"]) return `${labelOf(path)} must be at least ${schema["minimum"]}.`;
-    if (typeof schema["maximum"] === "number" && value > schema["maximum"]) return `${labelOf(path)} must be at most ${schema["maximum"]}.`;
-  }
-  if (Array.isArray(value)) {
-    if (typeof schema["minItems"] === "number" && value.length < schema["minItems"]) return `${labelOf(path)} must have at least ${schema["minItems"]} items.`;
-    if (typeof schema["maxItems"] === "number" && value.length > schema["maxItems"]) return `${labelOf(path)} must have at most ${schema["maxItems"]} items.`;
-    if (isRecord(schema["items"])) {
-      for (let index = 0; index < value.length; index += 1) {
-        const problem = valueProblem(schema["items"], value[index], `${path}[${index}]`);
-        if (problem !== null) return problem;
-      }
-    }
-  }
-  if (isRecord(value)) {
-    const properties = isRecord(schema["properties"]) ? schema["properties"] : {};
-    if (Array.isArray(schema["required"])) {
-      for (const name of schema["required"] as string[]) {
-        if (value[name] === undefined || value[name] === null) return `"${childPath(path, name)}" is required.`;
-      }
-    }
-    for (const [name, property] of Object.entries(properties)) {
-      const item = value[name];
-      if (item === undefined || item === null) continue;
-      const problem = valueProblem(property, item, childPath(path, name));
-      if (problem !== null) return problem;
-    }
-    if (schema["additionalProperties"] === false) {
-      for (const name of Object.keys(value)) if (!(name in properties)) return `"${childPath(path, name)}" is not allowed.`;
-    } else if (isRecord(schema["additionalProperties"])) {
-      for (const [name, item] of Object.entries(value)) {
-        if (name in properties) continue;
-        const problem = valueProblem(schema["additionalProperties"], item, childPath(path, name));
-        if (problem !== null) return problem;
-      }
-    }
-  }
-  return null;
-};
-
-/** An input's problem against a schema, or null when it is valid. */
-export const validateInput = (schema: unknown, input: unknown): string | null => valueProblem(schema, input, "");
 
 /** Validate an input and run the tool, answering an error outcome instead of throwing. */
 export const runTool = async (tool: Tool, env: Environment, input: unknown): Promise<ToolOutcome> => {

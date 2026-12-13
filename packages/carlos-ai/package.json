@@ -5,7 +5,8 @@
   "type": "module",
   "description": "The pure parts of Carlos, carlOS's assistant: the tools the shell can do, the rule that gates them, the models that propose calls, and the loop that runs the turn.",
   "dependencies": {
-    "@carlos/pair": "link:../carlos-pair"
+    "@carlos/pair": "link:../carlos-pair",
+    "@lightstart/light": "link:../../../light/packages/light"
   },
   "exports": {
     ".": "./index.ts",

@@ -16,6 +16,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
+    "allowJs": true,
     "resolveJsonModule": true
   },
   "include": ["*.ts", "test"]

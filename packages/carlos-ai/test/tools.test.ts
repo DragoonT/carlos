@@ -177,83 +177,18 @@ describe("Carlos's tools", () => {
   });
 });
 
-describe("the input validator", () => {
-  const valid = (schema: unknown, input: unknown, why: string): void => {
-    assert.equal(validateInput(schema, input), null, `${why}: ${JSON.stringify(input)}`);
-  };
-  const invalid = (schema: unknown, input: unknown, message: RegExp, why: string): void => {
-    const problem = validateInput(schema, input);
-    assert.ok(problem !== null, `${why}: ${JSON.stringify(input)} must be refused`);
-    assert.match(problem, message, why);
-  };
-
-  it("checks every type, including a list of types", () => {
-    valid({ type: "object" }, {}, "object");
-    valid({ type: "string" }, "x", "string");
-    valid({ type: "number" }, 1.5, "number");
-    valid({ type: "integer" }, 2, "integer");
-    valid({ type: "boolean" }, true, "boolean");
-    valid({ type: "array" }, [], "array");
-    valid({ type: "null" }, null, "null");
-    valid({ type: "number" }, 2, "an integer is a number");
-    invalid({ type: "integer" }, 2.5, /must be a number/, "a fraction is not an integer");
-    valid({ type: ["string", "null"] }, null, "a list of types");
-    invalid({ type: ["string", "null"] }, 3, /must be a string or null/, "no listed type matches");
-    invalid({ type: "object" }, [], /The input must be an object/, "an array is not an object");
-    invalid({ type: "object" }, "x", /The input must be an object/, "a string is not an object");
+describe("the input check (Light's JSON Schema module)", () => {
+  it("accepts a right input as it is and refuses a wrong one with its path", () => {
+    const schema = { type: "object", properties: { text: { type: "string", minLength: 1 }, level: { type: "integer", minimum: 0, maximum: 100 } }, required: ["text"], additionalProperties: false };
+    assert.equal(validateInput(schema, { text: "hi", level: 40 }), null);
+    assert.match(validateInput(schema, {}) ?? "", /text/);
+    assert.match(validateInput(schema, { text: "hi", level: 140 }) ?? "", /level/);
+    assert.match(validateInput(schema, { text: "hi", extra: 1 }) ?? "", /extra/);
+    assert.notEqual(validateInput(schema, { text: "hi", level: "40" }), null, "no coercion: a string is not an integer");
   });
 
-  it("checks required, properties and additional properties", () => {
-    const person = {
-      type: "object",
-      properties: { name: { type: "string" }, age: { type: "integer", minimum: 0 } },
-      required: ["name"],
-    };
-    valid(person, { name: "Ana" }, "the required field is there");
-    invalid(person, {}, /"name" is required/, "the required field is missing");
-    invalid(person, { name: null }, /"name" is required/, "null is not given");
-    invalid(person, { name: 7 }, /"name" must be a string/, "the wrong type");
-    invalid(person, { name: "Ana", age: -1 }, /"age" must be at least 0/, "below the minimum");
-    valid({ type: "object", properties: {}, additionalProperties: false }, {}, "no extras");
-    invalid({ type: "object", properties: {}, additionalProperties: false }, { x: 1 }, /"x" is not allowed/, "an extra is refused");
-    const typedExtras = { type: "object", properties: {}, additionalProperties: { type: "number" } };
-    valid(typedExtras, { x: 1 }, "a typed extra");
-    invalid(typedExtras, { x: "one" }, /"x" must be a number/, "a typed extra of the wrong type");
-  });
-
-  it("checks enum, const, strings and numbers", () => {
-    valid({ enum: ["a", "b"] }, "b", "a listed value");
-    invalid({ enum: ["a", "b"] }, "c", /must be one of/, "a value not listed");
-    valid({ const: "fixed" }, "fixed", "the const value");
-    invalid({ const: "fixed" }, "other", /must be "fixed"/, "another value");
-    valid({ type: "string", minLength: 2, maxLength: 4 }, "abc", "within the length");
-    invalid({ type: "string", minLength: 2, maxLength: 4 }, "a", /at least 2 characters/, "too short");
-    invalid({ type: "string", minLength: 2, maxLength: 4 }, "abcde", /at most 4 characters/, "too long");
-    valid({ type: "number", minimum: 1, maximum: 3 }, 2, "within the range");
-    invalid({ type: "number", minimum: 1, maximum: 3 }, 4, /at most 3/, "above the maximum");
-  });
-
-  it("checks arrays and nested objects and arrays", () => {
-    const list = { type: "array", items: { type: "string" }, minItems: 1, maxItems: 2 };
-    valid(list, ["a"], "a one-item list");
-    invalid(list, [], /at least 1 items/, "too few items");
-    invalid(list, ["a", "b", "c"], /at most 2 items/, "too many items");
-    invalid(list, ["a", 2], /\[1\] must be a string/, "an item of the wrong type");
-
-    const form = {
-      type: "object",
-      properties: {
-        person: {
-          type: "object",
-          properties: { name: { type: "string" } },
-          required: ["name"],
-        },
-        tags: { type: "array", items: { type: "number", minimum: 0 } },
-      },
-      required: ["person"],
-    };
-    valid(form, { person: { name: "Ana" }, tags: [0, 1.5] }, "a nested form");
-    invalid(form, { person: {} }, /"person.name" is required/, "a nested required field");
-    invalid(form, { person: { name: "Ana" }, tags: [-1] }, /"tags\[0\]" must be at least 0/, "a nested array item");
+  it("calls a schema it cannot check a problem, never a partial check", () => {
+    assert.match(schemaProblem({ type: "object", properties: { a: { $ref: "#/b" } } }) ?? "", /\$ref/);
+    assert.equal(validateInput({ type: "object", patternProperties: {} }, {}) === null, false);
   });
 });
