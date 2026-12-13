@@ -12,6 +12,7 @@ export default {
   microphone: { name: "Microfone", sentence: "usar o microfone" },
   location: { name: "Localização", sentence: "saber onde você está" },
   "clipboard-read": { name: "A área de transferência", sentence: "ler o que você copiou" },
+  bluetooth: { name: "Dispositivos Bluetooth", sentence: "conectar a um dispositivo Bluetooth que você escolher" },
   notifications: { name: "Notificações", sentence: "enviar notificações" },
   "system:battery": { name: "Bateria", sentence: "ler o nível da bateria" },
   "system:network": { name: "Rede", sentence: "ver em qual rede você está" },

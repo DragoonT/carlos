@@ -494,6 +494,7 @@ never use what it does not declare.
 | `microphone` | Microphone | asked | Yes, at first use | Yes | use the microphone |
 | `location` | Location | asked | Yes, at first use | Yes | know where you are |
 | `clipboard-read` | The clipboard | asked | Yes, at first use | No | read what you copied |
+| `bluetooth` | Bluetooth devices | install | No, on at install | No | connect to a Bluetooth device you pick |
 | `notifications` | Notifications | install | No, on at install | No | send you notifications |
 | `system:battery` | Battery | install | No, on at install | No | read the battery's level |
 | `system:network` | Network | install | No, on at install | No | see which network you are on |

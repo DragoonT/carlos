@@ -57,13 +57,20 @@ const system = (changes = {}) => ({
 
 describe("the permissions table", () => {
   it("names every permission carlOS offers, in the person's words", () => {
-    assert.equal(Object.keys(PERMISSIONS).length, 33);
+    assert.equal(Object.keys(PERMISSIONS).length, 34);
     assert.deepEqual(PERMISSIONS.camera, {
       id: "camera",
       name: "Camera",
       sentence: "use the camera",
       kind: "asked",
       sign: true,
+    });
+    assert.deepEqual(PERMISSIONS.bluetooth, {
+      id: "bluetooth",
+      name: "Bluetooth devices",
+      sentence: "connect to a Bluetooth device you pick",
+      kind: "install",
+      sign: false,
     });
     assert.equal(PERMISSIONS.notifications.kind, "install");
     assert.equal(PERMISSIONS["clipboard-read"].sign, false);
@@ -228,6 +235,15 @@ describe("deciding a request", () => {
       reason: "notifications is turned off for WhatsApp",
     });
     assert.equal(decide(app({ uses: ["notifications"], granted: ["notifications"] }), "notifications").verdict, "allow");
+  });
+
+  it("grants Bluetooth when an app declares it, and refuses it when it does not", () => {
+    assert.deepEqual(decide(app({ uses: ["bluetooth"], granted: ["bluetooth"] }), "bluetooth"), { verdict: "allow", reason: "" });
+    assert.deepEqual(decide(app({ uses: [] }), "bluetooth"), {
+      verdict: "refuse",
+      reason: "WhatsApp does not declare bluetooth in its record",
+    });
+    assert.deepEqual(installGrants(["bluetooth", "camera"]), ["bluetooth"]);
   });
 
   it("refuses an asked permission from an app that is not in front", () => {

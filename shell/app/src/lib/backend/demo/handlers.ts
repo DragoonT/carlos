@@ -593,6 +593,8 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     { id: "9B:8C:7D:6E:5F:40", name: "Galaxy Watch", kind: "watch", paired: false, connected: false, battery: 64, rssi: -74 },
   ];
   const demoBluetoothPending = new Map<string, { resolve: (result: BluetoothResult) => void; timer: ReturnType<typeof setTimeout>; id: string }>();
+  /** Whether a chooser asked for by the test's prompt id waits for its answer. */
+  let demoBluetoothChoicePending = false;
   const demoBluetoothAll = (): BluetoothDevice[] => {
     const list = demoBluetoothPaired.map((device) => ({ ...device }));
     if (!demoBluetoothScanning) return list;
@@ -673,6 +675,24 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     }
     emitDemoBluetooth();
     pending.resolve(accept ? { ok: true, reason: "" } : { ok: false, reason: "the passkey did not match" });
+    return Promise.resolve(undefined);
+  });
+  // Answering an app's Web Bluetooth chooser changes nothing here: the demo has no app asking. A
+  // test asks for the event by answering the prompt id "demo" while no chooser is waiting; the
+  // answer to that chooser (a device or "") ends it, so a later "demo" asks again.
+  app.handle("bluetoothChoose", (args: unknown[]) => {
+    if (str(args, 0) !== "demo") return Promise.resolve(undefined);
+    if (demoBluetoothChoicePending) {
+      demoBluetoothChoicePending = false;
+      return Promise.resolve(undefined);
+    }
+    demoBluetoothChoicePending = true;
+    app.emit("bluetoothChoose", {
+      promptId: "demo",
+      app: "fitness",
+      name: "Fitness",
+      devices: demoBluetoothFound.map((device) => ({ id: device.id, name: device.name })),
+    });
     return Promise.resolve(undefined);
   });
   app.handle("bluetoothConnect", (args: unknown[]) => {

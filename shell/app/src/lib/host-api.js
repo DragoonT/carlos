@@ -81,8 +81,17 @@ export const LEVELS = Object.freeze({
   }),
   5: Object.freeze({
     released: null,
-    summary: "Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record.",
+    summary: "Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record. Apps use Web Bluetooth with the `bluetooth` use: carlOS shows its own picker, and a request from an app that did not declare it is cancelled silently.",
   }),
+});
+
+/**
+ * Permissions that belong to a level although no host method names them. Web Bluetooth is the
+ * web's own API (`navigator.bluetooth`), so the `bluetooth` use enters the level this way.
+ * @type {Readonly<Record<string, number>>}
+ */
+export const PERMISSION_LEVELS = Object.freeze({
+  bluetooth: 5,
 });
 
 /**

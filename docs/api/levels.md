@@ -8,7 +8,7 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 5 — not released yet
 
-Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record.
+Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record. Apps use Web Bluetooth with the `bluetooth` use: carlOS shows its own picker, and a request from an app that did not declare it is cancelled silently.
 
 Added:
 
@@ -16,7 +16,7 @@ Added:
 - Events: `heart.rate`, `live.action`, `workout.control`, `workout.sample`, `workout.state`.
 - Mirrored values: `activity.today`, `home.live`, `home.workout`, `lock.live`, `lock.workout`.
 - Models: `count`, `day`, `pulse`, `route`, `workout`.
-- Capabilities: `activity:read` (asked), `fitness:read` (asked), `fitness:write` (asked), `live` (install), `location` (asked), `workout` (install).
+- Capabilities: `activity:read` (asked), `bluetooth` (install), `fitness:read` (asked), `fitness:write` (asked), `live` (install), `location` (asked), `workout` (install).
 
 ## Level 4 — carlOS 0.5.0
 

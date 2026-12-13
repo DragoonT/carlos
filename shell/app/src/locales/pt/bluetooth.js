@@ -35,6 +35,14 @@ export default {
   no: "Não",
   cancel: "Cancelar",
   unknownDevice: "Dispositivo desconhecido",
+  picker: {
+    title: "{app} quer um dispositivo Bluetooth",
+    caption: "Escolha o dispositivo que o app pode usar.",
+    nearby: "Por perto",
+    unnamed: "Dispositivo sem nome",
+    looking: "Procurando…",
+    note: "O app recebe apenas o dispositivo que você escolher.",
+  },
   kinds: {
     headset: "Fone",
     speaker: "Caixa de som",

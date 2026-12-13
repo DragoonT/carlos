@@ -20,6 +20,7 @@ class Prompts extends View {
       <carlos-compose-sheet></carlos-compose-sheet>
       <carlos-dial-confirm></carlos-dial-confirm>
       <carlos-heart-picker></carlos-heart-picker>
+      <carlos-bluetooth-picker></carlos-bluetooth-picker>
       <carlos-bluetooth-pair></carlos-bluetooth-pair>
     `;
   }

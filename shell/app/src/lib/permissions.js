@@ -34,6 +34,7 @@ export const PERMISSIONS = Object.freeze({
   microphone: Object.freeze({ id: "microphone", name: "Microphone", sentence: "use the microphone", kind: "asked", sign: true }),
   location: Object.freeze({ id: "location", name: "Location", sentence: "know where you are", kind: "asked", sign: true }),
   "clipboard-read": Object.freeze({ id: "clipboard-read", name: "The clipboard", sentence: "read what you copied", kind: "asked", sign: false }),
+  bluetooth: Object.freeze({ id: "bluetooth", name: "Bluetooth devices", sentence: "connect to a Bluetooth device you pick", kind: "install", sign: false }),
   notifications: Object.freeze({ id: "notifications", name: "Notifications", sentence: "send you notifications", kind: "install", sign: false }),
   "system:battery": Object.freeze({ id: "system:battery", name: "Battery", sentence: "read the battery's level", kind: "install", sign: false }),
   "system:network": Object.freeze({ id: "system:network", name: "Network", sentence: "see which network you are on", kind: "install", sign: false }),

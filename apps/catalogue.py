@@ -37,6 +37,7 @@ KNOWN_USES = (
     "microphone",
     "location",
     "clipboard-read",
+    "bluetooth",
     "notifications",
     "system:battery",
     "system:network",

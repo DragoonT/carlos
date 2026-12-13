@@ -36,6 +36,7 @@ export const BACKEND_EVENTS = [
   "heartRate",
   "bluetoothState",
   "bluetoothAsk",
+  "bluetoothChoose",
   "suggested",
   "runs",
   "workshop",

@@ -222,6 +222,8 @@ const store = new Store({
   clearPartition: (partition, url) => app.clearPartition(partition, url),
 });
 setLightApps({ dir: stateDir, systemDir: systemAppsDir, installed: (id) => store.isLightApp(id) });
+// A frame's Web Bluetooth request is mapped to the installed record its origin belongs to.
+app.apps = () => store.list();
 
 // carlOS's own logins for sites live in the state folder, on the phone only.
 const passwords = new Passwords({ dir: stateDir });

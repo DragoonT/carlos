@@ -105,6 +105,7 @@ ways it can be asked for.
 | `microphone` | `getUserMedia` audio | asked | yes |
 | `location` | `navigator.geolocation` | asked | yes |
 | `clipboard-read` | reading the clipboard (`navigator.clipboard.read*`) | asked | no |
+| `bluetooth` | Web Bluetooth (`navigator.bluetooth.requestDevice`), through carlOS's picker | install | no |
 | `notifications` | the web `Notification`, the host API's `notify` | install | no |
 | `system:battery` | host API `system.battery` | install | no |
 | `system:network` | host API `system.network` | install | no |
@@ -118,6 +119,12 @@ ways it can be asked for.
   time it needs one, when the person can see why.
 - **Always allowed, logged**: downloads (into Home › Downloads), fullscreen, writing to the
   clipboard after a tap. **Always refused**: everything not in the table.
+
+**Bluetooth.** An app that declares `bluetooth` gets Web Bluetooth: its
+`navigator.bluetooth.requestDevice` opens carlOS's own picker of the devices the scan finds, and
+the device the person picks is the consent, with no prompt before it. An app that did not declare
+it has its request cancelled silently, with nothing shown. It is an install permission: on at
+install with the declaration, and changeable after in the app's permissions.
 
 ## The decision
 

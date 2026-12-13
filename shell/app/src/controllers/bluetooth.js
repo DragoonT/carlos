@@ -9,7 +9,7 @@ import { t } from "@lightstart/i18n";
 import { signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 
-/** @import { BluetoothAsk, BluetoothDevice, BluetoothResult, BluetoothState, BluetoothStateResult } from "../../../contract.ts" */
+/** @import { BluetoothAsk, BluetoothChoice, BluetoothDevice, BluetoothResult, BluetoothState, BluetoothStateResult } from "../../../contract.ts" */
 /** @import { Signal } from "@lightstart/light/signals" */
 
 /** @param {unknown} error @returns {string} */
@@ -31,11 +31,25 @@ const isState = (value) =>
 const isAsk = (value) =>
   typeof value === "object" && value !== null && typeof (/** @type {Record<string, unknown>} */ (value))["askId"] === "string";
 
+/**
+ * Whether a value is an app's Web Bluetooth chooser the picker can show.
+ * @param {unknown} value
+ * @returns {value is BluetoothChoice}
+ */
+const isChoice = (value) =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (/** @type {Record<string, unknown>} */ (value))["promptId"] === "string" &&
+  typeof (/** @type {Record<string, unknown>} */ (value))["name"] === "string" &&
+  Array.isArray(/** @type {Record<string, unknown>} */ (value)["devices"]);
+
 class Bluetooth extends Controller {
   /** The system's picture: null until the backend's first answer. @type {Signal<BluetoothState | null>} */
   state = signal(/** @type {BluetoothState | null} */ (null));
   /** The pairing question to answer, or null. @type {Signal<BluetoothAsk | null>} */
   ask = signal(/** @type {BluetoothAsk | null} */ (null));
+  /** An app's Web Bluetooth chooser waiting for an answer, or null. @type {Signal<BluetoothChoice | null>} */
+  choice = signal(/** @type {BluetoothChoice | null} */ (null));
   /** Why the last change failed, in plain words, shown where it was taken. */
   error = signal("");
   /** Why the pairing sheet's answer failed, in plain words. */
@@ -58,6 +72,7 @@ class Bluetooth extends Controller {
   connected() {
     this.$own(backend().on("bluetoothState", (value) => this._receive(value)));
     this.$own(backend().on("bluetoothAsk", (value) => this._question(value)));
+    this.$own(backend().on("bluetoothChoose", (value) => this._choose(value)));
     void this.load();
     return null;
   }
@@ -113,6 +128,36 @@ class Bluetooth extends Controller {
     if (!isAsk(value)) return;
     this.askError.value = "";
     this.ask.value = value;
+  }
+
+  /** @param {unknown} value */
+  _choose(value) {
+    if (!isChoice(value)) return;
+    this.choice.value = value;
+  }
+
+  /**
+   * Answer the app's chooser with a device id, or with "" when the person cancelled. A chooser that
+   * already left the screen is answered once, so a late event cannot pick for it.
+   * @param {string} deviceId
+   */
+  answerChoice(deviceId) {
+    const choice = this.choice.value;
+    if (choice === null) return;
+    this.choice.value = null;
+    try {
+      backend().call.bluetoothChoose(choice.promptId, deviceId);
+    } catch {}
+  }
+
+  /** Pick one device for the asking app. @param {string} id */
+  choose(id) {
+    this.answerChoice(id);
+  }
+
+  /** Close the picker without a device. */
+  cancelChoice() {
+    this.answerChoice("");
   }
 
   /** @param {unknown} result @returns {boolean} */
@@ -175,6 +220,7 @@ class Bluetooth extends Controller {
     this.adding.value = false;
     this.selected.value = "";
     this.confirmingForget.value = false;
+    this.choice.value = null;
     if (this.state.value?.scanning !== true) return;
     try {
       const result = await backend().call.bluetoothScan(false);

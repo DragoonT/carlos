@@ -578,6 +578,17 @@ const buildSurface = (api, permissions, modelCaps) => {
     }
   }
 
+  // A permission with its own level although no host method names it (Web Bluetooth's `bluetooth`).
+  for (const [id, level] of Object.entries(api.PERMISSION_LEVELS ?? {})) {
+    if (capabilities[id] !== undefined) continue;
+    const entry = PERMISSIONS[id];
+    capabilities[id] = {
+      kind: entry === undefined ? null : entry.kind,
+      level,
+      privileged: PRIVILEGED.has(id),
+    };
+  }
+
   const models = {};
   for (const model of Object.keys(modelCaps).sort()) {
     const caps = modelCaps[model];

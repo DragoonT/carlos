@@ -149,6 +149,12 @@ export interface Api {
   bluetoothForget(id: string): BluetoothResult;
   /** Answer the pairing question `askId`: accept or decline, with a PIN or passkey when one is asked. */
   bluetoothAnswer(askId: string, accept: boolean, pin?: string): void;
+  /**
+   * Answer an app's Web Bluetooth chooser `promptId`: a device id from the latest `bluetoothChoose`
+   * event selects it, an empty id cancels (the app's request then fails as if the person did). This
+   * is the page's way to answer an app's request; apps use `navigator.bluetooth` themselves.
+   */
+  bluetoothChoose(promptId: string, deviceId: string): void;
   /** Whether a modem with messaging is available (mmcli and a modem). */
   messagesAvailable(): boolean;
   /** The current call, the recent calls (newest first) and the call audio. */
@@ -1303,6 +1309,20 @@ export interface BluetoothAsk {
   passkey?: number;
 }
 
+/**
+ * An app's Web Bluetooth chooser (docs/bluetooth.md, "Apps: Web Bluetooth"): the app asking, and
+ * the devices Chromium found so far. A device Chromium names only by its address has name "".
+ */
+export interface BluetoothChoice {
+  /** The chooser to answer with `bluetoothChoose`; the same while the device list grows. */
+  promptId: string;
+  /** The asking app's id. */
+  app: string;
+  /** Its display name. */
+  name: string;
+  devices: { id: string; name: string }[];
+}
+
 /** Whether a Bluetooth action worked, and plain words for why not. */
 export interface BluetoothResult {
   ok: boolean;
@@ -1363,6 +1383,8 @@ export interface Events {
   bluetoothState: BluetoothState;
   /** A pairing question the agent asks, for the page's sheet. */
   bluetoothAsk: BluetoothAsk;
+  /** An app's Web Bluetooth chooser, and its devices as the scan finds them; answered with bluetoothChoose. */
+  bluetoothChoose: BluetoothChoice;
   /** A message that arrived or was sent, kept by the messages broker. */
   message: Message;
   /** A conversation whose last message, names or unread count changed. */
