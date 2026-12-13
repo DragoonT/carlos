@@ -930,6 +930,87 @@ body { background: var(--ground); color: var(--text); font: var(--type-body); -w
 .toggle.on { background: var(--text); }
 .toggle.on::after { background: var(--ground); }
 
+/* Settings › AI as built: plain rows without the icon squares, a back chevron and the page line. */
+.topline { display: flex; align-items: center; gap: 14px; padding-top: 4px; }
+.pagecap { margin: 8px 0 10px; font: 400 15px/1.4 var(--font); color: var(--text2); }
+.arow { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; }
+.arow .grow { min-width: 0; }
+.arow .nm, .ablock .nm { font: 300 20px/1.2 var(--font); }
+.ablock { padding: 12px 16px; }
+.ablock .caption { margin-top: 2px; }
+.dimrow { opacity: 0.4; }
+.segchoice { display: flex; margin: 10px 0 2px; }
+.segchoice span { display: flex; align-items: center; min-height: 40px; padding: 0 18px; background: var(--field); color: var(--text2); font: 400 15px/1 var(--font); }
+.segchoice span.on { background: var(--text); color: var(--ground); font-weight: 600; }
+.actword { font: 400 15px/1 var(--font); color: var(--text); margin-left: 14px; }
+.footnote { margin: 18px 16px 0; font: 400 15px/1.45 var(--font); color: var(--text2); }
+.hear { font: 400 15px/1 var(--font); color: var(--text); }
+
+/* A sheet over a page (pairing): the layer's colour, its grip and the words at the foot. */
+.scrim { z-index: 40; }
+.psheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 41; padding: 0 24px calc(18px + var(--navbar-clear)); background: var(--layer); color: var(--layer-text); box-shadow: var(--shadow4); }
+.psheet .grip { width: 36px; height: 4px; margin: 10px auto 16px; background: var(--layer-text2); }
+.psheet .ptitle { font: 300 30px/1.1 var(--font); letter-spacing: -0.01em; }
+.psheet .pnote { margin: 12px 0 0; font: 400 16px/1.45 var(--font); color: var(--layer-text); }
+.psheet .pcap { margin: 10px 0 0; font: var(--type-caption); color: var(--layer-text2); }
+.psheet .plabel { margin: 16px 0 6px; font: var(--type-caption); color: var(--layer-text2); }
+.psheet .pcode { margin: 16px 0 0; padding: 16px 0; background: var(--layer-quiet); text-align: center; font: 300 52px/1 var(--mono); letter-spacing: 0.12em; color: var(--layer-text); }
+.psheet .pfield { display: flex; align-items: center; height: 48px; padding: 0 14px; background: var(--layer-quiet); color: var(--layer-text); font: 400 15px/1 var(--mono); white-space: nowrap; overflow: hidden; }
+.psheet .pactions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 18px; }
+.psheet .pwords { display: flex; flex-direction: column; align-items: flex-start; margin-top: 10px; }
+.psheet .pact { display: flex; align-items: center; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--layer-text); font: 400 17px/1 var(--font); }
+.psheet .pact.commit { height: 48px; padding: 0 22px; background: var(--layer-primary); color: var(--on-layer-primary); font-weight: 600; }
+
+/* The scanner: a viewfinder's corners over a laptop screen showing the host's terminal and code. */
+.scanner { position: relative; display: grid; place-items: center; height: 214px; margin: 16px 0 0; background: var(--night); overflow: hidden; }
+.laptop { width: 236px; }
+.lap-screen { padding: 10px 14px 8px; background: var(--night); box-shadow: inset 0 0 0 2px var(--steel); }
+.lap-bar { font: var(--type-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; color: var(--text2); }
+.qrimg { display: grid; gap: 0; width: 116px; aspect-ratio: 1; margin: 8px auto; }
+.qrimg i { background: transparent; }
+.qrimg i.on { background: var(--text); }
+.lap-code { font: 400 10px/1.4 var(--mono); color: var(--text2); text-align: center; }
+.lap-base { height: 7px; margin: 0 -16px; background: var(--steel); }
+.vcorner { position: absolute; width: 28px; height: 28px; border: 0 solid var(--layer-text); }
+.vcorner.tl { left: 16px; top: 16px; border-left-width: 3px; border-top-width: 3px; }
+.vcorner.tr { right: 16px; top: 16px; border-right-width: 3px; border-top-width: 3px; }
+.vcorner.bl { left: 16px; bottom: 16px; border-left-width: 3px; border-bottom-width: 3px; }
+.vcorner.br { right: 16px; bottom: 16px; border-right-width: 3px; border-bottom-width: 3px; }
+
+/* The computer's side: a terminal window, dark and monospaced. */
+.termwin { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--night); color: var(--text); }
+.tbar { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; background: var(--steel); color: var(--text); flex: none; }
+.tbar .tdot { width: 11px; height: 11px; border-radius: 50%; background: var(--text2); }
+.tbar .ttitle { margin-left: 8px; font: var(--type-label); }
+.tterm { margin: 0; padding: 10px 16px; flex: 1; overflow: hidden; white-space: pre; font: 400 10px/1 var(--mono); color: var(--text); }
+
+/* The voice while he speaks: the listening ticks, smaller, under the headline. */
+.cf-level.small { height: 26px; margin: 14px 0 0; gap: 3px; }
+.cf-level.small i { width: 3px; }
+
+/* Typing: the face above the keyboard, a field in it, Send the solid block. */
+.cface.typing { bottom: 320px; }
+.cf-input { display: block; width: 100%; margin: 24px 0 0; height: 48px; padding: 0 16px; border: 0; background: var(--field); color: var(--text); font: 400 18px/1 var(--font); outline: none; }
+.cf-input::placeholder { color: var(--text2); }
+
+/* The system keyboard, as the mobile canvas draws it. It reaches behind the navigation bar. */
+.keys { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; display: grid; grid-template-rows: auto repeat(4, 46px); gap: 7px; padding: 8px 3px calc(8px + var(--navbar-clear)); background: var(--bar); }
+.keys .kr { display: flex; gap: 4px; }
+.keys .sugg { display: flex; height: 38px; margin: -4px -3px 0; border-bottom: 1px solid var(--surface); }
+.keys .sugg span { flex: 1; display: grid; place-items: center; color: var(--text2); font: 400 16px/1 var(--font); }
+.keys .sugg span + span { border-left: 1px solid var(--surface); }
+.keys .sugg span.best { color: var(--text); font-weight: 600; }
+.keys .kr.in { padding: 0 5%; }
+.keys .k { display: grid; place-items: center; flex: 1; background: var(--surface); font-size: 20px; }
+.keys .k.w { flex: 1.5; font-size: 13px; }
+.keys .k.sp { flex: 5; font-size: 14px; color: var(--text); }
+.keys .k.go { flex: 1.5; background: var(--accent); color: var(--ground); }
+.keys .k svg { width: 20px; height: 20px; }
+
+/* Off: a small line over the bar on the hold, and nothing else. */
+.offnote { position: absolute; left: 24px; right: 24px; bottom: 64px; z-index: 25; padding: 10px 14px; background: var(--surface); color: var(--text); font: var(--type-body); box-shadow: var(--shadow1); }
+.offword { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
 </style>
 </head>
 <body class="">

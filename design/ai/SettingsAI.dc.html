@@ -929,6 +929,87 @@ body { background: var(--ground); color: var(--text); font: var(--type-body); -w
 .toggle.on { background: var(--text); }
 .toggle.on::after { background: var(--ground); }
 
+/* Settings › AI as built: plain rows without the icon squares, a back chevron and the page line. */
+.topline { display: flex; align-items: center; gap: 14px; padding-top: 4px; }
+.pagecap { margin: 8px 0 10px; font: 400 15px/1.4 var(--font); color: var(--text2); }
+.arow { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; }
+.arow .grow { min-width: 0; }
+.arow .nm, .ablock .nm { font: 300 20px/1.2 var(--font); }
+.ablock { padding: 12px 16px; }
+.ablock .caption { margin-top: 2px; }
+.dimrow { opacity: 0.4; }
+.segchoice { display: flex; margin: 10px 0 2px; }
+.segchoice span { display: flex; align-items: center; min-height: 40px; padding: 0 18px; background: var(--field); color: var(--text2); font: 400 15px/1 var(--font); }
+.segchoice span.on { background: var(--text); color: var(--ground); font-weight: 600; }
+.actword { font: 400 15px/1 var(--font); color: var(--text); margin-left: 14px; }
+.footnote { margin: 18px 16px 0; font: 400 15px/1.45 var(--font); color: var(--text2); }
+.hear { font: 400 15px/1 var(--font); color: var(--text); }
+
+/* A sheet over a page (pairing): the layer's colour, its grip and the words at the foot. */
+.scrim { z-index: 40; }
+.psheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 41; padding: 0 24px calc(18px + var(--navbar-clear)); background: var(--layer); color: var(--layer-text); box-shadow: var(--shadow4); }
+.psheet .grip { width: 36px; height: 4px; margin: 10px auto 16px; background: var(--layer-text2); }
+.psheet .ptitle { font: 300 30px/1.1 var(--font); letter-spacing: -0.01em; }
+.psheet .pnote { margin: 12px 0 0; font: 400 16px/1.45 var(--font); color: var(--layer-text); }
+.psheet .pcap { margin: 10px 0 0; font: var(--type-caption); color: var(--layer-text2); }
+.psheet .plabel { margin: 16px 0 6px; font: var(--type-caption); color: var(--layer-text2); }
+.psheet .pcode { margin: 16px 0 0; padding: 16px 0; background: var(--layer-quiet); text-align: center; font: 300 52px/1 var(--mono); letter-spacing: 0.12em; color: var(--layer-text); }
+.psheet .pfield { display: flex; align-items: center; height: 48px; padding: 0 14px; background: var(--layer-quiet); color: var(--layer-text); font: 400 15px/1 var(--mono); white-space: nowrap; overflow: hidden; }
+.psheet .pactions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 18px; }
+.psheet .pwords { display: flex; flex-direction: column; align-items: flex-start; margin-top: 10px; }
+.psheet .pact { display: flex; align-items: center; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--layer-text); font: 400 17px/1 var(--font); }
+.psheet .pact.commit { height: 48px; padding: 0 22px; background: var(--layer-primary); color: var(--on-layer-primary); font-weight: 600; }
+
+/* The scanner: a viewfinder's corners over a laptop screen showing the host's terminal and code. */
+.scanner { position: relative; display: grid; place-items: center; height: 214px; margin: 16px 0 0; background: var(--night); overflow: hidden; }
+.laptop { width: 236px; }
+.lap-screen { padding: 10px 14px 8px; background: var(--night); box-shadow: inset 0 0 0 2px var(--steel); }
+.lap-bar { font: var(--type-eyebrow); letter-spacing: var(--track-eyebrow); text-transform: uppercase; color: var(--text2); }
+.qrimg { display: grid; gap: 0; width: 116px; aspect-ratio: 1; margin: 8px auto; }
+.qrimg i { background: transparent; }
+.qrimg i.on { background: var(--text); }
+.lap-code { font: 400 10px/1.4 var(--mono); color: var(--text2); text-align: center; }
+.lap-base { height: 7px; margin: 0 -16px; background: var(--steel); }
+.vcorner { position: absolute; width: 28px; height: 28px; border: 0 solid var(--layer-text); }
+.vcorner.tl { left: 16px; top: 16px; border-left-width: 3px; border-top-width: 3px; }
+.vcorner.tr { right: 16px; top: 16px; border-right-width: 3px; border-top-width: 3px; }
+.vcorner.bl { left: 16px; bottom: 16px; border-left-width: 3px; border-bottom-width: 3px; }
+.vcorner.br { right: 16px; bottom: 16px; border-right-width: 3px; border-bottom-width: 3px; }
+
+/* The computer's side: a terminal window, dark and monospaced. */
+.termwin { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--night); color: var(--text); }
+.tbar { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; background: var(--steel); color: var(--text); flex: none; }
+.tbar .tdot { width: 11px; height: 11px; border-radius: 50%; background: var(--text2); }
+.tbar .ttitle { margin-left: 8px; font: var(--type-label); }
+.tterm { margin: 0; padding: 10px 16px; flex: 1; overflow: hidden; white-space: pre; font: 400 10px/1 var(--mono); color: var(--text); }
+
+/* The voice while he speaks: the listening ticks, smaller, under the headline. */
+.cf-level.small { height: 26px; margin: 14px 0 0; gap: 3px; }
+.cf-level.small i { width: 3px; }
+
+/* Typing: the face above the keyboard, a field in it, Send the solid block. */
+.cface.typing { bottom: 320px; }
+.cf-input { display: block; width: 100%; margin: 24px 0 0; height: 48px; padding: 0 16px; border: 0; background: var(--field); color: var(--text); font: 400 18px/1 var(--font); outline: none; }
+.cf-input::placeholder { color: var(--text2); }
+
+/* The system keyboard, as the mobile canvas draws it. It reaches behind the navigation bar. */
+.keys { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; display: grid; grid-template-rows: auto repeat(4, 46px); gap: 7px; padding: 8px 3px calc(8px + var(--navbar-clear)); background: var(--bar); }
+.keys .kr { display: flex; gap: 4px; }
+.keys .sugg { display: flex; height: 38px; margin: -4px -3px 0; border-bottom: 1px solid var(--surface); }
+.keys .sugg span { flex: 1; display: grid; place-items: center; color: var(--text2); font: 400 16px/1 var(--font); }
+.keys .sugg span + span { border-left: 1px solid var(--surface); }
+.keys .sugg span.best { color: var(--text); font-weight: 600; }
+.keys .kr.in { padding: 0 5%; }
+.keys .k { display: grid; place-items: center; flex: 1; background: var(--surface); font-size: 20px; }
+.keys .k.w { flex: 1.5; font-size: 13px; }
+.keys .k.sp { flex: 5; font-size: 14px; color: var(--text); }
+.keys .k.go { flex: 1.5; background: var(--accent); color: var(--ground); }
+.keys .k svg { width: 20px; height: 20px; }
+
+/* Off: a small line over the bar on the hold, and nothing else. */
+.offnote { position: absolute; left: 24px; right: 24px; bottom: 64px; z-index: 25; padding: 10px 14px; background: var(--surface); color: var(--text); font: var(--type-body); box-shadow: var(--shadow1); }
+.offword { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
 </style>
 <style type="text/css">/* packages/carlos-ui/sheet/sheet.css */
 :where(.carlos-sheet, carlos-sheet) {
@@ -1755,6 +1836,65 @@ carlos-app-mark .store-glyph-text {
 :where(carlos-taskbar) .start lc-icon {
   width: 28px;
   height: 28px;
+}
+:where(carlos-taskbar) .workspaces {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin: 0 4px;
+}
+:where(carlos-taskbar) .workspace {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  padding: 0 4px;
+  color: var(--text-muted);
+  font: 600 13px/1 var(--font-family-base);
+  font-variant-numeric: tabular-nums;
+}
+:where(carlos-taskbar) .workspace:hover {
+  background: var(--color-hover);
+  color: var(--text-color);
+}
+:where(carlos-taskbar) .workspace.has::after {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transform: translateX(-50%);
+}
+:where(carlos-taskbar) .workspace.on {
+  color: var(--text-color);
+}
+:where(carlos-taskbar) .workspace.on::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 0;
+  height: 3px;
+  background: var(--color-primary);
+}
+:where(carlos-taskbar) .workspace.on.has::after {
+  background: var(--color-primary);
+}
+:where(carlos-taskbar) .arrange {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  color: var(--text-color);
+}
+:where(carlos-taskbar) .arrange:hover {
+  background: var(--color-hover);
+}
+:where(carlos-taskbar) .arrange lc-icon {
+  width: 20px;
+  height: 20px;
 }
 :where(carlos-taskbar) .search {
   display: flex;
@@ -4330,6 +4470,7 @@ lc-button {
   border: var(--lc-button-border-width, var(--border-width, 0)) solid var(--lc-button-border-color, transparent);
 }
 
+:where(.lc-icon,lc-icon)[name="arrow-down"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M12 5v14m7-7l-7 7l-7-7'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="arrow-right"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M5 12h14m-7-7l7 7l-7 7'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="chevron-right"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m9 18l6-6l-6-6'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="cloud"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -4349,6 +4490,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="os-app-minesweeper"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E %3Cpath d='M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-music"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17.5V6.5l10-2v11'/%3E %3Ccircle cx='6.6' cy='17.5' r='2.4' fill='%23000' stroke='none'/%3E %3Ccircle cx='16.6' cy='15.5' r='2.4' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-notes"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5h10a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 18V6A1.5 1.5 0 0 1 7 4.5z' fill='%23000' fill-opacity='0.2'/%3E %3Cpath d='M8.5 9h7M8.5 12.5h7M8.5 16h4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-app-people"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9.5' cy='8.5' r='3.5' fill='%23000' fill-opacity='0.22'/%3E %3Cpath d='M3 19.5c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5'/%3E %3Cpath d='M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.8c1.4.8 2.4 2.3 3 4.7'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-phone"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3.5h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16.5 16.5 0 0 1 5 5.5a2 2 0 0 1 2-2z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-photos"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.2' fill='%23000' fill-opacity='0.3' stroke='none'/%3E %3Ccircle cx='8' cy='14' r='3.2' fill='%23000' fill-opacity='0.3' stroke='none'/%3E %3Ccircle cx='16' cy='14' r='3.2' fill='%23000' fill-opacity='0.3' stroke='none'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-settings"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E %3Cpath d='M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -4359,6 +4501,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="os-app-whatsapp"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5a8.5 8.5 0 0 0-7.4 12.7L3.5 20.5l4.4-1.1A8.5 8.5 0 1 0 12 3.5z'/%3E %3Cpath d='M9.2 8.2c-.6.6-.6 1.8.3 3.3 1 1.7 2.4 2.9 3.9 3.4 1.1.4 2 .1 2.4-.5l.3-.9-1.9-1-.8.8c-1-.4-2-1.4-2.5-2.4l.7-.8-.8-2z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-apps"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4h12v12H8z'/%3E %3Cpath d='M16 20H4V8'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-archive"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2'/%3E %3Cpath d='M12 3v2M12 7v2M12 11v2'/%3E %3Crect x='10.5' y='14' width='3' height='4' rx='1'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-arrange"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='7' height='16' rx='1.5'/%3E %3Crect x='13' y='4' width='7' height='7' rx='1.5'/%3E %3Crect x='13' y='13' width='7' height='7' rx='1.5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-backspace"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 6H9.5L4 12l5.5 6H21z'/%3E %3Cpath d='M12 9.5l5 5M17 9.5l-5 5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-bluetooth"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7l10 10-5 4V3l5 4L7 17'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-bolt"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -4366,6 +4509,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="os-callin"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6L8 16M8 9v7h7'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-callout"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 16L18 6M11 6h7v7'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-camera"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4z'/%3E %3Ccircle cx='12' cy='13.2' r='3.4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-check"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-chevron"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 7l5 5-5 5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-clock"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E %3Cpath d='M12 7v5l3 2'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-cloud"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -4425,6 +4569,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="os-shuffle"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h4l8 10h4M4 17h4l2-2.5M16 7h4M17 4l3 3-3 3M17 14l3 3-3 3'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-snow"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 15a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 15z'/%3E %3Cpath d='M8 18h.01M12 20h.01M16 18h.01'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-square"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6h12v12H6z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-star"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-storm"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 15a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 15z'/%3E %3Cpath d='M12 15l-2 4h4l-2 4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-sun"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E %3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-terminal"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E %3Cpath d='M7 9l3 3-3 3M13 15h4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -4443,6 +4588,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="volume"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="x"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[size="14"]{--lc-icon-size:14px}
+:where(.lc-icon,lc-icon)[size="16"]{--lc-icon-size:16px}
 :where(.lc-icon,lc-icon)[size="17"]{--lc-icon-size:17px}
 :where(.lc-icon,lc-icon)[size="18"]{--lc-icon-size:18px}
 :where(.lc-icon,lc-icon)[size="20"]{--lc-icon-size:20px}
@@ -4863,7 +5009,7 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
           <span class="gauge" part="carlos-status-bar-gauge"><i style="width: 82%;"></i></span>
         </span><!--/-->
       </span>
-    <!--/r--></carlos-status-bar></div><div class="head"><div class="eyebrow">Settings</div><div class="headtitle">AI</div></div><div style="padding-top:8px"><div class="setrow"><span class="k2" style="background:var(--teal)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"></path></svg></span><div class="grow"><div class="nm">Carlos</div><div class="caption">Hold the mustache to ask. Off, no model runs.</div></div><span class="val"><span class="toggle on"></span></span></div><div class="setrow"><span class="k2" style="background:var(--violet)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"></path></svg></span><div class="grow"><div class="nm">Answers with</div><div class="caption">Claude, on your Mac</div></div><span class="val"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="setrow"><span class="k2" style="background:var(--cyan)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"></path></svg></span><div class="grow"><div class="nm">Your Mac</div><div class="caption"><span class="reach"><span class="dot"></span>Studio · reachable</span></div></div><span class="val"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="setrow"><span class="k2" style="background:var(--amber)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"></path></svg></span><div class="grow"><div class="nm">Language</div><div class="caption">What Carlos listens for</div></div><span class="val"><b>Português</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="setrow"><span class="k2" style="background:var(--magenta)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span><div class="grow"><div class="nm">Behind the lock</div><div class="caption">Alarms, timers and music</div></div><span class="val"><b>Only my voice</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="setrow"><span class="k2" style="background:var(--steel)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><div class="grow"><div class="nm">History</div><div class="caption">23 requests</div></div><span class="val"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div></div><div class="grow"></div><nav class="navbar" aria-label="Navigation"><carlos-nav-bar class="carlos-nav-bar"><!--$r-->
+    <!--/r--></carlos-status-bar></div><div class="head"><div class="topline"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M15 6l-6 6 6 6"></path></svg><span class="eyebrow">Settings</span></div><div class="headtitle">ai</div><div class="pagecap">Carlos, the computer that answers, and what may run behind the lock.</div></div><div><div class="arow"><div class="grow"><div class="nm">Carlos</div><div class="caption">Hold the mustache to ask.</div></div><span class="val"><span class="toggle on"></span></span></div><div class="ablock"><div class="nm">Answers with</div><div class="caption">Through your computer.</div><div class="segchoice"><span class="on">Claude</span><span class="">DeepSeek</span></div></div><div class="arow"><div class="grow"><div class="nm">Your computer</div><div class="caption">The computer that answers Carlos.</div></div><span class="val"><b>alanleal-730QDA</b><span class="actword">Forget</span></span></div><div class="arow"><div class="grow"><div class="nm">Carlos speaks</div><div class="caption">Says his answers aloud, in his own voice.</div></div><span class="val"><span class="toggle on"></span></span></div><div class="arow"><div class="grow"><div class="nm">Voice</div></div><span class="val"><b>Brazilian English</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M10 7l5 5-5 5"></path></svg></span></div><div class="arow"><div class="grow"><div class="nm">Language</div><div class="caption">What Carlos listens for.</div></div><span class="val"><b>English</b></span></div><div class="arow"><div class="grow"><div class="nm">Behind the lock</div><div class="caption">What Carlos may do without unlocking.</div></div><span class="val"><b>Alarms, timers and music</b></span></div></div><p class="footnote">Answers leave the phone only to your own computer, and only when you ask.</p><div class="grow"></div><nav class="navbar" aria-label="Navigation"><carlos-nav-bar class="carlos-nav-bar"><!--$r-->
       <button type="button" part="carlos-nav-bar-back" data-nav="back" aria-label="Back, hold for the switcher"><lc-icon name="os-nav-back" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M17.5 4.5v15L6 12z" fill="currentColor" stroke-linejoin="round"></path>
 </svg>

@@ -118,26 +118,117 @@
       "h": 844,
       "title": "Settings › AI: the page"
     },
-    "BehindLock.dc.html": {
+    "SettingsAINotPaired.dc.html": {
       "x": 510,
+      "y": 6630,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › AI: before a computer is paired"
+    },
+    "Voice.dc.html": {
+      "x": 1020,
+      "y": 6630,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › AI: the voice"
+    },
+    "BehindLock.dc.html": {
+      "x": 1530,
       "y": 6630,
       "w": 390,
       "h": 844,
       "title": "Settings › AI: behind the lock"
     },
     "VoiceSetup.dc.html": {
-      "x": 1020,
+      "x": 2040,
       "y": 6630,
       "w": 390,
       "h": 844,
       "title": "Settings › AI: the voice, three phrases"
     },
     "Models.dc.html": {
-      "x": 1530,
+      "x": 2550,
       "y": 6630,
       "w": 390,
       "h": 844,
       "title": "Settings › AI: the models"
+    },
+    "PairScan.dc.html": {
+      "x": 0,
+      "y": 8280,
+      "w": 390,
+      "h": 844,
+      "title": "Pair: the camera, looking at the code"
+    },
+    "PairFound.dc.html": {
+      "x": 510,
+      "y": 8280,
+      "w": 390,
+      "h": 844,
+      "title": "Pair: the code read, pairing"
+    },
+    "PairPaste.dc.html": {
+      "x": 1020,
+      "y": 8280,
+      "w": 390,
+      "h": 844,
+      "title": "Pair: the link pasted"
+    },
+    "PairCode.dc.html": {
+      "x": 1530,
+      "y": 8280,
+      "w": 390,
+      "h": 844,
+      "title": "Pair: the six-digit code"
+    },
+    "PairDone.dc.html": {
+      "x": 2040,
+      "y": 8280,
+      "w": 390,
+      "h": 844,
+      "title": "Pair: done"
+    },
+    "PairRefused.dc.html": {
+      "x": 2550,
+      "y": 8280,
+      "w": 390,
+      "h": 844,
+      "title": "Pair: refused"
+    },
+    "HostTerminal.dc.html": {
+      "x": 3060,
+      "y": 8280,
+      "w": 640,
+      "h": 460,
+      "title": "The computer's side: the host's terminal"
+    },
+    "Speaking.dc.html": {
+      "x": 0,
+      "y": 9892,
+      "w": 390,
+      "h": 844,
+      "title": "Speaking: the Done face, aloud"
+    },
+    "SpeakingConfirm.dc.html": {
+      "x": 510,
+      "y": 9892,
+      "w": 390,
+      "h": 844,
+      "title": "Speaking: the confirm, read aloud"
+    },
+    "Typing.dc.html": {
+      "x": 0,
+      "y": 11447,
+      "w": 390,
+      "h": 844,
+      "title": "Typing: Ask Carlos, with the keyboard up"
+    },
+    "Off.dc.html": {
+      "x": 510,
+      "y": 11447,
+      "w": 390,
+      "h": 844,
+      "title": "Off: the hold says he is off"
     }
   },
   "order": [
@@ -157,9 +248,22 @@
     "LockOtherVoice.dc.html",
     "LockPin.dc.html",
     "SettingsAI.dc.html",
+    "SettingsAINotPaired.dc.html",
+    "Voice.dc.html",
     "BehindLock.dc.html",
     "VoiceSetup.dc.html",
-    "Models.dc.html"
+    "Models.dc.html",
+    "PairScan.dc.html",
+    "PairFound.dc.html",
+    "PairPaste.dc.html",
+    "PairCode.dc.html",
+    "PairDone.dc.html",
+    "PairRefused.dc.html",
+    "HostTerminal.dc.html",
+    "Speaking.dc.html",
+    "SpeakingConfirm.dc.html",
+    "Typing.dc.html",
+    "Off.dc.html"
   ],
   "notes": {
     "band-0": {
@@ -315,31 +419,148 @@
       "x": 0,
       "y": 6395,
       "w": 900,
-      "text": "One page for the whole of it, in Cobalt like every screen: a switch that turns Carlos off so a phone without it pays nothing; which model answers; the AI host, paired and whether it is reachable; Carlos's language; what may run behind the lock; and the history. Behind the lock is one choice: Off, Alarms, timers and music, or the same for the person's voice alone. The voice is recorded once as three short phrases and kept on the phone only; it is a convenience, not what protects the data. The head is Settings' own: the eyebrow, then AI in the light 34 px face; the rows are the system's settings rows. Models are packages like homes and keyboards, each with its size and languages; the host runs Claude or DeepSeek on the person's own login, and the keys never live on the phone."
+      "text": "One page for the whole of it, in Cobalt like every screen: a switch that turns Carlos off so a phone without it pays nothing; which of the two the computer runs, Claude or DeepSeek; the paired computer and the word to forget it; whether Carlos speaks, and in which voice; the language; and what may run behind the lock. The head is Settings' own: the back chevron and the eyebrow, then AI in the light face, with the page's one line under it. Before a computer is paired the page says so: Your computer becomes Pair a computer, and Answers with is dimmed until there is one. The voice is chosen from three and made on the phone; the models are packages like homes and keyboards, each with its size and languages; the host runs Claude or DeepSeek on the person's own login, and the keys never live on the phone."
     },
     "SettingsAI": {
       "x": 0,
       "y": 7504,
       "w": 390,
-      "text": "The order is the order of the questions: is Carlos on, who answers, is the Mac here, in which language, what may it do locked, and what has it done. Answers with shows the chosen model and its place; Your Mac shows Studio reachable, the same state the faces read. Behind the lock shows what is chosen, Only my voice. The Carlos switch is the only off switch: its second line says what off means, so nothing runs and the phone pays nothing."
+      "text": "The order is the order of the questions: is Carlos on, who answers, which computer, whether he speaks, in which voice, in which language, and what may it do locked. Carlos speaks is a switch with its caption; Voice shows the chosen voice and opens the three, each of which can be heard. Answers with is the one two-way choice, Claude or DeepSeek, because the computer runs one at a time. Your computer shows the paired name, alanleal-730QDA, and the word Forget. The foot carries the rule: the answers leave the phone only to the person's own computer, and only when asked."
+    },
+    "SettingsAINotPaired": {
+      "x": 510,
+      "y": 7504,
+      "w": 390,
+      "text": "Before a computer is paired the page says what is missing: Your computer is replaced by Pair a computer with a chevron, which opens the pairing sheet; Answers with is dimmed and its caption says Pair a computer first, so the choice is visible but not yet live. Everything else, the switch, the voice and the lock, is there already."
+    },
+    "Voice": {
+      "x": 1020,
+      "y": 7504,
+      "w": 390,
+      "text": "The voice is one radio group in the ink: Brazilian English, Carlos's own, a Brazilian speaking English and selected here; Plain English, an American voice; and Silent, which answers on screen only. Each row offers Hear it, so a voice is chosen by ear, not by name. The caption carries the promise: the voice is made on the phone and nothing leaves it to speak."
     },
     "BehindLock": {
-      "x": 510,
+      "x": 1530,
       "y": 7504,
       "w": 390,
       "text": "The choice behind the lock is one radio group in the ink: Off, which waits for the PIN; Alarms, timers and music, what anyone holding the phone could do; and the same for the person's voice alone, selected here. Your voice is a line below, saying it is set up with three phrases, on this phone only. The caption carries the rule: voice is a convenience, not a lock, because a recording can pass it, so nothing personal is said or done before the PIN."
     },
     "VoiceSetup": {
-      "x": 1020,
+      "x": 2040,
       "y": 7504,
       "w": 390,
       "text": "The voice is recorded once, as three short phrases, in Carlos's own face: the phrase to say, each take a line, the first two done and the third listening with the ticks. Done is the ink block, dimmed until the third take ends; Start over is a word. The caption says where it lives: on this phone only, deletable in Settings › AI."
     },
     "Models": {
-      "x": 1530,
+      "x": 2550,
       "y": 7504,
       "w": 390,
-      "text": "One set of choices for what answers, because exactly one model answers: two on this phone (Qwen 0.6B, and Gemma 1B which is downloaded first) and two on the Mac (Claude selected, and DeepSeek). Listening is its own set, since the speech model runs beside the one that answers: Whisper base is selected, Whisper small is there for fewer mistakes. The radios and the switch are in the ink. The foot says the rule: a model loads when asked and unloads after, one at a time."
+      "text": "What answers today is the computer: Claude or DeepSeek, chosen once, running on the person's own login. The models on the phone, Qwen 0.6B and Gemma 1B, are listed but come later; listening is its own choice, Whisper base against Whisper small. The radios are in the ink. The foot says the rule: a model loads when asked and unloads after, one at a time."
+    },
+    "band-5": {
+      "x": 0,
+      "y": 7984,
+      "text": "Pairing · Dec 12",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-5-note": {
+      "x": 0,
+      "y": 8064,
+      "w": 900,
+      "text": "Pairing is the one exchange that has to happen before anything else: the phone and the person's own computer, once, over the home network. Settings › AI › Pair a computer opens a sheet over the page; the sheet's first face is the camera looking at the code the host prints, with two ways to avoid the camera: paste the link the host printed, or use its address and the six-digit code. The code is shown large so it is easy to read across to the computer, and the host asks for it before it trusts the phone. When it matches, both sides keep each other's key and either can forget the other. After that every request is encrypted and authenticated, and the answers go only to the person's own computer."
+    },
+    "PairScan": {
+      "x": 0,
+      "y": 9154,
+      "w": 390,
+      "text": "The sheet scrims the page and rises from the bottom in the layer's colour, not the page's. Its first face is the camera: a viewfinder with its four corners over a laptop's screen, which shows the host's terminal and a QR code. The hint is the command to run, in the same plain line the host prints, because the person reads it on the computer. The two word actions under it are the ways out of the camera: paste the link the host printed, or use the address and the code. Cancel is at the foot."
+    },
+    "PairFound": {
+      "x": 510,
+      "y": 9154,
+      "w": 390,
+      "text": "The code was read. The sheet names the computer it is pairing with, so a code read from the wrong screen is caught before the code is confirmed. Nothing else is asked on the phone; the person types the six digits on the computer, and the sheet waits."
+    },
+    "PairPaste": {
+      "x": 1020,
+      "y": 9154,
+      "w": 390,
+      "text": "For a computer the camera cannot see, the link the host printed goes in a field, and Pair sends it. The link begins carlos-pair:1 and carries the address and the host's key; the caption says where the host prints it. Pair is the one solid block; Cancel is a word."
+    },
+    "PairCode": {
+      "x": 1530,
+      "y": 9154,
+      "w": 390,
+      "text": "The fallback when there is no camera and no link to paste: the person types the host's address, and the host gives a six-digit code, shown large and split in two so it can be read across to the computer. Type this code on your computer says what to do; Waiting for your computer… says the phone is listening. Cancel ends it."
+    },
+    "PairDone": {
+      "x": 2040,
+      "y": 9154,
+      "w": 390,
+      "text": "When the code matches, the sheet says who the phone is now paired with and offers Done. The page behind already shows Your computer with that name and the word Forget, so the result is on the page as well as in the sheet."
+    },
+    "PairRefused": {
+      "x": 2550,
+      "y": 9154,
+      "w": 390,
+      "text": "A code that does not match, or a host that will not pair, ends it: The computer refused the pairing, in plain words, with Try again to start over and Done to leave it. Nothing is kept from a pairing that did not finish."
+    },
+    "HostTerminal": {
+      "x": 3060,
+      "y": 8770,
+      "w": 620,
+      "text": "The computer's side, as the person sees it: a terminal window, dark and monospaced, running node main.ts --lan --pair. It prints the addresses the computer answers on, the QR code in block characters with its three finder squares, and the carlos-pair link to paste if the camera cannot be used. The line points back to Settings › AI › Pair a computer, and at the end the host says Paired with User. so the person knows the other end finished too."
+    },
+    "band-6": {
+      "x": 0,
+      "y": 9596,
+      "text": "Speaking · Dec 12",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-6-note": {
+      "x": 0,
+      "y": 9676,
+      "w": 900,
+      "text": "Carlos says his answers aloud now, and the face shows that he is speaking, because a voice with nothing on screen is hard to stop. The voice's ticks, the same row Listening draws, sit small under the headline in the ink and move while he speaks; the face does not change otherwise, so the answer stays on screen as it did. Speaking ends when he has said the whole answer, on Stop, when the face is dismissed by a tap outside it, or when the mustache is held again for the next question; any of these silences him at once. The confirm face can be spoken too, so the person hears what will be sent before tapping Send."
+    },
+    "Speaking": {
+      "x": 0,
+      "y": 10766,
+      "w": 390,
+      "text": "The Done face, the alarm set, while Carlos says it aloud. Under the headline the voice's ticks are drawn small, the same row as Listening's but smaller, so the person sees him speaking without the face turning back into the listening one. At the foot Stop is a word beside Undo. A tap outside the face dismisses it and stops the voice; holding the mustache again does the same and starts the next question."
+    },
+    "SpeakingConfirm": {
+      "x": 510,
+      "y": 10766,
+      "w": 390,
+      "text": "The confirm face can be read aloud too: Text Ana Souza?, the recipient and the exact words, while the small ticks say he is speaking them. Change and the solid Send stay where they were; the voice never sends anything by itself. It stops when he has said it, on dismissing the face, or when the mustache is held again."
+    },
+    "band-7": {
+      "x": 0,
+      "y": 11189,
+      "text": "Typing and off · Dec 12",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-7-note": {
+      "x": 0,
+      "y": 11269,
+      "w": 900,
+      "text": "Two states the face otherwise hides. Typing is what Carlos shows when there is no microphone or no speech model: the same face, Ask Carlos, with a text field and the keyboard up, so a request is still possible where the voice is not. Off is the default until the person turns Carlos on: the hold does nothing but show a small line over the bar saying he is off and where to turn him on, and offers the word Settings. Nothing else runs, and the phone pays nothing."
+    },
+    "Typing": {
+      "x": 0,
+      "y": 12321,
+      "w": 390,
+      "text": "Where the phone has no microphone, or no speech model loaded, the face is still Ask Carlos: a text field for the request and the keyboard up, the system keyboard as the rest of the phone draws it, with its suggestions row and its Go key in the accent. Send is the one solid block, at the thumb; the request goes to Carlos exactly as a spoken one would."
+    },
+    "Off": {
+      "x": 510,
+      "y": 12321,
+      "w": 390,
+      "text": "Until the person turns him on, Carlos is off, and holding the mustache does nothing but show a small line over the bar for a moment: Carlos is off. Turn him on in Settings › AI. Settings is the one word to tap; there is no face, no microphone and no model, so the hold costs the phone nothing."
     }
   },
   "designSystems": []

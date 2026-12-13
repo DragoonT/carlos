@@ -39,9 +39,37 @@ On the Mustache lock Carlos is asked with the lock's own mustache at the foot, t
 
 ## Settings › AI · Dec 10
 
-One page for the whole of it, in Cobalt like every screen: a switch that turns Carlos off so a phone without it pays nothing; which model answers; the AI host, paired and whether it is reachable; Carlos's language; what may run behind the lock; and the history. Behind the lock is one choice: Off, Alarms, timers and music, or the same for the person's voice alone. The voice is recorded once as three short phrases and kept on the phone only; it is a convenience, not what protects the data. The head is Settings' own: the eyebrow, then AI in the light 34 px face; the rows are the system's settings rows. Models are packages like homes and keyboards, each with its size and languages; the host runs Claude or DeepSeek on the person's own login, and the keys never live on the phone.
+One page for the whole of it, in Cobalt like every screen: a switch that turns Carlos off so a phone without it pays nothing; which of the two the computer runs, Claude or DeepSeek; the paired computer and the word to forget it; whether Carlos speaks, and in which voice; the language; and what may run behind the lock. The head is Settings' own: the back chevron and the eyebrow, then AI in the light face, with the page's one line under it. Before a computer is paired the page says so: Your computer becomes Pair a computer, and Answers with is dimmed until there is one. The voice is chosen from three and made on the phone; the models are packages like homes and keyboards, each with its size and languages; the host runs Claude or DeepSeek on the person's own login, and the keys never live on the phone.
 
 - SettingsAI: Settings › AI: the page
+- SettingsAINotPaired: Settings › AI: before a computer is paired
+- Voice: Settings › AI: the voice
 - BehindLock: Settings › AI: behind the lock
 - VoiceSetup: Settings › AI: the voice, three phrases
 - Models: Settings › AI: the models
+
+## Pairing · Dec 12
+
+Pairing is the one exchange that has to happen before anything else: the phone and the person's own computer, once, over the home network. Settings › AI › Pair a computer opens a sheet over the page; the sheet's first face is the camera looking at the code the host prints, with two ways to avoid the camera: paste the link the host printed, or use its address and the six-digit code. The code is shown large so it is easy to read across to the computer, and the host asks for it before it trusts the phone. When it matches, both sides keep each other's key and either can forget the other. After that every request is encrypted and authenticated, and the answers go only to the person's own computer.
+
+- PairScan: Pair: the camera, looking at the code
+- PairFound: Pair: the code read, pairing
+- PairPaste: Pair: the link pasted
+- PairCode: Pair: the six-digit code
+- PairDone: Pair: done
+- PairRefused: Pair: refused
+- HostTerminal: The computer's side: the host's terminal
+
+## Speaking · Dec 12
+
+Carlos says his answers aloud now, and the face shows that he is speaking, because a voice with nothing on screen is hard to stop. The voice's ticks, the same row Listening draws, sit small under the headline in the ink and move while he speaks; the face does not change otherwise, so the answer stays on screen as it did. Speaking ends when he has said the whole answer, on Stop, when the face is dismissed by a tap outside it, or when the mustache is held again for the next question; any of these silences him at once. The confirm face can be spoken too, so the person hears what will be sent before tapping Send.
+
+- Speaking: Speaking: the Done face, aloud
+- SpeakingConfirm: Speaking: the confirm, read aloud
+
+## Typing and off · Dec 12
+
+Two states the face otherwise hides. Typing is what Carlos shows when there is no microphone or no speech model: the same face, Ask Carlos, with a text field and the keyboard up, so a request is still possible where the voice is not. Off is the default until the person turns Carlos on: the hold does nothing but show a small line over the bar saying he is off and where to turn him on, and offers the word Settings. Nothing else runs, and the phone pays nothing.
+
+- Typing: Typing: Ask Carlos, with the keyboard up
+- Off: Off: the hold says he is off
