@@ -506,11 +506,15 @@ into the image, with no Chromium policy file.
 | | Before | After |
 |---|---|---|
 | Sum of Pss, every process | 780 MiB | 739 MiB |
-| Chromium's on-device model service and its broker | 17 MiB, started at 3 min and kept | not started |
+| Chromium's on-device model service and its broker | 17 MiB, started at 3 min and kept | not seen at 5 min, but the phone (0.5.1) shows it starting at 5 min with the same switches: not stopped |
 | The backend's modem watchers (gdbus ×2) and power watcher (udevadm) on a PC with neither | running | not started |
 | Chromium's requests to Google in the capture | about 150 KiB: update.googleapis.com, optimizationguide-pa.googleapis.com, www.google.com, accounts.google.com, clients2.google.com | none; only the time servers |
 
-The sums move by about ±10 MiB from boot to boot (the page's renderers vary), so the saving is the
-two processes and the watchers rather than the whole difference. The capture's own analysis split
+The sums move by about ±10 MiB from boot to boot (the page's renderers vary). Corrections found the
+same night: the "before" image carried 0.5.0's original binaries (the package build reused a cached
+tarball, fixed in packaging/abuild-in-alpine.sh), from before the backend gated the modem watchers on
+mmcli being installed, so the watchers row is that older gating, not this change; and the model
+service was only measured until five minutes after boot. What this change removes for certain is
+Chromium's traffic to Google. The capture's own analysis split
 the boots at the second DHCP exchange, since QEMU stamps packets with the guest's local clock.
 docs/privacy.md lists each request and what stops it.

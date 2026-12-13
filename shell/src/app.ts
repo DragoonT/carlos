@@ -814,10 +814,6 @@ export class ChromiumApp {
         // The optimization guide's model list (optimizationguide-pa.googleapis.com/v1:GetModels),
         // which no switch above stops.
         "--disable-optimization-guide-model-downloads-for-benchmarking",
-        // The on-device AI model's performance check: three minutes after start Chromium launches
-        // its model service (~17 MiB, kept running) only to rate the device. Naming the class up
-        // front (8, GpuBlocked: no on-device model) skips it; carlOS uses no on-device model.
-        "--optimization-guide-performance-class=8",
         // What still reaches Google with every switch above: since Chromium 156 the optimization
         // guide's model manifest is fetched through the component updater regardless of
         // --disable-component-update, and clients2.google.com is still contacted (extension and

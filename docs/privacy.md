@@ -235,8 +235,8 @@ The resolver rule covers only hosts that serve Chromium itself, never a page. Wi
 (`shell/src/app.ts`), the same capture shows no request to Google, and none to anyone but the
 time servers. Chromium's crash handler stays: a Chromium-branded build like Alpine's keeps crash
 dumps on the device and has no address to upload them to, and on Linux the same process handles
-WebAssembly's memory traps. The on-device AI model is never downloaded and its performance check,
-which kept a 17 MiB process running, is skipped. What this does not cover: a page the person opens
+WebAssembly's memory traps. The on-device AI model is never downloaded; Chromium still starts its
+model service (about 17 MiB) some minutes after boot, which sends nothing. What this does not cover: a page the person opens
 contacts its own site, and after the person signs in to Google in a site, Chromium asks
 accounts.google.com about that sign-in again.
 
