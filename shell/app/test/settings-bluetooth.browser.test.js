@@ -124,6 +124,31 @@ describe("Settings › Bluetooth, on the demo backend", () => {
     await until(() => bluetooth.adding.value === false);
   });
 
+  it("offers Look again once the 30 s scan has stopped, and scans again", async () => {
+    await opened().settle();
+    await until(() => settingRow("Add a device") !== undefined);
+    const add = settingRow("Add a device");
+    assert.ok(add !== undefined);
+    click(add);
+    await until(() => bluetooth.adding.value && bluetooth.state.value?.scanning === true);
+    await opened().settle();
+    assert.equal(settingRow("Look again"), undefined, "no Look again while scanning");
+
+    // The backend ends a scan by itself after 30 s; the page keeps the list and says so.
+    const state = bluetooth.state.value;
+    assert.ok(state !== null);
+    bluetooth.state.value = { ...state, scanning: false };
+    await opened().settle();
+    const again = settingRow("Look again");
+    assert.ok(again !== undefined, "Look again once the scan stopped");
+    click(again);
+    await until(() => bluetooth.state.value?.scanning === true);
+    assert.equal(bluetooth.adding.value, true);
+
+    await bluetooth.closeAdd();
+    await until(() => bluetooth.adding.value === false);
+  });
+
   it("finds the nearby devices, pairs one after the passkey, and shows it connected", async () => {
     await opened().settle();
     await until(() => settingRow("Add a device") !== undefined);

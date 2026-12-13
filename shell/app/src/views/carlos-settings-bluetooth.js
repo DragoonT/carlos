@@ -73,6 +73,10 @@ class SettingsBluetooth extends View {
       ...(found.length > 0
         ? rows
         : [html`<p class="settings-note bluetooth-scanning">${scanning ? t("bluetooth.scanning") : t("bluetooth.noneFound")}</p>`]),
+      // The backend stops a scan after 30 s; the list stays, and looking again starts another.
+      ...(scanning
+        ? []
+        : [actionItem(t("bluetooth.lookAgain"), t("bluetooth.lookAgainCaption"), valueText(t("bluetooth.lookAgainAction")), () => void bluetooth.openAdd())]),
       actionItem(t("bluetooth.stop"), t("bluetooth.stopCaption"), valueText(t("bluetooth.stopAction")), () => void bluetooth.closeAdd()),
     ]);
   }
