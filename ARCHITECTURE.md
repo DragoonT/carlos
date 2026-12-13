@@ -144,7 +144,7 @@ never reaches it: only the page's own context at the page's origin may post on i
   opens the phone's own shell, not a VM's.
 - **System packages**: bundles shipped with carlOS in `--system-apps` (beside the page's folder),
   in the installed layout, served like installed ones and never uninstalled; the built-in lock
-  screens and homes are these (`phone/build.sh` lays out the page's `locks/` and `homes/` as
+  screens and homes are these (`phone/build.sh` lays out each `apps/<id>/` bundle the page carries as
   `share/carlos-shell/apps/`). `lockLooks()` and `homeLooks()` list the lockscreen and home packages.
 - **Music** reads `~/Music` and a read-only system folder (`--music-system`, default
   `/usr/share/carlos/music`, where `carlos-sample-music` installs), one album per folder with
@@ -528,7 +528,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   without saving.
 - **A lock screen or home package** is built like Notes, with no router (one screen) and relative
   asset paths, so its bundle works at the root of its own origin on carlOS and under `/locks/<id>/`
-  or `/homes/<id>/` in a tab; its build also copies it there into the page. It waits for `window.carlos` (a tab injects it
+  or `/homes/<id>/` in a tab; the page's `pnpm run build:apps` copies it there. It waits for `window.carlos` (a tab injects it
   on load) and, opened on its own, answers itself through `@carlos/host/dev`'s stand-in (its `src/app.js`).
 - **What is installed is checked**: the catalogue is signed with carlOS's package key (the
   backend refuses one whose `catalogue.json.sig` does not verify against
