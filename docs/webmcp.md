@@ -137,7 +137,8 @@ is undefined.
 Not measured yet: a Light app served at `http://<id>.apps.localhost:8471/` (should behave like the
 probe page, being a secure localhost origin), a site in the Browser's `persist:web` partition over
 https, the arm64 build on the phone. The flag's memory at rest is measured on the laptop
-(`measurements.md`, "WebMCP's flag at rest"): nothing measurable.
+(`measurements.md`, "WebMCP's flag at rest"): between nothing and about 7 MiB, inside the runs' own
+spread; the phone is still to measure.
 
 ## Where it plugs into carlOS
 
