@@ -27,14 +27,18 @@ fi
 # ~/carlos-src, and go into this build's SRCDEST first: GitHub refuses the same download after a
 # few in a day, and a build then failed at its checksum.
 mkdir -p "$HOME/carlos-src" "$work/src"
-cp "$HOME"/carlos-src/* "$work/src/" 2>/dev/null || true
+# Never over what this build staged: carlOS's own tarball for this version is the one to package
+# (a cached one of the same name was copied over it before 2026-12-13, so every rebuild at a version
+# packaged that version's first build).
+cp -n "$HOME"/carlos-src/* "$work/src/" 2>/dev/null || true
 bw /bin/sh -euc '
   key=$(ls /work/*.rsa)
   cp "$key.pub" /etc/apk/keys/
   export PACKAGER="carlOS <packages@trycarlos.dev>" PACKAGER_PRIVKEY="$key" REPODEST=/work/repo SRCDEST=/work/src
   for pkg in carlos-phone carlos-desktop; do cp "$key.pub" "/work/carlos/$pkg/"; done
   for target in aarch64 x86_64; do
-    [ -f /work/src/carlos-*-$target.tar.gz ] || { echo "no tarball for $target" >&2; exit 1; }
+    version=$(set +u; . /work/carlos/carlos/APKBUILD; echo "$pkgver")
+    [ -f "/work/src/carlos-$version-$target.tar.gz" ] || { echo "no tarball for $target ($version)" >&2; exit 1; }
     for pkg in $(ls /work/carlos); do
       cd /work/carlos/$pkg
       case " $(set +u; CARCH=$target; . ./APKBUILD; echo $arch) " in *" all "*|*" noarch "*|*" $target "*) ;; *) continue ;; esac
@@ -64,4 +68,8 @@ bw /bin/sh -euc '
   done
 '
 # What this build fetched is kept for the next one.
-cp "$work"/src/*.tar.* "$HOME/carlos-src/" 2>/dev/null || true
+# Downloads are cached; carlOS's own build tarballs are not (each build brings its own).
+for file in "$work"/src/*.tar.*; do
+  case ${file##*/} in carlos-[0-9]*-aarch64.tar.gz|carlos-[0-9]*-x86_64.tar.gz) continue ;; esac
+  cp "$file" "$HOME/carlos-src/" 2>/dev/null || true
+done
