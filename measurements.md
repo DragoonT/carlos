@@ -518,3 +518,27 @@ service was only measured until five minutes after boot. What this change remove
 Chromium's traffic to Google. The capture's own analysis split
 the boots at the second DHCP exchange, since QEMU stamps packets with the guest's local clock.
 docs/privacy.md lists each request and what stops it.
+
+## The phone before and after 0.5.2 (2026-12-13)
+
+Xiaomi Redmi Note 9 Pro Max (excalibur), postmarketOS v26.06, Adreno 618 rendering in hardware;
+each process's Pss summed as root seven minutes after boot, at rest on the lock screen. Before: the
+installed 0.4.1 packages under a development build of 3e65f70. After: carlOS 0.5.2 from the testing
+channel, carlos-phone 0.1.0-r5.
+
+| | Before | After |
+|---|---|---|
+| Sum of Pss, every process | 760 MiB | 706 MiB |
+| Chromium, every process | 534 MiB | 482 MiB |
+| The backend | 75 MiB | 77 MiB |
+| sway | 39 MiB | 38 MiB |
+| WirePlumber | 31 MiB | 31 MiB |
+| rmtfs and ModemManager | 25 MiB | 25 MiB |
+
+sway takes 39 MiB on the phone, against 111 MiB in the desktop VM, where it draws in software:
+Chromium drawing to the display without a compositor (Ozone DRM, not built into Alpine's
+Chromium) could save at most that. Chromium's on-device model service (about 17 MiB) still starts
+seven to eight minutes after Chromium on this phone, whose profile holds the optimization guide's
+models manifest from before component updates were switched off; neither
+--optimization-guide-performance-class=8 nor OptimizationGuideModelExecution or
+OnDeviceModelValidation off stopped it. It sends nothing (its hosts answer not found).
