@@ -12,7 +12,7 @@ except what "What exists" says.
 - [Pairing needs an agent](#pairing-needs-an-agent)
 - [The backend](#the-backend)
 - [The carlOS API](#the-carlos-api)
-- [Apps: Web Bluetooth](#apps-web-bluetooth)
+- [Apps: one core, two APIs](#apps-one-core-two-apis)
 - [The screens](#the-screens)
 - [Audio](#audio)
 - [The phone's chip](#the-phones-chip)
@@ -168,36 +168,57 @@ Events: `bluetooth.state` (the whole state, on every change) and `bluetooth.ask`
 kind: "confirm" | "pin" | "passkey", passkey? }`). This is the system's own Bluetooth: an app never
 gets it; apps use Web Bluetooth.
 
-## Apps: Web Bluetooth
+## Apps: one core, two APIs
 
-Two kinds of Bluetooth, two interfaces. The system's (the adapter's power, pairing a headset or a
-keyboard, classic audio devices, forgetting) is the backend's API above, for the shell page only.
-An app talking to its own device (a heart strap, a watch, a scale, a toy) uses Web Bluetooth, the
-web's standard: `navigator.bluetooth.requestDevice` with the services it wants, then GATT reads,
-writes and notifications. Light apps, installed sites and PWAs then all use one API documented
-everywhere, and carlOS does not grow a GATT API of its own to keep in step with the standard.
+Tried on the phone on 2026-12-13: Chromium's own Web Bluetooth (behind `WebBluetooth` switches on
+Linux) works in a plain page, but not in a controlled frame, where every carlOS app runs: there
+`requestDevice` answers "Web Bluetooth is not supported on this platform" before any chooser, so
+carlOS's picker never gets the request. And a page's Bluetooth stops when the page is frozen (the
+screen off, the app closed), which is why the heart-rate sensors already go through the backend.
 
-Tried on the phone on 2026-12-13 with Alpine's Chromium 158, in a throwaway browser:
+So apps get Bluetooth from the backend, through two interfaces over one core:
 
-- Off by default on Linux (`navigator.bluetooth` is undefined). With `--enable-features=WebBluetooth`
-  and `--enable-blink-features=WebBluetooth` it is there and `getAvailability()` answers true.
-- `requestDevice` opens Chromium's device chooser, which the DevTools protocol hands to the
-  backend: `DeviceAccess.enable`, then `DeviceAccess.deviceRequestPrompted` with the devices found
-  so far (it fired 90 times in 12 s as the scan found the devices nearby), answered by
-  `DeviceAccess.selectPrompt` or `DeviceAccess.cancelPrompt` (the page's promise then rejects with
-  `NotFoundError`, as when a person cancels).
+- **The core** (`shell/src/bluetooth-gatt.ts`): every app connection to a low-energy device goes
+  through BlueZ in the backend: connect, the GATT services and characteristics BlueZ resolved,
+  read, write, and notifications (`StartNotify`, the `Value` changes through the one gdbus
+  monitor). It keeps a connection while an app subscribes to it or a system session (a workout)
+  needs it, and lets it go 30 s after neither does. Apps reach only low-energy GATT, only on
+  devices granted to them, and never a service the Web Bluetooth blocklist keeps out (HID, the
+  ones that pair or reset a device).
+- **The carlOS API for apps** (level 5, the `bluetooth` use):
 
-So the backend shows carlOS's own picker sheet over the asking app (the fitness work's heart-rate
-picker, generalised) and answers Chromium with the device picked.
+| Method | Answer |
+|---|---|
+| `bluetooth.pick({ services?, name?, namePrefix?, all? })` | `{ device: { id, name } \| null }`: carlOS's picker, filtered; the device picked is granted to the app |
+| `bluetooth.devices()` | the app's granted devices, `{ id, name, connected }` |
+| `bluetooth.connect({ device })` | `{ ok, reason, services: [{ uuid, characteristics: [{ uuid, properties }] }] }` |
+| `bluetooth.disconnect({ device })` | `{ ok, reason }` |
+| `bluetooth.read({ device, service, characteristic })` | `{ ok, reason, value }` (base64) |
+| `bluetooth.write({ device, service, characteristic, value, response })` | `{ ok, reason }` |
+| `bluetooth.notify({ device, service, characteristic, on })` | `{ ok, reason }` |
+| `bluetooth.forget({ device })` | the app gives the device back |
 
-**The permission.** An app declares `bluetooth` in its record's `uses`. Declared, its request opens
-the picker with no prompt before it: the picker is the consent (the person picks one device, or
-none), as the standard intends. Not declared, the backend cancels the request without showing
-anything, as carlOS does for every use an app did not declare. A device picked stays the app's
-(Chromium remembers it per origin, `navigator.bluetooth.getDevices()` finds it again) until the
-person removes it in the app's permissions in Settings. The permission is documented with the next
-API level, with `heart.pick` either kept as a shortcut over this or folded into it, decided with
-the fitness work.
+  Events: `bluetooth.value` (`{ device, service, characteristic, value }`) and
+  `bluetooth.disconnected` (`{ device }`).
+- **`navigator.bluetooth`**, the web's standard, as a layer over that API, put into the frames of
+  apps that declare `bluetooth`: `requestDevice` (filters, `acceptAllDevices`, `optionalServices`),
+  `getDevices`, a device's `gatt.connect()`, `getPrimaryService(s)`, `getCharacteristic(s)`,
+  `readValue`, `writeValue(WithResponse|WithoutResponse)`, `startNotifications` and the
+  `characteristicvaluechanged` and `gattserverdisconnected` events, with the standard UUID names
+  (`heart_rate`, `battery_service`, ...) and the standard errors (`NotFoundError` when the person
+  cancels the picker, `SecurityError` without the declaration). Web code written for Chrome runs
+  unchanged; an app that needs more (a connection that outlives its page) uses the carlOS API.
+- **The heart-rate API** becomes a shortcut over the core: `heart.pick` is the picker filtered to
+  the Heart Rate service, `heart.connect` subscribes to its measurement, and the workout keeps
+  recording with the screen off, as before; its calls do not change.
+
+**The permission.** An app declares `bluetooth` in its record's `uses`; the picker is the consent
+(the person picks one device, or none), with no prompt before it. A device picked stays the app's
+until the person removes it in the app's permissions in Settings, or the app forgets it. An app
+that did not declare `bluetooth` gets `SecurityError` from the layer and a refusal from the API,
+with nothing shown.
+
+Chromium's own Web Bluetooth is off again: no switches, no chooser handed to the backend.
 
 ## The screens
 
@@ -248,12 +269,13 @@ must survive one timeout (retry once, then say it failed in plain words).
   carlOS's own can replace it.
 - **Calls over Bluetooth on the Xiaomi:** in v1 if HFP carries the modem's audio when tried on the
   phone; otherwise music first and calls after.
-- **Apps:** Web Bluetooth with carlOS's picker, declared as `bluetooth` in `uses`, no prompt beyond
-  the picker; documented in the next API level.
+- **Apps:** one Bluetooth core in the backend; apps reach it through the carlOS API and through
+  `navigator.bluetooth` as a standard layer over it; the heart-rate API is a shortcut over the same
+  core; declared as `bluetooth` in `uses`, the picker being the consent (level 5).
 - **The name:** the device's hostname, as BlueZ already answers, editable in Settings › Bluetooth.
 
 ## Still open
 
-- Which Chromium switch is needed for Web Bluetooth (both were passed together in the test).
-- Revoking a picked device for an app: Chromium keeps it per origin; how the backend removes one
-  (site settings over the DevTools protocol, or the profile) is to be found.
+- Whether an app's connection may outlive its page outside a system session (a watch syncing in
+  the background): not in this round; the core keeps a connection only for subscriptions and
+  sessions.
