@@ -6,8 +6,11 @@
  * events; while the running workout's app owns the device they also reach `workout.noteHeart`.
  * A machine without BlueZ answers empty, fails to connect in plain words, and never throws.
  *
- * D-Bus goes through `busctl` (its `--json=short` output), and one long-running `gdbus monitor`
- * wakes a refresh when any BlueZ property changed. Both are fields, so tests feed a fake bus.
+ * Reads go through `gdbus` and its GVariant text (through `gvariant.ts`), because `busctl`'s
+ * `--json` cannot carry the dictionaries BlueZ answers (a device's ManufacturerData is keyed by a
+ * uint16). Calls and property sets that return nothing still go through `busctl`, and one
+ * long-running `gdbus monitor` wakes a refresh when any BlueZ property changed. All are fields,
+ * so tests feed a fake bus.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import type { HeartDevice, HeartOwnedDevice, HeartRateEvent, HeartResult } from "../contract.ts";
@@ -15,6 +18,7 @@ import { recordOf } from "../host/check.ts";
 import { readJson, writeJson } from "../host/json-file.ts";
 import { run as hostRun } from "../host/run.ts";
 import { asyncMethod, defineService, type Service } from "../host/service.ts";
+import { parseGVariant } from "./gvariant.ts";
 
 const HEART_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb";
 const HEART_CHARACTERISTIC = "00002a37-0000-1000-8000-00805f9b34fb";
@@ -42,6 +46,28 @@ export type BusCall = (
   args: string[],
 ) => Promise<BusReply>;
 
+/** What a read returned: the parsed answer, and plain words when it failed. */
+export interface BusReadReply {
+  ok: boolean;
+  data: unknown;
+  error: string;
+}
+
+/** A BlueZ read (GetManagedObjects today) through the GVariant-text route. */
+export type BusRead = (
+  service: string,
+  path: string,
+  iface: string,
+  method: string,
+) => Promise<BusReadReply>;
+
+/** The bluetoothctl session a scan can be asked of, as `bluetooth-agent.ts`'s agent is one. */
+export interface ScanSession {
+  start(): void;
+  scanStart(transport: "auto" | "le", uuids?: string[]): boolean;
+  scanStop(): boolean;
+}
+
 /** Starts a watcher calling `signal` on a BlueZ property change; returns its stop. */
 export type BusMonitor = (signal: () => void) => () => void;
 
@@ -64,8 +90,12 @@ export interface HeartOptions {
   workout?: HeartWorkout | null;
   /** A D-Bus call; tests give a fake. */
   call?: BusCall;
+  /** A BlueZ read through gdbus's text; tests give a fake. */
+  read?: BusRead;
   /** The property monitor; tests give a fake. */
   monitor?: BusMonitor;
+  /** The shared bluetoothctl session for an LE scan; without one the scan uses the bus. */
+  session?: ScanSession | null;
   now?: () => number;
   emit?: (event: string, value: unknown) => void;
 }
@@ -153,6 +183,28 @@ export const defaultCall: BusCall = async (service, path, iface, method, signatu
   return { ok: true, data, error: "" };
 };
 
+/**
+ * `gdbus call` with GVariant text; a method's single return value is the tuple's first element.
+ * A missing gdbus or BlueZ is a failed read, not an exception.
+ */
+export const defaultRead: BusRead = async (service, path, iface, method) => {
+  const result = await hostRun(
+    "gdbus",
+    ["call", "--system", "--dest", service, "--object-path", path, "--method", iface + "." + method],
+    { timeoutMs: 5000 },
+  );
+  if (result.code !== 0) {
+    return { ok: false, data: null, error: result.stderr.trim() || result.stdout.trim() || "the read failed" };
+  }
+  try {
+    const value = parseGVariant(result.stdout);
+    const data = Array.isArray(value) && value.length > 0 ? value[0] : value;
+    return { ok: true, data, error: "" };
+  } catch (error) {
+    return { ok: false, data: null, error: error instanceof Error ? error.message : String(error) };
+  }
+};
+
 /** A `gdbus monitor` on org.bluez; a lost monitor comes back. It only wakes a refresh. */
 export const defaultMonitor: BusMonitor = (signal) => {
   let current: ChildProcess | null = null;
@@ -188,10 +240,12 @@ export const defaultMonitor: BusMonitor = (signal) => {
   };
 };
 
-/** The property's value inside a managed object's `{ type, data }` record. */
+/** The property's value inside a managed object's `{ type, data }` record, or the plain value. */
 export const valueOf = (props: Record<string, unknown>, key: string): unknown => {
+  if (!(key in props)) return undefined;
   const wrapper = recordOf(props[key]);
-  return wrapper === null ? undefined : wrapper["data"];
+  if (wrapper !== null && "type" in wrapper && "data" in wrapper) return wrapper["data"];
+  return props[key];
 };
 
 export const stringOf = (props: Record<string, unknown>, key: string): string => {
@@ -240,7 +294,9 @@ export class Heart {
   private dir: string;
   private workout: HeartWorkout | null;
   private call: BusCall;
+  private read: BusRead;
   private monitor: BusMonitor;
+  private session: ScanSession | null;
   private clock: () => number;
   private emit: (event: string, value: unknown) => void;
   private owners = new Map<string, string>();
@@ -256,7 +312,9 @@ export class Heart {
     this.dir = options.dir;
     this.workout = options.workout ?? null;
     this.call = options.call ?? defaultCall;
+    this.read = options.read ?? defaultRead;
     this.monitor = options.monitor ?? defaultMonitor;
+    this.session = options.session ?? null;
     this.clock = options.now ?? (() => Date.now());
     this.emit = options.emit ?? (() => undefined);
     this.load();
@@ -282,11 +340,10 @@ export class Heart {
 
   /** The managed objects BlueZ answers, or null without BlueZ. */
   private async objects(): Promise<Record<string, unknown> | null> {
-    const reply = await this.call("org.bluez", "/", OBJECT_MANAGER, "GetManagedObjects", "", []);
-    if (!reply.ok || !Array.isArray(reply.data)) return null;
-    const list = reply.data as unknown[];
-    if (list.length === 0) return null;
-    return recordOf(list[0]);
+    const reply = await this.read("org.bluez", "/", OBJECT_MANAGER, "GetManagedObjects");
+    if (!reply.ok) return null;
+    const objects = recordOf(reply.data);
+    return objects === null ? null : objects;
   }
 
   private async adapterPath(): Promise<string> {
@@ -365,19 +422,7 @@ export class Heart {
     const adapter = await this.adapterPath();
     if (adapter === "") return [];
     const length = Math.max(1, Math.min(30, Number.isFinite(seconds) ? Math.round(seconds) : 1));
-    const filter = await this.call("org.bluez", adapter, ADAPTER, "SetDiscoveryFilter", "a{sv}", [
-      "2",
-      "UUIDs",
-      "as",
-      "1",
-      HEART_SERVICE,
-      "Transport",
-      "s",
-      "le",
-    ]);
-    if (!filter.ok) return [];
-    const started = await this.call("org.bluez", adapter, ADAPTER, "StartDiscovery", "", []);
-    if (!started.ok) return [];
+    if (!(await this.startScan(adapter))) return [];
     const seen = new Map<string, HeartDevice>();
     let announced = "";
     try {
@@ -402,11 +447,40 @@ export class Heart {
         await wait(500);
       }
     } finally {
-      await this.call("org.bluez", adapter, ADAPTER, "StopDiscovery", "", []);
+      await this.stopScan(adapter);
     }
     const list = this.devicesIn(seen);
     this.emit("heartDevices", list);
     return list;
+  }
+
+  /** Start an LE-only scan through the shared bluetoothctl, or through the bus without one. */
+  private async startScan(adapter: string): Promise<boolean> {
+    if (this.session !== null) {
+      this.session.start();
+      return this.session.scanStart("le", [HEART_SERVICE]);
+    }
+    const filter = await this.call("org.bluez", adapter, ADAPTER, "SetDiscoveryFilter", "a{sv}", [
+      "2",
+      "UUIDs",
+      "as",
+      "1",
+      HEART_SERVICE,
+      "Transport",
+      "s",
+      "le",
+    ]);
+    if (!filter.ok) return false;
+    const started = await this.call("org.bluez", adapter, ADAPTER, "StartDiscovery", "", []);
+    return started.ok;
+  }
+
+  private async stopScan(adapter: string): Promise<void> {
+    if (this.session !== null) {
+      this.session.scanStop();
+      return;
+    }
+    await this.call("org.bluez", adapter, ADAPTER, "StopDiscovery", "", []);
   }
 
   private devicesIn(seen: Map<string, HeartDevice>): HeartDevice[] {

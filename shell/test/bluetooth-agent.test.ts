@@ -162,3 +162,44 @@ describe("the Bluetooth pairing agent", () => {
     assert.equal(agent.answer(asks[0]?.askId ?? "", true), false);
   });
 });
+
+describe("the shared bluetoothctl scan", () => {
+  it("asks for an all-transport scan for the system", () => {
+    const { child, agent } = opened();
+    const before = child.writes.length;
+    assert.equal(agent.scanStart("auto"), true);
+    assert.deepEqual(child.writes.slice(before), [
+      "menu scan\n",
+      "transport auto\n",
+      "back\n",
+      "scan on\n",
+    ]);
+    assert.equal(agent.scanStop(), true);
+    assert.deepEqual(child.writes.slice(before + 4), [
+      "scan off\n",
+      "menu scan\n",
+      "transport auto\n",
+      "back\n",
+    ]);
+  });
+
+  it("asks for an LE-only, Heart Rate filtered scan for a heart sensor", () => {
+    const { child, agent } = opened();
+    const before = child.writes.length;
+    assert.equal(agent.scanStart("le", ["0000180d-0000-1000-8000-00805f9b34fb"]), true);
+    assert.deepEqual(child.writes.slice(before), [
+      "menu scan\n",
+      "transport le\n",
+      "uuids 0000180d-0000-1000-8000-00805f9b34fb\n",
+      "back\n",
+      "scan on\n",
+    ]);
+  });
+
+  it("says a scan cannot start without a running child", () => {
+    const { agent } = opened();
+    agent.stop();
+    assert.equal(agent.scanStart("auto"), false);
+    assert.equal(agent.scanStop(), false);
+  });
+});

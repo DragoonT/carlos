@@ -11,6 +11,7 @@ import type {
   BluetoothState,
   BluetoothStateResult,
 } from "../contract.ts";
+import { hostname } from "node:os";
 import { recordOf } from "../host/check.ts";
 import { asyncMethod, defineService, type Service } from "../host/service.ts";
 import {
@@ -21,6 +22,7 @@ import {
   boolProperty,
   defaultCall,
   defaultMonitor,
+  defaultRead,
   interfaceAt,
   keyOf,
   numberProperty,
@@ -29,22 +31,28 @@ import {
   stringsOf,
   type BusCall,
   type BusMonitor,
+  type BusRead,
   type BusReply,
 } from "./heart.ts";
 import { BluetoothAgent } from "./bluetooth-agent.ts";
 
 const PROPERTIES = "org.freedesktop.DBus.Properties";
+const REFRESH_MS = 500;
 
-/** The agent the module drives: start and stop with power, and answer its questions. */
+/** The agent the module drives: start and stop with power, scan, and answer its questions. */
 export interface BluetoothAgentControl {
   start(): void;
   stop(): void;
   answer(askId: string, accept: boolean, pin?: string): boolean;
+  scanStart(transport: "auto" | "le", uuids?: string[]): boolean;
+  scanStop(): boolean;
 }
 
 export interface BluetoothOptions {
   /** A D-Bus call; tests give a fake. */
   call?: BusCall;
+  /** A BlueZ read through gdbus's text; tests give a fake. */
+  read?: BusRead;
   /** The property monitor; tests give a fake. */
   monitor?: BusMonitor;
   emit?: (event: string, value: unknown) => void;
@@ -55,6 +63,9 @@ export interface BluetoothOptions {
 }
 
 const emptyState = (): BluetoothState => ({ available: false, powered: false, name: "", scanning: false, devices: [] });
+
+/** BlueZ's own default adapter name, before carlOS gives it the hostname. */
+const isDefaultName = (name: string): boolean => /^BlueZ(?: \d+(?:\.\d+)*)?$/.test(name);
 
 const hasUuid = (uuids: string[], prefix: string): boolean => {
   for (const uuid of uuids) if (uuid.toLowerCase().startsWith(prefix)) return true;
@@ -82,24 +93,34 @@ export const kindOfDevice = (props: Record<string, unknown>): BluetoothDevice["k
 
 export class Bluetooth {
   private call: BusCall;
+  private read: BusRead;
   private monitor: BusMonitor;
   private emit: (event: string, value: unknown) => void;
   private agent: BluetoothAgentControl;
+  /** The shared bluetoothctl session, for the heart-rate sensors to scan with too. */
+  readonly session: BluetoothAgentControl;
   private scanMs: number;
   private scanning = false;
   private scanTimer: ReturnType<typeof setTimeout> | null = null;
+  private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private unmonitor: (() => void) | null = null;
   private lastText = "";
+  private lastGood: BluetoothState | null = null;
+  private lastFailure = "";
+  private lastReadFailed = false;
+  private nameChecked = false;
   private refreshing = false;
   private refreshAgain = false;
 
   constructor(options: BluetoothOptions = {}) {
     this.call = options.call ?? defaultCall;
+    this.read = options.read ?? defaultRead;
     this.monitor = options.monitor ?? defaultMonitor;
     this.emit = options.emit ?? (() => undefined);
-    this.agent =
+    this.session =
       options.agent ??
       new BluetoothAgent({ emit: (event, value) => this.emit(event, value) });
+    this.agent = this.session;
     this.scanMs = options.scanMs ?? 30000;
   }
 
@@ -120,6 +141,7 @@ export class Bluetooth {
     }
     if (!reply.ok) {
       const reason = reply.timedOut === true ? "the Bluetooth chip did not answer" : plainError(reply.error);
+      this.noteFailure(on ? "powering Bluetooth on" : "powering Bluetooth off", reason);
       return { ok: false, reason, state: await this.settle() };
     }
     const state = await this.settle();
@@ -134,7 +156,11 @@ export class Bluetooth {
     const value = name.trim();
     if (value.length === 0) return { ok: false, reason: "a name is needed", state: await this.settle() };
     const reply = await this.setProperty(adapter, ADAPTER, "Alias", "s", value);
-    if (!reply.ok) return { ok: false, reason: plainError(reply.error), state: await this.settle() };
+    if (!reply.ok) {
+      const reason = plainError(reply.error);
+      this.noteFailure("setting the name", reason);
+      return { ok: false, reason, state: await this.settle() };
+    }
     const state = await this.settle();
     return { ok: true, reason: "", state };
   }
@@ -151,18 +177,20 @@ export class Bluetooth {
     if (adapter === "") return this.failed("Bluetooth is not available");
     const before = await this.readState();
     if (!before.powered) return { ok: false, reason: "Bluetooth is off", state: before };
-    if (!this.scanning) {
+    if (!before.scanning) {
       await this.setProperty(adapter, ADAPTER, "Pairable", "b", "true");
       await this.setProperty(adapter, ADAPTER, "Discoverable", "b", "true");
-      const started = await this.call("org.bluez", adapter, ADAPTER, "StartDiscovery", "", []);
-      if (!started.ok) {
+      this.agent.start();
+      const started = this.agent.scanStart("auto");
+      if (!started) {
         await this.setProperty(adapter, ADAPTER, "Pairable", "b", "false");
         await this.setProperty(adapter, ADAPTER, "Discoverable", "b", "false");
-        return { ok: false, reason: plainError(started.error), state: await this.settle() };
+        const reason = "the scan did not start";
+        this.noteFailure("starting a scan", reason);
+        return { ok: false, reason, state: await this.settle() };
       }
-      this.scanning = true;
-      this.startScanTimer();
     }
+    this.startScanTimer();
     const state = await this.settle();
     return { ok: true, reason: "", state };
   }
@@ -174,14 +202,22 @@ export class Bluetooth {
     if (key.length === 0) return { ok: false, reason: "a device id is needed" };
     const adapter = await this.adapterPath();
     if (adapter === "") return { ok: false, reason: "Bluetooth is not available" };
-    await this.refresh();
+    await this.refreshNow();
     const device = await this.devicePath(key);
     if (device === "") return { ok: false, reason: "the device was not found" };
     const paired = await this.call("org.bluez", device, DEVICE, "Pair", "", []);
-    if (!paired.ok) return { ok: false, reason: plainError(paired.error) };
+    if (!paired.ok) {
+      const reason = plainError(paired.error);
+      this.noteFailure("pairing", reason);
+      return { ok: false, reason };
+    }
     const trusted = await this.setProperty(device, DEVICE, "Trusted", "b", "true");
-    await this.refresh();
-    if (!trusted.ok) return { ok: false, reason: plainError(trusted.error) };
+    await this.refreshNow();
+    if (!trusted.ok) {
+      const reason = plainError(trusted.error);
+      this.noteFailure("trusting a device", reason);
+      return { ok: false, reason };
+    }
     return { ok: true, reason: "" };
   }
 
@@ -205,8 +241,12 @@ export class Bluetooth {
     const device = await this.devicePath(key);
     if (device === "") return { ok: false, reason: "the device was not found" };
     const removed = await this.call("org.bluez", adapter, ADAPTER, "RemoveDevice", "o", [device]);
-    if (!removed.ok) return { ok: false, reason: plainError(removed.error) };
-    await this.refresh();
+    if (!removed.ok) {
+      const reason = plainError(removed.error);
+      this.noteFailure("forgetting a device", reason);
+      return { ok: false, reason };
+    }
+    await this.refreshNow();
     return { ok: true, reason: "" };
   }
 
@@ -218,6 +258,10 @@ export class Bluetooth {
   /** Stop the scan, the agent and the monitor: the backend is going away. */
   stop(): void {
     void this.stopScan();
+    if (this.debounceTimer !== null) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
     this.agent.stop();
     if (this.unmonitor !== null) {
       this.unmonitor();
@@ -234,8 +278,12 @@ export class Bluetooth {
     const device = await this.devicePath(key);
     if (device === "") return { ok: false, reason: "the device was not found" };
     const reply = await this.call("org.bluez", device, DEVICE, method, "", []);
-    if (!reply.ok) return { ok: false, reason: plainError(reply.error) };
-    await this.refresh();
+    if (!reply.ok) {
+      const reason = plainError(reply.error);
+      this.noteFailure(method === "Connect" ? "connecting" : "disconnecting", reason);
+      return { ok: false, reason };
+    }
+    await this.refreshNow();
     return { ok: true, reason: "" };
   }
 
@@ -243,13 +291,30 @@ export class Bluetooth {
     return { ok: false, reason, state: await this.settle() };
   }
 
-  /** Read the state, start or stop the agent, and push it when it changed. */
+  /** Read the state, fix BlueZ's default name, start or stop the agent, and push what changed. */
   private async settle(): Promise<BluetoothState> {
-    const state = await this.readState();
+    let state = await this.readState();
+    state = await this.ensureName(state);
     if (state.available && state.powered) this.agent.start();
     else this.agent.stop();
+    if (!state.powered) this.clearScanTimer();
     this.publish(state);
     return state;
+  }
+
+  /** BlueZ's default name becomes the machine's hostname once, the first time it is read. */
+  private async ensureName(state: BluetoothState): Promise<BluetoothState> {
+    if (this.nameChecked || this.lastReadFailed || !state.available) return state;
+    this.nameChecked = true;
+    if (!isDefaultName(state.name)) return state;
+    const adapter = await this.adapterPath();
+    if (adapter === "") return state;
+    const reply = await this.setProperty(adapter, ADAPTER, "Alias", "s", hostname());
+    if (!reply.ok) {
+      this.noteFailure("setting the name", plainError(reply.error));
+      return state;
+    }
+    return this.readState();
   }
 
   private publish(state: BluetoothState): void {
@@ -262,12 +327,27 @@ export class Bluetooth {
   private ensureMonitor(): void {
     if (this.unmonitor !== null) return;
     this.unmonitor = this.monitor(() => {
-      void this.refresh();
+      this.refresh();
     });
   }
 
-  /** A change BlueZ reported: read once, without overlapping another refresh. */
-  private async refresh(): Promise<void> {
+  /** A change BlueZ reported: while scanning, wait to coalesce the flood into one read. */
+  private refresh(): void {
+    if (this.scanning) {
+      if (this.debounceTimer !== null) return;
+      const timer = setTimeout(() => {
+        this.debounceTimer = null;
+        void this.refreshNow();
+      }, REFRESH_MS);
+      timer.unref();
+      this.debounceTimer = timer;
+      return;
+    }
+    void this.refreshNow();
+  }
+
+  /** Read once, without overlapping another refresh. */
+  private async refreshNow(): Promise<void> {
     if (this.refreshing) {
       this.refreshAgain = true;
       return;
@@ -283,28 +363,62 @@ export class Bluetooth {
     }
   }
 
+  /** One line per failure in a row, in the journal's `carlos-shell:` shape. */
+  private noteFailure(what: string, reason: string): void {
+    const text = "carlos-shell: bluetooth: " + what + " failed: " + reason;
+    if (text === this.lastFailure) return;
+    this.lastFailure = text;
+    process.stderr.write(text + "\n");
+  }
+
   private async readState(): Promise<BluetoothState> {
-    const objects = await this.objects();
-    if (objects === null) return emptyState();
+    const read = await this.readObjects();
+    if (!read.ok || read.objects === null) return this.lastGood ?? emptyState();
+    const objects = read.objects;
     const adapter = this.firstAdapter(objects);
-    if (adapter === "") return emptyState();
+    if (adapter === "") {
+      this.lastGood = emptyState();
+      return this.lastGood;
+    }
     const props = interfaceAt(objects, adapter, ADAPTER);
-    if (props === null) return emptyState();
-    return {
+    if (props === null) {
+      this.lastGood = emptyState();
+      return this.lastGood;
+    }
+    const scanning = boolProperty(props, "Discovering");
+    this.scanning = scanning;
+    const state: BluetoothState = {
       available: true,
       powered: boolProperty(props, "Powered"),
       name: stringOf(props, "Alias") || stringOf(props, "Name"),
-      scanning: this.scanning,
+      scanning,
       devices: this.devicesOf(objects, adapter),
     };
+    this.lastGood = state;
+    return state;
+  }
+
+  private async readObjects(): Promise<{ ok: boolean; objects: Record<string, unknown> | null }> {
+    const reply = await this.read("org.bluez", "/", OBJECT_MANAGER, "GetManagedObjects");
+    if (!reply.ok) {
+      this.lastReadFailed = true;
+      this.noteFailure("reading BlueZ", plainError(reply.error));
+      return { ok: false, objects: null };
+    }
+    const objects = recordOf(reply.data);
+    if (objects === null) {
+      this.lastReadFailed = true;
+      this.noteFailure("reading BlueZ", "the answer could not be read");
+      return { ok: false, objects: null };
+    }
+    this.lastReadFailed = false;
+    this.lastFailure = "";
+    return { ok: true, objects };
   }
 
   private async objects(): Promise<Record<string, unknown> | null> {
-    const reply = await this.call("org.bluez", "/", OBJECT_MANAGER, "GetManagedObjects", "", []);
-    if (!reply.ok || !Array.isArray(reply.data)) return null;
-    const list = reply.data as unknown[];
-    if (list.length === 0) return null;
-    return recordOf(list[0]);
+    const read = await this.readObjects();
+    return read.ok ? read.objects : null;
   }
 
   private firstAdapter(objects: Record<string, unknown>): string {
@@ -385,16 +499,15 @@ export class Bluetooth {
 
   private async endScan(): Promise<void> {
     await this.stopScan();
-    await this.refresh();
+    await this.refreshNow();
   }
 
   private async stopScan(): Promise<void> {
     this.clearScanTimer();
-    if (!this.scanning) return;
     this.scanning = false;
+    this.agent.scanStop();
     const adapter = await this.adapterPath();
     if (adapter === "") return;
-    await this.call("org.bluez", adapter, ADAPTER, "StopDiscovery", "", []);
     await this.setProperty(adapter, ADAPTER, "Pairable", "b", "false");
     await this.setProperty(adapter, ADAPTER, "Discoverable", "b", "false");
   }

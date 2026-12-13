@@ -161,15 +161,17 @@ const activity = new Activity({
   dir: stateDir,
   emit: (event, value) => route("activity", event, value),
 });
-// The heart-rate sensors: BlueZ over D-Bus, feeding readings to the running workout.
+// The system's Bluetooth: BlueZ over D-Bus, and one bluetoothctl for pairing and discovery.
+const bluetooth = new Bluetooth({
+  emit: (event, value) => route("bluetooth", event, value),
+});
+// The heart-rate sensors: BlueZ over D-Bus, scanning through Bluetooth's shared bluetoothctl,
+// feeding readings to the running workout.
 const heart = new Heart({
   dir: stateDir,
   workout,
+  session: bluetooth.session,
   emit: (event, value) => route("heart", event, value),
-});
-// The system's Bluetooth: BlueZ over D-Bus, and bluetoothctl for pairing questions.
-const bluetooth = new Bluetooth({
-  emit: (event, value) => route("bluetooth", event, value),
 });
 
 // The persons, their records and the page's old contact view live in the state folder, and name

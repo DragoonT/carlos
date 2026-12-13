@@ -153,6 +153,32 @@ export class BluetoothAgent {
     return true;
   }
 
+  /**
+   * Start a scan: the system's over both transports, heart-rate sensors' LE-only with the Heart
+   * Rate service. False when bluetoothctl is not running.
+   */
+  scanStart(transport: "auto" | "le", uuids?: string[]): boolean {
+    if (this.child === null) return false;
+    this.write("menu scan\n");
+    this.write("transport " + transport + "\n");
+    if (transport === "le" && uuids !== undefined && uuids.length > 0) {
+      this.write("uuids " + uuids.join(" ") + "\n");
+    }
+    this.write("back\n");
+    this.write("scan on\n");
+    return true;
+  }
+
+  /** Stop the scan, put the transport back to auto, and say whether bluetoothctl is running. */
+  scanStop(): boolean {
+    if (this.child === null) return false;
+    this.write("scan off\n");
+    this.write("menu scan\n");
+    this.write("transport auto\n");
+    this.write("back\n");
+    return true;
+  }
+
   private exited(child: AgentProcess): void {
     if (this.child !== child) return;
     this.child = null;

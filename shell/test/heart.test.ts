@@ -8,6 +8,8 @@ import {
   parseHeartRate,
   type BusCall,
   type BusMonitor,
+  type BusRead,
+  type ScanSession,
   type HeartWorkout,
 } from "../src/heart.ts";
 import type { HeartRateEvent } from "../contract.ts";
@@ -59,6 +61,7 @@ class FakeBus {
   listener: (() => void) | null = null;
   calls: string[] = [];
   call: BusCall;
+  read: BusRead;
   monitor: BusMonitor;
 
   constructor() {
@@ -67,6 +70,10 @@ class FakeBus {
       if (this.offline) return { ok: false, data: null, error: "Call failed: org.freedesktop.DBus.Error.ServiceUnknown: org.bluez was not provided" };
       if (method === "GetManagedObjects") return { ok: true, data: [this.objects], error: "" };
       return { ok: true, data: null, error: "" };
+    };
+    this.read = async () => {
+      if (this.offline) return { ok: false, data: null, error: "Call failed: org.freedesktop.DBus.Error.ServiceUnknown: org.bluez was not provided" };
+      return { ok: true, data: this.objects, error: "" };
     };
     this.monitor = (signal) => {
       this.listener = signal;
@@ -134,12 +141,47 @@ describe("the heart rate measurement parser", () => {
   });
 });
 
+class FakeSession implements ScanSession {
+  started = 0;
+  starts: Array<[string, string[] | undefined]> = [];
+  stops = 0;
+
+  start(): void {
+    this.started += 1;
+  }
+
+  scanStart(transport: "auto" | "le", uuids?: string[]): boolean {
+    this.starts.push([transport, uuids]);
+    return true;
+  }
+
+  scanStop(): boolean {
+    this.stops += 1;
+    return true;
+  }
+}
+
 describe("heart-rate sensors", () => {
+  it("scans LE-only through the shared bluetoothctl session when it is given one", async () => {
+    await withDir(async (dir) => {
+      const bus = new FakeBus();
+      const session = new FakeSession();
+      let clock = 0;
+      const heart = new Heart({ dir, session, call: bus.call, read: bus.read, monitor: bus.monitor, now: () => (clock += 600) });
+      const devices = await heart.scan(1);
+      assert.equal(devices.length, 1);
+      assert.equal(session.started, 1);
+      assert.deepEqual(session.starts, [["le", [HEART]]]);
+      assert.equal(session.stops, 1);
+      assert.equal(bus.calls.includes("org.bluez.Adapter1.StartDiscovery"), false, "the session owns discovery");
+    });
+  });
+
   it("answers empty and a plain reason on a machine without BlueZ", async () => {
     await withDir(async (dir) => {
       const bus = new FakeBus();
       bus.offline = true;
-      const heart = new Heart({ dir, call: bus.call, monitor: bus.monitor });
+      const heart = new Heart({ dir, call: bus.call, read: bus.read, monitor: bus.monitor });
       assert.deepEqual(await heart.scan(1), []);
       assert.deepEqual(await heart.connect("fitness", POLAR), { ok: false, reason: "Bluetooth is not available" });
       assert.equal(await heart.disconnect(POLAR), false);
@@ -149,7 +191,7 @@ describe("heart-rate sensors", () => {
   it("owns a device for the app that connected it first", async () => {
     await withDir(async (dir) => {
       const bus = new FakeBus();
-      const heart = new Heart({ dir, call: bus.call, monitor: bus.monitor, now: () => 1000 });
+      const heart = new Heart({ dir, call: bus.call, read: bus.read, monitor: bus.monitor, now: () => 1000 });
       assert.deepEqual(await heart.connect("fitness", POLAR), { ok: true, reason: "" });
       const refused = await heart.connect("runs", POLAR);
       assert.equal(refused.ok, false);
@@ -178,6 +220,7 @@ describe("heart-rate sensors", () => {
         dir,
         workout,
         call: bus.call,
+        read: bus.read,
         monitor: bus.monitor,
         now: () => now,
         emit: (name, value) => events.push({ name, value }),
@@ -219,7 +262,7 @@ describe("heart-rate sensors", () => {
         state: () => ({ app: "runs" }),
         noteHeart: (at, bpm) => notes.push([at, bpm]),
       };
-      const heart = new Heart({ dir, workout, call: bus.call, monitor: bus.monitor, now: () => 1000 });
+      const heart = new Heart({ dir, workout, call: bus.call, read: bus.read, monitor: bus.monitor, now: () => 1000 });
       await heart.connect("fitness", POLAR);
       setValue(bus.objects, [0x00, 140]);
       bus.fire();

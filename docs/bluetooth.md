@@ -30,8 +30,8 @@ except what "What exists" says.
   Source (A2DP) and Handsfree (HFP) through PipeWire.
 - **No agent.** No program answers BlueZ's pairing questions (a passkey to compare, a PIN to type);
   `bluetoothctl` is installed, `bt-agent` is not.
-- **Heart-rate sensors** (the fitness work, `shell/src/heart.ts`, in progress): BlueZ over D-Bus
-  through `busctl --json=short`, one `gdbus monitor` waking a refresh, an LE scan filtered to the
+- **Heart-rate sensors** (the fitness work, `shell/src/heart.ts`, in progress): BlueZ read through
+  `gdbus`, one `gdbus monitor` waking a refresh, an LE scan filtered to the
   Heart Rate service, pair and connect of the one picked, `heart.pick` and the system's Bluetooth
   picker sheet over the asking app. Its docs already name a "Settings › Bluetooth" where a picked
   sensor is forgotten; that page does not exist.
@@ -107,13 +107,40 @@ proves brittle.
 
 - `shell/src/bluetooth.ts`: the module. Reads adapters and devices from BlueZ's object manager,
   follows changes through the one `gdbus monitor` (shared with `heart.ts`, which becomes a user of
-  this module rather than its own client), and runs the calls: `Powered`, `Alias`, `StartDiscovery`
-  and `StopDiscovery` (stopped when the page closes or after 30 s), `Pair`, `Trusted`, `Connect`,
-  `Disconnect`, `RemoveDevice`. Every call answers in plain words and never throws, as `heart.ts` does.
+  this module rather than its own client), and runs the calls: `Powered`, `Alias`, `Pair`,
+  `Trusted`, `Connect`, `Disconnect`, `RemoveDevice`. Discovery is not one of those calls: see below.
+  Every call answers in plain words and never throws, as `heart.ts` does.
 - The agent (above) runs only while Bluetooth is on; a question it receives becomes a
   `bluetooth.ask` event to the page, answered by `bluetooth.answer`; no answer in 30 s is a no.
 - Pairable and discoverable are on only while Add a device is open.
 - Power is BlueZ's `Powered`; on the Xiaomi the power-up waits for Wi-Fi as today.
+
+What the phone taught (postmarketOS, BlueZ 5.86, a WCN399x, a QCY H3 in pairing mode), and what
+the backend now does:
+
+- **A discovery session belongs to the D-Bus client that started it and ends when that client
+  disconnects.** `busctl call … StartDiscovery` exits at once, so BlueZ dropped the session and
+  `Discovering` stayed false; `bluetoothctl --timeout 20 scan on`, one process kept connected,
+  found twenty devices. Discovery is therefore owned by the long-lived `bluetoothctl` from
+  `bluetooth-agent.ts`: the system's scan writes `menu scan`, `transport auto`, `back`, `scan on`
+  (and `scan off` to stop), and a heart-rate scan writes `transport le` with the Heart Rate UUID
+  filter. One session is shared: `Bluetooth` owns it and `Heart` is given it in `backend.ts`, so a
+  heart scan and the system's scan do not race each other for the adapter.
+- **`busctl --json` cannot carry these dictionaries.** A scanned device's `ManufacturerData` is a
+  dict keyed by `uint16`, and `busctl --json=short … GetManagedObjects` exits 1 with no output as
+  soon as such a device is present; the backend read that as "no Bluetooth". Reads now go through
+  `gdbus call … GetManagedObjects`, whose GVariant text is parsed by `shell/src/gvariant.ts` (see
+  its one captured output, `shell/test/fixtures/bluez-managed-scan.txt`). Calls and property sets
+  that return nothing (`Powered`, `Alias`, `Pair`, `Trusted`, `Connect`, `Disconnect`,
+  `RemoveDevice`) still go through `busctl`.
+- **Availability is "BlueZ is absent or has no adapter", not "a read failed".** A failed read keeps
+  the last good state, writes one `carlos-shell: bluetooth: <what> failed: <reason>` line in the
+  journal (not repeated for the same failure in a row) and retries on the next change. Every failed
+  action writes the same kind of line besides its plain-words answer.
+- **A scan floods the monitor** with RSSI and property changes many times a second, so a refresh
+  while `Discovering` is debounced by about 500 ms instead of one read per signal.
+- **BlueZ's default name** is `BlueZ` or `BlueZ <version>`, not the hostname. The first time the
+  adapter is read with that name, the backend sets its `Alias` to `os.hostname()` once.
 
 ## The carlOS API
 
