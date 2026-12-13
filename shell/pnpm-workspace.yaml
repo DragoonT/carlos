@@ -1,0 +1,3 @@
+# pnpm 11 reads its build approvals here: scriptc compiles the backend with a binary its install fetches.
+allowBuilds:
+  scriptc: true
