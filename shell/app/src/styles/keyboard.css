@@ -45,6 +45,9 @@
   flex: 1;
   display: flex;
   gap: 4px;
+  /* The rows reach the keyboard's edges: shell.css's list .row (Start, Tasks, Search) would inset
+     them by 22px a side, which took a fifth off every key on a phone's width. */
+  padding: 0;
 }
 :where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .row.inset {
   padding: 0 calc((100% - 4px * 9) / 20);
