@@ -41,7 +41,8 @@ describe("the people picker, over the demo backend", () => {
   it("shows the people and hands back the one picked", async () => {
     const added = await person.add({ name: "Ana Souza" });
     await record.add({ person: added.id, handles: [{ kind: "tel", value: "tel:+552155500142", label: "mobile" }] });
-    await until(() => sheets.people.value.some((entry) => entry.id === added.id));
+    // Her record arrives after her name; picking before it would hand back no number.
+    await until(() => sheets.people.value.some((entry) => entry.id === added.id && entry.tels.length > 0));
 
     const picked = sheets.pick({ app: "Files", fields: ["name", "tels"], multiple: false });
     await until(() => sheets.request.value?.kind === "pick");
