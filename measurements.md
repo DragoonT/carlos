@@ -542,3 +542,22 @@ seven to eight minutes after Chromium on this phone, whose profile holds the opt
 models manifest from before component updates were switched off; neither
 --optimization-guide-performance-class=8 nor OptimizationGuideModelExecution or
 OnDeviceModelValidation off stopped it. It sends nothing (its hosts answer not found).
+
+## WebMCP's flag at rest (2026-12-13)
+
+What `--enable-features=WebMCP` costs with no page registering tools (`docs/webmcp.md`):
+`shell/tools/webmcp-memory.ts` starts the real backend's `ChromiumApp` headless on the laptop
+(Chromium 158), the shell's IWA page and one controlled frame on a plain page, lets it settle 30 s,
+and sums the PSS of every Chromium process (`/proc/<pid>/smaps_rollup`), with the feature off and
+on, three runs each, alternated so the machine's load does not fall on one side. "Self" is the Node
+process running the backend's classes for the test, not the phone's scriptc binary.
+
+| Run | Chromium, flag off (median) | Chromium, flag on (median) | Difference | Self, off / on |
+|---|---|---|---|---|
+| First (its renderers 178.7 / 178.5) | 480.2 MiB | 480.7 MiB | +0.5 MiB | 70.7 / 71.0 MiB |
+| Second (its renderers 148.4 / 153.9) | 364.5 MiB | 371.3 MiB | +6.8 MiB | 50.6 / 52.5 MiB |
+
+The two sessions sit 100 MiB apart on the laptop's own load, and within the second, the flag-off
+runs spread over 7 MiB (363.7, 371.0, 364.5) while the flag-on ones held at 371. So the flag costs
+between nothing and about 7 MiB at rest here, inside the noise and not shown to be zero; the second
+run puts what there is in the renderers. To measure on the phone, where it matters.

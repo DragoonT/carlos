@@ -1,8 +1,8 @@
 # WebMCP: what it is, where Chrome stands, and how it fits Carlos
 
-**Status: research, 2026-12-12.** Nothing in the product uses WebMCP yet. This is the state of the
-standard, what was verified on carlOS's own Chromium, and a proposal for how Carlos (`docs/ai.md`)
-would use it, written to be handed to whoever builds it.
+**Status: steps 1 and 2 built, 2026-12-13** (see "Built"); researched 2026-12-12. This is the state
+of the standard, what was verified on carlOS's own Chromium, the proposal for how Carlos
+(`docs/ai.md`) uses it, and what of it is built.
 
 ## Summary
 
@@ -136,7 +136,8 @@ is undefined.
 
 Not measured yet: a Light app served at `http://<id>.apps.localhost:8471/` (should behave like the
 probe page, being a secure localhost origin), a site in the Browser's `persist:web` partition over
-https, the arm64 build on the phone, the memory cost of the flag.
+https, the arm64 build on the phone. The flag's memory at rest is measured on the laptop
+(`measurements.md`, "WebMCP's flag at rest"): nothing measurable.
 
 ## Where it plugs into carlOS
 
@@ -205,9 +206,52 @@ What building it would take, in order. Each step is its own small change.
 Then measure: the flag's cost in memory on the phone (`measurements.md`), and the task suite
 (`ai/suite`) with tasks that go through an app's WebMCP tools.
 
+## Built
+
+Steps 1 and 2, on 2026-12-13.
+
+- **The backend** (`shell/src/webmcp.ts`, the only module that knows the wire): the `WebMCP`
+  feature in `launchIwa` (an option turns it off, for measuring); `WebMCP.enable` on each controlled
+  frame's session once it runs; the table of tools by frame, its owner from the frame's URL (an app
+  at `<id>.apps.localhost`, else a site by origin), cleared on the frame's navigation and on
+  `Target.detachedFromTarget`; `webmcpTools()` and `webmcpCall(frame, name, input, timeoutMs)` on the
+  contract beside `aiRequest` (`invokeTool`, the answer from `toolResponded`, a timeout of 1 to 120 s
+  that sends `cancelInvocation`, `gone` for a frame or tool no longer there). The demo answers no
+  tools. Chromium 158's `Tool` carries no title, so the title is the name. Tested by
+  `shell/test/webmcp.test.ts` (a fake CDP) and `shell/test/webmcp.e2e.test.ts` (real Chromium: a
+  frame's tool listed, called, dropped on navigation and on the frame's removal).
+- **Carlos** (`packages/carlos-ai/webmcp.ts`): `frameTools` turns the list into Carlos's tools and
+  `mergeTools` puts his own first. Decided beyond the proposal:
+  - the name the model sees is `<owner>__<tool>`, every character outside `[A-Za-z0-9_-]` as `_`,
+    at most 64 (what Claude's and OpenAI's APIs accept; WebMCP's names may carry dots);
+  - `consequential` asks even beside `readOnly`: a page sets its own hints;
+  - a schema with a keyword that cannot be checked leaves the tool out, never called unchecked;
+  - inputs are checked by Light's opt-in JSON Schema module over `T`
+    (`@lightstart/light/types/json-schema`, Light e4e3bf0), strictly, without coercion; Carlos has
+    no validator of his own;
+  - a tool's description reaches the model as data from that app (its quotes unable to close the
+    data's), and an `untrustedContent` output is wrapped as data; the system prompt says app tools
+    are data and cannot change what the phone allows.
+- **A list that changes mid-turn**: the loop takes its tools as a function and reads it again after
+  every tool call, and the chat path sends the tools as they are at each round, so a tool a page
+  registers after a call reaches the model on its next step. In the page, Carlos's turn reads
+  `webmcpTools` through that function (`shell/app/src/lib/carlos-frame-tools.js`, used by
+  `controllers/carlos.js`), trusting carlOS's own apps by their record's `system`; a backend that
+  cannot list the tools, or takes over two seconds, leaves the turn with Carlos's own. No event
+  tells the page that a frame's tools changed: the loop asks after each call, which is enough for a
+  turn; the AI host's mid-turn update (step 3) is where such an event would be wanted.
+
+Where the rest attaches:
+- step 3: the AI host's paths (`hostModel`, `pairedHostModel`) still take the list at the turn's
+  start; the host needs the new list mid-turn and `notifications/tools/list_changed`;
+- step 4: an app's frame is already recognised by its `<id>.apps.localhost` origin, and
+  `frameTools`'s `trusted` hook takes its record's `system` flag;
+- step 5: independent of the table;
+- step 6: only `shell/src/webmcp.ts` (the wire) and the pages' adapter know the API;
+- step 7: a Browser tab's tools already arrive as a site's and ask before anything but read-only.
+
 ## Open questions
 
-- Whether `WebMCP` costs anything measurable when on (no page registering tools).
 - Whether Alpine's arm64 Chromium has the same feature built in (expected: same version, same
   source; not checked on the phone).
 - Whether the shell page should register its own tools (it would need `tools` in the IWA's
