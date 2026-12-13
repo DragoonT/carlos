@@ -95,11 +95,42 @@ describe("Settings › Bluetooth, on the demo backend", () => {
     await opened().settle();
   });
 
-  it("finds the nearby devices, pairs one after the passkey, and shows it connected", async () => {
+  it("lists named devices by signal first, then one line for the unnamed ones", async () => {
     const add = settingRow("Add a device");
     assert.ok(add !== undefined);
     click(add);
-    await until(() => bluetooth.adding.value && bluetooth.found().length === 2);
+    await until(() => bluetooth.adding.value && bluetooth.found().length === 5);
+    await opened().settle();
+
+    const named = [...document.querySelectorAll("carlos-settings-bluetooth lc-list-row.bluetooth-found")];
+    assert.equal(named.length, 2, "the unnamed devices are not listed one by one");
+    assert.equal(named[0].getAttribute("data-found"), "F1:2A:3B:4C:5D:6E", "the strongest signal comes first");
+    assert.equal(named[1].getAttribute("data-found"), "9B:8C:7D:6E:5F:40");
+
+    const line = document.querySelector("carlos-settings-bluetooth .bluetooth-unnamed");
+    assert.ok(line instanceof HTMLElement);
+    assert.match(line.textContent || "", /and 3 unnamed devices/);
+
+    line.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await opened().settle();
+    const expanded = [...document.querySelectorAll("carlos-settings-bluetooth lc-list-row.bluetooth-found")];
+    assert.equal(expanded.length, 5);
+    const labels = expanded.map((row) => row.getAttribute("label") || "");
+    assert.equal(labels.some((label) => /Unnamed device/.test(label) && /C2:82/.test(label)), true);
+    assert.equal(labels.some((label) => /Unnamed device/.test(label) && /44:55/.test(label)), true);
+    assert.equal(labels.some((label) => /Unnamed device/.test(label) && /E5:F6/.test(label)), true);
+
+    await bluetooth.closeAdd();
+    await until(() => bluetooth.adding.value === false);
+  });
+
+  it("finds the nearby devices, pairs one after the passkey, and shows it connected", async () => {
+    await opened().settle();
+    await until(() => settingRow("Add a device") !== undefined);
+    const add = settingRow("Add a device");
+    assert.ok(add !== undefined);
+    click(add);
+    await until(() => bluetooth.adding.value && bluetooth.found().length === 5);
     await opened().settle();
     await opened().shows("JBL Flip 6");
     await opened().shows("Galaxy Watch");

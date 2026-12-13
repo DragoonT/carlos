@@ -14,6 +14,7 @@ export default {
   addCaption: "Procure por perto um fone, uma caixa de som, um teclado ou um relógio.",
   addAction: "Procurar",
   nearby: "Por perto",
+  unnamedCount: "e {count} dispositivos sem nome",
   scanning: "Procurando dispositivos…",
   noneFound: "Nenhum dispositivo encontrado. Verifique se ele está ligado e por perto.",
   stop: "Parar de procurar",

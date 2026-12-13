@@ -84,6 +84,7 @@ interface Call {
   iface: string;
   method: string;
   args: string[];
+  timeout: number | undefined;
 }
 
 class FakeBus {
@@ -91,6 +92,8 @@ class FakeBus {
   offline = false;
   poweredTimeouts = 0;
   failPoweredWith = "";
+  /** Methods that are killed at their timeout, as busctl would answer. */
+  timeouts = new Set<string>();
   listener: (() => void) | null = null;
   calls: Call[] = [];
   call: BusCall;
@@ -98,9 +101,10 @@ class FakeBus {
   monitor: BusMonitor;
 
   constructor() {
-    this.call = async (_service, path, iface, method, _signature, args) => {
-      this.calls.push({ path, iface, method, args });
+    this.call = async (_service, path, iface, method, _signature, args, timeout) => {
+      this.calls.push({ path, iface, method, args, timeout });
       if (this.offline) return { ok: false, data: null, error: "Call failed: org.freedesktop.DBus.Error.ServiceUnknown: org.bluez was not provided" };
+      if (this.timeouts.has(method)) return { ok: false, data: null, error: "", timedOut: true };
       if (method === "GetManagedObjects") return { ok: true, data: [this.objects], error: "" };
       if (method === "Set") {
         const key = args[1] ?? "";
@@ -367,6 +371,62 @@ describe("the system's Bluetooth", () => {
     const removed = bus.calls.find((call) => call.method === "RemoveDevice");
     assert.equal(removed?.path, ADAPTER_PATH);
     assert.deepEqual(removed?.args, [KEYBOARD_PATH]);
+  });
+
+  it("gives each call its own timeout and words a timeout with the device's name", async () => {
+    const bus = new FakeBus();
+    const bluetooth = new Bluetooth({ call: bus.call, read: bus.read, monitor: bus.monitor, agent: new FakeAgent(bus) });
+    bus.timeouts.add("Pair");
+    const pair = await bluetooth.pair(HEADSET);
+    assert.deepEqual(pair, { ok: false, reason: "Sony WH-1000XM4 did not answer in time" });
+    assert.equal(bus.calls.find((call) => call.method === "Pair")?.timeout, 60000);
+
+    bus.timeouts.add("Connect");
+    const connect = await bluetooth.connect(HEADSET);
+    assert.deepEqual(connect, { ok: false, reason: "Sony WH-1000XM4 did not answer in time" });
+    assert.equal(bus.calls.find((call) => call.method === "Connect" && call.path === HEADSET_PATH)?.timeout, 30000);
+
+    const disconnect = await bluetooth.disconnect(HEADSET);
+    assert.equal(disconnect.ok, true);
+    assert.equal(bus.calls.find((call) => call.method === "Disconnect")?.timeout, 15000);
+
+    const forget = await bluetooth.forget(KEYBOARD);
+    assert.equal(forget.ok, true);
+    assert.equal(bus.calls.find((call) => call.method === "RemoveDevice")?.timeout, 5000);
+
+    await bluetooth.setName("carlOS 2");
+    const set = bus.calls.find((call) => call.method === "Set");
+    assert.equal(set?.timeout, 5000, "property sets keep their five seconds");
+  });
+
+  it("connecting after pairing answers a failed connect as a good pairing", async () => {
+    const bus = new FakeBus();
+    const bluetooth = new Bluetooth({ call: bus.call, read: bus.read, monitor: bus.monitor, agent: new FakeAgent(bus) });
+    bus.timeouts.add("Connect");
+    const lines: string[] = [];
+    const original = process.stderr.write;
+    process.stderr.write = ((text: string) => {
+      lines.push(text);
+      return true;
+    }) as typeof process.stderr.write;
+    try {
+      assert.deepEqual(await bluetooth.pair(HEADSET), { ok: true, reason: "" });
+    } finally {
+      process.stderr.write = original;
+    }
+    assert.equal(bus.calls.some((call) => call.method === "Pair" && call.path === HEADSET_PATH), true);
+    assert.equal(bus.calls.some((call) => call.method === "Set" && call.args[1] === "Trusted" && call.args[3] === "true"), true);
+    assert.equal(lines.some((line) => line.includes("connecting after pairing failed")), true);
+  });
+
+  it("connects a device after pairing when its kind is one that does, not a heart sensor", async () => {
+    const bus = new FakeBus();
+    const bluetooth = new Bluetooth({ call: bus.call, read: bus.read, monitor: bus.monitor, agent: new FakeAgent(bus) });
+    assert.deepEqual(await bluetooth.pair(HEADSET), { ok: true, reason: "" });
+    assert.equal(bus.calls.some((call) => call.method === "Connect" && call.path === HEADSET_PATH), true);
+    bus.calls = [];
+    assert.deepEqual(await bluetooth.pair(HEART), { ok: true, reason: "" });
+    assert.equal(bus.calls.some((call) => call.method === "Connect" && call.path === HEART_PATH), false);
   });
 
   it("forwards an answer to the agent", async () => {

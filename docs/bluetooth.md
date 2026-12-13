@@ -141,6 +141,13 @@ the backend now does:
   while `Discovering` is debounced by about 500 ms instead of one read per signal.
 - **BlueZ's default name** is `BlueZ` or `BlueZ <version>`, not the hostname. The first time the
   adapter is read with that name, the backend sets its `Alias` to `os.hostname()` once.
+- **Every call has its own timeout**: pairing waits up to 60 s for the person, connecting 30 s,
+  disconnecting 15 s, and property sets and forgetting keep 5 s; a call killed at its timeout
+  answers in plain words, naming the device when it is known ("QCY H3 did not answer in time"), not
+  "the call failed".
+- **A successful pair and trust connects the device** when its kind is headset, speaker, keyboard,
+  mouse or other; a failed connect is journaled but still answers the pairing as done, with the
+  device left paired.
 
 ## The carlOS API
 

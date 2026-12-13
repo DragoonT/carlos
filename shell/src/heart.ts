@@ -44,6 +44,7 @@ export type BusCall = (
   method: string,
   signature: string,
   args: string[],
+  timeoutMs?: number,
 ) => Promise<BusReply>;
 
 /** What a read returned: the parsed answer, and plain words when it failed. */
@@ -166,12 +167,18 @@ export const plainError = (text: string): string => {
 export const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** `busctl call` with JSON output; a missing busctl or BlueZ is a failed call, not an exception. */
-export const defaultCall: BusCall = async (service, path, iface, method, signature, args) => {
-  const argv = ["--json=short", "call", service, path, iface, method];
+export const defaultCall: BusCall = async (service, path, iface, method, signature, args, timeoutMs = 5000) => {
+  const seconds = Math.ceil(timeoutMs / 1000);
+  const argv = ["--timeout=" + String(seconds), "--json=short", "call", service, path, iface, method];
   if (signature.length > 0) argv.push(signature, ...args);
-  const result = await hostRun("busctl", argv, { timeoutMs: 5000 });
+  const result = await hostRun("busctl", argv, { timeoutMs: timeoutMs + 2000 });
   if (result.code !== 0) {
-    return { ok: false, data: null, error: result.stderr.trim() || result.stdout.trim() || "the call failed", timedOut: result.timedOut };
+    return {
+      ok: false,
+      data: null,
+      error: result.stderr.trim() || result.stdout.trim() || "Bluetooth could not do that",
+      timedOut: result.timedOut,
+    };
   }
   let data: unknown = null;
   try {

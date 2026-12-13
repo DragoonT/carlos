@@ -14,6 +14,7 @@ export default {
   addCaption: "Look for a headset, a speaker, a keyboard or a watch nearby.",
   addAction: "Look",
   nearby: "Nearby",
+  unnamedCount: "and {count} unnamed devices",
   scanning: "Looking for devices…",
   noneFound: "No devices found. Make sure the device is on and nearby.",
   stop: "Stop looking",

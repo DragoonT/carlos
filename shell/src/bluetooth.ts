@@ -38,6 +38,12 @@ import { BluetoothAgent } from "./bluetooth-agent.ts";
 
 const PROPERTIES = "org.freedesktop.DBus.Properties";
 const REFRESH_MS = 500;
+/** How long each kind of call may take; pairing can wait on a person, connecting on the device. */
+const TIMEOUT_MS = { default: 5000, pair: 60000, connect: 30000, disconnect: 15000 } as const;
+/** The kinds the backend connects after a successful pairing; a watch, strap, phone or computer waits. */
+const CONNECT_KINDS: ReadonlyArray<BluetoothDevice["kind"]> = ["headset", "speaker", "keyboard", "mouse", "other"];
+
+const isConnectable = (kind: BluetoothDevice["kind"]): boolean => CONNECT_KINDS.includes(kind);
 
 /** The agent the module drives: start and stop with power, scan, and answer its questions. */
 export interface BluetoothAgentControl {
@@ -205,9 +211,13 @@ export class Bluetooth {
     await this.refreshNow();
     const device = await this.devicePath(key);
     if (device === "") return { ok: false, reason: "the device was not found" };
-    const paired = await this.call("org.bluez", device, DEVICE, "Pair", "", []);
+    const objects = await this.objects();
+    const props = objects === null ? null : interfaceAt(objects, device, DEVICE);
+    const name = props === null ? "" : stringOf(props, "Alias") || stringOf(props, "Name");
+    const kind = props === null ? "other" : kindOfDevice(props);
+    const paired = await this.call("org.bluez", device, DEVICE, "Pair", "", [], TIMEOUT_MS.pair);
     if (!paired.ok) {
-      const reason = plainError(paired.error);
+      const reason = paired.timedOut === true ? this.timeoutReason(name) : plainError(paired.error);
       this.noteFailure("pairing", reason);
       return { ok: false, reason };
     }
@@ -218,17 +228,25 @@ export class Bluetooth {
       this.noteFailure("trusting a device", reason);
       return { ok: false, reason };
     }
+    if (isConnectable(kind)) {
+      const connected = await this.call("org.bluez", device, DEVICE, "Connect", "", [], TIMEOUT_MS.connect);
+      await this.refreshNow();
+      if (!connected.ok) {
+        const reason = connected.timedOut === true ? this.timeoutReason(name) : plainError(connected.error);
+        this.noteFailure("connecting after pairing", reason);
+      }
+    }
     return { ok: true, reason: "" };
   }
 
   /** Connect to a device by address. */
   async connect(id: string): Promise<BluetoothResult> {
-    return this.deviceCall(id, "Connect");
+    return this.deviceCall(id, "Connect", TIMEOUT_MS.connect);
   }
 
   /** Disconnect a device by address. */
   async disconnect(id: string): Promise<BluetoothResult> {
-    return this.deviceCall(id, "Disconnect");
+    return this.deviceCall(id, "Disconnect", TIMEOUT_MS.disconnect);
   }
 
   /** Remove a device's pairing through the adapter. */
@@ -240,7 +258,7 @@ export class Bluetooth {
     if (adapter === "") return { ok: false, reason: "Bluetooth is not available" };
     const device = await this.devicePath(key);
     if (device === "") return { ok: false, reason: "the device was not found" };
-    const removed = await this.call("org.bluez", adapter, ADAPTER, "RemoveDevice", "o", [device]);
+    const removed = await this.call("org.bluez", adapter, ADAPTER, "RemoveDevice", "o", [device], TIMEOUT_MS.default);
     if (!removed.ok) {
       const reason = plainError(removed.error);
       this.noteFailure("forgetting a device", reason);
@@ -269,7 +287,7 @@ export class Bluetooth {
     }
   }
 
-  private async deviceCall(id: string, method: string): Promise<BluetoothResult> {
+  private async deviceCall(id: string, method: string, timeoutMs: number): Promise<BluetoothResult> {
     this.ensureMonitor();
     const key = keyOf(id);
     if (key.length === 0) return { ok: false, reason: "a device id is needed" };
@@ -277,14 +295,22 @@ export class Bluetooth {
     if (adapter === "") return { ok: false, reason: "Bluetooth is not available" };
     const device = await this.devicePath(key);
     if (device === "") return { ok: false, reason: "the device was not found" };
-    const reply = await this.call("org.bluez", device, DEVICE, method, "", []);
+    const objects = await this.objects();
+    const props = objects === null ? null : interfaceAt(objects, device, DEVICE);
+    const name = props === null ? "" : stringOf(props, "Alias") || stringOf(props, "Name");
+    const reply = await this.call("org.bluez", device, DEVICE, method, "", [], timeoutMs);
     if (!reply.ok) {
-      const reason = plainError(reply.error);
+      const reason = reply.timedOut === true ? this.timeoutReason(name) : plainError(reply.error);
       this.noteFailure(method === "Connect" ? "connecting" : "disconnecting", reason);
       return { ok: false, reason };
     }
     await this.refreshNow();
     return { ok: true, reason: "" };
+  }
+
+  /** Plain words for a call killed at its timeout, naming the device when it is known. */
+  private timeoutReason(name: string): string {
+    return name.length > 0 ? name + " did not answer in time" : "the device did not answer in time";
   }
 
   private async failed(reason: string): Promise<BluetoothStateResult> {
@@ -478,7 +504,7 @@ export class Bluetooth {
   }
 
   private async setProperty(path: string, iface: string, key: string, signature: string, value: string): Promise<BusReply> {
-    return this.call("org.bluez", path, PROPERTIES, "Set", "ssv", [iface, key, signature, value]);
+    return this.call("org.bluez", path, PROPERTIES, "Set", "ssv", [iface, key, signature, value], TIMEOUT_MS.default);
   }
 
   private startScanTimer(): void {

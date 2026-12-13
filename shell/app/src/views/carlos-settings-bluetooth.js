@@ -7,7 +7,7 @@ import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import bluetooth from "../controllers/bluetooth.js";
-import { kindIcon, kindName } from "../lib/bluetooth.js";
+import { kindIcon, kindName, bySignal, isUnnamed, unnamedName } from "../lib/bluetooth.js";
 import { actionItem, button, endBox, group, item, toggle, valueText } from "./carlos-settings-parts.js";
 
 /** @import { BluetoothDevice, BluetoothState } from "../../../contract.ts" */
@@ -48,7 +48,7 @@ class SettingsBluetooth extends View {
     const parts = [kindName(device.kind)];
     if (device.rssi !== null && Number.isFinite(device.rssi)) parts.push(t("bluetooth.signal", { value: Math.round(device.rssi) }));
     return html`<lc-list-row class="settings-row bluetooth-found" data-found=${device.id}
-      icon=${kindIcon(device.kind)} label=${device.name} hint=${parts.join(" · ")}
+      icon=${kindIcon(device.kind)} label=${isUnnamed(device) ? unnamedName(device) : device.name} hint=${parts.join(" · ")}
       ?disabled=${bluetooth.busy.value || bluetooth.pairing.value} @select=${() => void bluetooth.pair(device.id)}></lc-list-row>`;
   }
 
@@ -59,10 +59,19 @@ class SettingsBluetooth extends View {
         actionItem(t("bluetooth.add"), t("bluetooth.addCaption"), valueText(t("bluetooth.addAction")), () => void bluetooth.openAdd()),
       ]);
     const found = bluetooth.found();
+    const named = bySignal(found.filter((device) => !isUnnamed(device)));
+    const unnamed = found.filter((device) => isUnnamed(device));
+    /** @type {unknown[]} */
+    const rows = named.map((device) => key(device.id, this.foundRow(device)));
+    if (unnamed.length > 0) {
+      rows.push(html`<button type="button" class="settings-note bluetooth-unnamed" @click=${() => bluetooth.toggleUnnamed()}
+        >${t("bluetooth.unnamedCount", { count: String(unnamed.length) })}</button>`);
+      if (bluetooth.unnamedOpen.value) for (const device of unnamed) rows.push(key(device.id, this.foundRow(device)));
+    }
     const scanning = state.scanning === true;
     return group(t("bluetooth.nearby"), [
       ...(found.length > 0
-        ? found.map((device) => key(device.id, this.foundRow(device)))
+        ? rows
         : [html`<p class="settings-note bluetooth-scanning">${scanning ? t("bluetooth.scanning") : t("bluetooth.noneFound")}</p>`]),
       actionItem(t("bluetooth.stop"), t("bluetooth.stopCaption"), valueText(t("bluetooth.stopAction")), () => void bluetooth.closeAdd()),
     ]);

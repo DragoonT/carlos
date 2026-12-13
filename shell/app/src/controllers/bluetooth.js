@@ -56,6 +56,8 @@ class Bluetooth extends Controller {
   askError = signal("");
   /** Whether Add a device is open (and the scan runs while it is). */
   adding = signal(false);
+  /** Whether the unnamed devices under Nearby are shown. */
+  unnamedOpen = signal(false);
   /** Whether a change is under way. */
   busy = signal(false);
   /** Whether the pairing call is waiting on the agent's question. */
@@ -206,18 +208,26 @@ class Bluetooth extends Controller {
   /** Open Add a device and start the scan. @returns {Promise<boolean>} */
   openAdd() {
     this.adding.value = true;
+    this.unnamedOpen.value = false;
     return this._change(() => backend().call.bluetoothScan(true));
+  }
+
+  /** Show or hide the unnamed devices under Nearby. */
+  toggleUnnamed() {
+    this.unnamedOpen.value = !this.unnamedOpen.value;
   }
 
   /** Leave Add a device and stop the scan. @returns {Promise<boolean>} */
   closeAdd() {
     this.adding.value = false;
+    this.unnamedOpen.value = false;
     return this._change(() => backend().call.bluetoothScan(false));
   }
 
   /** Stop the scan quietly when the page closes. @returns {Promise<void>} */
   async leave() {
     this.adding.value = false;
+    this.unnamedOpen.value = false;
     this.selected.value = "";
     this.confirmingForget.value = false;
     this.choice.value = null;

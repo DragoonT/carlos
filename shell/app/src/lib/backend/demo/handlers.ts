@@ -591,6 +591,9 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   const demoBluetoothFound: BluetoothDevice[] = [
     { id: "F1:2A:3B:4C:5D:6E", name: "JBL Flip 6", kind: "speaker", paired: false, connected: false, battery: -1, rssi: -61 },
     { id: "9B:8C:7D:6E:5F:40", name: "Galaxy Watch", kind: "watch", paired: false, connected: false, battery: 64, rssi: -74 },
+    { id: "74:9A:9C:03:C2:82", name: "74-9A-9C-03-C2-82", kind: "other", paired: false, connected: false, battery: -1, rssi: -80 },
+    { id: "5E:11:22:33:44:55", name: "5E:11:22:33:44:55", kind: "other", paired: false, connected: false, battery: -1, rssi: -85 },
+    { id: "A1:B2:C3:D4:E5:F6", name: "A1-B2-C3-D4-E5-F6", kind: "other", paired: false, connected: false, battery: -1, rssi: -90 },
   ];
   const demoBluetoothPending = new Map<string, { resolve: (result: BluetoothResult) => void; timer: ReturnType<typeof setTimeout>; id: string }>();
   /** Whether a chooser asked for by the test's prompt id waits for its answer. */
