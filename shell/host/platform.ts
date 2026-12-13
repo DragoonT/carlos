@@ -1,4 +1,4 @@
-import { accessSync, existsSync } from "node:fs";
+import { accessSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 export type InitSystem = "systemd" | "openrc" | "unknown";
@@ -9,11 +9,45 @@ export type AudioKind = "pipewire" | "pulseaudio" | "none";
 export interface PlatformOptions {
   path?: string;
   exists?: (path: string) => boolean;
+  readdir?: (path: string) => string[];
   requestsDir: string;
 }
 
 const hasTool = (folders: string[], exists: (path: string) => boolean, tool: string): boolean => {
   for (const folder of folders) if (exists(join(folder, tool))) return true;
+  return false;
+};
+
+/** A folder's entries, or none when it cannot be read. @param readdir @param path */
+const list = (readdir: (path: string) => string[], path: string): string[] => {
+  try {
+    return readdir(path);
+  } catch {
+    return [];
+  }
+};
+
+// The mmcli tool is installed on desktops and phones alike; what makes a modem worth following is
+// the system starting ModemManager. OpenRC links a service into a runlevel (/etc/runlevels/*), so
+// one of those holds it; systemd links its unit into a target's .wants folder, or leaves the unit's
+// invocation in /run/systemd/units while it runs.
+const runsModemManager = (
+  init: InitSystem,
+  exists: (path: string) => boolean,
+  readdir: (path: string) => string[],
+): boolean => {
+  if (init === "openrc") {
+    for (const level of list(readdir, "/etc/runlevels")) {
+      if (exists(join("/etc/runlevels", level, "modemmanager"))) return true;
+    }
+    return false;
+  }
+  if (init !== "systemd") return false;
+  if (exists("/run/systemd/units/invocation:ModemManager.service")) return true;
+  for (const entry of list(readdir, "/etc/systemd/system")) {
+    if (!entry.endsWith(".wants")) continue;
+    if (exists(join("/etc/systemd/system", entry, "ModemManager.service"))) return true;
+  }
   return false;
 };
 
@@ -29,6 +63,8 @@ export class Platform {
 
   constructor(options: PlatformOptions) {
     const exists = options.exists ?? existsSync;
+    // scriptc takes a library function only as a call, not as a value.
+    const readdir = options.readdir ?? ((path: string): string[] => readdirSync(path));
     const pathValue = options.path ?? (process.env.PATH ?? "");
     const folders: string[] = [];
     for (const entry of pathValue.split(":")) if (entry.length > 0) folders.push(entry);
@@ -56,7 +92,7 @@ export class Platform {
     else if (hasTool(folders, exists, "pactl")) this.audio = "pulseaudio";
     else this.audio = "none";
 
-    this.modem = hasTool(folders, exists, "mmcli");
+    this.modem = hasTool(folders, exists, "mmcli") && runsModemManager(this.init, exists, readdir);
 
     this.rootRunner = false;
     if (exists(options.requestsDir)) {

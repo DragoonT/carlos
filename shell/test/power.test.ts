@@ -30,6 +30,23 @@ describe("power service", () => {
     }
   });
 
+  it("does not call an AC adapter, an absent or an empty battery supply a battery", () => {
+    const cases: Record<string, Record<string, string>>[] = [
+      {},
+      { AC: { type: "Mains", online: "1" } },
+      { BAT0: { type: "Battery", present: "0", capacity: "0", status: "Unknown" } },
+      { BAT0: { type: "Battery" } },
+    ];
+    for (const supplies of cases) {
+      const root = folder(supplies);
+      try {
+        assert.equal(battery(root).present, false, JSON.stringify(supplies));
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }
+  });
+
   it("counts an online charger as charging when the battery cannot tell, and an offline one as not", () => {
     const unknown = { type: "Battery", capacity: "64", status: "Unknown" };
     const cases: [Record<string, Record<string, string>>, string][] = [

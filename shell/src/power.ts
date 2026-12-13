@@ -156,9 +156,13 @@ export const battery = (root: string): Battery => {
   for (const name of names) {
     const base = join(root, name);
     if (read(join(base, "type")) !== "Battery") continue;
+    // A desktop's firmware can leave a battery supply behind with no cell behind it, saying so in
+    // its present file (or with no capacity at all); that is not a battery to show or to watch.
+    if (read(join(base, "present")) === "0") continue;
     const status = read(join(base, "status"));
     const estimate = status === "Unknown" ? estimatedLevel(name, base) : undefined;
-    const level = estimate ?? Number(read(join(base, "capacity")));
+    const capacity = read(join(base, "capacity"));
+    const level = estimate ?? (capacity === "" ? Number.NaN : Number(capacity));
     if (!Number.isFinite(level)) continue;
     const online = status === "Charging" || status === "Full" ? "yes" : status === "Discharging" || status === "Not charging" ? "no" : plugged(root, names);
     const charging = online === "yes" && status !== "Charging" && status !== "Full" && draining(name, base) ? "no" : online;
