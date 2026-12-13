@@ -44,6 +44,7 @@ export default {
     caption: "Escolha o dispositivo que o app pode usar.",
     nearby: "Por perto",
     unnamed: "Dispositivo sem nome",
+    paired: "Pareado",
     looking: "Procurando…",
     empty: "Nenhum dispositivo encontrado. Verifique se ele está ligado e por perto.",
     lookAgain: "Procurar de novo",

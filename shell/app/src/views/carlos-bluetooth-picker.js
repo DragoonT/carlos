@@ -12,6 +12,17 @@ import bluetooth from "../controllers/bluetooth.js";
 /** The end of a device's address, for one BlueZ gives no name to. @param {string} id @returns {string} */
 const addressEnd = (id) => id.slice(-5);
 
+/**
+ * Under a device's name: its signal when this scan heard it, "Paired" for a paired one it did not
+ * (the backend sorts those at -999), and the end of the address for a device with no name.
+ * @param {BluetoothAppFound} device
+ */
+const caption = (device) => {
+  if (device.name.length === 0) return addressEnd(device.id);
+  if (device.rssi <= -999) return t("bluetooth.picker.paired");
+  return t("bluetooth.signal", { value: Math.round(device.rssi) });
+};
+
 /** @param {BluetoothAppFound} device */
 const row = (device) => html`<button type="button" data-bluetooth=${device.id}
   style=${"display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;background:transparent"}
@@ -19,7 +30,7 @@ const row = (device) => html`<button type="button" data-bluetooth=${device.id}
   <lc-icon name="os-bluetooth" size="20" style="flex:none;color:var(--text-secondary)"></lc-icon>
   <span style="flex:1;min-width:0">
     <span style="display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:300 20px/1.2 var(--font-family-base)">${device.name.length > 0 ? device.name : t("bluetooth.picker.unnamed")}</span>
-    <span style="display:block;color:var(--text-secondary);font:var(--font-caption)">${device.name.length > 0 ? t("bluetooth.signal", { value: Math.round(device.rssi) }) : addressEnd(device.id)}</span>
+    <span style="display:block;color:var(--text-secondary);font:var(--font-caption)">${caption(device)}</span>
   </span>
 </button>`;
 

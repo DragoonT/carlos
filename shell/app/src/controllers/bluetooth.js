@@ -170,7 +170,8 @@ class Bluetooth extends Controller {
       if (name.length === 0 && entry.all !== true && entry.services.length === 0) continue;
       found.push({ ...device, name });
     }
-    found.sort((a, b) => (Number(b.rssi) || 0) - (Number(a.rssi) || 0));
+    // Named devices first, as Add a device lists them, then each group strongest first.
+    found.sort((a, b) => Number(b.name.length > 0) - Number(a.name.length > 0) || (Number(b.rssi) || 0) - (Number(a.rssi) || 0));
     return found;
   }
 

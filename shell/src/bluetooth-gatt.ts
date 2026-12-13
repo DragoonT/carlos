@@ -182,9 +182,14 @@ const bytesOf = (props: Record<string, unknown>, key: string): number[] => {
   return list;
 };
 
-/** A `ReadValue` answer or a `Value` field as bytes. */
-const bytesIn = (data: unknown): number[] => {
-  if (!Array.isArray(data)) return [];
+/**
+ * A `ReadValue` answer as bytes. busctl's JSON lists the return values, so its one `ay` arrives as
+ * `[[...bytes]]`; a bare list of bytes is read as it is.
+ */
+const bytesIn = (answer: unknown): number[] => {
+  if (!Array.isArray(answer)) return [];
+  const first = (answer as unknown[])[0];
+  const data = Array.isArray(first) ? first : answer;
   const list: number[] = [];
   for (const item of data as unknown[]) if (typeof item === "number" && Number.isFinite(item)) list.push(Math.trunc(item));
   return list;

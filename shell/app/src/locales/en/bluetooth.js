@@ -44,6 +44,7 @@ export default {
     caption: "Pick the device the app may use.",
     nearby: "Nearby",
     unnamed: "Unnamed device",
+    paired: "Paired",
     looking: "Looking…",
     empty: "No devices found. Make sure the device is on and nearby.",
     lookAgain: "Look again",

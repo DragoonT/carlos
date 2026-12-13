@@ -124,7 +124,8 @@ class FakeBus {
         const props = interfaceProps(this.objects, path, "org.bluez.GattCharacteristic1");
         const wrapper = props === null || props === undefined ? null : props["Value"];
         const record = typeof wrapper === "object" && wrapper !== null ? (wrapper as Record<string, unknown>) : null;
-        return { ok: true, data: record === null ? [] : record["data"], error: "" };
+        // busctl --json answers the return values as a list: one `ay` is [[...bytes]].
+        return { ok: true, data: [record === null ? [] : record["data"]], error: "" };
       }
       return { ok: true, data: null, error: "" };
     };
