@@ -250,3 +250,16 @@ Bluetooth as the person meets it: one switch in Settings and Quick settings, the
 - BluetoothPin: Pairing an older device: the PIN to type
 - BluetoothDevice: One device: connect, disconnect, forget
 - BluetoothAppPicker: An app asks through Web Bluetooth: the system's picker
+
+## The feed · Dec 13
+
+The feed is one list of what happened on the phone, what is going on and what comes next (docs/feed.md). It is the home's glance grown into a page and drawn in the same grammar: the label column says where an item comes from, or that it is going on; the line says what it is; its actions are the workout's flat blocks, the one it asks for filled with the accent. An item is a span of time: one that started and has not ended is Now and changes in place, one that ended is Earlier with its last figures, one that waits for the person is Needs you. Actions run in the card without opening the app, and what cannot be undone takes a second tap. The lock and the home draw a slice of the same list. Drawn in Cobalt, the Mustache look.
+
+- Feed: The feed: needs you, then now
+- FeedConfirm: Send asks once more, in the card
+- FeedReply: A reply typed in the card, without opening Messages
+- FeedEarlier: Next, then earlier
+- FeedEmpty: The first day: what will gather here
+- LockFeed: The lock draws its slice of the feed
+- HomeFeed: The home's glance is the top of the feed
+- FeedBanner: A notification is the feed's interruption

@@ -1,7 +1,9 @@
 # The feed: what happened, what is happening, what is next
 
 **Status: design, 2026-12-13.** Nothing of it is built. This is the model, the API, where the feed
-is shown, and the order of the work. The screens are drawn before the code (`design/`).
+is shown, and the order of the work. The phone's screens are drawn: `design/mobile`, the band "The
+feed" (Feed, FeedConfirm, FeedReply, FeedEarlier, FeedEmpty, LockFeed, HomeFeed, FeedBanner); the
+desktop's panel is not yet.
 
 ## Contents
 

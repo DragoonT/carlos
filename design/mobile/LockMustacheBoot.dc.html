@@ -5021,6 +5021,33 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
 .btmark { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: var(--text2); }
 .btpasskey { margin: 14px 0 4px; text-align: center; font: 300 52px/1 var(--font); letter-spacing: 0.14em; font-feature-settings: "tnum"; }
 .btlooking { display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: var(--text2); font: var(--type-caption); }
+/* The feed (Dec 13, docs/feed.md): the home's glance grown into a page, in the same grammar: the
+   label column says where an item comes from or that it is going on, the line says what it is, and
+   its actions are the workout's flat blocks, the one the item asks for filled with the accent.
+   Sections are words at the next step down from the page's name, not boxes. */
+.fd .mh-face { overflow: hidden; padding-bottom: 8px; }
+.fd .mh-hi { margin-top: 8px; }
+.fd .mu-glance { margin: 0; gap: 16px 12px; }
+.fd .mu-glance dd.fd-item { white-space: normal; overflow: visible; min-width: 0; }
+.fd-sec { margin: 24px 0 12px; font: 300 24px/1.1 var(--font); letter-spacing: -0.005em; }
+.fd-sec small { margin-left: 8px; font: 400 14px/1 var(--font); color: var(--text2); font-feature-settings: "tnum"; }
+.fd-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-t small { font-size: 14px; color: var(--text2); }
+.fd-x { margin-top: 4px; font: 400 15px/1.4 var(--font); color: var(--text2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fd-draft { margin-top: 8px; padding: 1px 0 1px 12px; border-left: 2px solid var(--text2); font: 400 15px/1.45 var(--font); }
+.fd-acts { display: flex; gap: 8px; margin-top: 10px; }
+.fd-acts span { display: flex; align-items: center; justify-content: center; gap: 7px; flex: 1; height: 44px; background: color-mix(in srgb, var(--text) 14%, transparent); font: 400 14px/1 var(--font); }
+.fd-acts span.p { background: var(--accent); color: var(--on-accent); }
+.fd-acts span.q { flex: none; padding: 0 18px; }
+.fd-ask { margin-top: 10px; font: 400 15px/1.4 var(--font); }
+.fd-play { display: flex; align-items: center; gap: 10px; }
+.fd-play .fd-t { flex: 1; min-width: 0; }
+.fd-play .pp { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -11px -10px -11px 0; }
+.fd-note { margin-top: 18px; font: 400 16px/1.5 var(--font); color: var(--text2); max-width: 32ch; }
+.fd-empty { color: var(--text2); }
+.fd .field { margin-top: 10px; }
+.fd .banner .fd-acts span { background: color-mix(in srgb, var(--text) 12%, transparent); }
+.fd .banner .fd-acts span.p { background: var(--accent); color: var(--on-accent); }
 
 /* Studio, webcam and editor (Dec 13): Studio mixes the screen, the webcam, code and images and
    records the mix; the Webcam is Camera's video mode; the Editor trims, captions and exports the

@@ -1013,6 +1013,62 @@
       "w": 390,
       "h": 844,
       "title": "An app asks through Web Bluetooth: the system's picker"
+    },
+    "Feed.dc.html": {
+      "x": 0,
+      "y": 33197,
+      "w": 390,
+      "h": 844,
+      "title": "The feed: needs you, then now"
+    },
+    "FeedConfirm.dc.html": {
+      "x": 510,
+      "y": 33197,
+      "w": 390,
+      "h": 844,
+      "title": "Send asks once more, in the card"
+    },
+    "FeedReply.dc.html": {
+      "x": 1020,
+      "y": 33197,
+      "w": 390,
+      "h": 844,
+      "title": "A reply typed in the card, without opening Messages"
+    },
+    "FeedEarlier.dc.html": {
+      "x": 1530,
+      "y": 33197,
+      "w": 390,
+      "h": 844,
+      "title": "Next, then earlier"
+    },
+    "FeedEmpty.dc.html": {
+      "x": 2040,
+      "y": 33197,
+      "w": 390,
+      "h": 844,
+      "title": "The first day: what will gather here"
+    },
+    "LockFeed.dc.html": {
+      "x": 2550,
+      "y": 33197,
+      "w": 390,
+      "h": 844,
+      "title": "The lock draws its slice of the feed"
+    },
+    "HomeFeed.dc.html": {
+      "x": 3060,
+      "y": 33197,
+      "w": 390,
+      "h": 844,
+      "title": "The home's glance is the top of the feed"
+    },
+    "FeedBanner.dc.html": {
+      "x": 3570,
+      "y": 33197,
+      "w": 390,
+      "h": 844,
+      "title": "A notification is the feed's interruption"
     }
   },
   "order": [
@@ -1159,7 +1215,15 @@
     "BluetoothPair.dc.html",
     "BluetoothPin.dc.html",
     "BluetoothDevice.dc.html",
-    "BluetoothAppPicker.dc.html"
+    "BluetoothAppPicker.dc.html",
+    "Feed.dc.html",
+    "FeedConfirm.dc.html",
+    "FeedReply.dc.html",
+    "FeedEarlier.dc.html",
+    "FeedEmpty.dc.html",
+    "LockFeed.dc.html",
+    "HomeFeed.dc.html",
+    "FeedBanner.dc.html"
   ],
   "notes": {
     "band-0": {
@@ -2298,6 +2362,67 @@
       "y": 32497,
       "w": 390,
       "text": "Kitchen Scale, an app made in the Workshop, asks for a Bluetooth device. The system, not the app, raises the picker over it and lists what is nearby, with the signal; tapping one answers Chromium with that device, and Cancel (or closing the sheet) rejects the request. Only the device picked is shared with the app, and only the app's use it declares."
+    },
+    "band-21": {
+      "x": 0,
+      "y": 32901,
+      "text": "The feed · Dec 13",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-21-note": {
+      "x": 0,
+      "y": 32981,
+      "w": 900,
+      "text": "The feed is one list of what happened on the phone, what is going on and what comes next (docs/feed.md). It is the home's glance grown into a page and drawn in the same grammar: the label column says where an item comes from, or that it is going on; the line says what it is; its actions are the workout's flat blocks, the one it asks for filled with the accent. An item is a span of time: one that started and has not ended is Now and changes in place, one that ended is Earlier with its last figures, one that waits for the person is Needs you. Actions run in the card without opening the app, and what cannot be undone takes a second tap. The lock and the home draw a slice of the same list. Drawn in Cobalt, the Mustache look."
+    },
+    "Feed": {
+      "x": 0,
+      "y": 34071,
+      "w": 390,
+      "text": "Needs you leads with its count: Carlos drafted a reply to Ana's mail, its draft quoted under the line with Send filled (the one action the page asks for), Bruno's missed call with Call back, and Mãe's three messages with Reply. Now starts below. The page sits to the left of the home, one swipe away, so the home stays the apps."
+    },
+    "FeedConfirm": {
+      "x": 510,
+      "y": 34071,
+      "w": 390,
+      "text": "Sending a mail cannot be undone, so the first tap on Send asks in the card itself: Send this to Ana now, with Cancel and Send. The rule is the phone's, taken from the tool's risk, and holds whoever wrote the item, Carlos or an app; a reply the person typed asks the same way. Nothing covers the page and the rest of the list stays where it was."
+    },
+    "FeedReply": {
+      "x": 1020,
+      "y": 34071,
+      "w": 390,
+      "text": "Reply opens a field in Mãe's card, the keyboard comes up and the list scrolls to keep the card above it; Send goes through Messages' send tool in the background, the app's window never opens, and the card moves to Earlier once it is sent. Tapping the card's line itself, not an action, opens the conversation in Messages."
+    },
+    "FeedEarlier": {
+      "x": 1530,
+      "y": 34071,
+      "w": 390,
+      "text": "Scrolled: Now holds what is going on, the run with the same block the lock and the home draw and the song as one line with its pause; Next lists what starts later today and tomorrow; Earlier what ended, newest first. Ana's four messages fold into one line with the last one under it; the morning run is the same item that was Now while it ran, ended, with its last figures. What Carlos did by itself stays visible with Undo while the tool allows it."
+    },
+    "FeedEmpty": {
+      "x": 2040,
+      "y": 34071,
+      "w": 390,
+      "text": "On the first day the page says in one sentence what gathers here and that it can be acted on from here. Needs you says plainly that nothing waits; a section with nothing in it otherwise disappears. Choose what shows here opens the apps that may post to the feed."
+    },
+    "LockFeed": {
+      "x": 2550,
+      "y": 34071,
+      "w": 390,
+      "text": "The lock shows what is going on first, the run and the song with their controls (safe behind the lock), then Needs you as a count and its kinds under the lock's privacy choice, no names or text, then the next thing. The same list as the feed, filtered: Messages, Running and Playing are no longer separate lines the lock asks for one by one."
+    },
+    "HomeFeed": {
+      "x": 3060,
+      "y": 34071,
+      "w": 390,
+      "text": "The home draws the top of the same list above the apps: the run, then the first item that needs the person with its main action at the line's end (Send, which still asks once more), then the next thing. Tapping a line opens the feed at that item."
+    },
+    "FeedBanner": {
+      "x": 3570,
+      "y": 34071,
+      "w": 390,
+      "text": "A notification is an item that also asks to interrupt: Ana's message comes down over the home with Reply and Later. It goes after a few seconds or when answered, and the item stays in Needs you either way; Later only takes the banner away. There is no notification list apart from the feed."
     }
   },
   "designSystems": []

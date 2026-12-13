@@ -733,6 +733,33 @@ ${themeClasses()}
 .btmark { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: var(--text2); }
 .btpasskey { margin: 14px 0 4px; text-align: center; font: 300 52px/1 var(--font); letter-spacing: 0.14em; font-feature-settings: "tnum"; }
 .btlooking { display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: var(--text2); font: var(--type-caption); }
+/* The feed (Dec 13, docs/feed.md): the home's glance grown into a page, in the same grammar: the
+   label column says where an item comes from or that it is going on, the line says what it is, and
+   its actions are the workout's flat blocks, the one the item asks for filled with the accent.
+   Sections are words at the next step down from the page's name, not boxes. */
+.fd .mh-face { overflow: hidden; padding-bottom: 8px; }
+.fd .mh-hi { margin-top: 8px; }
+.fd .mu-glance { margin: 0; gap: 16px 12px; }
+.fd .mu-glance dd.fd-item { white-space: normal; overflow: visible; min-width: 0; }
+.fd-sec { margin: 24px 0 12px; font: 300 24px/1.1 var(--font); letter-spacing: -0.005em; }
+.fd-sec small { margin-left: 8px; font: 400 14px/1 var(--font); color: var(--text2); font-feature-settings: "tnum"; }
+.fd-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-t small { font-size: 14px; color: var(--text2); }
+.fd-x { margin-top: 4px; font: 400 15px/1.4 var(--font); color: var(--text2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fd-draft { margin-top: 8px; padding: 1px 0 1px 12px; border-left: 2px solid var(--text2); font: 400 15px/1.45 var(--font); }
+.fd-acts { display: flex; gap: 8px; margin-top: 10px; }
+.fd-acts span { display: flex; align-items: center; justify-content: center; gap: 7px; flex: 1; height: 44px; background: color-mix(in srgb, var(--text) 14%, transparent); font: 400 14px/1 var(--font); }
+.fd-acts span.p { background: var(--accent); color: var(--on-accent); }
+.fd-acts span.q { flex: none; padding: 0 18px; }
+.fd-ask { margin-top: 10px; font: 400 15px/1.4 var(--font); }
+.fd-play { display: flex; align-items: center; gap: 10px; }
+.fd-play .fd-t { flex: 1; min-width: 0; }
+.fd-play .pp { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -11px -10px -11px 0; }
+.fd-note { margin-top: 18px; font: 400 16px/1.5 var(--font); color: var(--text2); max-width: 32ch; }
+.fd-empty { color: var(--text2); }
+.fd .field { margin-top: 10px; }
+.fd .banner .fd-acts span { background: color-mix(in srgb, var(--text) 12%, transparent); }
+.fd .banner .fd-acts span.p { background: var(--accent); color: var(--on-accent); }
 
 /* Studio, webcam and editor (Dec 13): Studio mixes the screen, the webcam, code and images and
    records the mix; the Webcam is Camera's video mode; the Editor trims, captions and exports the
@@ -1372,6 +1399,39 @@ const editorTimeline = `<div class="ex-tl"><div class="ex-caps"><span class="ex-
 const editorScreen = (overlay = "") => `<div class="screen">${statusBar()}<div class="head"><div class="eyebrow">Editor</div><div class="st-title">editor</div></div>${editorPreview}${editorTransport}${editorTimeline}<div class="grow"></div>${commandBar([{ icon: "x", text: "Cut" }, { icon: "notes", text: "Caption" }, { icon: "music", text: "Music" }, { icon: "send", text: "Export", primary: true }], { touch: true })}${overlay}${navbar()}</div>`;
 const editorExportSheet = `<div class="scrim"></div><div class="sheet" style="padding:0 20px calc(var(--navbar-clear) + 14px)"><div class="grip"></div><div class="title">Export</div><div class="caption" style="margin:6px 0 12px">The cut, with captions and music.</div><div class="ex-ratios"><span class="ex-ratio on"><i class="r916"></i>9:16<small>Shorts</small></span><span class="ex-ratio"><i class="r11"></i>1:1<small>Post</small></span><span class="ex-ratio"><i class="r169"></i>16:9<small>Landscape</small></span></div><div class="ex-size"><div class="grow"><div>1080p</div><div class="caption">1080 × 1920 · 0:53</div></div>${icon("chevron", 18)}</div><div class="row" style="gap:8px;margin-top:16px">${button("Cancel", { touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}${button("Export", { primary: true, touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}</div></div>`;
 
+// The feed (Dec 13, docs/feed.md): one list of what happened, what is going on and what is next,
+// the home's glance grown into a page. An item is a span of time: one that has started and not
+// ended is Now and changes in place (the run, the song); one that ended is Earlier, the same item
+// with its last figures; one that waits for the person is Needs you. Actions run in the card,
+// without the app; what cannot be undone takes a second tap. Drawn in Cobalt, the Mustache look.
+const fdActs = (acts) => `<div class="fd-acts">${acts.map(([label, kind = "", ic = ""]) => `<span class="${kind}">${ic ? icon(ic, 18) : ""}${label}</span>`).join("")}</div>`;
+const fdList = (items) => `<dl class="mu-glance">${items.map(([key, value]) => key === "" ? value : `<dt>${key}</dt><dd class="fd-item">${value}</dd>`).join("")}</dl>`;
+const fdSec = (name, count = "") => `<div class="fd-sec">${name}${count ? `<small>${count}</small>` : ""}</div>`;
+const fdDraftText = "Hi Ana, yes, Thursday at 10 works. I’ll bring the signed contract and both sets of keys.";
+const fdDraft = (acts = fdActs([["Send", "p", "send"], ["Edit"], ["Discard"]])) => `<div class="fd-t">Reply to Ana drafted <small>· Mail · 14:05</small></div><div class="fd-x">Ana asked whether Thursday still works for handing over the flat.</div><div class="fd-draft">${fdDraftText}</div>${acts}`;
+const fdMissed = `<div class="fd-t">Bruno <small>· missed call · 14:10</small></div>${fdActs([["Call back", "", "phone"], ["Message"]])}`;
+const fdMae = (acts = fdActs([["Reply", "", "message"], ["Read"]])) => `<div class="fd-t">Mãe <small>· 3 new · 13:58</small></div><div class="fd-x">Don’t forget Sunday lunch. Can you bring the cake from the bakery on Rua Farme?</div>${acts}`;
+const fdPlaying = `<div class="fd-play"><div class="fd-t">Águas de Março <small>· Elis &amp; Tom</small></div><span class="pp" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display:block"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span></div>`;
+const fdHead = `${mhDate}<div class="mh-hi">feed</div>`;
+const fdScreen = (inner, { keys = false } = {}) => themed("cobalt", `<div class="screen mu mh fd">${statusBar()}<div class="mh-face">${inner}</div>${keys ? `${keyboard}${navbar({ keyboard: true })}` : navbar()}</div>`);
+const fdTop = (needs) => `${fdHead}${fdSec("needs you", "3")}${fdList(needs)}${fdSec("now")}`;
+const fdFeed = fdScreen(fdTop([["Carlos", fdDraft()], ["Phone", fdMissed], ["Messages", fdMae()]]));
+const fdConfirm = fdScreen(fdTop([["Carlos", fdDraft(`<div class="fd-ask">Send this to Ana now?</div>${fdActs([["Cancel"], ["Send", "p", "send"]])}`)], ["Phone", fdMissed], ["Messages", fdMae()]]));
+const fdEarlier = fdScreen(`${fdSec("now")}${fdList([["Running", muWorkout()], ["Playing", fdPlaying]])}${fdSec("next")}${fdList([["Tasks", `<div class="fd-t">Book the flat <small>· 14:00 · 3 of 7 done</small></div>`], ["Calendar", `<div class="fd-t">Dentist <small>· tomorrow · 09:30</small></div>`]])}${fdSec("earlier")}${fdList([
+  ["Messages", `<div class="fd-t">Ana <small>· 4 messages · 13:20</small></div><div class="fd-x">Perfect, see you Thursday then. The agent wants the meter readings too.</div>`],
+  ["Carlos", `<div class="fd-t">Reminder: water the plants</div><div class="fd-x">Set for Thursday at 19:00</div>${fdActs([["Undo", "q"]])}`],
+  ["Updates", `<div class="fd-t">carlOS 0.6.0 installed <small>· 09:02</small></div>`],
+  ["Fitness", `<div class="fd-t">Morning run <small>· 07:40 · 5.20 km</small></div><div class="fd-x">28:12 · 5:25 /km · 148 bpm average</div>`],
+])}`);
+const fdReply = fdScreen(`${fdList([["Phone", fdMissed], ["Messages", fdMae(`${field({ icon: "", value: "Yes! I’ll bring the cake", touch: true, extra: `style="display:flex;margin-top:10px"` })}${fdActs([["Cancel"], ["Send", "p", "send"]])}`)]])}`, { keys: true });
+const fdEmpty = fdScreen(`${fdHead}<div class="fd-note">What happens on this phone gathers here: messages and calls, what you are doing now, what comes next, and what Carlos did for you. You can act on each one from here.</div>${fdSec("needs you")}<div class="fd-empty">Nothing waits for you.</div>${fdSec("next")}${fdList([["Tasks", `<div class="fd-t">Set up the phone <small>· 2 of 5 done</small></div>`]])}<div style="flex:1"></div><div style="padding:0 0 16px">${button("Choose what shows here", { touch: true }).replace("<lc-button", '<lc-button style="width:100%;justify-content:center"')}</div>`);
+const fdLockRows = [["Running", muWorkout()], ["Playing", fdPlaying], ["Needs you", "3 <small>· a draft · a missed call · messages</small>"], ["Next", "Book the flat <small>· 14:00</small>"]];
+const fdLock = themed("cobalt", muScreen({ rows: fdLockRows }).replace('<dd>' + fdPlaying, '<dd class="mu-music">' + fdPlaying));
+const fdHomeLines = [["Running", muWorkout()], ["Needs you", `<span class="mu-count-line">Reply to Ana drafted <small>· Carlos</small></span><span class="mu-count-add">Send</span>`], ["Next", "Book the flat <small>· 14:00 · 3 of 7 done</small>"]];
+const fdHome = themed("cobalt", mhHome("square", "", false, fdHomeLines));
+const fdBanner = `<div class="banner">${messagesIcon(40)}<div class="grow" style="min-width:0"><div class="eyebrow">Messages</div><div class="title" style="margin-top:2px">Ana</div><div class="caption clip">Could you send me the contract tonight?</div>${fdActs([["Reply", "p", "message"], ["Later"]])}</div></div>`;
+const fdBannerHome = themed("cobalt", mhHome("square", "fd", false, fdHomeLines).replace(`${navbar()}</div>`, `${fdBanner}${navbar()}</div>`));
+
 export default (tokensCss) => {
   const B = (file, title, body, note, wall = false) => ({ file, title, w: W, h: H, note, html: board({ title, tokensCss, body, css, bodyClass: wall ? "wall" : "" }) });
   return {
@@ -1562,6 +1622,16 @@ export default (tokensCss) => {
         B("BluetoothPin.dc.html", "Pairing an older device: the PIN to type", themed("cobalt", btAdd(btFoundPin, btPinSheet)), "Some cars and headsets show a PIN to type instead of a number to confirm. The same sheet asks for it: a field large enough to read, and the plain hint that many use 0000. Cancel answers no; Pair answers the agent only when something is typed."),
         B("BluetoothDevice.dc.html", "One device: connect, disconnect, forget", themed("cobalt", btSettings(btDeviceSheet)), "Tapping Sony WH-1000XM4 in My devices opens its sheet: its name, its kind, that it is connected and its battery. Disconnect is the primary action; Forget says what it does, that the headset will need to be paired again to connect, so it is never a surprise."),
         B("BluetoothAppPicker.dc.html", "An app asks through Web Bluetooth: the system's picker", themed("cobalt", btScaleScreen(btPickerSheet)), "Kitchen Scale, an app made in the Workshop, asks for a Bluetooth device. The system, not the app, raises the picker over it and lists what is nearby, with the signal; tapping one answers Chromium with that device, and Cancel (or closing the sheet) rejects the request. Only the device picked is shared with the app, and only the app's use it declares."),
+      ] },
+      { title: "The feed", date: "Dec 13", note: "The feed is one list of what happened on the phone, what is going on and what comes next (docs/feed.md). It is the home's glance grown into a page and drawn in the same grammar: the label column says where an item comes from, or that it is going on; the line says what it is; its actions are the workout's flat blocks, the one it asks for filled with the accent. An item is a span of time: one that started and has not ended is Now and changes in place, one that ended is Earlier with its last figures, one that waits for the person is Needs you. Actions run in the card without opening the app, and what cannot be undone takes a second tap. The lock and the home draw a slice of the same list. Drawn in Cobalt, the Mustache look.", boards: [
+        B("Feed.dc.html", "The feed: needs you, then now", fdFeed, "Needs you leads with its count: Carlos drafted a reply to Ana's mail, its draft quoted under the line with Send filled (the one action the page asks for), Bruno's missed call with Call back, and Mãe's three messages with Reply. Now starts below. The page sits to the left of the home, one swipe away, so the home stays the apps."),
+        B("FeedConfirm.dc.html", "Send asks once more, in the card", fdConfirm, "Sending a mail cannot be undone, so the first tap on Send asks in the card itself: Send this to Ana now, with Cancel and Send. The rule is the phone's, taken from the tool's risk, and holds whoever wrote the item, Carlos or an app; a reply the person typed asks the same way. Nothing covers the page and the rest of the list stays where it was."),
+        B("FeedReply.dc.html", "A reply typed in the card, without opening Messages", fdReply, "Reply opens a field in Mãe's card, the keyboard comes up and the list scrolls to keep the card above it; Send goes through Messages' send tool in the background, the app's window never opens, and the card moves to Earlier once it is sent. Tapping the card's line itself, not an action, opens the conversation in Messages."),
+        B("FeedEarlier.dc.html", "Next, then earlier", fdEarlier, "Scrolled: Now holds what is going on, the run with the same block the lock and the home draw and the song as one line with its pause; Next lists what starts later today and tomorrow; Earlier what ended, newest first. Ana's four messages fold into one line with the last one under it; the morning run is the same item that was Now while it ran, ended, with its last figures. What Carlos did by itself stays visible with Undo while the tool allows it."),
+        B("FeedEmpty.dc.html", "The first day: what will gather here", fdEmpty, "On the first day the page says in one sentence what gathers here and that it can be acted on from here. Needs you says plainly that nothing waits; a section with nothing in it otherwise disappears. Choose what shows here opens the apps that may post to the feed."),
+        B("LockFeed.dc.html", "The lock draws its slice of the feed", fdLock, "The lock shows what is going on first, the run and the song with their controls (safe behind the lock), then Needs you as a count and its kinds under the lock's privacy choice, no names or text, then the next thing. The same list as the feed, filtered: Messages, Running and Playing are no longer separate lines the lock asks for one by one."),
+        B("HomeFeed.dc.html", "The home's glance is the top of the feed", fdHome, "The home draws the top of the same list above the apps: the run, then the first item that needs the person with its main action at the line's end (Send, which still asks once more), then the next thing. Tapping a line opens the feed at that item."),
+        B("FeedBanner.dc.html", "A notification is the feed's interruption", fdBannerHome, "A notification is an item that also asks to interrupt: Ana's message comes down over the home with Reply and Later. It goes after a few seconds or when answered, and the item stays in Needs you either way; Later only takes the banner away. There is no notification list apart from the feed."),
       ] },
     ],
   };
