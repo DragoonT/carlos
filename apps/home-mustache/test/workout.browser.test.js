@@ -25,4 +25,23 @@ describe("the workout and the live line on the home", () => {
       await page.stop();
     }
   });
+
+  it("keeps the song a single line while a workout runs, and grows it back after", async () => {
+    const page = await openPage(manifest, { path: "/" });
+    try {
+      await page.shows("Run · 5.24 km");
+      await page.shows("Águas de Março");
+      assert.equal(document.querySelector(".mh-music"), null, "the grown song block gives way");
+      assert.equal(document.querySelector(".mh-progress"), null);
+      const lines = [...document.querySelectorAll(".mh-glance button.mh-line")].map((line) => line.textContent ?? "");
+      assert.ok(lines.some((text) => text.includes("Águas de Março")), "the song is one of the lines");
+
+      const dev = /** @type {{ emit?: (name: string, value: unknown) => void } | undefined} */ (Reflect.get(globalThis, "__dev"));
+      dev?.emit?.("home.workout", null);
+      await page.find(".mh-music");
+      assert.equal(document.querySelector(".mh-progress") !== null, true, "the song grows back");
+    } finally {
+      await page.stop();
+    }
+  });
 });

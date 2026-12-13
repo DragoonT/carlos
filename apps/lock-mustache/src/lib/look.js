@@ -64,9 +64,9 @@ export const pulled = (dx, travel) => travel > 0 && travel - Math.min(dx, travel
 export const tiltOf = (dx) => (dx <= 0 ? 0 : -7 * Math.min(1, dx / 40));
 
 /**
- * The lines the face shows beside the music and the workout blocks: while a song is there, its
- * plain line and the weather give way; while a workout runs, the weather gives way too, so the
- * foot stays where it is.
+ * The lines the face shows beside the music and the workout blocks: a song's plain line and the
+ * weather give way whenever a song is there, and the weather too while a workout runs, so the foot
+ * stays where it is.
  * @template {{ kind: string }} T
  * @param {T[]} lines
  * @param {boolean} music

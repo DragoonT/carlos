@@ -25,4 +25,21 @@ describe("the workout and the live line on the lock", () => {
       await page.stop();
     }
   });
+
+  it("keeps the song a single line while a workout runs, and grows it back after", async () => {
+    const page = await openPage(manifest, { path: "/" });
+    try {
+      await page.shows("Run · 5.24 km");
+      await page.shows("Águas de Março");
+      assert.equal(document.querySelector(".mu-music"), null, "the grown song block gives way");
+      assert.equal(document.querySelector(".mu-progress"), null);
+
+      const dev = /** @type {{ emit?: (name: string, value: unknown) => void } | undefined} */ (Reflect.get(globalThis, "__dev"));
+      dev?.emit?.("lock.workout", null);
+      await page.find(".mu-music");
+      assert.equal(document.querySelector(".mu-progress") !== null, true, "the song grows back");
+    } finally {
+      await page.stop();
+    }
+  });
 });

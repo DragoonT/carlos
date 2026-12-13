@@ -97,6 +97,18 @@ class HomeFace extends View {
       </dd>`;
   }
 
+  /**
+   * The song as one plain line while the workout takes the grown block, one tap opening Music, so
+   * the apps' first row keeps its place.
+   * @param {Music} music
+   * @param {"en" | "pt"} language
+   */
+  musicLine(music, language) {
+    return html`<dt>${music.playing ? t(language, "playing") : t(language, "paused")}</dt><dd>
+      <button type="button" class="mh-line" @click=${() => home.open("music")}>${music.title}${music.artist.length > 0 ? html` <small>· ${music.artist}</small>` : nothing}</button>
+    </dd>`;
+  }
+
   /** @param {import("@carlos/host").LiveLine} line */
   liveLine(line) {
     const action = line.action;
@@ -138,7 +150,7 @@ class HomeFace extends View {
         return html`<dt>${line.label}</dt><dd>${app.length > 0 ? html`<button type="button" class="mh-line" @click=${() => home.open(app)}>${words}</button>` : html`<span class="mh-line">${words}</span>`}</dd>`;
       })}
       ${live.map((line) => this.liveLine(line))}
-      ${music === null ? nothing : this.music(music, now, language)}
+      ${music === null ? nothing : workout === null ? this.music(music, now, language) : this.musicLine(music, language)}
       ${workout === null ? nothing : this.workout(workout, language)}
     </dl>`;
   }

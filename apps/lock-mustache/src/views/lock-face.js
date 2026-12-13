@@ -260,6 +260,18 @@ class LockFace extends View {
   }
 
   /**
+   * The song as one plain line while the workout takes the grown block, so the foot keeps its
+   * place.
+   * @param {import("@carlos/host").Music} music
+   * @param {"en" | "pt"} language
+   */
+  musicLine(music, language) {
+    return html`
+      <dt>${music.playing ? t(language, "playing") : t(language, "paused")}</dt>
+      <dd>${music.title}${music.artist.length > 0 ? html` <small>· ${music.artist}</small>` : nothing}</dd>`;
+  }
+
+  /**
    * An app's live line: its label as the key, its text, and its one action at the end, which acts
    * without unlocking.
    * @param {import("@carlos/host").LiveLine} line
@@ -315,7 +327,7 @@ class LockFace extends View {
           <dl class="mu-glance">
             ${linesBeside(lines, music !== null, workout !== null).map((line) => html`<dt>${line.label}</dt><dd>${line.text}${line.detail.length > 0 ? html` <small>· ${line.detail}</small>` : nothing}</dd>`)}
             ${lock.live.value.map((line) => this.liveLine(line))}
-            ${music === null ? nothing : this.music(music, now, language)}
+            ${music === null ? nothing : workout === null ? this.music(music, now, language) : this.musicLine(music, language)}
             ${workout === null ? nothing : this.workout(workout, language)}
           </dl>
         </div>
