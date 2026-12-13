@@ -26,6 +26,7 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [DeepSeek](deepseek/) | DeepSeek: a chat assistant for questions, writing and code. | site | phone, desktop | not tested yet |
 | [Element](element/) | Element: Matrix chat for secure conversations and rooms. | site | phone, desktop | not tested yet |
 | [Excalidraw](excalidraw/) | Excalidraw: a virtual whiteboard for diagrams that look drawn by hand. | pwa | phone, desktop | not tested yet |
+| [Fitness](fitness/) | Runs, walks and rides, strength routines, the day's steps and the exercises you count. | light | phone, desktop | not tested yet |
 | [GitHub](github/) | GitHub: browse and manage the repositories you work on, in the browser. | site | phone, desktop | not tested yet |
 | [Hacker News](hacker-news/) | Hacker News: what the technology world is talking about, ranked by the community. | site | phone, desktop | not tested yet |
 | [Mustache](home-mustache/) | The lock opened: what waits in a few lines, and the apps as words in blocks you swipe, on the lock's cobalt and cream. | home | phone | not tested yet |

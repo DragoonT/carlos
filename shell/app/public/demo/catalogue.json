@@ -161,6 +161,52 @@
       "tested": []
     },
     {
+      "id": "fitness",
+      "kind": "light",
+      "name": "Fitness",
+      "description": "Runs, walks and rides, strength routines, the day's steps and the exercises you count.",
+      "icon": {
+        "name": "bolt",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#e51400",
+      "categories": [
+        "Health"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 900,
+        "height": 700,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "workout",
+        "location",
+        "activity:read",
+        "fitness:read",
+        "fitness:write",
+        "live",
+        "tile",
+        "vibrate",
+        "notifications"
+      ],
+      "version": "0.1.0",
+      "filesHash": "5b009ce671d40c12355e4679671d7bd06340635a47f21e80b0fbece4a7e295b4",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 5
+    },
+    {
       "id": "github",
       "kind": "site",
       "name": "GitHub",
@@ -245,8 +291,8 @@
       "window": null,
       "adapter": null,
       "uses": [],
-      "version": "1.0.3",
-      "filesHash": "a8676909c36a5f53ea07d5dde5c965f0b5dd6ba0f5b09cfdaf18e1bbfdc48fdb",
+      "version": "1.1.0",
+      "filesHash": "2c59f1ab862009c924949f391dc4ea0814702dc0c6945d3a3970e05a83d66e0e",
       "lock": null,
       "home": {
         "theme": "cobalt",
@@ -289,7 +335,8 @@
         "preview": "preview.png"
       },
       "source": "catalogue",
-      "tested": []
+      "tested": [],
+      "api": 5
     },
     {
       "id": "instagram",
@@ -449,8 +496,8 @@
       "window": null,
       "adapter": null,
       "uses": [],
-      "version": "1.2.1",
-      "filesHash": "aa8b0fb6331495031f74842c2e78e2bb4ab559b9a61d1b70fd8a60031845fc09",
+      "version": "1.3.0",
+      "filesHash": "e7c17d8f2e2386c5a1453e7b62fc3af4e9cb22464c01683bf26f8d424a7c893f",
       "lock": {
         "theme": "cobalt",
         "mark": "mark.svg",
@@ -458,7 +505,8 @@
       },
       "home": null,
       "source": "catalogue",
-      "tested": []
+      "tested": [],
+      "api": 5
     },
     {
       "id": "minesweeper",
