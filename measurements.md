@@ -494,3 +494,23 @@ tuned sentences (`length_scale` 1.12, `noise_scale` 0.45, `noise_w` 0.6). `phone
 Two threads, six times faster than speech: Carlos can start talking about half a second after his
 answer arrives, with the voice loaded once. Four threads reach the slow cores and lose. The
 phonemes (espeak-ng's `en-us`) and the runtime that will carry it on the phone are still to choose.
+
+## Chromium's own traffic and the backend's idle processes, desktop VM (2026-12-13)
+
+carlOS's desktop image (carlos 0.5.0-r0, Alpine's Chromium 158.0.8127.107) in QEMU with KVM, 4 GiB
+and 4 CPUs, from a throwaway snapshot: four to five minutes after boot at rest on the first-run
+screen, every packet captured (QEMU's filter-dump, IPv4 and IPv6) and each process's proportional
+memory (Pss, smaps_rollup) summed as root. "After" is the backend built from this change, copied
+into the image, with no Chromium policy file.
+
+| | Before | After |
+|---|---|---|
+| Sum of Pss, every process | 780 MiB | 739 MiB |
+| Chromium's on-device model service and its broker | 17 MiB, started at 3 min and kept | not started |
+| The backend's modem watchers (gdbus ×2) and power watcher (udevadm) on a PC with neither | running | not started |
+| Chromium's requests to Google in the capture | about 150 KiB: update.googleapis.com, optimizationguide-pa.googleapis.com, www.google.com, accounts.google.com, clients2.google.com | none; only the time servers |
+
+The sums move by about ±10 MiB from boot to boot (the page's renderers vary), so the saving is the
+two processes and the watchers rather than the whole difference. The capture's own analysis split
+the boots at the second DHCP exchange, since QEMU stamps packets with the guest's local clock.
+docs/privacy.md lists each request and what stops it.

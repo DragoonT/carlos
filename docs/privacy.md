@@ -215,8 +215,30 @@ statement is about carlOS itself.
 
 A search of carlOS's backend and page found no analytics, telemetry, crash reporting or remote
 logging service, and no account, sign-in, cloud sync or backup upload. The report and export are
-local files. carlOS starts Chromium with background networking and component extensions disabled,
-but Chromium's own remaining network behaviour was **not verified** request by request.
+local files.
+
+Chromium itself was checked request by request on 2026-12-13: Alpine's Chromium 158 in carlOS's
+desktop image, booted in a virtual machine with every packet captured for five minutes at rest.
+With only background networking and component extensions disabled, it still reached Google
+about 150 KiB per boot:
+
+| What | Where | What stops it |
+|---|---|---|
+| Component update checks, and the downloads they lead to | update.googleapis.com, edgedl.me.gvt1.com | `--disable-component-update`; the optimization guide's model manifest ignores it since Chromium 156, so Chromium's own resolver answers the host not found |
+| The optimization guide's model list | optimizationguide-pa.googleapis.com | `--disable-optimization-guide-model-downloads-for-benchmarking`, and the resolver |
+| Google's AI Mode eligibility | www.google.com/async/folae | the `AimEnabled` feature off |
+| A connection opened ahead to the default search engine | www.google.com | the `PreconnectToSearch` feature off (the Browser uses carlOS's own search setting) |
+| Which Google accounts the browser is signed in to | accounts.google.com/ListAccounts | `SkipListAccountsWithoutGaiaCookies`: asked only once the person signs in to Google in a site |
+| Extension and crash-report endpoints | clients2.google.com | the resolver |
+
+The resolver rule covers only hosts that serve Chromium itself, never a page. With all of it
+(`shell/src/app.ts`), the same capture shows no request to Google, and none to anyone but the
+time servers. Chromium's crash handler stays: a Chromium-branded build like Alpine's keeps crash
+dumps on the device and has no address to upload them to, and on Linux the same process handles
+WebAssembly's memory traps. The on-device AI model is never downloaded and its performance check,
+which kept a 17 MiB process running, is skipped. What this does not cover: a page the person opens
+contacts its own site, and after the person signs in to Google in a site, Chromium asks
+accounts.google.com about that sign-in again.
 
 ## Trackers
 
@@ -309,8 +331,9 @@ Security shows whether this phone's storage was installed encrypted; it does not
 
 ## What this does not cover
 
-- **Chromium itself.** carlOS disables background networking and component extensions, but the
-  Chromium build's remaining own network requests were not verified one by one.
+- **Chromium on the phone.** Chromium's own requests were captured in the desktop image
+  ([above](#no-telemetry-no-account-no-cloud)); the phone runs the same Chromium with the same
+  switches but was not captured.
 - **The phone.** This reads the code. The permission prompts and signs, uninstalling an app's
   partition, the GPS and an encrypted build are described by the code and the documents, but were
   not run on a phone for this statement.

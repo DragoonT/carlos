@@ -83,22 +83,33 @@ const pause = (ms: number): Promise<void> =>
   });
 
 /**
- * Chromium keeps only the last --enable-features it is given: the session's own features (the phone's
- * overlay scrollbars) join the shell's instead of replacing them. Answers the merged flag and the rest.
+ * Chromium keeps only the last --enable-features and the last --disable-features it is given: the
+ * session's own (the phone's overlay scrollbars) join the shell's instead of replacing them. Answers
+ * the two merged flags (disabled is "" when there is none) and the rest.
  */
-export const mergeFeatures = (base: string[], flags: string[]): { features: string; rest: string[] } => {
+export const mergeFeatures = (
+  base: string[],
+  flags: string[],
+  disabledBase: string[] = [],
+): { features: string; disabled: string; rest: string[] } => {
   const features = [...base];
+  const disabled = [...disabledBase];
   const rest: string[] = [];
   for (const flag of flags) {
-    if (!flag.startsWith("--enable-features=")) {
+    const list = flag.startsWith("--enable-features=") ? features : flag.startsWith("--disable-features=") ? disabled : null;
+    if (list === null) {
       rest.push(flag);
       continue;
     }
-    for (const name of flag.slice("--enable-features=".length).split(",")) {
-      if (name.length > 0 && !features.includes(name)) features.push(name);
+    for (const name of flag.slice(flag.indexOf("=") + 1).split(",")) {
+      if (name.length > 0 && !list.includes(name)) list.push(name);
     }
   }
-  return { features: "--enable-features=" + features.join(","), rest };
+  return {
+    features: "--enable-features=" + features.join(","),
+    disabled: disabled.length > 0 ? "--disable-features=" + disabled.join(",") : "",
+    rest,
+  };
 };
 
 /** The main frame's URL inside a Page.getFrameTree reply, or null. */
@@ -772,7 +783,17 @@ export class ChromiumApp {
    */
   async launchIwa(installUrl: string, reuse: string): Promise<void> {
     useSystemFrame(this.userDataDir);
-    const merged = mergeFeatures(["IsolatedWebApps", "IsolatedWebAppDevMode"], this.flags);
+    // SkipListAccountsWithoutGaiaCookies: Chromium asks accounts.google.com which Google accounts
+    // are signed in, at start and after, even with no Google sign-in anywhere; with it, it asks
+    // only once the person has signed in to Google in a site. AimEnabled: Google's AI Mode, whose
+    // eligibility Chromium fetches from www.google.com at start. PreconnectToSearch: a connection
+    // to the default search engine opened ahead (carlOS's own search setting is what the Browser
+    // uses). Measured in a carlOS VM (docs/privacy.md).
+    const merged = mergeFeatures(
+      ["IsolatedWebApps", "IsolatedWebAppDevMode", "SkipListAccountsWithoutGaiaCookies"],
+      this.flags,
+      ["AimEnabled", "PreconnectToSearch"],
+    );
     const launched = launchChromium({
       launcher: this.launcher,
       chromium: this.chromium,
@@ -787,7 +808,24 @@ export class ChromiumApp {
         "--disable-component-extensions-with-background-pages",
         // Driven over the pipe, Chromium would tell pages navigator.webdriver is true.
         "--disable-blink-features=AutomationControlled",
+        // Chromium's component updater (update.googleapis.com and its downloads): carlOS's packages
+        // bring Chromium and what it needs.
+        "--disable-component-update",
+        // The optimization guide's model list (optimizationguide-pa.googleapis.com/v1:GetModels),
+        // which no switch above stops.
+        "--disable-optimization-guide-model-downloads-for-benchmarking",
+        // The on-device AI model's performance check: three minutes after start Chromium launches
+        // its model service (~17 MiB, kept running) only to rate the device. Naming the class up
+        // front (8, GpuBlocked: no on-device model) skips it; carlOS uses no on-device model.
+        "--optimization-guide-performance-class=8",
+        // What still reaches Google with every switch above: since Chromium 156 the optimization
+        // guide's model manifest is fetched through the component updater regardless of
+        // --disable-component-update, and clients2.google.com is still contacted (extension and
+        // crash-report endpoints, though this Chromium never uploads a report). These hosts serve
+        // only Chromium itself, never a page, so Chromium's own resolver answers them not found.
+        "--host-resolver-rules=MAP update.googleapis.com ~NOTFOUND, MAP optimizationguide-pa.googleapis.com ~NOTFOUND, MAP clients2.google.com ~NOTFOUND",
         merged.features,
+        ...(merged.disabled.length > 0 ? [merged.disabled] : []),
         "--enable-blink-features=ControlledFrame",
         ...(reuse.length > 0 ? [] : ["--install-isolated-web-app-from-url=" + installUrl]),
         ...merged.rest,

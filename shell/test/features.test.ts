@@ -13,3 +13,13 @@ test("without session features the shell's stay as they were", () => {
   assert.equal(merged.features, "--enable-features=IsolatedWebApps");
   assert.deepEqual(merged.rest, []);
 });
+
+test("the session's disabled features join the shell's", () => {
+  const merged = mergeFeatures(["IsolatedWebApps"], ["--disable-features=Translate,AimEnabled", "--no-sandbox"], ["AimEnabled"]);
+  assert.equal(merged.disabled, "--disable-features=AimEnabled,Translate");
+  assert.deepEqual(merged.rest, ["--no-sandbox"]);
+});
+
+test("no disabled features is no flag", () => {
+  assert.equal(mergeFeatures(["IsolatedWebApps"], []).disabled, "");
+});
