@@ -192,6 +192,7 @@ class QuickView extends QuickBase {
   /** @param {TogglesEvent} detail */
   _onToggles(detail) {
     if (detail.type === "wifi") void quick.toggleWifi();
+    else if (detail.type === "bluetooth") void quick.toggleBluetooth();
     else if (detail.type === "mobile") void quick.toggleMobile();
     else if (detail.type === "airplane") void quick.toggleAirplane();
     else if (detail.type === "blocking") void quick.toggleBlocking();
@@ -232,7 +233,7 @@ class QuickView extends QuickBase {
         <carlos-quick-head .time=${clockText(now)} .when=${battery.length > 0 ? date + " · " + battery : date}
           .using=${using}
           @carlos-quick-head-open=${() => this._onUsing()}></carlos-quick-head>
-        <carlos-quick-toggles .wifi=${quick.wifi.value} .mobile=${quick.mobile.value} .airplane=${quick.airplane.value}
+        <carlos-quick-toggles .wifi=${quick.wifi.value} .bluetooth=${quick.bluetooth.value} .mobile=${quick.mobile.value} .airplane=${quick.airplane.value}
           .blocking=${quick.blocking.value} .quiet=${notifications.quiet.value}
           @carlos-quick-toggles=${(/** @type {CustomEvent<TogglesEvent>} */ event) => this._onToggles(event.detail)}></carlos-quick-toggles>
         <div class="qs-sliders">

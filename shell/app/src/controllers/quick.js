@@ -13,6 +13,7 @@
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { batch, computed, signal } from "@lightstart/light/signals";
+import bluetoothRadio from "./bluetooth.js";
 import device from "./device.js";
 import navigation, { LAYER } from "./navigation.js";
 import system from "./system.js";
@@ -55,6 +56,13 @@ class Quick extends Controller {
   mobile = computed(/** @returns {Radio} */ () => device.now("mobileData") ?? { present: false, on: false });
   /** @type {import("@lightstart/light/signals").Computed<Radio>} */
   airplane = computed(/** @returns {Radio} */ () => device.now("airplane") ?? { present: false, on: false });
+  /** The system's Bluetooth, present only when BlueZ answers. @type {import("@lightstart/light/signals").Computed<Radio>} */
+  bluetooth = computed(/** @returns {Radio} */ () => {
+    const state = bluetoothRadio.state.value;
+    return state === null || state.available !== true
+      ? { present: false, on: false, connected: false }
+      : { present: true, on: state.powered, connected: state.devices.some((device) => device.connected) };
+  });
   blocking = computed(() => device.now("privacy")?.blocking !== false);
   battery = computed(() => {
     const info = device.now("battery");
@@ -235,6 +243,11 @@ class Quick extends Controller {
   async toggleWifi() {
     if (!this.wifi.value.present) return;
     await this._attempt(() => act("device.setWifi", { on: !this.wifi.value.on }));
+  }
+
+  async toggleBluetooth() {
+    if (!this.bluetooth.value.present) return;
+    await this._attempt(() => bluetoothRadio.setPowered(!this.bluetooth.value.on));
   }
 
   async toggleMobile() {

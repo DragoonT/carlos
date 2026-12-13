@@ -5,6 +5,7 @@ export default {
   },
   pages: {
     network: { name: "Network", caption: "What this machine is connected to, and how." },
+    bluetooth: { name: "Bluetooth", caption: "What this phone pairs with, and how it is seen." },
     display: { name: "Display", caption: "The screens and how they are laid out." },
     region: { name: "Language & region", caption: "The interface's language, the formats of dates and times, and the time zone." },
     ai: { name: "AI", caption: "Carlos, the computer that answers, and what may run behind the lock." },
@@ -513,6 +514,9 @@ export default {
     brightness: "Brightness",
   },
   summary: {
+    bluetoothOff: "Off",
+    bluetoothOn: "On",
+    bluetoothConnected: "Connected · {name}",
     wired: "Wired",
     wifi: "Wi-Fi",
     connected: "connected",

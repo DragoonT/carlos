@@ -96,6 +96,9 @@ test("Sound is shown only when a speaker is present, and Look always", () => {
   assert.equal(pageAvailable("sound", { present: true, level: 1, muted: false }), true);
   assert.equal(visiblePages({ present: false, level: 0, muted: false }).some((entry) => entry.id === "sound"), false);
   assert.equal(visiblePages({ present: true, level: 0, muted: false }).some((entry) => entry.id === "look"), true);
+  assert.equal(pageAvailable("bluetooth", null, false), false);
+  assert.equal(pageAvailable("bluetooth", null, true), true);
+  assert.equal(visiblePages({ present: true, level: 0, muted: false }, undefined, false).some((entry) => entry.id === "bluetooth"), false);
 });
 
 test("the updates line follows the update's state", () => {
@@ -196,6 +199,7 @@ test("a list summary is built from what the page knows", () => {
   /** @type {Parameters<typeof summaryFor>[1]} */
   const state = {
     network: { interfaces: [{ name: "enp0s2", kind: "wired", state: "routable", mac: "", addresses: [], gateway: "", method: "" }], dns: [], online: true },
+    bluetooth: null,
     display: { outputs: [{ name: "Virtual-1", description: "", current: { width: 1920, height: 1200, refresh: 60 }, modes: [], scale: 1 }] },
     brightness: { present: true, level: 60 },
     sound: { present: true, level: 40, muted: false },

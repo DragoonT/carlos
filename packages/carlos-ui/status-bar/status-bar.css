@@ -93,6 +93,27 @@
   opacity: 0.4;
 }
 
+[data-size="compact"] :where(carlos-status-bar) .bluetooth {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+[data-size="compact"] :where(carlos-status-bar) .bluetooth lc-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+[data-size="compact"] :where(carlos-status-bar) .bluetooth .dot {
+  position: absolute;
+  right: -4px;
+  top: -1px;
+  width: 6px;
+  height: 6px;
+  background: var(--color-primary);
+}
+
 [data-size="compact"] :where(carlos-status-bar) .wifi svg {
   display: block;
   width: 16px;

@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import { element, html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
+import bluetooth from "../controllers/bluetooth.js";
 import settings from "../controllers/settings.js";
 import system from "../controllers/system.js";
 import updates from "../controllers/updates.js";
@@ -35,12 +36,13 @@ class SettingsApp extends View {
   render() {
     const sound = settings.sound.value;
     const all = settingsPages.items.value;
-    const pages = visiblePages(sound, all);
+    const pages = visiblePages(sound, all, bluetooth.state.value?.available === true);
     const chosen = all.find((entry) => entry.id === settings.page.value) ?? all[all.length - 1];
     const compact = system.size.value === "compact";
     const listing = compact && settings.listView.value;
     const state = {
       network: settings.network.value,
+      bluetooth: bluetooth.state.value,
       display: settings.display.value,
       brightness: settings.brightness.value,
       sound: settings.sound.value,

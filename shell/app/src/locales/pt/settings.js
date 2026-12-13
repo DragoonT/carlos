@@ -5,6 +5,7 @@ export default {
   },
   pages: {
     network: { name: "Rede", caption: "A que esta máquina está conectada, e como." },
+    bluetooth: { name: "Bluetooth", caption: "O que este telefone pareia, e como ele é visto." },
     display: { name: "Tela", caption: "As telas e como elas são organizadas." },
     region: { name: "Idioma e região", caption: "O idioma da interface, os formatos de datas e horas, e o fuso horário." },
     ai: { name: "IA", caption: "O Carlos, o computador que responde, e o que pode rodar atrás do bloqueio." },
@@ -513,6 +514,9 @@ export default {
     brightness: "Brilho",
   },
   summary: {
+    bluetoothOff: "Desligado",
+    bluetoothOn: "Ligado",
+    bluetoothConnected: "Conectado · {name}",
     wired: "Cabeado",
     wifi: "Wi-Fi",
     connected: "conectado",

@@ -10,6 +10,7 @@ import { html, nothing } from "@lightstart/light/html";
 
 /** @typedef {{ bars: number, tech: string, data: boolean }} Signal */
 /** @typedef {{ level: number, charging: boolean, low: boolean }} Battery */
+/** @typedef {{ powered: boolean, connected: boolean }} Bluetooth */
 
 /** @type {(text: string, params: Record<string, unknown>) => string} */
 const fill = (text, params) => text.replace(/\{(\w+)\}/g, (match, key) => (key in params ? String(params[key]) : match));
@@ -39,6 +40,7 @@ export default defineComponent({
     quiet: T.boolean({ defaultValue: false }),
     signal: /** @type {import("@lightstart/light/types").TypeDefinition<Signal | null>} */ (T.object({ attribute: false, defaultValue: null })),
     wifi: T.boolean({ defaultValue: false }),
+    bluetooth: /** @type {import("@lightstart/light/types").TypeDefinition<Bluetooth | null>} */ (T.object({ attribute: false, defaultValue: null })),
     battery: /** @type {import("@lightstart/light/types").TypeDefinition<Battery | null>} */ (T.object({ attribute: false, defaultValue: null })),
     using: /** @type {import("@lightstart/light/types").TypeDefinition<string[]>} */ (T.array({ defaultValue: [] })),
   },
@@ -59,6 +61,9 @@ export default defineComponent({
           <span class="tech" part="carlos-status-bar-tech">${cell.tech}</span>
         </span>`}
         ${this.wifi ? html`<span class="wifi" part="carlos-status-bar-wifi"><lc-icon name="os-wifi"></lc-icon></span>` : nothing}
+        ${this.bluetooth !== null && this.bluetooth.powered ? html`<span part="carlos-status-bar-bluetooth" class=${"bluetooth" + (this.bluetooth.connected ? " connected" : "")} aria-label=${word("bluetooth", "Bluetooth")}>
+          <lc-icon name="os-bluetooth"></lc-icon>${this.bluetooth.connected ? html`<span class="dot" part="carlos-status-bar-bluetooth-dot"></span>` : nothing}
+        </span>` : nothing}
         ${battery === null ? nothing : html`<span part="carlos-status-bar-battery" class=${"battery" + (battery.charging ? " charging" : "") + (battery.low ? " low" : "")} aria-label=${battery.charging ? word("charging", "Battery {level}%, charging", { level: battery.level }) : word("battery", "Battery {level}%", { level: battery.level })}>
           ${battery.charging ? html`<span class="bolt" part="carlos-status-bar-bolt"><lc-icon name="os-bolt"></lc-icon></span>` : nothing}
           <span class="level" part="carlos-status-bar-level">${battery.level}%</span>
@@ -84,6 +89,7 @@ export default defineComponent({
  * @prop {boolean} quiet Draw the do-not-disturb moon.
  * @prop {Signal | null} signal The mobile signal, or null for no modem.
  * @prop {boolean} wifi Draw the Wi-Fi mark.
+ * @prop {Bluetooth | null} bluetooth The system's Bluetooth, or null; a connected one draws a dot.
  * @prop {Battery | null} battery The battery, or null without one; a charging one draws its bolt.
  * @prop {string[]} using The permissions in use, each drawn as a small square dot.
  *
@@ -95,6 +101,8 @@ export default defineComponent({
  * @part carlos-status-bar-bars - The four signal bars.
  * @part carlos-status-bar-tech - The mobile technology label.
  * @part carlos-status-bar-wifi - The Wi-Fi mark.
+ * @part carlos-status-bar-bluetooth - The Bluetooth mark.
+ * @part carlos-status-bar-bluetooth-dot - The dot a connected Bluetooth draws.
  * @part carlos-status-bar-battery - The battery level and gauge.
  * @part carlos-status-bar-bolt - The charging bolt.
  * @part carlos-status-bar-level - The battery's percentage.

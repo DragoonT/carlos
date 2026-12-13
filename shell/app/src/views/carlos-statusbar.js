@@ -1,6 +1,7 @@
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
+import bluetooth from "../controllers/bluetooth.js";
 import clock from "../controllers/clock.js";
 import device from "../controllers/device.js";
 import notifications from "../controllers/notifications.js";
@@ -59,11 +60,16 @@ class StatusBar extends StatusBarBase {
     const using = [...new Set(permissions.inUse.value
       .filter((entry) => permissionOf(entry.permission)?.sign === true)
       .map((entry) => entry.permission))];
+    const state = bluetooth.state.value;
+    const mark = state === null || state.available !== true
+      ? null
+      : { powered: state.powered, connected: state.devices.some((device) => device.connected) };
     return html`<carlos-status-bar
       time=${clockText(clock.now.value)}
       ?quiet=${notifications.quiet.value}
       .signal=${device.cell.value}
       ?wifi=${device.wifi.value}
+      .bluetooth=${mark}
       .battery=${device.battery.value}
       .using=${using}
     ></carlos-status-bar>`;

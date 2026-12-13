@@ -1,0 +1,51 @@
+/* Bluetooth: the Settings page's devices and the pairing sheet. */
+
+:where(carlos-settings-bluetooth, carlos-settings-bluetooth *) lc-input.bluetooth-name {
+  min-width: 160px;
+}
+
+:where(carlos-settings-bluetooth, carlos-settings-bluetooth *) lc-list-row.bluetooth-device,
+:where(carlos-settings-bluetooth, carlos-settings-bluetooth *) lc-list-row.bluetooth-found {
+  width: 100%;
+}
+
+:where(carlos-settings-bluetooth, carlos-settings-bluetooth *) .bluetooth-scanning {
+  margin: 0;
+  padding: 12px 0;
+}
+
+:where(carlos-bluetooth-pair, carlos-bluetooth-pair *) .bluetooth-pair-caption {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font: var(--font-body);
+}
+
+:where(carlos-bluetooth-pair, carlos-bluetooth-pair *) .bluetooth-pair-note {
+  margin: 12px 0 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+
+:where(carlos-bluetooth-pair, carlos-bluetooth-pair *) .bluetooth-passkey {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+:where(carlos-bluetooth-pair, carlos-bluetooth-pair *) .bluetooth-passkey-digit {
+  font: var(--font-headline);
+  letter-spacing: 0.04em;
+  color: var(--text-color);
+}
+
+:where(carlos-bluetooth-pair, carlos-bluetooth-pair *) .bluetooth-pin {
+  display: block;
+  width: 100%;
+}
+
+:where(carlos-bluetooth-pair, carlos-bluetooth-pair *) .bluetooth-pair-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

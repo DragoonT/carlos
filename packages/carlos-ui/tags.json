@@ -88,7 +88,7 @@
     "uses": ["lc-icon"],
     "loads": [],
     "doc": {
-      "description": "The phone's status bar: the time and the mobile, Wi-Fi and battery readings",
+      "description": "The phone's status bar: the time and the mobile, Wi-Fi, Bluetooth and battery readings",
       "parts": [
         { "name": "carlos-status-bar-time", "description": "The clock" },
         { "name": "carlos-status-bar-state", "description": "The readings' group" },
@@ -97,6 +97,8 @@
         { "name": "carlos-status-bar-bars", "description": "The four signal bars" },
         { "name": "carlos-status-bar-tech", "description": "The mobile technology label" },
         { "name": "carlos-status-bar-wifi", "description": "The Wi-Fi mark" },
+        { "name": "carlos-status-bar-bluetooth", "description": "The Bluetooth mark" },
+        { "name": "carlos-status-bar-bluetooth-dot", "description": "The dot a connected Bluetooth draws" },
         { "name": "carlos-status-bar-battery", "description": "The battery level and gauge" },
         { "name": "carlos-status-bar-bolt", "description": "The charging bolt" },
         { "name": "carlos-status-bar-level", "description": "The battery's percentage" },

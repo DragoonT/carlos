@@ -6,11 +6,11 @@
  */
 import { interpolate, t } from "@lightstart/i18n";
 import { formatCount as countText, relativeTime as elapsedText } from "./locale.js";
-/** @import { About, Brightness, Display, Network, Privacy, SecurityState, Updates, Volume } from "../../../contract.ts" */
+/** @import { About, BluetoothState, Brightness, Display, Network, Privacy, SecurityState, Updates, Volume } from "../../../contract.ts" */
 
 /**
  * @typedef {{ id: string, name: string, icon: string, tint: string, caption: string, view: string, order: number, hidden?: boolean }} Page
- * @typedef {{ network: Network | null, display: Display | null, brightness: Brightness | null, sound: Volume | null, privacy: Privacy | null, security: Pick<SecurityState, "encrypted" | "unlock"> | null, updates: Updates | null, about: About | null }} SummaryState
+ * @typedef {{ network: Network | null, bluetooth: BluetoothState | null, display: Display | null, brightness: Brightness | null, sound: Volume | null, privacy: Privacy | null, security: Pick<SecurityState, "encrypted" | "unlock"> | null, updates: Updates | null, about: About | null }} SummaryState
  * @typedef {ReadonlyArray<readonly [number | string, string, string?]>} Choices
  */
 
@@ -29,6 +29,7 @@ const tr = (key, fallback, params) => {
 /** @type {ReadonlyArray<Page>} */
 export const PAGES = Object.freeze([
   { id: "network", name: "Network", icon: "globe", tint: "cobalt", caption: "What this machine is connected to, and how.", view: "carlos-settings-network", order: 1 },
+  { id: "bluetooth", name: "Bluetooth", icon: "bluetooth", tint: "cobalt", caption: "What this phone pairs with, and how it is seen.", view: "carlos-settings-bluetooth", order: 1 },
   { id: "display", name: "Display", icon: "gridview", tint: "violet", caption: "The screens and how they are laid out.", view: "carlos-settings-display", order: 2 },
   { id: "region", name: "Language & region", icon: "globe", tint: "cobalt", caption: "The interface's language, the formats of dates and times, and the time zone.", view: "carlos-settings-region", order: 2 },
   { id: "ai", name: "AI", icon: "nav-mustache", tint: "cobalt", caption: "Carlos, the computer that answers, and what may run behind the lock.", view: "carlos-settings-ai", order: 2 },
@@ -230,20 +231,29 @@ export const signalShown = (value) => [value >= 25, value >= 55, value >= 80];
 export const clampLevel = (level, min) => Math.max(min, Math.min(100, Math.round(Number(level))));
 
 /**
- * Whether a page can be shown at all: Sound only when the machine has a speaker.
+ * Whether a page can be shown at all: Sound only when the machine has a speaker, Bluetooth only
+ * when a controller exists and BlueZ answers.
  * @param {string} id
  * @param {Volume | null} sound
+ * @param {boolean} [bluetooth]
  * @returns {boolean}
  */
-export const pageAvailable = (id, sound) => id !== "sound" || (sound !== null && sound.present === true);
+export const pageAvailable = (id, sound, bluetooth = true) =>
+  id === "sound"
+    ? sound !== null && sound.present === true
+    : id === "bluetooth"
+      ? bluetooth
+      : true;
 
 /**
  * The pages the nav and the list show, in their order.
  * @param {Volume | null} sound
  * @param {readonly Page[]} [pages]
+ * @param {boolean} [bluetooth]
  * @returns {Page[]}
  */
-export const visiblePages = (sound, pages = PAGES) => pages.filter((entry) => entry.hidden !== true && pageAvailable(entry.id, sound));
+export const visiblePages = (sound, pages = PAGES, bluetooth = true) =>
+  pages.filter((entry) => entry.hidden !== true && pageAvailable(entry.id, sound, bluetooth));
 
 /**
  * A version as a person reads it: the package release r0 is left out, any other kept.
@@ -412,6 +422,15 @@ export const summaryFor = (id, state) => {
     const kind = iface.kind === "wired" ? tr("settings.summary.wired", "Wired") : iface.kind === "wireless" ? tr("settings.summary.wifi", "Wi-Fi") : iface.name;
     const status = iface.state === "routable" ? tr("settings.summary.connected", "connected") : stateWords(iface.state);
     return kind + " · " + status;
+  }
+  if (id === "bluetooth") {
+    const bluetooth = state.bluetooth;
+    if (bluetooth === null || bluetooth.available !== true) return "";
+    if (!bluetooth.powered) return tr("settings.summary.bluetoothOff", "Off");
+    const connected = bluetooth.devices.find((device) => device.connected);
+    return connected === undefined
+      ? tr("settings.summary.bluetoothOn", "On")
+      : tr("settings.summary.bluetoothConnected", "Connected · {name}", { name: connected.name });
   }
   if (id === "display") {
     const display = state.display;

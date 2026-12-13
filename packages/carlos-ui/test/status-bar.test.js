@@ -29,3 +29,22 @@ describe("the status bar's permission signs", () => {
     if (wifi >= 0) assert.ok(microphone < wifi, "the sign sits before the other state icons");
   });
 });
+
+/** @param {{ powered: boolean, connected: boolean } | null} bluetooth */
+const drawBluetooth = (bluetooth) =>
+  renderToStringAsync(html`<carlos-status-bar .bluetooth=${bluetooth} time="08:56"></carlos-status-bar>`, { markers: false });
+
+describe("the status bar's Bluetooth mark", () => {
+  it("draws nothing without Bluetooth or while it is off", async () => {
+    assert.equal((await drawBluetooth(null)).includes("carlos-status-bar-bluetooth"), false);
+    assert.equal((await drawBluetooth({ powered: false, connected: false })).includes("carlos-status-bar-bluetooth"), false);
+  });
+
+  it("draws the mark while on, and a dot while something is connected", async () => {
+    const on = await drawBluetooth({ powered: true, connected: false });
+    assert.match(on, /part="carlos-status-bar-bluetooth"/);
+    assert.equal(on.includes("carlos-status-bar-bluetooth-dot"), false);
+    const connected = await drawBluetooth({ powered: true, connected: true });
+    assert.match(connected, /part="carlos-status-bar-bluetooth-dot"/);
+  });
+});

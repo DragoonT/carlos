@@ -17,6 +17,8 @@ export default {
   quick: {
     connected: "Connected",
     wifi: "Wi-Fi",
+    bluetooth: "Bluetooth",
+    bluetoothConnected: "Bluetooth connected",
     mobile: "Mobile data",
     airplane: "Airplane mode",
     blocking: "Blocking",
