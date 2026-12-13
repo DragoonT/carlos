@@ -22,6 +22,7 @@ import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts"
 import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
 import { Location } from "./location.ts";
 import { BridgePort, portShim } from "./port.ts";
+import { WebMcp } from "./webmcp.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 import type { GpuInfo, SystemInfo } from "../contract.ts";
 
@@ -263,6 +264,8 @@ export interface ChromiumAppOptions {
   camera?: Camera;
   /** The music whose tracks the page streams from the IWA server; none: no music. */
   music?: Music;
+  /** Gather the controlled frames' WebMCP tools (the `WebMCP` feature); on unless false, for measuring what the flag costs. */
+  webmcp?: boolean;
 }
 
 /**
@@ -441,6 +444,10 @@ export class ChromiumApp {
   fallbackLogged: boolean;
   /** Controlled frame targets: the only ones allowed to download (see watchDownloads). */
   webviewSessions: Set<string>;
+  /** Whether Chromium is launched with the WebMCP feature and the frames' tools are gathered. */
+  webmcpEnabled: boolean;
+  /** The tools the controlled frames' pages register, and their calls. */
+  webmcp: WebMcp;
   /** The modem's GPS, fed to controlled frames while any of them uses location. */
   location: Location;
   /** File names seen in Content-Disposition headers, by response URL. */
@@ -497,6 +504,8 @@ export class ChromiumApp {
     this.framePermissions = new Map();
     this.fallbackLogged = false;
     this.webviewSessions = new Set();
+    this.webmcpEnabled = options.webmcp !== false;
+    this.webmcp = new WebMcp();
     this.location = new Location({
       log: (text) => process.stderr.write("carlos-shell: " + text + "\n"),
       frames: {
@@ -790,7 +799,7 @@ export class ChromiumApp {
     // to the default search engine opened ahead (carlOS's own search setting is what the Browser
     // uses). Measured in a carlOS VM (docs/privacy.md).
     const merged = mergeFeatures(
-      ["IsolatedWebApps", "IsolatedWebAppDevMode", "SkipListAccountsWithoutGaiaCookies"],
+      ["IsolatedWebApps", "IsolatedWebAppDevMode", "SkipListAccountsWithoutGaiaCookies", ...(this.webmcpEnabled ? ["WebMCP"] : [])],
       this.flags,
       ["AimEnabled", "PreconnectToSearch"],
     );
@@ -829,6 +838,7 @@ export class ChromiumApp {
     });
     this.cdp = launched.cdp;
     this.child = launched.child;
+    if (this.webmcpEnabled) this.webmcp.bind(launched.cdp);
     this.child.on("exit", () => {
       if (this.child === launched.child) this.close();
     });
@@ -1402,7 +1412,9 @@ export class ChromiumApp {
     });
     cdp.on("Target.detachedFromTarget", (params) => {
       const id = params["sessionId"];
-      if (typeof id === "string") this.webviewSessions.delete(id);
+      if (typeof id !== "string") return;
+      this.webviewSessions.delete(id);
+      this.webmcp.detach(id);
     });
     await startupSend(cdp, "Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
   }
@@ -1464,6 +1476,8 @@ export class ChromiumApp {
       } finally {
         await cdp.send("Runtime.runIfWaitingForDebugger", {}, id);
       }
+      // The frame is running: gather the WebMCP tools its page registers from here on.
+      if (controlled && this.webmcpEnabled) await this.webmcp.attach(id);
       // Tell the page this frame has its identity: it holds a tab's first address until then. A
       // frame's blank start page loads without its renderer, so the page cannot tell by loading.
       if (controlled) await cdp.send("Runtime.evaluate", { expression: "console.debug(" + JSON.stringify(FRAME_READY) + ")" }, id);

@@ -39,7 +39,7 @@ these pieces fit together updates this file in the same commit (`AGENTS.md`).
 │        platform facts, the loopback server (the page, keyed streams)                          │
 │  services: files · photos · music · camera · me · auth · messages · contacts · calls · modem ·│
 │            tasks · devices · network · session · power · settings · security · store ·        │
-│            terminal · memory · passwords · shell                                               │
+│            terminal · memory · passwords · shell · ai · voice · webmcp                         │
 └──────────────────────────────────────────────────────────────────────────────────────────────┘
                                                 │
           Alpine Linux 3.24 (OpenRC) or postmarketOS v26.06 (systemd), from apk packages
@@ -169,6 +169,14 @@ never reaches it: only the page's own context at the page's origin may post on i
   `shell/src/bluetooth-agent.ts` runs `bluetoothctl` as the pairing agent while Bluetooth is on,
   and its questions become `bluetoothAsk` events for the page. It is the shell page's alone; apps
   talk to their own devices through Web Bluetooth.
+- **WebMCP** ([docs/webmcp.md](docs/webmcp.md)): Chromium runs with the `WebMCP` feature, and
+  `shell/src/webmcp.ts` enables its DevTools domain on each controlled frame's session as the frame
+  starts. It keeps the tools each frame's page registers (an app's when the frame is
+  `<id>.apps.localhost`, a site's otherwise), drops a frame's tools when it navigates or goes, since
+  Chromium announces neither, and gives them to the page as `webmcpTools` and `webmcpCall` (a
+  timeout cancels the call). Carlos (`packages/carlos-ai`) offers them beside his own tools under
+  the phone's rule, every one refused behind the lock and checked against its schema first, since
+  Chromium checks nothing. It is the only module that knows WebMCP's wire.
 - **Privilege**: the backend runs as the person. Power and brightness go through logind. Updates
   go through `carlos-root` (Settings › Updates: the channel, Check, what would change, Install,
   and Go back to the carlos version kept before the last install); the disk's encryption expected

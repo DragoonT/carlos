@@ -297,6 +297,12 @@ export interface Api {
   aiOpen(url: string, path: string, body: string): string;
   /** Stop a streamed turn; its events end and no end is sent. */
   aiCancel(id: string): void;
+  // WebMCP: the tools the apps' and sites' controlled frames register with their pages, gathered
+  // by the backend over Chromium's DevTools Protocol (docs/webmcp.md).
+  /** The tools the apps' and sites' frames registered with WebMCP, as they stand now. */
+  webmcpTools(): WebMcpTool[];
+  /** Run one of them; answers when it responds, fails or times out (then cancels it). */
+  webmcpCall(frame: string, name: string, input: string, timeoutMs: number): WebMcpResult;
   // Security: the data partition's encryption, changed through the root runner (nixos/data.nix);
   // a change answers "working" at once, and security() follows it.
   security(): SecurityState;
@@ -1066,6 +1072,29 @@ export interface VoiceStatus {
 export interface AiAnswer {
   status: number;
   body: string;
+}
+
+/** A tool a controlled frame's page registered with WebMCP. */
+export interface WebMcpTool {
+  /** Opaque: which frame registered it (the backend's own reference, e.g. session and frame id). */
+  frame: string;
+  owner: { kind: "app" | "site"; id: string; origin: string };
+  name: string;
+  title: string;
+  description: string;
+  inputSchema: unknown;
+  /** null when none. */
+  outputSchema: unknown;
+  annotations: { readOnly: boolean; consequential: boolean; untrustedContent: boolean };
+}
+
+/** What a tool call answered; `gone` means the frame or tool no longer exists. */
+export interface WebMcpResult {
+  status: "completed" | "error" | "timeout" | "gone";
+  /** The tool's output as a JSON string when completed. */
+  output: string;
+  /** Plain words when not completed. */
+  error: string;
 }
 
 /** The machine's memory and the kernel's pressure on it, as the page sees them. */

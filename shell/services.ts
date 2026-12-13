@@ -53,6 +53,7 @@ import type { Passwords } from "./src/passwords.ts";
 import { passwordsService } from "./src/passwords.ts";
 import type { MemoryWatch } from "./src/memory.ts";
 import { memoryService } from "./src/memory.ts";
+import { webmcpService } from "./src/webmcp.ts";
 import { reportService } from "./src/report.ts";
 import type { Service } from "./host/service.ts";
 
@@ -116,6 +117,7 @@ export const composeServices = (parts: Parts): Service[] => {
     storeService(parts.store),
     terminalService(parts.terminals),
     aiService(parts.ai),
+    webmcpService(parts.app.webmcp),
     voiceService(parts.voice),
     passwordsService(parts.passwords),
     memoryService(parts.memory),
