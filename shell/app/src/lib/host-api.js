@@ -83,7 +83,7 @@ export const LEVELS = Object.freeze({
     summary: "People, calls and messages: the system's picker, dialer and composer; people as rows; an app's own people, calls and messages as providers.",
   }),
   5: Object.freeze({
-    released: null,
+    released: "0.6.0",
     summary: "Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record. Apps use a Bluetooth device with the `bluetooth` use through the carlOS `bluetooth.*` API or the `navigator.bluetooth` layer over it: carlOS shows its own picker, and a request from an app that did not declare it is refused silently.",
   }),
 });
