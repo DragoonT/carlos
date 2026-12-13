@@ -13,7 +13,7 @@ would use it, written to be handed to whoever builds it.
 - **It works in carlOS's Chromium today** (Alpine's 158.0.8127.107, the version
   `packaging/apk/carlos/APKBUILD` requires) behind `--enable-features=WebMCP`, **inside a
   `<controlledframe>` of the shell's IWA**, and the backend can list and call a frame's tools over
-  the CDP session it already holds for that frame. Measured in `shell/test/spike-webmcp.md`.
+  the CDP session it already holds for that frame ("Verified on carlOS's Chromium" below).
 - That fits Carlos's design: the model only calls tools and the phone holds the rules. WebMCP can
   be how apps offer their actions (the planned `actions` block, `docs/ai.md`) and how a website in
   the Browser becomes usable without reading its accessibility tree.
@@ -83,8 +83,7 @@ whatever carlOS builds against `document.modelContext` will move in 2027; keep t
 - **Extensions**, through content scripts; there is no `chrome.webmcp` API.
 - **The DevTools Protocol**: an experimental `WebMCP` domain, `enable`, `disable`, `invokeTool`
   (`frameId`, `toolName` or `toolId`, `input`), `cancelInvocation`, events `toolsAdded`,
-  `toolsRemoved`, `toolInvoked`, `toolResponded` (*verified* on 158; see the spike for what each
-  carries). Playwright, Puppeteer and `chrome-devtools-mcp` use it. **This is carlOS's way in**:
+  `toolsRemoved`, `toolInvoked`, `toolResponded` (*verified* on 158; what each carries is below). Playwright, Puppeteer and `chrome-devtools-mcp` use it. **This is carlOS's way in**:
   the backend already drives Chromium over the DevTools pipe.
 - Inside Chromium, internal Mojo interfaces (`blink.mojom.ModelContextHost`, `ScriptToolHost`) used
   by Chrome's own agent ("actor") stack; not a public embedder API, not needed here.
@@ -108,14 +107,14 @@ whatever carlOS builds against `document.modelContext` will move in 2027; keep t
 
 Two experiments on the laptop's `/usr/lib/chromium/chromium` 158.0.8127.107.
 
-**A plain page** (`/tmp/webmcp-probe/probe.mjs`, not kept in the repository): headless, a page
+**A plain page** (a throwaway script, not kept): headless, a page
 registered `add_task`; `WebMCP.enable` reported it in `toolsAdded`, `WebMCP.invokeTool` ran it and
 `toolResponded` answered `Completed` with the tool's output. Without the flag, `document.modelContext`
 is undefined.
 
-**Inside the shell's IWA**: `shell/test/spike-webmcp.e2e.test.ts`, its findings in
-`shell/test/spike-webmcp.md` (rerun: `cd shell && node --test test/spike-webmcp.e2e.test.ts`,
-about 42 s). The real `ChromiumApp` with the flag, controlled frames made in the page:
+**Inside the shell's IWA** (a throwaway end-to-end test, not kept, 2026-12-12): the real
+`ChromiumApp` with the flag, controlled frames made in the page, a probe page served on
+`127.0.0.1`:
 
 1. A page in a `<controlledframe>` has `document.modelContext` and registers tools.
 2. `WebMCP.enable` on the frame's session (the one in `app.webviewSessions`) **replays the tools
@@ -136,7 +135,7 @@ about 42 s). The real `ChromiumApp` with the flag, controlled frames made in the
    `frameId`; each call ran in the right frame.
 
 Not measured yet: a Light app served at `http://<id>.apps.localhost:8471/` (should behave like the
-probe, being a secure localhost origin), a site in the Browser's `persist:web` partition over
+probe page, being a secure localhost origin), a site in the Browser's `persist:web` partition over
 https, the arm64 build on the phone, the memory cost of the flag.
 
 ## Where it plugs into carlOS
