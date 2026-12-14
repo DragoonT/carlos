@@ -1,0 +1,362 @@
+@import "../.light/components.css";
+
+:root {
+  color-scheme: dark;
+  --font-family-base: "Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+  --font-mono: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--canvas-background, #101014);
+  color: var(--text-color, #f2f2f5);
+  font-family: var(--font-family-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Studio's views name the type sizes and colours Light's theme carries. */
+:where(body) {
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --radius-box: var(--radius-selector, 0px);
+}
+
+app-root {
+  display: block;
+  height: 100%;
+}
+
+.image-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.image-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  height: 48px;
+  flex: none;
+  border-bottom: 1px solid var(--border-color, #26262c);
+  background: var(--color-surface, #17171c);
+}
+
+.image-title {
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-color, #f2f2f5);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.image-spacer {
+  flex: 1;
+}
+
+.image-link {
+  color: var(--text-secondary, #a4a4ae);
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.image-link.on {
+  color: var(--text-color, #f2f2f5);
+}
+
+.image-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+app-container,
+image-project-page,
+image-projects-page,
+image-templates-page,
+.image-page {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.image-page {
+  overflow: auto;
+}
+
+.image-page.editor {
+  overflow: hidden;
+}
+
+studio-projects-view,
+studio-project-view,
+studio-templates-view,
+image-projects-view,
+image-templates-view {
+  display: block;
+  height: 100%;
+}
+
+/* The editor fills its page. */
+.image-page.editor studio-project-view,
+.image-page.editor .project-view-root,
+.image-page.editor .editor-split {
+  height: 100%;
+  min-height: 0;
+}
+
+.phone-panels {
+  display: none;
+}
+
+/* Studio's own dialog sheet, drawn in carlOS's theme. */
+.image-dialog-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.image-dialog-text {
+  margin: 4px 0 12px;
+  color: var(--text-secondary, #a4a4ae);
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.image-dialog-input {
+  width: 100%;
+}
+
+.image-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 4px 0 0;
+}
+
+/* The phone: two sheets over a full-width canvas, the timeline under it. */
+@media (max-width: 700px) {
+  .image-bar {
+    height: 44px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .phone-panels {
+    display: flex;
+    gap: 8px;
+    padding: 6px 10px;
+    flex: none;
+    border-bottom: 1px solid var(--border-color, #26262c);
+    background: var(--color-surface, #17171c);
+  }
+
+  .phone-panel-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    color: var(--text-color, #f2f2f5);
+    background: var(--color-surface-light, #22222a);
+    border: 0;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .image-page.editor .editor-row {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .image-page.editor .editor-stage {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .image-page.editor .editor-browser,
+  .image-page.editor .editor-inspector {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: auto;
+    max-height: 70vh;
+    z-index: 60;
+    overflow: auto;
+    border-top: 1px solid var(--border-color, #333);
+    border-left: 0;
+    border-right: 0;
+    background: var(--color-surface, #17171c);
+    box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.45);
+  }
+
+  .image-page.editor .project-view-root.phone-browser .editor-browser {
+    display: block;
+  }
+
+  .image-page.editor .project-view-root.phone-inspector .editor-inspector {
+    display: block;
+  }
+
+  .image-page.editor .editor-split {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .image-page.editor .editor-split [part~="lc-split-pane-primary"] {
+    flex: 1 1 auto !important;
+    min-height: 0;
+  }
+
+  .image-page.editor .editor-split [part~="lc-split-pane-secondary"] {
+    flex: 0 0 34% !important;
+    min-height: 0;
+  }
+
+  .image-page.editor .editor-split [part~="lc-split-pane-divider"] {
+    display: none;
+  }
+}
+
+/* Image's own projects and templates pages. */
+.iv-root,
+.it-root {
+  height: 100%;
+  overflow: auto;
+}
+
+.iv-inner,
+.it-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+}
+
+.iv-head,
+.it-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.iv-title,
+.it-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.iv-spacer,
+.it-spacer {
+  flex: 1;
+}
+
+.iv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.iv-card {
+  position: relative;
+  cursor: pointer;
+}
+
+.iv-kind-icon {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  color: var(--text-secondary, #a4a4ae);
+}
+
+.iv-name {
+  display: block;
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.iv-meta {
+  display: block;
+  color: var(--text-secondary, #a4a4ae);
+  font-size: 12px;
+}
+
+.iv-new {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  cursor: pointer;
+}
+
+.iv-none,
+.it-none {
+  margin: 18px 0 0;
+  color: var(--text-secondary, #a4a4ae);
+}
+
+.it-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.it-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.it-thumb {
+  width: 100%;
+}
+
+.it-name {
+  font-weight: 600;
+}
+
+.it-desc {
+  color: var(--text-secondary, #a4a4ae);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+@media (max-width: 700px) {
+  /* A still's header has fewer things to do on a phone; give the name its room. */
+  .image-page.editor .project-header lc-button[icon="share-2"] {
+    display: none;
+  }
+
+  .iv-inner,
+  .it-inner {
+    padding: 16px 12px 32px;
+  }
+
+  .iv-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+
+  .it-grid {
+    grid-template-columns: 1fr;
+  }
+}

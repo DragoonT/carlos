@@ -1,0 +1,31 @@
+{
+  "kind": "light",
+  "id": "image",
+  "name": "Image",
+  "description": "Make one image: a photo retouched and cropped, or a designed card, exported as an image.",
+  "icon": {
+    "name": "image"
+  },
+  "color": "#6a00ff",
+  "categories": [
+    "Make"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1440,
+    "height": 900,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "files:pictures",
+    "library:read"
+  ],
+  "api": 6,
+  "version": "0.1.0",
+  "tested": []
+}
