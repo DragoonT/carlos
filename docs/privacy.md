@@ -208,6 +208,21 @@ ID. It happens only when the person taps Download, and the file is kept under
 `~/.local/share/carlos/models/`. Remove deletes it. The sound being transcribed never leaves the
 phone.
 
+### The creator apps' code and models
+
+Some of what the creator apps run is fetched when it is first used, from public servers, not yet
+shipped inside the apps (`docs/creator-apps.md` lists it as a gap to close by vendoring):
+
+- **Video, Image** (Studio's renderer): the `mediabunny` module from `esm.sh` and `ffmpeg.wasm`'s
+  files, when a video is rendered or its audio transcoded.
+- **Image**, Remove background and Erase: ONNX Runtime's WASM from `cdn.jsdelivr.net` (about
+  22 MB) and the models from Hugging Face, MODNet (`Xenova/modnet`, about 25 MB) and LaMa
+  (`Carve/LaMa-ONNX`, about 208 MB), each only after the person confirms the download, then kept
+  in the app's cache.
+
+The requests carry the phone's IP address and the app's user agent, not an account or device ID.
+The picture being cut out or erased never leaves the phone.
+
 ### Package updates
 
 When the person taps Check or Install in Settings › Updates, or runs `apk update` or `apk upgrade`,

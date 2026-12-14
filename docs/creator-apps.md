@@ -57,7 +57,9 @@ until this map is agreed.
   `shell/contract.ts` carried another session's uncommitted work; Generate's background removal
   (MODNet, Apache-2.0, never the non-commercial RMBG) and erasing (LaMa) in Image, local. Not
   yet: the importers' wiring, the picker's Discover tab over them, their hosts in
-  `docs/privacy.md` once they can reach the network.
+  `docs/privacy.md` once they can reach the network; mediabunny (esm.sh), ffmpeg.wasm and ONNX
+  Runtime's WASM (jsDelivr) vendored into the apps instead of fetched at run time (named in
+  `docs/privacy.md` meanwhile).
 - **The Video spike** (`apps/video`, 995b8102), below, is now the app.
 
 ## What exists
