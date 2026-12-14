@@ -26,7 +26,9 @@ license="MIT"
 # screen capture; gst-libav and gst-plugins-bad for AAC (a video's sound re-encoded for posting) and
 # the formats GStreamer decodes; ffmpeg the transcoder's fallback, which yt-dlp also merges with;
 # whisper.cpp for transcription (its model is downloaded in Settings › Speech); yt-dlp for the
-# media picker's YouTube and page imports.
+# media picker's YouTube and page imports. pipewire-spa-bluez: PipeWire's Bluetooth audio and its
+# codecs (LC3, AAC, aptX, LDAC), on every carlOS, a phone or a PC: without it a desktop paired
+# headphones that never played (carlos-desktop had bluez, and only carlos-phone this).
 depends="
 	alsa-utils
 	alsa-utils-udev
@@ -51,6 +53,7 @@ depends="
 	networkmanager-cli
 	pipewire
 	pipewire-pulse
+	pipewire-spa-bluez
 	polkit-elogind
 	pulseaudio-utils
 	sound-theme-freedesktop
