@@ -28,6 +28,10 @@ live in `types.ts`.
 | `data/` | Template and kind data used by the timeline tests and the views |
 | `templates/` | Template documents, their fill, defaults and thumbnails |
 | `lib/` | The core's pure helpers |
+| `controllers/` | The project editor, its document and its page controllers |
+| `host/` | The host adapter: `files`, `history`, `dialogs` and the page state over a `FilesBackend`, and a memory backend for tests |
+| `snippets/` | The built-in snippets and the user-snippet seam |
+| `commands.js`, `unit.js`, `library.js`, `seams.js`, `ready.js`, `form-renderers.js` | The editor's commands, unit surface, library view, seams, start gate and form controls |
 | `vendor/` | Runtime re-exports of the media and ffmpeg modules |
 | `challenges/` | The challenges data |
 | `types.ts` | The shared shapes, incl. `StudioFs`, `StudioRoots`, `UndoTransaction` and `StudioDocument` |
@@ -50,13 +54,22 @@ The core never reads a global. Everything a host owns is injected:
 A `StudioFs` (in `types.ts`) is the files the core reads and writes. `resourceReverted` in
 `timeline/reverted.js` is a light event a host can follow to reload a closed project.
 
-## What did not move yet
+## The editor and its host
 
-The host layer — `uri.js`'s admin routes beyond the file addresses, `library.js`,
-`commands.js`, `seams.js`, `extension.js`, `scripts/tags.js`, `tags.json`, `agent-tools.js`,
-`ready.js`, `unit.js`, the controllers, the views, the units and Social — stays out of this
-package. So do `lib/today.js`, `lib/posts.js` and `lib/social-metrics.js`, which import
-`../social/types.ts`. A host adapter brings them later.
+`controllers/`, the editor's commands and snippets, and the seams that wire them are here.
+They import the host adapter in `host/` instead of Light's admin: `files`, `history`,
+`dialogs`, `adminConfig`, `toolConfig`, `configureFiles`, `configureHost`, `ensureSession`
+and `loadAdminSession`. `configureHost({ files, root, config, library, social })` fills the
+files backend, Studio's root, the page state and, when the app has them, the media library
+and Social. A `FilesBackend` has `read`, `readBlob`, `write`, `delete`, `list` and `exists`;
+`host/memory.js` supplies one over memory, with a small content-addressed library beside it.
+
+What does not move here yet: `views/`, `units/`, Social, `extension.js`, `scripts/tags.js`,
+`tags.json` and `agent-tools.js`. `uri.js`'s admin routes beyond the file addresses stay
+with the host too. The library itself lives outside the package: `library.js` forwards to the
+small interface `configureHost({ library })` supplies and answers empty/null without one.
+`lib/today.js`, `lib/posts.js` and `lib/social-metrics.js` are here; their `social/types.ts`
+is copied for its shapes, with a local declaration for the Instagram types it names.
 
 ## Tests
 

@@ -6,9 +6,10 @@ still applies here unless carlOS's own `AGENTS.md` says otherwise.
 
 ## Scope
 
-This package holds Studio's pure core and its renderer. Templates and the shared editor
-helpers live in their own folders. Do not fork a helper that one of those folders already
-owns. The controllers, views, units, Social and the admin host are not here.
+This package holds Studio's pure core, its renderer and its editor controllers behind a host
+adapter. Templates and the shared editor helpers live in their own folders. Do not fork a
+helper that one of those folders already owns. The views, units, Social, the extension entry
+and the agent tools are not here.
 
 ## Rules the sources keep
 
@@ -23,8 +24,9 @@ owns. The controllers, views, units, Social and the admin host are not here.
 - A vendor module stays a re-export until its package is vendored.
 - Tests are plain scripts on `@lightstart/test/assert.ts`, each marking `// node-only` when it
   needs node, and ending `done()`.
-- `@lightstart/admin` and `@lightstart/library` are not imported by the core; a host adapter
-  fills the seams instead.
+- `@lightstart/admin` and `@lightstart/library` are not imported by the package; the editor
+  controllers import `host/index.js`, which implements the pieces they used, and the library
+  interface comes through `configureHost({ library })`.
 
 ## Gates
 
