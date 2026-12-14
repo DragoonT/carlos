@@ -1502,6 +1502,25 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     return Promise.resolve(item === undefined ? null : "/home/demo/" + item.path);
   });
   app.handle("libraryGrants", () => Promise.resolve(true));
+  app.handle("libraryThumbs", (args: unknown[]) => {
+    const hashes = Array.isArray(args[0]) ? args[0] : [];
+    const thumbs: PhotoThumb[] = [];
+    for (const value of hashes) {
+      const hash = typeof value === "string" ? value : "";
+      const item = libraryByHash.get(hash);
+      if (item === undefined || item.kind !== "image") continue;
+      const hue = parseInt(hash.slice(0, 2), 16) || 0;
+      const svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="192">' +
+        '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="hsl(' + String(hue) + ' 42% 34%)"/>' +
+        '<stop offset="1" stop-color="hsl(' + String((hue + 40) % 360) + ' 58% 58%)"/>' +
+        "</linearGradient></defs>" +
+        '<rect width="256" height="192" fill="url(#g)"/></svg>';
+      thumbs.push({ name: hash, data: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) });
+    }
+    return Promise.resolve(thumbs);
+  });
 
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.

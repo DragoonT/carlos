@@ -1,10 +1,25 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
+import { RunResult } from "../host/run.ts";
 import { Library } from "../src/library.ts";
+
+/** A JPEG header with its SOF0: enough for the size, which is read without decoding. */
+const makeJpeg = (width: number, height: number): Buffer => {
+  const bytes = [0xff, 0xd8];
+  bytes.push(
+    0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+    0xff, 0xc0, 0x00, 0x11, 0x08,
+    (height >> 8) & 0xff, height & 0xff,
+    (width >> 8) & 0xff, width & 0xff,
+    0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01,
+    0xff, 0xd9,
+  );
+  return Buffer.from(bytes);
+};
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -302,6 +317,45 @@ describe("the library's roots", () => {
       rmSync(join(home, "Pictures/inside.jpg"));
       symlinkSync(outside, join(home, "Pictures/inside.jpg"));
       assert.equal(library.resolve(item.hash), null, "a path whose link leaves the home is refused");
+    });
+  });
+});
+
+describe("the library's thumbnails", () => {
+  it("makes a small JPEG for an image, caches it, and answers none for a video or a sound", async () => {
+    await withLibrary(async (home, dir) => {
+      const now = 1_700_000_000_000;
+      put(home, "Pictures/one.jpg", makeJpeg(64, 48));
+      put(home, "Videos/clip.mp4", "a video, not a picture");
+      put(home, "Music/song.mp3", "a sound, not a picture");
+      const calls: string[][] = [];
+      const run = async (command: string, args: string[]): Promise<RunResult> => {
+        calls.push([command, ...args]);
+        const output = [...args].reverse().find((arg) => arg.startsWith("location=") && arg.endsWith(".jpg\""));
+        if (output !== undefined) writeFileSync(output.slice("location=\"".length, -1), makeJpeg(8, 8));
+        return new RunResult(0, "", "", false);
+      };
+      const library = new Library({ home, dir, now: () => now, run });
+      await library.scan();
+      const image = library.list({ kind: "image" }).items[0];
+      const video = library.list({ kind: "video" }).items[0];
+      const audio = library.list({ kind: "audio" }).items[0];
+      assert.ok(image !== undefined);
+      assert.ok(video !== undefined);
+      assert.ok(audio !== undefined);
+
+      const thumbs = await library.thumbs([image.hash, video.hash, audio.hash, "000000000000000000000000"]);
+
+      assert.equal(thumbs.length, 1);
+      assert.equal(thumbs[0]?.name, image.hash);
+      assert.match(thumbs[0]?.data ?? "", /^data:image\/jpeg;base64,/);
+      assert.ok(calls.some((args) => args.includes("video/x-raw,width=64,height=48") && args.includes("quality=80")));
+      const mtime = statSync(join(home, "Pictures/one.jpg")).mtimeMs;
+      assert.equal(existsSync(join(home, ".cache/carlos/thumbs/256", image.hash + "-" + String(mtime) + ".jpg")), true);
+
+      const first = calls.length;
+      await library.thumbs([image.hash]);
+      assert.equal(calls.length, first, "the second call answers from the cache");
     });
   });
 });

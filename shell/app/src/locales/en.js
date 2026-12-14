@@ -16,5 +16,6 @@ import passwords from "./en/passwords.js";
 import carlos from "./en/carlos.js";
 import fitness from "./en/fitness.js";
 import bluetooth from "./en/bluetooth.js";
+import mediaPicker from "./en/media-picker.js";
 
-export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth };
+export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth, mediaPicker };

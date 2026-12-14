@@ -1,0 +1,262 @@
+/* The system's media picker: a 980 × 640 dialog on a desktop, a full-height sheet on a phone. */
+
+:where(carlos-sheet.media-picker-sheet) {
+  --carlos-sheet-width: 980px;
+  --carlos-sheet-max-height: 640px;
+  --carlos-sheet-padding: 24px;
+  --carlos-sheet-gap: 14px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-sheet.media-picker-sheet) {
+  --carlos-sheet-width-compact: 100%;
+  --carlos-sheet-max-height-compact: 100%;
+  --carlos-sheet-padding-compact: 0 16px calc(var(--layout-navbar-clear) + 12px);
+}
+
+:where(html)[data-size="compact"] :where(carlos-sheet.media-picker-sheet) [part~=carlos-sheet-panel] {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) {
+  --carlos-media-picker-ink: #fff;
+  --carlos-media-picker-shade: rgb(0 0 0 / 0.55);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-close:hover {
+  background: var(--color-hover);
+  color: var(--text-color);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-search {
+  width: 100%;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-transcript {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-transcript-label {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-transcript-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-layout {
+  display: flex;
+  flex: 1;
+  gap: 20px;
+  min-height: 0;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-places {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+  width: 200px;
+  min-height: 0;
+  overflow: auto;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-place {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-color);
+  font: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-place:hover {
+  background: var(--color-hover);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-place[aria-current="true"] {
+  background: var(--color-primary-soft);
+  color: var(--text-color);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-item {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-field);
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-item:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-thumb {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-title {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  color: var(--carlos-media-picker-ink);
+  font: var(--font-caption);
+  text-shadow: var(--carlos-on-media-shadow);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-item:has(.media-picker-duration) .media-picker-title {
+  right: 56px;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-duration {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--carlos-media-picker-shade);
+  color: var(--carlos-media-picker-ink);
+  font: var(--font-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: 600 13px/1 var(--font-family-base);
+  font-variant-numeric: tabular-nums;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-status {
+  margin: 0;
+  padding: 32px 0;
+  color: var(--text-secondary);
+  font: var(--font-body);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-summary {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-picked {
+  color: var(--text-color);
+  font: var(--font-body);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-where {
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-cancel {
+  margin-left: auto;
+}
+
+:where(html)[data-size="compact"] :where(carlos-media-picker, carlos-media-picker *) .media-picker-layout {
+  flex-direction: column;
+  gap: 12px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-media-picker, carlos-media-picker *) .media-picker-places {
+  flex-direction: row;
+  width: auto;
+  overflow-x: auto;
+  gap: 4px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-media-picker, carlos-media-picker *) .media-picker-place {
+  flex: none;
+  padding: 0 10px;
+}
+
+:where(html)[data-size="compact"] :where(carlos-media-picker, carlos-media-picker *) .media-picker-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow-x: hidden;
+}

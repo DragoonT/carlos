@@ -168,6 +168,33 @@ const command = (input: string, output: string, size: Size, quality: number): st
 const dataUrl = (bytes: Uint8Array): string =>
   "data:image/jpeg;base64," + Buffer.from(bytes).toString("base64");
 
+const pictureData = async (path: string, cache: string, size: Size, quality: number, run: Runner): Promise<string> => {
+  if (!existsSync(cache)) {
+    mkdirSync(dirname(cache), { recursive: true });
+    const result = await run("gst-launch-1.0", command(path, cache, size, quality).slice(1), { timeoutMs: 20000 });
+    if (result.code !== 0 || !existsSync(cache)) {
+      try {
+        rmSync(cache, { force: true });
+      } catch {
+        // Nothing to clean up.
+      }
+      throw new Error("could not make the picture");
+    }
+  }
+  return dataUrl(readFileSync(cache));
+};
+
+/**
+ * A small thumbnail (long side 256 px) for a file at any path, as a JPEG data URL, cached by key
+ * and modification time. Shared with the library, which keeps images under the same pictures.
+ */
+export const thumbDataUrl = async (home: string, path: string, key: string, mtime: number, run: Runner): Promise<string> => {
+  const info = statSync(path);
+  const target = scaled(sizeOf(path, readHead(path, info.size)), 256);
+  const cache = join(home, ".cache/carlos/thumbs", "256", key + "-" + String(mtime) + ".jpg");
+  return pictureData(path, cache, target, 80, run);
+};
+
 export class Photos {
   home: string;
   run: Runner;
@@ -350,25 +377,11 @@ export class Photos {
   private thumb(name: string): Promise<PhotoThumb> {
     const path = this.check(name);
     const info = statSync(path);
-    const target = scaled(this.dimensions(name, path, info.size), 256);
-    const cache = this.cachePath(name, info.mtimeMs, 256);
-    return this.picture(path, cache, target, 80).then((data) => ({ name, data }));
+    return thumbDataUrl(this.home, path, name, info.mtimeMs, this.run).then((data) => ({ name, data }));
   }
 
-  private async picture(path: string, cache: string, size: Size, quality: number): Promise<string> {
-    if (!existsSync(cache)) {
-      mkdirSync(dirname(cache), { recursive: true });
-      const result = await this.run("gst-launch-1.0", command(path, cache, size, quality).slice(1), { timeoutMs: 20000 });
-      if (result.code !== 0 || !existsSync(cache)) {
-        try {
-          rmSync(cache, { force: true });
-        } catch {
-          // Nothing to clean up.
-        }
-        throw new Error("could not make the picture");
-      }
-    }
-    return dataUrl(readFileSync(cache));
+  private picture(path: string, cache: string, size: Size, quality: number): Promise<string> {
+    return pictureData(path, cache, size, quality, this.run);
   }
 
   private dimensions(name: string, path: string, bytes: number): Size | null {

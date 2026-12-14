@@ -35,10 +35,13 @@ import type {
   LibraryKind,
   LibraryList,
   LibraryTranscript,
+  PhotoThumb,
 } from "../contract.ts";
 import { boolOf, numberOf, recordOf, stringsOf, textOf } from "../host/check.ts";
 import { readJson, writeJson } from "../host/json-file.ts";
+import { run as defaultRun, type Runner } from "../host/run.ts";
 import { asyncMethod, defineService, method, type Service } from "../host/service.ts";
+import { thumbDataUrl } from "./photos.ts";
 
 /** How long a hash whose files are all gone stays in the index. */
 const MISSING_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -201,6 +204,8 @@ export interface LibraryOptions {
   emit?: (event: string, value: unknown) => void;
   /** How a file is hashed; a test counts the reads with its own. */
   hash?: HashFile;
+  /** How a thumbnail's GStreamer pipeline is run; tests replace it with a fake. */
+  run?: Runner;
 }
 
 const emptyChange = (): LibraryChange => ({ added: 0, removed: 0, changed: 0 });
@@ -503,6 +508,7 @@ export class Library {
   private clock: () => number;
   private emit: (event: string, value: unknown) => void;
   private hasher: HashFile;
+  private run: Runner;
   private items: Map<string, Entry>;
   private cache: Map<string, CacheEntry>;
   private allowed: Map<string, string[]>;
@@ -516,6 +522,7 @@ export class Library {
     this.clock = options.now ?? (() => Date.now());
     this.emit = options.emit ?? (() => undefined);
     this.hasher = options.hash ?? hashFile;
+    this.run = options.run ?? defaultRun;
     this.items = new Map();
     this.cache = new Map();
     this.allowed = new Map();
@@ -702,6 +709,26 @@ export class Library {
   transcript(hash: string): LibraryTranscript | null {
     const value = readJson(this.transcriptPath(hash));
     return recordOf(value);
+  }
+
+  /**
+   * Small JPEG thumbnails (long side 256 px) for these hashes, for images only: a video's or a
+   * sound's frame is not made yet.
+   */
+  async thumbs(hashes: string[]): Promise<PhotoThumb[]> {
+    const thumbs: PhotoThumb[] = [];
+    for (const hash of hashes) {
+      const entry = this.items.get(hash);
+      if (entry === undefined || entry.kind !== "image") continue;
+      const path = this.absoluteOf(hash);
+      if (path === null) continue;
+      try {
+        thumbs.push({ name: hash, data: await thumbDataUrl(this.home, path, hash, entry.mtime, this.run) });
+      } catch {
+        // A picture whose thumbnail cannot be made is drawn as a neutral tile by the page.
+      }
+    }
+    return thumbs;
   }
 
   /** Keep a transcriber's words beside an item, as `<hash>.transcript.json`. */
@@ -1315,6 +1342,7 @@ export const libraryService = (library: Library): Service =>
       method("librarySearch", ["string", "number"], (args) => library.search(args.str(0), args.num(1))),
       method("libraryUpdate", ["string", "value"], (args) => library.update(args.str(0), args.value(1))),
       method("libraryTranscript", ["string"], (args) => library.transcript(args.str(0))),
+      asyncMethod("libraryThumbs", ["strings"], (args) => library.thumbs(args.strings(0))),
       method("librarySetTranscript", ["string", "value"], (args) => library.setTranscript(args.str(0), args.value(1))),
       asyncMethod("libraryScan", [], () => library.scan()),
       method("libraryResolve", ["string"], (args) => library.resolve(args.str(0))),

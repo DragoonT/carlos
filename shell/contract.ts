@@ -93,6 +93,8 @@ export interface Api {
   libraryUpdate(hash: string, fields: LibraryUpdate): LibraryItemDetail;
   /** An item's transcript JSON, or null. */
   libraryTranscript(hash: string): LibraryTranscript | null;
+  /** Small thumbnails (long side 256 px) as JPEG data URLs for these hashes, images only. */
+  libraryThumbs(hashes: string[]): PhotoThumb[];
   /** Keep a transcriber's words beside an item, `<hash>.transcript.json`. */
   librarySetTranscript(hash: string, transcript: LibraryTranscript): boolean;
   /** Scan the library now; answers how many items were added, removed or changed. */
