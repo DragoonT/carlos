@@ -33,6 +33,18 @@ until this map is agreed.
   the recording sign and Quick settings' Stop (7b97f3ea). Not yet: `grim` and `wf-recorder` in
   the phone's and the desktop's packages (`packaging/apk/carlos-phone`, `carlos-desktop`), the
   packaging session's to add.
+- **2026-12-14, step 4**: transcription with Parakeet or Whisper through whisper.cpp
+  (b2f25478) and Settings › Speech downloading its model, its hash checked (92289984); Video's
+  Record screen on capture (051a5765); Audio 0.1.0 and `kind: audio` in the format (b5235081).
+  Not yet: `parakeet-cli`'s timestamped output read from a real run on the phone (the parser
+  follows its documented format), and the `whisper.cpp` package in the images.
+- **The client relayed 7 of the API's 19 events** (`@carlos/host`), so `on()` never heard
+  `workout.control`, `live.action`, `heart.rate`, `app.paused` and the rest in carlOS: fixed with
+  a test holding the list to `docs/api/current.json` (3ec897de), Fitness and the games rebuilt
+  (0eefeaae).
+- **The apps' colours**: Video takes Tasks' crimson and Image Notes' violet; Fitness red, Carousel
+  indigo, Audio sienna and Posts pink are their own. The palette has no free named colour left;
+  which app gives way is still open.
 - **The Video spike** (`apps/video`, 995b8102), below, is now the app.
 
 ## What exists
