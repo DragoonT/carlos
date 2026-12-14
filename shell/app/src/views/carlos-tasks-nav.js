@@ -1,4 +1,4 @@
-/** @file Tasks' desktop nav pane: Today, Projects and Duties, then each project. */
+/** @file Tasks' desktop nav pane: Projects and Duties, then each project. */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
@@ -11,7 +11,7 @@ import { t } from "@lightstart/i18n";
  * @typedef {{ type: "view" | "project", view?: string, id?: string }} NavEvent
  */
 class TasksNav extends View.props({
-  view: T.string({ defaultValue: "today" }),
+  view: T.string({ defaultValue: "projects" }),
   currentProject: T.string({ defaultValue: "" }),
   projects: /** @type {import("@lightstart/light/types").TypeDefinition<ProjectSummary[]>} */ (T.array({ defaultValue: [] })),
 }) {
@@ -28,7 +28,6 @@ class TasksNav extends View.props({
   render() {
     const view = this.view;
     return html`
-      ${this._item(html`<lc-icon name="os-sun"></lc-icon>`, t("tasks.nav.today"), view === "today", () => this.$emit("carlos-tasks-nav", { type: "view", view: "today" }))}
       ${this._item(html`<lc-icon name="os-list"></lc-icon>`, t("tasks.nav.projects"), view === "projects", () => this.$emit("carlos-tasks-nav", { type: "view", view: "projects" }))}
       ${this._item(html`<lc-icon name="os-repeat"></lc-icon>`, t("tasks.nav.duties"), view === "duties", () => this.$emit("carlos-tasks-nav", { type: "view", view: "duties" }))}
       <div class="tasks-navlabel">${t("tasks.nav.projectsLabel")}</div>

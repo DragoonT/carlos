@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { daysWords, nextOf, openCount, planCandidates, projectSummary, tasksOf, timeOf, todayString, tomorrowString } from "../src/lib/tasks.js";
+import { daysWords, nextOf, openCount, projectSummary, tasksOf, timeOf, todayString, tomorrowString } from "../src/lib/tasks.js";
 
 /** @typedef {{ id: string, name: string, color: string, lock: "titles" | "counts" | "hidden", created: number }} Project */
 /** @typedef {{ id: string, title: string, project: string | null, due: string | null, time: string | null, today: boolean, done: boolean, doneAt: number | null, created: number }} Task */
@@ -43,16 +43,4 @@ test("a project counts its open tasks and names the next", () => {
 
 test("projectSummary carries the colour, lock and open count", () => {
   assert.deepEqual(projectSummary(project, [task({})]), { id: "p1", name: "Home", color: "#4f46e5", lock: "titles", open: 1, openCount: 1 });
-});
-
-test("planCandidates are open project tasks not planned for today", () => {
-  const today = "2026-05-12";
-  const items = [
-    task({ id: "a" }),
-    task({ id: "b", today: true }),
-    task({ id: "c", due: today }),
-    task({ id: "d", done: true }),
-    task({ id: "e", project: null }),
-  ];
-  assert.deepEqual(planCandidates(items, today).map((item) => item.id), ["a"]);
 });

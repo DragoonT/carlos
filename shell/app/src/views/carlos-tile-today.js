@@ -18,7 +18,7 @@ class TodayTile extends View.props({
     this.style.setProperty("--carlos-tile", "var(--color-crimson)");
     this.addEventListener("click", (event) => {
       if (event.target instanceof Element && event.target.closest(".box, .add") !== null) return;
-      start.launch("tasks");
+      start.launch("today");
     });
     const resize = new ResizeObserver(() => this._scheduleFit());
     resize.observe(this);

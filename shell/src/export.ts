@@ -16,6 +16,7 @@ import { restart } from "./session.ts";
 export const STORE_FILES = [
   "album",
   "call",
+  "card",
   "contact",
   "conversation",
   "duty",

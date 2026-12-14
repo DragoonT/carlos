@@ -1,10 +1,9 @@
 /* tasks: the Tasks app (see apps/tasks.js). A window on the desktop, with the command bar, the nav
-   pane, today's list and the projects as cards; on a phone the pivots (today, projects, duties), a
-   project's own page, and sheets from the bottom for adding and planning. */
+   pane and the projects as cards; on a phone the pivots (projects, duties), a project's own page,
+   and sheets from the bottom for adding. */
 
 :where(carlos-tasks-nav),
 :where(carlos-tasks-side),
-:where(carlos-tasks-today),
 :where(carlos-tasks-projects),
 :where(carlos-tasks-duties),
 :where(carlos-tasks-project),
@@ -90,10 +89,6 @@
   min-height: 0;
   padding: 26px 36px;
 }
-:where(carlos-app-tasks, carlos-app-tasks *).tasks-title {
-  color: var(--text-color);
-  font: var(--font-headline);
-}
 :where(carlos-app-tasks, carlos-app-tasks *).tasks-head {
   display: none;
 }
@@ -126,26 +121,6 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-}
-
-:where(carlos-app-tasks, carlos-app-tasks *).tasks-progress {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 10px 0 18px;
-  color: var(--text-secondary);
-  font: var(--font-caption);
-}
-:where(carlos-app-tasks, carlos-app-tasks *).tasks-bar {
-  width: 320px;
-  height: 4px;
-  flex: none;
-  background: var(--color-raised);
-}
-:where(carlos-app-tasks, carlos-app-tasks *).tasks-bar i {
-  display: block;
-  height: 100%;
-  background: var(--color-crimson);
 }
 
 :where(carlos-app-tasks, carlos-app-tasks *).tasks-content lc-list-row {
@@ -409,14 +384,6 @@
 :where(carlos-app-tasks, carlos-app-tasks *).tasks-radio.on {
   box-shadow: inset 0 0 0 6px var(--color-primary);
 }
-:where(carlos-app-tasks, carlos-app-tasks *) carlos-sheet lc-list-row.tasks-planrow {
-  --lc-list-row-gap: 12px;
-  --lc-list-row-padding: 12px 0;
-  --lc-list-row-hover-background: transparent;
-}
-:where(carlos-app-tasks, carlos-app-tasks *) carlos-sheet lc-list-row.tasks-planrow [part~=lc-list-row-row] {
-  box-shadow: inset 0 -1px 0 var(--carlos-line);
-}
 
 /* Compact (a phone): one screen at a time, the pivots as the app's places, the commands as circles
    at the bottom. */
@@ -429,8 +396,7 @@
   min-height: 0;
 }
 :where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *).tasks-nav,
-:where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *).tasks-side,
-:where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *).tasks-title {
+:where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *).tasks-side {
   display: none;
 }
 :where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *).tasks-main {
@@ -455,16 +421,6 @@
 }
 :where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *).tasks-phead-name {
   font: 300 34px/1.1 var(--font-family-base);
-}
-:where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *).tasks-progress {
-  flex: none;
-  gap: 10px;
-  margin: 0;
-  padding: 6px var(--layout-margin) 10px;
-}
-:where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *).tasks-bar {
-  flex: 1;
-  width: auto;
 }
 :where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *).tasks-content {
   padding-top: 6px;
@@ -502,9 +458,6 @@
 }
 :where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *) carlos-sheet lc-list-row.tasks-optrow {
   --lc-list-row-padding: 0;
-}
-:where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *) carlos-sheet lc-list-row.tasks-planrow {
-  --lc-list-row-padding: 12px 0;
 }
 
 :where(carlos-app-tasks, carlos-app-tasks *).tasks-navitem lc-icon {

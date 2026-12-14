@@ -203,9 +203,10 @@ describe("a Light app's window", () => {
         lockAsk("l2", "lock.live", []);
         await until(() => lockSent.some((message) => message.id === "l2" && message.kind === "response"));
         const lines = /** @type {Array<{ app: string, label: string, text: string, action?: { id: string, label: string } }>} */ (lockSent.find((message) => message.id === "l2")?.value);
-        assert.equal(lines[0]?.app, "fit-demo");
-        assert.equal(lines[0]?.label, "Moved");
-        assert.deepEqual(lines[0]?.action, { id: "count", label: "+20" });
+        // Today's own Ready line may stand beside it: the app's line is found by its app.
+        const fitLine = lines.find((line) => line.app === "fit-demo");
+        assert.equal(fitLine?.label, "Moved");
+        assert.deepEqual(fitLine?.action, { id: "count", label: "+20" });
         lockAsk("l3", "lock.live.action", ["fit-demo", "count"]);
         await until(() => fitSent.some((message) => message.kind === "event" && message.event === "live.action"));
 

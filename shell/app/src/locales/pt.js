@@ -8,6 +8,7 @@ import games from "./pt/games.js";
 import browser from "./pt/browser.js";
 import phone from "./pt/phone.js";
 import tasks from "./pt/tasks.js";
+import today from "./pt/today.js";
 import onboarding from "./pt/onboarding.js";
 import permissions from "./pt/permissions.js";
 import looks from "./pt/looks.js";
@@ -16,4 +17,4 @@ import carlos from "./pt/carlos.js";
 import fitness from "./pt/fitness.js";
 import bluetooth from "./pt/bluetooth.js";
 
-export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth };
+export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth };

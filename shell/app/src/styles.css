@@ -22,6 +22,7 @@
 @import "./styles/browser.css";
 @import "./styles/browser-outside.css";
 @import "./styles/phone.css";
+@import "./styles/today.css";
 @import "./styles/tasks.css";
 @import "./styles/site.css";
 @import "./styles/store.css";

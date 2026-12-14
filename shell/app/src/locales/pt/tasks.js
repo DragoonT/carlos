@@ -2,27 +2,20 @@ export default {
   eyebrow: "Tarefas",
   command: {
     add: "Adicionar tarefa",
-    plan: "Planejar o dia",
     newProject: "Novo projeto",
     addDuty: "Adicionar tarefa fixa",
     edit: "Editar",
   },
   viewLabel: "Visões das tarefas",
   view: {
-    today: "hoje",
     projects: "projetos",
     duties: "fixas",
   },
   nav: {
-    today: "Hoje",
     projects: "Projetos",
     duties: "Fixas",
     projectsLabel: "Projetos",
   },
-  heading: {
-    today: "hoje",
-  },
-  progress: "{done} de {total} concluídas",
   project: {
     eyebrow: "Projeto",
     caption: "{open} abertas · {done} concluídas",
@@ -31,10 +24,6 @@ export default {
       other: "{count} concluídas",
     },
     lockRow: "Na tela de bloqueio",
-  },
-  today: {
-    empty: "Nada para hoje",
-    done: "Concluídas",
   },
   projects: {
     empty: "Nenhum projeto",
@@ -66,13 +55,11 @@ export default {
   },
   sheet: {
     addTitle: "Adicionar uma tarefa",
-    planTitle: "Planejar o dia",
     newProjectTitle: "Novo projeto",
     editProjectTitle: "Editar projeto",
     deleteProjectTitle: "Excluir “{name}”?",
     addDutyTitle: "Adicionar uma tarefa fixa",
     lockTitle: "Na tela de bloqueio",
-    planCaption: "Tarefas abertas nos seus projetos, não planejadas para hoje.",
     deleteCaption: "As tarefas dela ficam, sem projeto.",
     lockCaption: "Qualquer pessoa com o celular pode ver a tela de bloqueio.",
     titlePlaceholder: "Título",
@@ -87,7 +74,6 @@ export default {
     today: "Hoje",
     tomorrow: "Amanhã",
     noDate: "Sem data",
-    nothingToPlan: "Nada mais para planejar",
     lockChoices: {
       titles: {
         title: "Títulos",

@@ -99,14 +99,6 @@ export const nextOf = (tasks, id) => {
 };
 
 /**
- * The tasks the plan sheet offers: open ones in a project, not planned for today.
- * @param {Task[]} tasks
- * @param {string} today
- * @returns {Task[]}
- */
-export const planCandidates = (tasks, today) => tasks.filter((task) => !task.done && typeof task.project === "string" && !task.today && task.due !== today);
-
-/**
  * A project as the app and Start's tile read it.
  * @param {Project} project
  * @param {Task[]} tasks

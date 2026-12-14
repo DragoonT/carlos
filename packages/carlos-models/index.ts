@@ -3,6 +3,7 @@
  */
 import album from "./album.ts";
 import call from "./call.ts";
+import card from "./card.ts";
 import contact from "./contact.ts";
 import count from "./count.ts";
 import conversation from "./conversation.ts";
@@ -22,4 +23,4 @@ import task from "./task.ts";
 import track from "./track.ts";
 import workout from "./workout.ts";
 
-export const models = { album, call, contact, conversation, count, day, duty, installed, link, message, person, photo, project, pulse, record, route, setting, task, track, workout };
+export const models = { album, call, card, contact, conversation, count, day, duty, installed, link, message, person, photo, project, pulse, record, route, setting, task, track, workout };

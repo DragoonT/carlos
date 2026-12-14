@@ -1,12 +1,10 @@
-/** @file Tasks' sheets: adding a task, planning the day, a new or edited project, deleting one, a duty, and the lock screen. */
+/** @file Tasks' sheets: adding a task, a new or edited project, deleting one, a duty, and the lock screen. */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { weekdayShort } from "../lib/locale.js";
 import { COLORS } from "../lib/tasks.js";
-
-/** @import { Task } from "../../../contract.ts" */
 
 /** @import { Sheet } from "../controllers/tasks.js" */
 
@@ -17,7 +15,7 @@ import { COLORS } from "../lib/tasks.js";
  * What the sheet asks the app to do: patch its fields, toggle a day, close, submit, or move between
  * the edit and delete sheets, and set a project's lock.
  * @typedef {{
- *   type: "field" | "toggle-day" | "close" | "submit-add" | "submit-project" | "submit-duty" | "plan-task" | "delete-project" | "back-edit" | "confirm-delete" | "lock",
+ *   type: "field" | "toggle-day" | "close" | "submit-add" | "submit-project" | "submit-duty" | "delete-project" | "back-edit" | "confirm-delete" | "lock",
  *   patch?: Partial<Sheet>,
  *   day?: number,
  *   id?: string,
@@ -34,7 +32,6 @@ const inputValue = (event) => event instanceof CustomEvent && typeof event.detai
 class TasksSheet extends View.props({
   sheet: /** @type {import("@lightstart/light/types").TypeDefinition<Sheet | null>} */ (T.object({ attribute: false, defaultValue: null })),
   projects: /** @type {import("@lightstart/light/types").TypeDefinition<ProjectSummary[]>} */ (T.array({ defaultValue: [] })),
-  candidates: /** @type {import("@lightstart/light/types").TypeDefinition<Task[]>} */ (T.array({ defaultValue: [] })),
   error: T.string({ defaultValue: "" }),
 }) {
   /** @param {string} id */
@@ -46,7 +43,6 @@ class TasksSheet extends View.props({
     const sheet = this.sheet;
     if (sheet === null) return "";
     if (sheet.kind === "add") return t("tasks.sheet.addTitle");
-    if (sheet.kind === "plan") return t("tasks.sheet.planTitle");
     if (sheet.kind === "newProject") return t("tasks.sheet.newProjectTitle");
     if (sheet.kind === "edit") return t("tasks.sheet.editProjectTitle");
     if (sheet.kind === "delete") {
@@ -60,7 +56,6 @@ class TasksSheet extends View.props({
   _caption() {
     const sheet = this.sheet;
     if (sheet === null) return "";
-    if (sheet.kind === "plan") return t("tasks.sheet.planCaption");
     if (sheet.kind === "delete") return t("tasks.sheet.deleteCaption");
     if (sheet.kind === "lock") return t("tasks.sheet.lockCaption");
     return "";
@@ -115,21 +110,6 @@ class TasksSheet extends View.props({
     `;
   }
 
-  _planBody() {
-    return html`
-      ${this.candidates.length === 0
-        ? html`<lc-empty-state description=${t("tasks.sheet.nothingToPlan")}></lc-empty-state>`
-        : this.candidates.map((task) => {
-            const project = task.project !== null ? this._project(task.project) : undefined;
-            return html`
-              <lc-list-row class="tasks-planrow" label=${task.title} hint=${project === undefined ? t("tasks.sheet.inbox") : project.name} @select=${() => this.$emit("carlos-tasks-sheet", { type: "plan-task", id: task.id })}>
-                <span slot="leading" class="tasks-dot" style=${"background:" + (project === undefined ? "var(--text-muted)" : project.color)}></span>
-              </lc-list-row>
-            `;
-          })}
-    `;
-  }
-
   _projectBody() {
     const sheet = this.sheet;
     if (sheet === null) return nothing;
@@ -178,7 +158,6 @@ class TasksSheet extends View.props({
     const sheet = this.sheet;
     if (sheet === null) return nothing;
     if (sheet.kind === "add") return this._addBody();
-    if (sheet.kind === "plan") return this._planBody();
     if (sheet.kind === "newProject" || sheet.kind === "edit") return this._projectBody();
     if (sheet.kind === "delete") return nothing;
     if (sheet.kind === "duty") return this._dutyBody();

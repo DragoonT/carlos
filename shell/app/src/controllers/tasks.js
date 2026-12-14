@@ -13,14 +13,14 @@ import project from "../models/project.js";
 import task from "../models/task.js";
 import { todayItems } from "@carlos/models/tasks-rules.ts";
 import clock from "./clock.js";
-import { COLORS, nextOf, openCount, planCandidates, projectSummary, tasksOf, todayString, tomorrowString } from "../lib/tasks.js";
+import { COLORS, nextOf, openCount, projectSummary, tasksOf, todayString, tomorrowString } from "../lib/tasks.js";
 import windows from "./windows.js";
 
 /** @import { Duty, Project, Task, TasksState, TodayItem } from "../../../contract.ts" */
 /** @typedef {import("@lightstart/light/model/binder").LiveRows<Task>} TaskRows */
 
-/** @typedef {"today" | "projects" | "duties" | "project"} TasksView */
-/** @typedef {"add" | "plan" | "newProject" | "edit" | "delete" | "duty" | "lock"} SheetKind */
+/** @typedef {"projects" | "duties" | "project"} TasksView */
+/** @typedef {"add" | "newProject" | "edit" | "delete" | "duty" | "lock"} SheetKind */
 /** @typedef {"today" | "tomorrow" | "none"} AddWhen */
 
 /**
@@ -68,7 +68,7 @@ class Tasks extends Controller {
   /** @type {import("@lightstart/light/model/binder").LiveRows<Duty>} */
   dutyRows = /** @type {import("@lightstart/light/model/binder").LiveRows<Duty>} */ (/** @type {unknown} */ (liveRows(this, duty, () => ({ order: "created" }))));
   /** @type {import("@lightstart/light/signals").Signal<TasksView>} */
-  view = signal(/** @type {TasksView} */ ("today"));
+  view = signal(/** @type {TasksView} */ ("projects"));
   /** @type {import("@lightstart/light/signals").Signal<string | null>} */
   currentProject = signal(/** @type {string | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<Sheet | null>} */
@@ -101,7 +101,7 @@ class Tasks extends Controller {
   home() {
     this.sheet.value = null;
     this.sheetError.value = "";
-    this.view.value = "today";
+    this.view.value = "projects";
     this.currentProject.value = null;
   }
 
@@ -132,7 +132,7 @@ class Tasks extends Controller {
     this.active = false;
     this.sheet.value = null;
     this.sheetError.value = "";
-    this.view.value = "today";
+    this.view.value = "projects";
     this.currentProject.value = null;
   }
 
@@ -175,10 +175,6 @@ class Tasks extends Controller {
   /** @param {string} id */
   nextOf(id) {
     return nextOf(this.taskRows.value, id);
-  }
-
-  planCandidates() {
-    return planCandidates(this.taskRows.value, todayString());
   }
 
   /**
@@ -243,10 +239,6 @@ class Tasks extends Controller {
   /** @param {string | null} [projectId] */
   openAddSheet(projectId = null) {
     this.openSheet({ ...emptySheet("add"), project: projectId });
-  }
-
-  openPlanSheet() {
-    this.openSheet(emptySheet("plan"));
   }
 
   openProjectSheet() {
@@ -317,15 +309,6 @@ class Tasks extends Controller {
     try {
       await duty.add(input);
       this.closeSheet();
-    } catch (error) {
-      this.sheetError.value = messageOf(error);
-    }
-  }
-
-  /** @param {string} id */
-  async planTask(id) {
-    try {
-      await task.edit(id, { today: true });
     } catch (error) {
       this.sheetError.value = messageOf(error);
     }

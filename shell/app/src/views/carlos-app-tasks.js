@@ -10,7 +10,6 @@ import { todayString } from "../lib/tasks.js";
 
 /** @import { NavEvent } from "./carlos-tasks-nav.js" */
 /** @import { SideEvent } from "./carlos-tasks-side.js" */
-/** @import { TodayEvent } from "./carlos-tasks-today.js" */
 /** @import { ProjectsEvent } from "./carlos-tasks-projects.js" */
 /** @import { DutiesEvent } from "./carlos-tasks-duties.js" */
 /** @import { ProjectEvent } from "./carlos-tasks-project.js" */
@@ -31,12 +30,6 @@ class TasksApp extends View {
 
   commandItems() {
     const view = tasks.view.value;
-    if (view === "today")
-      return [
-        { id: "add", icon: "os-plus", short: t("tasks.command.add"), long: t("tasks.command.add"), primary: true },
-        { id: "plan", icon: "os-list", short: t("tasks.command.plan"), long: t("tasks.command.plan") },
-      ];
-
     if (view === "projects")
       return [{ id: "new-project", icon: "os-plus", short: t("tasks.command.newProject"), long: t("tasks.command.newProject"), primary: true }];
 
@@ -57,7 +50,6 @@ class TasksApp extends View {
   command(event) {
     const id = event.detail.id;
     if (id === "add") tasks.openAddSheet(tasks.view.value === "project" ? tasks.currentProject.value : null);
-    else if (id === "plan") tasks.openPlanSheet();
     else if (id === "new-project") tasks.openProjectSheet();
     else if (id === "add-duty") tasks.openDutySheet();
     else if (id === "edit" && tasks.currentProject.value !== null) tasks.openEditSheet(tasks.currentProject.value);
@@ -65,18 +57,13 @@ class TasksApp extends View {
 
   /** @param {NavEvent} detail */
   _onNav(detail) {
-    if (detail.type === "view" && detail.view !== undefined) tasks.setView(/** @type {"today" | "projects" | "duties"} */ (detail.view));
+    if (detail.type === "view" && detail.view !== undefined) tasks.setView(/** @type {"projects" | "duties"} */ (detail.view));
     else if (detail.type === "project" && detail.id !== undefined) tasks.showProject(detail.id);
   }
 
   /** @param {SideEvent} detail */
   _onSide(detail) {
     tasks.showProject(detail.id);
-  }
-
-  /** @param {TodayEvent} detail */
-  _onToday(detail) {
-    tasks.toggle(detail.id);
   }
 
   /** @param {ProjectsEvent} detail */
@@ -103,24 +90,23 @@ class TasksApp extends View {
     else if (detail.type === "submit-add") void tasks.submitAdd();
     else if (detail.type === "submit-project") void tasks.submitProject();
     else if (detail.type === "submit-duty") void tasks.submitDuty();
-    else if (detail.type === "plan-task" && detail.id !== undefined) void tasks.planTask(detail.id);
     else if (detail.type === "delete-project" && detail.id !== undefined) tasks.openDeleteSheet(detail.id);
     else if (detail.type === "back-edit" && detail.id !== undefined) tasks.openEditSheet(detail.id);
     else if (detail.type === "confirm-delete") void tasks.confirmDelete();
     else if (detail.type === "lock" && detail.lock !== undefined) void tasks.setLock(detail.lock);
   }
 
-  /** @param {"today" | "projects" | "duties" | "project"} view */
+  /** @param {"projects" | "duties" | "project"} view */
   _head(view) {
-    const rootView = view === "today" || view === "projects" || view === "duties";
+    const rootView = view === "projects" || view === "duties";
     return html`
       <div class="tasks-head" ?hidden=${!rootView}>
         ${rootView ? html`
           <div class="tasks-eyebrow">${t("tasks.eyebrow")}</div>
           <lc-segmented class="pivots tasks-pivots" block label=${t("tasks.viewLabel")}
-            .options=${[{ value: "today", label: t("tasks.view.today") }, { value: "projects", label: t("tasks.view.projects") }, { value: "duties", label: t("tasks.view.duties") }]}
+            .options=${[{ value: "projects", label: t("tasks.view.projects") }, { value: "duties", label: t("tasks.view.duties") }]}
             value=${view}
-            @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => tasks.setView(/** @type {"today" | "projects" | "duties"} */ (event.detail.value))}></lc-segmented>
+            @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => tasks.setView(/** @type {"projects" | "duties"} */ (event.detail.value))}></lc-segmented>
         ` : nothing}
       </div>
     `;
@@ -138,15 +124,6 @@ class TasksApp extends View {
     `;
   }
 
-  _progress() {
-    const total = tasks.total.value;
-    const done = tasks.done.value;
-    return html`
-      <span class="tasks-bar"><i style=${"width:" + (total > 0 ? Math.round((done / total) * 100) : 0) + "%"}></i></span>
-      <span>${t("tasks.progress", { done, total })}</span>
-    `;
-  }
-
   render() {
     const view = tasks.view.value;
     const projects = tasks.projects.value;
@@ -157,7 +134,6 @@ class TasksApp extends View {
     const projectTasks = project === null ? [] : tasks.tasksOf(project.id);
     const openTasks = projectTasks.filter((task) => !task.done);
     const doneCount = projectTasks.length - openTasks.length;
-    const candidates = sheet !== null && sheet.kind === "plan" ? tasks.planCandidates() : [];
     return html`
       <div class="tasks-app" data-view=${view}>
         <carlos-command-bar .items=${this.commandItems()} @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => this.command(event)}></carlos-command-bar>
@@ -169,13 +145,7 @@ class TasksApp extends View {
           <div class="tasks-main">
             ${this._head(view)}
             ${this._phead(project, openTasks.length, doneCount)}
-            <div class="tasks-title" ?hidden=${view !== "today"}>${t("tasks.heading.today")}</div>
-            <div class="tasks-progress" ?hidden=${view !== "today"}>${this._progress()}</div>
             <div class="tasks-content" data-cascade>
-              ${view === "today"
-                ? html`<carlos-tasks-today .items=${tasks.today.value} .projects=${projects}
-                    @carlos-tasks-today=${(/** @type {CustomEvent<TodayEvent>} */ event) => this._onToday(event.detail)}></carlos-tasks-today>`
-                : nothing}
               ${view === "projects"
                 ? html`<carlos-tasks-projects .projects=${projects} .tasks=${taskRows}
                     @carlos-tasks-projects=${(/** @type {CustomEvent<ProjectsEvent>} */ event) => this._onProjects(event.detail)}></carlos-tasks-projects>`
@@ -197,7 +167,7 @@ class TasksApp extends View {
         </div>
         ${sheet === null
           ? nothing
-          : html`<carlos-tasks-sheet .sheet=${sheet} .projects=${projects} .candidates=${candidates} .error=${tasks.sheetError.value}
+          : html`<carlos-tasks-sheet .sheet=${sheet} .projects=${projects} .error=${tasks.sheetError.value}
               @carlos-tasks-sheet=${(/** @type {CustomEvent<SheetEvent>} */ event) => this._onSheet(event.detail)}></carlos-tasks-sheet>`}
       </div>
     `;

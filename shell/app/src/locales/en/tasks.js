@@ -2,27 +2,20 @@ export default {
   eyebrow: "Tasks",
   command: {
     add: "Add task",
-    plan: "Plan the day",
     newProject: "New project",
     addDuty: "Add duty",
     edit: "Edit",
   },
   viewLabel: "Task views",
   view: {
-    today: "today",
     projects: "projects",
     duties: "duties",
   },
   nav: {
-    today: "Today",
     projects: "Projects",
     duties: "Duties",
     projectsLabel: "Projects",
   },
-  heading: {
-    today: "today",
-  },
-  progress: "{done} of {total} done",
   project: {
     eyebrow: "Project",
     caption: "{open} open · {done} done",
@@ -31,10 +24,6 @@ export default {
       other: "{count} done",
     },
     lockRow: "On the lock screen",
-  },
-  today: {
-    empty: "Nothing for today",
-    done: "Done",
   },
   projects: {
     empty: "No projects",
@@ -66,13 +55,11 @@ export default {
   },
   sheet: {
     addTitle: "Add a task",
-    planTitle: "Plan the day",
     newProjectTitle: "New project",
     editProjectTitle: "Edit project",
     deleteProjectTitle: "Delete “{name}”?",
     addDutyTitle: "Add a duty",
     lockTitle: "On the lock screen",
-    planCaption: "Open tasks in your projects, not planned for today.",
     deleteCaption: "Its tasks stay, with no project.",
     lockCaption: "Anyone holding the phone can see the lock screen.",
     titlePlaceholder: "Title",
@@ -87,7 +74,6 @@ export default {
     today: "Today",
     tomorrow: "Tomorrow",
     noDate: "No date",
-    nothingToPlan: "Nothing left to plan",
     lockChoices: {
       titles: {
         title: "Titles",

@@ -191,6 +191,8 @@ class HostApi extends Controller {
   _announceTimer = 0;
   /** Each app's `live` line, one per app, cleared by `null` and when the app goes. @type {Map<string, { label: string, text: string, action: { id: string, label: string } | null }>} */
   _live = new Map();
+  /** What a shell app's live action does when the person taps it, by app. @type {Map<string, (actionId: string) => void>} */
+  _shellLiveActions = new Map();
   /** Bumped when a `live` line is set or cleared, so the mirrored lists follow. */
   _liveChanged = signal(0);
   /** @type {Map<string, HostSession>} */
@@ -327,14 +329,15 @@ class HostApi extends Controller {
     });
 
     const pruneLive = effect(() => {
-      const installed = new Set(apps.installed.value.map((record) => record.id));
+      const kept = new Set([...apps.installed.value.map((record) => record.id), ...apps.shell.value.map((record) => record.id)]);
       let gone = false;
       for (const id of [...this._live.keys()])
-        if (!installed.has(id)) {
+        if (!kept.has(id)) {
           this._live.delete(id);
+          this._shellLiveActions.delete(id);
           gone = true;
         }
-      if (gone) this._liveChanged.value += 1;
+      if (gone) this._liveChanged.value = this._liveChanged.peek() + 1;
     });
     this.$own(() => pruneLive.dispose());
 
@@ -607,14 +610,33 @@ class HostApi extends Controller {
    * @returns {Array<{ app: string, appName: string, label: string, text: string, action: { id: string, label: string } | null }>}
    */
   liveLines() {
-    const installed = new Map(apps.installed.value.map((record) => [record.id, record]));
+    const records = new Map([...apps.installed.value, ...apps.shell.value].map((record) => [record.id, record]));
     /** @type {Array<{ app: string, appName: string, label: string, text: string, action: { id: string, label: string } | null }>} */
     const lines = [];
     for (const [app, state] of this._live) {
-      const record = installed.get(app);
+      const record = records.get(app);
       if (record !== undefined) lines.push({ app, appName: record.name, ...state });
     }
     return lines;
+  }
+
+  /**
+   * A shell app's own live line, shown by the lock and the home like an installed app's. A null
+   * line clears it; the action, when there is one, is called here instead of reaching a session.
+   * @param {string} app
+   * @param {{ label: string, text: string, action: { id: string, label: string } | null } | null} line
+   * @param {(actionId: string) => void} [onAction]
+   */
+  setShellLive(app, line, onAction) {
+    if (line === null) {
+      this._live.delete(app);
+      this._shellLiveActions.delete(app);
+    } else {
+      this._live.set(app, line);
+      if (onAction === undefined) this._shellLiveActions.delete(app);
+      else this._shellLiveActions.set(app, onAction);
+    }
+    this._liveChanged.value = this._liveChanged.peek() + 1;
   }
 
   /**
@@ -650,6 +672,11 @@ class HostApi extends Controller {
    * @param {string} actionId
    */
   liveAction(app, actionId) {
+    const shell = this._shellLiveActions.get(app);
+    if (shell !== undefined) {
+      shell(actionId);
+      return;
+    }
     const state = this._live.get(app);
     const label = state?.action?.id === actionId ? state.action.label : "";
     this._sessions.get(app)?.events?.live?.emit({ action: { id: actionId, label } });
