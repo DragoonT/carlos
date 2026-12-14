@@ -8,24 +8,32 @@
 [data-size="compact"] :where(carlos-status-bar) .using {
   display: block;
   flex: none;
-  width: 8px;
-  height: 8px;
+}
+
+[data-size="compact"] :where(carlos-status-bar) .using lc-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 
 [data-size="compact"] :where(carlos-status-bar) .using.camera,
 [data-size="compact"] :where(carlos-status-bar) .using.microphone {
-  background: var(--carlos-status-bar-using);
+  color: var(--carlos-status-bar-using);
 }
 
-[data-size="compact"] :where(carlos-status-bar) .using.location {
-  background: var(--color-primary);
+[data-size="compact"] :where(carlos-status-bar) .using.location,
+[data-size="compact"] :where(carlos-status-bar) .using.workout {
+  color: var(--color-primary);
 }
 
 [data-size="compact"] :where(carlos-status-bar) .using.screen {
-  background: var(--color-danger);
+  color: var(--color-danger);
 }
 
+/* A permission with no icon of its own: a small dot. */
 [data-size="compact"] :where(carlos-status-bar) .using.other {
+  width: 8px;
+  height: 8px;
   background: var(--text-secondary);
 }
 
