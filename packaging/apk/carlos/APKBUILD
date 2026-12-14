@@ -29,6 +29,9 @@ license="MIT"
 # media picker's YouTube and page imports. pipewire-spa-bluez: PipeWire's Bluetooth audio and its
 # codecs (LC3, AAC, aptX, LDAC), on every carlOS, a phone or a PC: without it a desktop paired
 # headphones that never played (carlos-desktop had bluez, and only carlos-phone this).
+# The programs the backend runs itself, named here rather than left to what a base brings:
+# pipewire-tools for pw-play (Carlos's voice), glib for gdbus (it watches BlueZ, the modem and
+# power), gst-plugins-base for gst-discoverer (the library's durations).
 depends="
 	alsa-utils
 	alsa-utils-udev
@@ -42,11 +45,13 @@ depends="
 	eudev
 	feedbackd
 	ffmpeg
+	glib
 	greetd
 	greetd-openrc
 	grim
 	gst-libav
 	gst-plugins-bad
+	gst-plugins-base
 	gst-plugins-good
 	gstreamer-tools
 	libcamera-gstreamer
@@ -54,6 +59,7 @@ depends="
 	pipewire
 	pipewire-pulse
 	pipewire-spa-bluez
+	pipewire-tools
 	polkit-elogind
 	pulseaudio-utils
 	sound-theme-freedesktop
