@@ -1,0 +1,11 @@
+:where(.social-scope-picker, social-scope-picker) {
+  display: inline-flex;
+  align-items: center;
+
+  .social-scope-label {
+    max-width: 16ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

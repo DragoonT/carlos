@@ -1,0 +1,23 @@
+:where(.planning-hooks-view, planning-hooks-view) {
+  display: block;
+
+  .hooks-card {
+    --lc-card-header-padding: var(--lc-card-md-padding, 1.3rem);
+  }
+
+  .hooks-add {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .hooks-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .hooks-verdict {
+    all: unset;
+    cursor: pointer;
+  }
+}

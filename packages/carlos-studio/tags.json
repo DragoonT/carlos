@@ -1,4 +1,449 @@
 {
+  "insights-goals-view": {
+    "module": "units/insights/views/goals-view.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-card",
+      "lc-form",
+      "lc-icon",
+      "lc-progress-bar"
+    ],
+    "loads": []
+  },
+  "insights-journal-view": {
+    "module": "units/insights/views/journal-view.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-form",
+      "lc-icon",
+      "lc-sparkline",
+      "lc-tag"
+    ],
+    "loads": []
+  },
+  "insights-period-control": {
+    "module": "units/insights/views/period-control.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-form",
+      "lc-segmented"
+    ],
+    "loads": []
+  },
+  "insights-results-view": {
+    "module": "units/insights/views/results-view.js",
+    "style": "units/insights/views/results-view.css",
+    "extends": null,
+    "uses": [
+      "lc-badge",
+      "lc-bar-chart",
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-form",
+      "lc-grid",
+      "lc-icon",
+      "lc-progress-bar",
+      "lc-sparkline",
+      "lc-stat",
+      "lc-table"
+    ],
+    "loads": []
+  },
+  "insights-reviews-view": {
+    "module": "units/insights/views/reviews-view.js",
+    "style": "units/insights/views/reviews-view.css",
+    "extends": null,
+    "uses": [
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-form",
+      "lc-grid",
+      "lc-list-row",
+      "lc-pie-chart",
+      "lc-stat",
+      "lc-textarea"
+    ],
+    "loads": []
+  },
+  "planning-hooks-view": {
+    "module": "units/planning/views/hooks-view.js",
+    "style": "units/planning/views/hooks-view.css",
+    "extends": null,
+    "uses": [
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-input",
+      "lc-select",
+      "lc-table"
+    ],
+    "loads": []
+  },
+  "planning-idea-editor": {
+    "module": "units/planning/views/idea-editor.js",
+    "style": "units/planning/views/idea-editor.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-form"
+    ],
+    "loads": []
+  },
+  "planning-ideas-mode-control": {
+    "module": "units/planning/views/ideas-mode-control.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-segmented"
+    ],
+    "loads": []
+  },
+  "planning-ideas-view": {
+    "module": "units/planning/views/ideas-view.js",
+    "style": "units/planning/views/ideas-view.css",
+    "extends": null,
+    "uses": [
+      "lc-alert",
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-icon",
+      "lc-input",
+      "lc-kanban",
+      "lc-media-card",
+      "lc-tag"
+    ],
+    "loads": []
+  },
+  "planning-strategy-view": {
+    "module": "units/planning/views/strategy-view.js",
+    "style": "units/planning/views/strategy-view.css",
+    "extends": null,
+    "uses": [
+      "lc-card",
+      "lc-empty-state",
+      "lc-list-row"
+    ],
+    "loads": []
+  },
+  "series-detail-view": {
+    "module": "units/series/views/detail-view.js",
+    "style": "units/series/views/detail-view.css",
+    "extends": null,
+    "uses": [
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-form",
+      "lc-icon",
+      "lc-list-row",
+      "lc-modal",
+      "lc-switch",
+      "lc-table",
+      "lc-tile"
+    ],
+    "loads": []
+  },
+  "series-editor": {
+    "module": "units/series/views/editor.js",
+    "style": "units/series/views/editor.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-form"
+    ],
+    "loads": []
+  },
+  "series-list-view": {
+    "module": "units/series/views/list-view.js",
+    "style": "units/series/views/list-view.css",
+    "extends": null,
+    "uses": [
+      "lc-alert",
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-form",
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "social-account-view": {
+    "module": "social/views/account-view.js",
+    "style": "social/views/account-view.css",
+    "extends": null,
+    "uses": [
+      "lc-avatar",
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-icon",
+      "lc-input",
+      "lc-select",
+      "lc-switch"
+    ],
+    "loads": []
+  },
+  "social-accounts-view": {
+    "module": "social/views/accounts-view.js",
+    "style": "social/views/accounts-view.css",
+    "extends": null,
+    "uses": [
+      "lc-badge",
+      "lc-data-table",
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "social-calendar-event": {
+    "module": "social/views/calendar-event.js",
+    "style": "social/views/calendar-event.css",
+    "extends": null,
+    "uses": [
+      "lc-badge",
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "social-calendar-view": {
+    "module": "social/views/calendar-view.js",
+    "style": "social/views/calendar-view.css",
+    "extends": null,
+    "uses": [
+      "lc-alert",
+      "lc-button",
+      "lc-calendar",
+      "lc-card",
+      "lc-empty-state",
+      "lc-form",
+      "lc-segmented",
+      "social-calendar-event"
+    ],
+    "loads": []
+  },
+  "social-comments-view": {
+    "module": "social/views/comments-view.js",
+    "style": "social/views/comments-view.css",
+    "extends": null,
+    "uses": [
+      "lc-alert",
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-comment",
+      "lc-empty-state",
+      "lc-icon",
+      "lc-input",
+      "lc-list-row",
+      "lc-segmented",
+      "lc-textarea"
+    ],
+    "loads": []
+  },
+  "social-experiment-detail-view": {
+    "module": "social/views/experiment-detail-view.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-bar-chart",
+      "lc-button",
+      "lc-card",
+      "lc-icon",
+      "lc-input",
+      "lc-tag",
+      "lc-textarea"
+    ],
+    "loads": []
+  },
+  "social-experiments-view": {
+    "module": "social/views/experiments-view.js",
+    "style": "social/views/experiments-view.css",
+    "extends": null,
+    "uses": [
+      "lc-alert",
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-empty-state"
+    ],
+    "loads": []
+  },
+  "social-messages-view": {
+    "module": "social/views/messages-view.js",
+    "style": "social/views/messages-view.css",
+    "extends": null,
+    "uses": [
+      "lc-alert",
+      "lc-avatar",
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-comment",
+      "lc-empty-state",
+      "lc-icon",
+      "lc-image",
+      "lc-link",
+      "lc-list-row",
+      "lc-segmented",
+      "lc-spinner",
+      "lc-tag",
+      "lc-textarea"
+    ],
+    "loads": []
+  },
+  "social-post-comments-panel": {
+    "module": "social/views/post-comments-panel.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-alert",
+      "lc-button",
+      "lc-comment",
+      "lc-empty-state",
+      "lc-icon",
+      "lc-spinner",
+      "lc-switch",
+      "lc-tabs",
+      "lc-textarea"
+    ],
+    "loads": []
+  },
+  "social-post-editor-view": {
+    "module": "social/views/post-editor-view.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-alert",
+      "lc-avatar",
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-device",
+      "lc-form",
+      "lc-icon",
+      "lc-input",
+      "lc-join",
+      "lc-media-card",
+      "lc-select",
+      "lc-sparkline",
+      "lc-stepper",
+      "lc-textarea",
+      "social-post-comments-panel",
+      "social-post-publish-panel"
+    ],
+    "loads": []
+  },
+  "social-post-publish-panel": {
+    "module": "social/views/post-publish-panel.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-alert",
+      "lc-avatar",
+      "lc-badge",
+      "lc-button",
+      "lc-icon",
+      "lc-link",
+      "lc-segmented"
+    ],
+    "loads": []
+  },
+  "social-posts-list-view": {
+    "module": "social/views/posts-list-view.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-icon",
+      "lc-input",
+      "lc-kanban",
+      "lc-segmented",
+      "lc-select",
+      "lc-tag"
+    ],
+    "loads": []
+  },
+  "social-profiles-list-view": {
+    "module": "social/views/profiles-list-view.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-icon",
+      "lc-input",
+      "lc-modal",
+      "lc-select"
+    ],
+    "loads": []
+  },
+  "social-scope-picker": {
+    "module": "social/views/scope-picker.js",
+    "style": "social/views/scope-picker.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-dropdown",
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "social-settings-view": {
+    "module": "social/views/settings-view.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-card",
+      "lc-input",
+      "lc-select",
+      "lc-switch"
+    ],
+    "loads": []
+  },
+  "social-sidebar": {
+    "module": "social/views/sidebar.js",
+    "style": "social/views/sidebar.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-icon",
+      "lc-sidebar-section",
+      "lc-tag"
+    ],
+    "loads": []
+  },
+  "social-trial-variants-modal": {
+    "module": "social/views/trial-variants-modal.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-icon",
+      "lc-modal"
+    ],
+    "loads": []
+  },
   "studio-captions-panel": {
     "module": "views/captions-panel.js",
     "style": "views/captions-panel.css",

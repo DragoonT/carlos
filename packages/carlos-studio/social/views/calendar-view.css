@@ -1,0 +1,212 @@
+:where(.social-calendar-view, social-calendar-view) {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--color-surface-dark);
+
+  .social-cal-page {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .social-cal-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .social-cal-spaces {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .social-cal-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .social-cal-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .social-cal-legend-space {
+    opacity: 0.7;
+  }
+
+  .social-cal-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    flex: none;
+  }
+
+  .social-cal-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: auto;
+  }
+
+  .social-cal-label {
+    min-width: 11ch;
+    padding: 2px 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-color);
+    font: inherit;
+    font-size: var(--text-lg);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .social-cal-body {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .social-cal-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+  }
+
+  .social-cal-main {
+    min-width: 0;
+  }
+
+  .social-cal-mini [part~=lc-calendar-grid-view] {
+    padding: 0;
+  }
+
+  .social-cal-mini [part~=lc-calendar-weekday] {
+    font-size: 10px;
+    padding: 2px 0;
+  }
+
+  .social-cal-mini [part~=lc-calendar-day] {
+    min-height: 0;
+    aspect-ratio: 1;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--text-xs);
+  }
+
+  .social-cal-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .social-cal-stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: var(--text-sm);
+  }
+
+  .social-cal-stat dt {
+    color: var(--text-muted);
+  }
+
+  .social-cal-stat dd {
+    margin: 0;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+
+  .social-cal-notice-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .social-cal-week [part~=lc-calendar-week-view] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .social-cal-week [part~=lc-calendar-week-day] {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid var(--color-surface-darker, var(--border-color));
+  }
+
+  .social-cal-week [part~=lc-calendar-week-day-label] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .social-cal-week [part~=lc-calendar-week-day-number] {
+    font-size: 2.25rem;
+    line-height: 1;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .social-cal-week [part~=lc-calendar-week-day-number-today] {
+    color: var(--text-color);
+  }
+
+  .social-cal-week [part~=lc-calendar-weekday-name] {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .social-cal-week [part~=lc-calendar-week-events] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 44px;
+  }
+
+  .social-cal-day {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .social-cal-day-row {
+    cursor: pointer;
+  }
+
+  .social-cal-hint {
+    margin: 8px 0 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  @media (max-width: 860px) {
+    .social-cal-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .social-cal-side {
+      position: static;
+    }
+  }
+}
+

@@ -1,0 +1,148 @@
+:where(.social-calendar-event, social-calendar-event) {
+  display: block;
+
+  .social-cal-event {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px 8px 10px;
+    border-radius: 10px;
+    border-left: 4px solid var(--social-cal-edge, var(--border-color));
+    background: var(--color-surface);
+    box-shadow: var(--shadow-box, none);
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .social-cal-event[draggable="true"] {
+    cursor: grab;
+  }
+
+  .social-cal-time {
+    width: 3.2em;
+    flex: none;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-color);
+  }
+
+  .social-cal-thumb {
+    width: 40px;
+    height: 50px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--color-surface-dark);
+    color: var(--text-muted);
+  }
+
+  .social-cal-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .social-cal-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .social-cal-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+    color: var(--text-color);
+    min-width: 0;
+  }
+
+  .social-cal-title > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .social-cal-sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    min-width: 0;
+  }
+
+  .social-cal-sub > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .social-cal-account {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    color: var(--text-color);
+  }
+
+  .social-cal-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    flex: none;
+  }
+
+  .social-cal-slot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px dashed var(--color-surface-darker, var(--border-color));
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .social-cal-slot:hover {
+    color: var(--text-color);
+    border-color: var(--color-primary);
+  }
+
+  .social-cal-chip {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-bottom: 2px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border-left: 3px solid var(--social-cal-edge, var(--text-muted));
+    background: var(--color-surface-dark);
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--text-color);
+    overflow: hidden;
+  }
+
+  .social-cal-chip[draggable="true"] {
+    cursor: grab;
+  }
+
+  .social-cal-chip-time {
+    flex: none;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .social-cal-chip-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

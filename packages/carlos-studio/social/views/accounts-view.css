@@ -1,0 +1,43 @@
+:where(.social-accounts-view, social-accounts-view) {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--color-surface-dark);
+
+  .sav-page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 28px 48px;
+  }
+
+  .sav-account {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .sav-avatar {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface-light) center / cover no-repeat;
+    color: var(--color-muted);
+  }
+
+  .sav-names {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+
+    span {
+      color: var(--color-muted);
+      font-size: 0.8em;
+    }
+  }
+}

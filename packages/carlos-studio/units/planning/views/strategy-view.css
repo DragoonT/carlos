@@ -1,0 +1,31 @@
+:where(.planning-strategy-view, planning-strategy-view) {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--color-surface-dark);
+}
+
+.planning-strategy-view .strategy-page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.planning-strategy-view .strategy-body {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--font-sans, inherit);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--text-color);
+}
+
+@media (max-width: 760px) {
+  .planning-strategy-view .strategy-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

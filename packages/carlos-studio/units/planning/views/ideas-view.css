@@ -1,0 +1,90 @@
+:where(.planning-ideas-view, planning-ideas-view) {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--color-surface-dark);
+
+  .ideas-page {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .ideas-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ideas-capture-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-muted);
+  }
+
+  .ideas-capture-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ideas-board {
+    min-width: 0;
+  }
+
+  .ideas-card {
+    display: block;
+    cursor: pointer;
+  }
+
+  .ideas-card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .ideas-card-title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-color);
+  }
+
+  .ideas-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .ideas-card-action {
+    margin-left: -6px;
+  }
+
+  .ideas-account {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-color);
+  }
+
+  .ideas-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    flex: none;
+  }
+
+  .ideas-notice-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+}

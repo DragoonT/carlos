@@ -14,6 +14,7 @@ import { whenCarlos } from "@carlos/host";
 import { configureHost, getLibrary } from "@carlos/studio/host/index.js";
 import { MemoryFilesBackend, MemoryLibrary } from "@carlos/studio/host/memory.js";
 import { guessMime, kindForExt } from "@carlos/studio/host/assets.js";
+import { carlosFiles, extOf, granted, objectOf, servedLevel, textOf } from "@carlos/studio/host/carlos.js";
 import { seedDemo } from "./store.js";
 
 /** Studio's root is the person's Pictures folder; its projects are in `Pictures/Projects/<slug>`. */
@@ -28,113 +29,6 @@ let state = null;
 
 /** @type {import("@carlos/studio/host/types.ts").FilesBackend | null} */
 let activeBackend = null;
-
-/** @param {unknown} value @returns {Record<string, unknown>} */
-const objectOf = (value) => (typeof value === "object" && value !== null && !Array.isArray(value) ? /** @type {Record<string, unknown>} */ (value) : {});
-
-/** @param {unknown} value @returns {string} */
-const textOf = (value) => (typeof value === "string" ? value : "");
-
-/** The API level carlOS serves, or 0. @param {Carlos} carlos @returns {Promise<number>} */
-const served = async (carlos) => {
-  try {
-    const info = objectOf(await carlos.ready);
-    const level = info["served"];
-    return typeof level === "number" ? level : 0;
-  } catch {
-    return 0;
-  }
-};
-
-/** @param {Carlos} carlos @param {string} name @returns {boolean} */
-const can = (carlos, name) => {
-  try {
-    return carlos.can(name);
-  } catch {
-    return false;
-  }
-};
-
-/** @param {string} name @returns {string} */
-const extOf = (name) => /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? "bin";
-
-/** @param {Uint8Array} bytes @returns {string} */
-const base64Of = (bytes) => {
-  let text = "";
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  return btoa(text);
-};
-
-/** @param {string} value @returns {Uint8Array} */
-const bytesOf = (value) => {
-  const text = atob(value);
-  const bytes = new Uint8Array(text.length);
-  for (let index = 0; index < text.length; index += 1) bytes[index] = text.charCodeAt(index);
-  return bytes;
-};
-
-/**
- * A `FilesBackend` over carlOS's `files.*`.
- * @param {Carlos} carlos
- * @returns {import("@carlos/studio/host/types.ts").FilesBackend}
- */
-const carlosFiles = (carlos) => ({
-  /** @param {string} path */
-  async read(path) {
-    try {
-      const answer = objectOf(await carlos.request("files.read", [{ path, as: "text" }]));
-      return typeof answer["text"] === "string" ? answer["text"] : null;
-    } catch {
-      return null;
-    }
-  },
-  /** @param {string} path */
-  async readBlob(path) {
-    try {
-      const answer = objectOf(await carlos.request("files.read", [{ path, as: "bytes" }]));
-      const data = textOf(answer["data"]);
-      if (data === "") return null;
-      const bytes = bytesOf(data);
-      return new Blob([/** @type {ArrayBuffer} */ (bytes.buffer)], { type: guessMime(extOf(path)) });
-    } catch {
-      return null;
-    }
-  },
-  /** @param {string} path @param {string | Blob} content */
-  async write(path, content) {
-    if (typeof content === "string") await carlos.request("files.write", [{ path, text: content }]);
-    else await carlos.request("files.write", [{ path, data: base64Of(new Uint8Array(await content.arrayBuffer())) }]);
-  },
-  /** @param {string} path */
-  async delete(path) {
-    await carlos.request("files.remove", [path]);
-  },
-  /** @param {string} dir @returns {Promise<import("@carlos/studio/host/types.ts").FileEntry[]>} */
-  async list(dir) {
-    const answer = objectOf(await carlos.request("files.list", [dir]));
-    const entries = Array.isArray(answer["entries"]) ? answer["entries"] : [];
-    return entries.map((value) => {
-      const entry = objectOf(value);
-      const name = textOf(entry["name"]);
-      const folder = entry["kind"] === "folder";
-      return {
-        path: `${dir.replace(/\/+$/, "")}/${name}`,
-        name,
-        kind: folder ? /** @type {"dir"} */ ("dir") : /** @type {"file"} */ ("file"),
-        size: typeof entry["size"] === "number" ? entry["size"] : 0,
-        modified: typeof entry["modified"] === "number" ? entry["modified"] : 0,
-      };
-    });
-  },
-  /** @param {string} path */
-  async exists(path) {
-    try {
-      return (await carlos.request("files.stat", [{ path }])) !== null;
-    } catch {
-      return false;
-    }
-  },
-});
 
 /**
  * The library Studio reads, over `library.list` and `media.pick`, with the
@@ -218,7 +112,7 @@ const libraryFor = (carlos, live, backend) => {
     libraryHashFromUri: hashOfUri,
     async readTranscript(/** @type {string} */ hashOrUri) {
       const hash = hashOfUri(hashOrUri) ?? hashOrUri;
-      if (carlos !== null && live && can(carlos, "library:all")) {
+      if (carlos !== null && live && granted(carlos, "library:all")) {
         try {
           const answer = await carlos.request("library.transcript", [{ hash }]);
           if (answer !== null && typeof answer === "object") return answer;
@@ -267,7 +161,7 @@ const connect = async () => {
 
   const carlos = /** @type {Carlos | null} */ (/** @type {unknown} */ (await whenCarlos()));
   if (carlos === null) return;
-  if ((await served(carlos)) < LEVEL || !can(carlos, "files:pictures")) return;
+  if ((await servedLevel(carlos)) < LEVEL || !granted(carlos, "files:pictures")) return;
   const backend = carlosFiles(carlos);
   activeBackend = backend;
   const live = libraryFor(carlos, true, backend);
