@@ -255,8 +255,14 @@ a timer from a Clock whose tool appears only once it is open.
 
 Step 4, carlOS's own apps: People, Phone and Messages register their tools through Light's
 `@lightstart/webmcp` (written in step 6, Light 307ac3c, the one place that knows `document.modelContext`
-and `window.toolManager`). Carlos's built-in `find_contact`, `read_messages` and `send_message`
-stay until step 5 lets him open an app for its tools; then the duplicates go.
+and `window.toolManager`). Each app declares them in `src/lib/tools.js` (Node tests in
+`test/tools.test.js`, a registration test in `test/tools.browser.test.js`) and registers them in
+its controller's `connected()`, owned by the controller (`$own`) so they go when it does; a tool
+reads the live rows when it is called. People offers `find_person` and `add_person`; Phone `recent_calls` and
+`place_call`; Messages `read_conversation` (its text marked untrusted) and `send_message`; each
+reuses the controller's existing search, create, place and send paths. Carlos's built-in
+`find_contact`, `read_messages` and `send_message` stay until step 5 lets him open an app for its
+tools; then the duplicates go.
 
 Where the rest attaches:
 - step 4: an app's frame is already recognised by its `<id>.apps.localhost` origin, and
