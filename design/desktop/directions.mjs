@@ -134,141 +134,222 @@ carlos-taskbar .app-icon.settings { background: var(--steel); }
 .dialog .dfoot { padding: 16px 22px 20px; }
 .setrow { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 20px; }
 .setrow .k2 { display: grid; place-items: center; width: 38px; height: 38px; flex: none; color: #fff; }
-/* Studio and editor (Dec 13): the live mix and the cut. The preview is the largest surface, the
-   rails and trays stay quiet around it, and only Record and its chip are crimson. */
-.st-main { display: grid; grid-template-columns: 220px 1fr 260px; flex: 1; min-height: 0; }
-.st-rail { display: flex; flex-direction: column; min-height: 0; background: var(--pane); overflow: hidden; }
-.st-rail-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
-.st-rail-head .name { font: var(--type-label); color: var(--text); }
-.st-scene { position: relative; display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 16px; }
-.st-scene:hover { background: var(--hover); }
-.st-scene.sel { background: var(--chrome); }
-.st-scene.sel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
-.st-thumb { display: grid; place-items: center; width: 46px; height: 30px; flex: none; background: var(--raised); color: var(--text2); }
-.st-scene.sel .st-thumb { color: var(--text); }
-.st-scene .st-name { display: block; font: var(--type-label); color: var(--text2); }
-.st-scene.sel .st-name { color: var(--text); }
-.st-scene .st-sub { display: block; margin-top: 2px; font: var(--type-caption); color: var(--text2); }
-.st-new { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px; color: var(--text2); font: var(--type-label); }
-.st-new:hover { background: var(--hover); color: var(--text); }
-.st-stagecol { display: grid; place-items: center; min-height: 0; padding: 16px; background: var(--surface); }
-.st-screen { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 100%; background: #0c0e15; overflow: hidden; }
-.st-demo { position: absolute; inset: 0; padding: 24px 28px; }
-.st-demo::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(circle, var(--text3) 1px, transparent 1.4px); background-size: 22px 22px; opacity: 0.4; pointer-events: none; }
-.st-demo > * { position: relative; z-index: 1; }
-.st-nav { display: flex; justify-content: center; gap: 0; }
-.st-hit { display: block; padding: 10px 22px; color: var(--text); font: var(--type-label); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.st-hit + .st-hit { margin-left: -1.5px; }
-.st-hit.on { background: var(--raised); }
-.st-hero { position: absolute; left: 28px; top: 92px; max-width: 54%; }
-.st-ep { color: var(--text2); font: var(--type-caption); }
-.st-title { margin-top: 8px; color: var(--text); font: 300 34px/1.05 var(--font); letter-spacing: -0.01em; }
-.st-sub { margin-top: 10px; color: var(--text2); font: var(--type-body); }
-.st-hud { position: absolute; top: 24px; right: 24px; padding: 7px 10px; background: var(--surface); color: var(--text2); font: var(--type-caption); }
-.st-hud b { color: var(--text); font-weight: 600; }
-.st-rec-chip { position: absolute; top: 24px; left: 24px; display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; background: var(--crimson); color: var(--text); font: 600 12px/1 var(--font); }
-.st-rec-chip i { width: 8px; height: 8px; background: var(--text); }
-.st-code { position: absolute; left: 24px; bottom: 24px; width: 360px; padding: 10px 12px; background: var(--surface); color: var(--text2); font: 12px/1.7 var(--mono); }
-.st-code-top { margin-bottom: 4px; color: var(--text2); font: 600 12px/1.3 var(--mono); }
-.st-line { display: flex; gap: 10px; white-space: nowrap; }
-.st-line.hot { margin: 0 -12px; padding: 0 12px; background: var(--raised); box-shadow: inset 2px 0 0 var(--accent); color: var(--text); }
-.st-ln { width: 16px; flex: none; text-align: right; color: var(--text2); }
-.st-pip { position: absolute; right: 24px; bottom: 24px; width: 150px; height: 150px; overflow: hidden; box-shadow: var(--shadow2); }
-.st-pip img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.st-insp { display: flex; flex-direction: column; min-height: 0; background: var(--pane); overflow: hidden; }
-.st-insp-head { padding: 16px 16px 10px; }
-.st-insp-head .name { font: 300 20px/1.2 var(--font); color: var(--text); }
-.st-insp-head .sub { margin-top: 2px; font: var(--type-caption); color: var(--text2); }
-.st-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; padding: 0 16px; }
-.st-field .k { color: var(--text2); font: var(--type-label); }
-.st-field .v { color: var(--text); font: var(--type-label); }
-.st-slider { padding: 4px 16px 10px; }
-.st-slider .slider { width: 100%; }
-.st-sec { margin: 16px 16px 6px; font: var(--type-caption); color: var(--text2); }
-.st-sources { display: flex; align-items: center; gap: 8px; height: 88px; padding: 0 16px; background: var(--chrome); flex: none; }
-.st-src-label { width: 64px; flex: none; color: var(--text2); font: var(--type-caption); }
-.st-source { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 88px; height: 58px; flex: none; background: var(--raised); color: var(--text2); font: var(--type-label); text-align: center; }
-.st-source.sel { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
-.st-source .st-icon { color: var(--text2); }
-.st-source.sel .st-icon { color: var(--accent); }
-.st-source.add { width: 118px; }
-.st-record { display: flex; align-items: center; gap: 18px; height: 64px; padding: 0 16px; background: var(--surface); flex: none; }
-.st-mic { display: flex; align-items: center; gap: 10px; color: var(--text2); font: var(--type-label); }
-.st-meter { display: flex; align-items: flex-end; gap: 2px; height: 20px; }
-.st-meter i { width: 3px; background: var(--text3); }
-.st-meter i.on { background: var(--text2); }
-.st-mic-on { display: flex; align-items: center; gap: 8px; color: var(--text2); font: var(--type-label); }
-.st-timer { font: 300 22px/1 var(--font); color: var(--text); font-variant-numeric: tabular-nums; }
-.st-recchip { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; background: var(--crimson); color: var(--text); font: 600 12px/1 var(--font); }
-.st-recchip i { width: 8px; height: 8px; background: var(--text); }
-.st-end { margin-left: auto; display: flex; align-items: center; gap: 18px; }
-.st-save { color: var(--text2); font: var(--type-label); }
-.st-recbtn { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 20px; background: var(--crimson); color: var(--text); font: 600 13px/1 var(--font); }
-.st-recbtn .dot { width: 12px; height: 12px; background: var(--text); }
-.st-recbtn .sq { width: 11px; height: 11px; background: var(--text); }
-.ed-rail { display: flex; flex-direction: column; min-height: 0; background: var(--pane); overflow: hidden; }
-.ed-media { padding: 6px 0 8px; }
-.ed-media-head { padding: 8px 16px; font: var(--type-caption); color: var(--text2); }
-.ed-asset { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; }
-.ed-asset .th { display: grid; place-items: center; width: 34px; height: 22px; flex: none; background: var(--raised); color: var(--text2); }
-.ed-asset .nm { flex: 1; min-width: 0; font: var(--type-label); color: var(--text2); }
-.ed-asset .ln { font: var(--type-caption); color: var(--text2); }
-.ed-centre { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
-.ed-preview-wrap { flex: 1; min-height: 0; display: grid; place-items: center; padding: 16px; }
-.ed-preview { box-shadow: var(--shadow2); }
-.ed-preview .st-demo { padding: 18px 22px; }
-.ed-preview .st-hero { left: 22px; top: 68px; max-width: 58%; }
-.ed-preview .st-title { font-size: 28px; }
-.ed-preview .st-sub { font-size: 13px; }
-.ed-preview .st-hud { top: 18px; right: 22px; }
-.ed-preview .st-code { left: 22px; bottom: 22px; width: 300px; }
-.ed-preview .st-pip { right: 22px; bottom: 22px; width: 112px; height: 112px; }
-.ed-transport { display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 18px; background: var(--chrome); flex: none; }
-.ed-play { display: grid; place-items: center; width: 30px; height: 30px; flex: none; background: var(--raised); color: var(--text); }
-.ed-time { font: var(--type-label); color: var(--text); font-variant-numeric: tabular-nums; }
-.ed-time .rest { color: var(--text2); }
-.ed-scrub { flex: 1; height: 3px; background: var(--raised); }
-.ed-scrub i { display: block; height: 100%; background: var(--accent); }
-.ed-fmt { color: var(--text2); font: var(--type-caption); }
-.ed-timeline { display: flex; flex-direction: column; height: 212px; flex: none; background: var(--pane); }
-.ed-tl-head { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 16px; flex: none; }
-.ed-tl-head .name { font: var(--type-label); color: var(--text); }
-.ed-tl-body { position: relative; flex: 1; min-height: 0; padding: 0 16px 12px; }
-.ed-ruler { display: flex; justify-content: space-between; height: 18px; margin-left: 72px; color: var(--text2); font: var(--type-caption); font-variant-numeric: tabular-nums; }
-.ed-track { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: center; margin-top: 6px; }
-.ed-track .lbl { color: var(--text2); font: var(--type-caption); }
-.ed-lane { display: flex; gap: 2px; min-width: 0; }
-.ed-clip { display: flex; flex-direction: column; justify-content: center; min-width: 0; height: 44px; padding: 0 10px; background: var(--raised); }
-.ed-clip.sel { box-shadow: inset 0 0 0 2px var(--accent); }
-.ed-clip .clipname { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--type-label); color: var(--text); }
-.ed-clip .cliplen { font: var(--type-caption); color: var(--text2); }
-.ed-cap { display: flex; align-items: center; min-width: 0; height: 26px; padding: 0 8px; background: var(--surface); overflow: hidden; }
-.ed-cap span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--type-caption); color: var(--text2); }
-.ed-music { display: flex; align-items: center; height: 34px; padding: 0 8px; background: var(--surface); }
-.ed-wave { display: flex; align-items: center; gap: 2px; width: 100%; height: 100%; }
-.ed-wave i { flex: 1; min-width: 1px; background: var(--text3); }
-.ed-playhead { position: absolute; top: 16px; bottom: 12px; width: 2px; background: var(--accent); }
-.ed-playhead::before { content: ""; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; background: var(--accent); }
-.ed-insp { display: flex; flex-direction: column; min-height: 0; background: var(--pane); overflow: hidden; padding-bottom: 12px; }
-.ed-insp-head { padding: 16px 16px 4px; font: var(--type-caption); color: var(--text2); }
-.ed-clipname { padding: 0 16px; font: 300 22px/1.2 var(--font); color: var(--text); }
-.ed-insp .sub { padding: 2px 16px 12px; font: var(--type-caption); color: var(--text2); }
-.ed-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 16px; }
-.ed-row .k { color: var(--text2); font: var(--type-label); }
-.ed-row .v { color: var(--text); font: var(--type-label); font-variant-numeric: tabular-nums; }
-.ex-label { margin: 12px 0 6px; font: var(--type-caption); color: var(--text2); }
-.ex-ratios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.ex-ratio { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 10px; background: var(--raised); color: var(--text2); font: var(--type-label); }
-.ex-ratio.sel { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
-.ex-box { display: block; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--text2); }
-.ex-ratio.sel .ex-box { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.ex-box.r916 { width: 34px; height: 60px; }
-.ex-box.r11 { width: 48px; height: 48px; }
-.ex-box.r169 { width: 72px; height: 40px; }
-.ex-dim { font: var(--type-caption); color: var(--text2); }
-.ex-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 0 14px; margin-top: 4px; background: var(--raised); }
-.ex-field .k { color: var(--text2); font: var(--type-label); }
-.ex-field .v { color: var(--text); font: var(--type-label); }
+/* Studio and editor (Dec 13): the episode drives both tools. The chrome stays carlOS: square
+   corners, the night theme's tokens, Metro type. The stage is the produced video, so it may use
+   colour, radii, shadows and real images; crimson is the record light and nothing else. */
+.st-head { display: flex; align-items: center; gap: 24px; height: 58px; padding: 0 22px; background: var(--surface); border-bottom: 1px solid var(--border-color); flex: none; }
+.st-ep-head { flex: 1; min-width: 0; }
+.st-ep-name { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); font: 300 18px/1.2 var(--font); }
+.st-format { display: flex; gap: 2px; flex: none; padding: 2px; background: var(--pane); }
+.st-format span { display: grid; place-items: center; min-width: 58px; height: 30px; color: var(--text2); font: 14px/1 var(--font); font-variant-numeric: tabular-nums; }
+.st-format span.on { background: var(--chrome); color: var(--text); font-weight: 600; }
+
+.st-main { display: grid; grid-template-columns: 300px 1fr 250px; flex: 1; min-height: 0; }
+.st-rail { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--pane); border-right: 1px solid var(--border-color); }
+.st-rail-title { padding: 18px 20px 10px; color: var(--text); font: 600 15px/1.3 var(--font); }
+.st-beat { display: grid; grid-template-columns: 16px 1fr auto; gap: 12px; align-items: start; min-height: 56px; padding: 11px 20px; color: var(--text2); }
+.st-beat .mark { display: grid; place-items: center; width: 16px; height: 18px; color: var(--text2); }
+.st-beat.on { background: var(--raised); box-shadow: inset 3px 0 0 var(--text); }
+.st-beat.on .mark::after { content: ""; width: 5px; height: 5px; background: var(--text); }
+.st-beat .nm { display: block; color: inherit; font: 15px/1.25 var(--font); }
+.st-beat.on .nm { color: var(--text); font-weight: 600; }
+.st-beat .sc { display: block; margin-top: 3px; color: var(--text2); font: 13px/1.3 var(--font); }
+.st-beat .ln { color: var(--text2); font: 13px/1.3 var(--font); font-variant-numeric: tabular-nums; }
+.st-beat.done .nm { color: var(--text); }
+.st-prog { display: block; height: 3px; margin-top: 8px; background: rgba(238, 240, 244, 0.14); }
+.st-prog i { display: block; height: 100%; background: var(--crimson); }
+.st-cue { margin: 4px 20px 16px 48px; color: var(--text); font: 300 22px/1.3 var(--font); }
+.st-addbeat { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; color: var(--text2); font: 14px/1 var(--font); }
+.st-keycap { margin: 4px 20px 0; color: var(--text2); font: 13px/1.4 var(--font); }
+
+.st-centre { display: flex; flex-direction: column; min-height: 0; background: #1c1d21; }
+.st-stage-area { flex: 1; min-height: 0; display: grid; place-items: center; padding: 20px 16px 12px; }
+.st-stage-wrap { position: relative; display: flex; max-height: 100%; }
+.st-frame { position: relative; }
+.st-frame.rec { outline: 2px solid var(--crimson); outline-offset: 0; }
+
+.st-botbar { display: flex; align-items: center; justify-content: center; gap: 22px; height: 96px; padding: 0 14px; background: var(--surface); border-top: 1px solid var(--border-color); flex: none; }
+.st-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 66px; padding: 0; border: 0; background: none; color: var(--text2); font: 13px/1 var(--font); }
+.st-opt .ic { position: relative; display: grid; place-items: center; width: 44px; height: 44px; background: var(--raised); color: var(--text); }
+.st-opt .meter { position: absolute; left: 9px; right: 9px; bottom: 5px; display: flex; align-items: flex-end; gap: 2px; height: 9px; }
+.st-opt .meter i { flex: 1; background: var(--text2); }
+.st-timer { margin-left: 10px; color: var(--text); font: 300 34px/1 var(--font); font-variant-numeric: tabular-nums; }
+.st-recbtn { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.st-recbtn .hit { display: grid; place-items: center; width: 64px; height: 64px; }
+.st-recbtn .dot { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--crimson); box-shadow: 0 2px 12px rgba(229, 72, 77, 0.4); }
+.st-recbtn .stopsq { width: 18px; height: 18px; background: #fff; }
+.st-recbtn .key { color: var(--text2); font: 13px/1 var(--font); }
+
+/* The produced video (content, not chrome): its own colour, radii, shadows and images. Every size is
+   a multiple of --u, one hundredth of the frame's width, so the same helper draws the stage, the
+   scene miniatures and the export frames. */
+.pv { position: relative; aspect-ratio: 9 / 16; overflow: hidden; background: radial-gradient(120% 70% at 15% 0%, #4c5be0 0%, transparent 60%), radial-gradient(110% 70% at 100% 100%, #c2367f 0%, transparent 58%), #191b3a; font-family: "Selawik", "Segoe UI", system-ui, sans-serif; color: #111827; }
+.pv.r11 { aspect-ratio: 1 / 1; }
+.pv.r169 { aspect-ratio: 16 / 9; }
+.pv-win { position: absolute; left: calc(var(--u) * 6); right: calc(var(--u) * 6); top: calc(var(--u) * 8); bottom: calc(var(--u) * 8); display: flex; flex-direction: column; border-radius: calc(var(--u) * 3.6); background: #fff; overflow: hidden; box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(0, 0, 0, 0.35), 0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(0, 0, 0, 0.22); }
+.pv.scene-code .pv-win { bottom: calc(var(--u) * 64); }
+.pv.scene-demo .pv-win, .pv.scene-democam .pv-win { bottom: calc(var(--u) * 44); }
+.pv.r11 .pv-win { top: calc(var(--u) * 6); bottom: calc(var(--u) * 40); }
+.pv.r169 .pv-win { left: calc(var(--u) * 4); right: calc(var(--u) * 44); top: calc(var(--u) * 4); bottom: calc(var(--u) * 4); }
+.pv-bar { flex: none; height: calc(var(--u) * 5.6); display: flex; align-items: center; gap: calc(var(--u) * 1.2); padding: 0 calc(var(--u) * 2.6); background: #eef0f3; border-bottom: calc(var(--u) * 0.2) solid #dde1e7; }
+.pv-dots { display: flex; gap: calc(var(--u) * 1.1); }
+.pv-dots i { width: calc(var(--u) * 1.5); height: calc(var(--u) * 1.5); border-radius: 50%; background: #c9ccd2; }
+.pv-dots i:nth-child(1) { background: #ff5f57; }
+.pv-dots i:nth-child(2) { background: #febc2e; }
+.pv-dots i:nth-child(3) { background: #28c840; }
+.pv-url { flex: 1; height: calc(var(--u) * 2.6); margin-left: calc(var(--u) * 1.6); border-radius: calc(var(--u) * 1.3); background: #e3e6eb; }
+.pv-page { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: calc(var(--u) * 2.4); padding: calc(var(--u) * 3.2) calc(var(--u) * 3.4); background: linear-gradient(#fcfcfe, #f3f4f7); }
+.pv.r11 .pv-page, .pv.r169 .pv-page { justify-content: flex-start; }
+.pv-row { display: flex; align-items: flex-start; justify-content: space-between; gap: calc(var(--u) * 2); }
+.pv-copy { margin-top: calc(var(--u) * 1.2); }
+.pv-eyebrow { color: #111827; font: 700 calc(var(--u) * 4.6)/1.15 "Selawik", system-ui, sans-serif; letter-spacing: -0.01em; }
+.pv-copy p { max-width: calc(var(--u) * 82); margin: calc(var(--u) * 1.4) 0 0; color: #4b5563; font: 400 calc(var(--u) * 2.9)/1.5 "Selawik", system-ui, sans-serif; }
+.pv.r11 .pv-copy, .pv.r169 .pv-copy { display: none; }
+.pv-sel { color: #6b7280; font: calc(var(--u) * 2.5)/1.2 "Noto Sans Mono", ui-monospace, monospace; letter-spacing: -0.01em; }
+.pv-hud { padding: calc(var(--u) * 0.9) calc(var(--u) * 1.8); border: calc(var(--u) * 0.2) solid #dfe3ea; border-radius: calc(var(--u) * 1.2); background: #eef0f4; color: #111827; font: 600 calc(var(--u) * 2.4)/1.2 "Selawik", system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pv-hud b { color: #0b0d12; }
+.pv-nav { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 2.6); padding: calc(var(--u) * 2.6); border-radius: calc(var(--u) * 1.6); background: repeating-linear-gradient(45deg, #f5a524 0 calc(var(--u) * 0.9), #f7b84a calc(var(--u) * 0.9) calc(var(--u) * 2.2)); }
+.pv-nav a { display: grid; place-items: center; height: calc(var(--u) * 10.5); border-radius: calc(var(--u) * 1.4); background: #fff; color: #111827; font: 600 calc(var(--u) * 4.4)/1 "Selawik", system-ui, sans-serif; text-decoration: none; box-shadow: 0 calc(var(--u) * 0.6) calc(var(--u) * 1.4) rgba(0, 0, 0, 0.10); }
+.pv-measure { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.5); color: #3a2a05; font: 700 calc(var(--u) * 2)/1 "Noto Sans Mono", ui-monospace, monospace; }
+.pv-measure i { position: relative; display: block; width: calc(var(--u) * 3.2); height: calc(var(--u) * 0.35); background: #3a2a05; }
+.pv-measure i::before, .pv-measure i::after { content: ""; position: absolute; top: calc(var(--u) * -0.9); width: calc(var(--u) * 0.35); height: calc(var(--u) * 2.1); background: #3a2a05; }
+.pv-measure i::before { left: 0; }
+.pv-measure i::after { right: 0; }
+.pv-code { position: absolute; left: calc(var(--u) * 6); right: calc(var(--u) * 6); bottom: calc(var(--u) * 6); height: calc(var(--u) * 54); overflow: hidden; padding: calc(var(--u) * 2.4) 0; border-radius: calc(var(--u) * 3.2); background: #14161c; box-shadow: 0 calc(var(--u) * 5) calc(var(--u) * 10) rgba(0, 0, 0, 0.42), inset 0 0 0 calc(var(--u) * 0.2) rgba(255, 255, 255, 0.07); font-family: "Noto Sans Mono", ui-monospace, monospace; }
+.pv.r11 .pv-code { bottom: calc(var(--u) * 6); height: calc(var(--u) * 32); }
+.pv.r169 .pv-code { left: auto; right: calc(var(--u) * 4); top: calc(var(--u) * 4); bottom: calc(var(--u) * 4); width: calc(var(--u) * 38); height: auto; }
+.pv.r169 .pv-line { gap: calc(var(--u) * 1.4); padding: 0 calc(var(--u) * 2.2); font-size: calc(var(--u) * 2.2); }
+.pv.r169 .pv-ln { width: calc(var(--u) * 2.6); }
+.pv.r169 .pv-code-top { padding: 0 calc(var(--u) * 2.2); font-size: calc(var(--u) * 2); }
+.pv-code-top { display: flex; align-items: center; gap: calc(var(--u) * 1); margin-bottom: calc(var(--u) * 1.4); padding: 0 calc(var(--u) * 3); color: #8b93a1; font-size: calc(var(--u) * 2.2); }
+.pv-file { padding: calc(var(--u) * 0.3) calc(var(--u) * 1); border-radius: calc(var(--u) * 0.8); background: rgba(255, 255, 255, 0.06); }
+.pv-line { display: flex; gap: calc(var(--u) * 2); padding: 0 calc(var(--u) * 3); white-space: pre; color: #c7ccd6; font-size: calc(var(--u) * 2.5); line-height: 1.8; }
+.pv-line.hot { background: rgba(125, 211, 252, 0.10); box-shadow: inset calc(var(--u) * 0.6) 0 0 #7dd3fc; }
+.pv-ln { width: calc(var(--u) * 3); flex: none; text-align: right; color: #4b5563; }
+.tk-p { color: #6b7280; }
+.tk-sel { color: #c4b5fd; }
+.tk-prop { color: #7dd3fc; }
+.tk-val { color: #fca5a5; }
+.tk-tag { color: #7dd3fc; }
+.tk-txt { color: #e5e7eb; }
+.pv-cam { position: absolute; right: calc(var(--u) * 7); bottom: calc(var(--u) * 10); width: calc(var(--u) * 30); height: calc(var(--u) * 30); padding: calc(var(--u) * 0.8); border-radius: 28%; background: #fff; box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 8) rgba(0, 0, 0, 0.42); }
+.pv.scene-code .pv-cam { bottom: calc(var(--u) * 66); }
+.pv.r169 .pv-cam { display: none; }
+.pv-face { display: block; width: 100%; height: 100%; border-radius: 24%; background: url(../demo-person/candidates/8.jpg) 38% 22% / cover; }
+.pv-camfill { position: absolute; inset: 0; background: url(../demo-person/candidates/8.jpg) 40% 20% / cover; }
+.pv-camfill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.18)); }
+.pv-hook { position: absolute; left: calc(var(--u) * 8); right: calc(var(--u) * 8); top: 60%; transform: translateY(-50%); padding: calc(var(--u) * 2.4) calc(var(--u) * 2.4); border-radius: calc(var(--u) * 2.4); background: rgba(10, 12, 18, 0.72); box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(0, 0, 0, 0.32); color: #fff; text-align: center; font: 700 calc(var(--u) * 7.2)/1.14 "Selawik", system-ui, sans-serif; letter-spacing: -0.015em; text-shadow: 0 calc(var(--u) * 0.2) calc(var(--u) * 0.6) rgba(0, 0, 0, 0.5); }
+.pv-cap { position: absolute; left: calc(var(--u) * 6); right: calc(var(--u) * 33); bottom: calc(var(--u) * 68); padding: calc(var(--u) * 1.6) calc(var(--u) * 1.8); border-radius: calc(var(--u) * 2); background: rgba(10, 12, 18, 0.72); color: #fff; text-align: center; font: 700 calc(var(--u) * 3.9)/1.25 "Selawik", system-ui, sans-serif; text-shadow: 0 calc(var(--u) * 0.2) calc(var(--u) * 0.6) rgba(0, 0, 0, 0.5); }
+
+.st-insp { margin-top: auto; background: var(--chrome); box-shadow: var(--shadow2); }
+.st-insp-head { display: flex; align-items: baseline; gap: 7px; padding: 13px 14px 9px; border-bottom: 1px solid var(--border-color); }
+.st-insp-head .nm { color: var(--text); font: 300 18px/1.2 var(--font); }
+.st-insp-head .sub { color: var(--text2); font: 13px/1 var(--font); }
+.st-insp-sec { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 0 14px; }
+.st-insp-sec .k { color: var(--text2); font: 14px/1 var(--font); }
+.st-insp-sec .v { color: var(--text); font: 14px/1 var(--font); font-variant-numeric: tabular-nums; }
+.st-shapes { display: flex; gap: 6px; }
+.st-shape { display: grid; place-items: center; width: 38px; height: 34px; padding: 0; border: 1px solid var(--border-color); background: var(--surface); }
+.st-shape span { display: block; width: 15px; height: 15px; border: 1.5px solid var(--text2); }
+.st-shape.on { border-color: var(--text); background: var(--raised); }
+.st-shape.on span { border-color: var(--text); }
+.st-insp-slider { padding: 0 14px 4px; }
+.st-insp-slider lc-slider { width: 100%; }
+.st-insp lc-switch { --lc-switch-checked-track-background: var(--text); --lc-switch-thumb-background: var(--pane); }
+.st-backdrop { display: block; padding: 10px 14px 14px; }
+.st-backdrop .k { display: block; margin-bottom: 8px; }
+.st-swatches { display: flex; gap: 6px; }
+.st-swatch { width: 38px; height: 38px; background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4); }
+.st-swatch.on { outline: 2px solid var(--text); outline-offset: 1px; }
+
+.st-right { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 14px 16px; background: var(--pane); border-left: 1px solid var(--border-color); overflow: hidden; }
+.st-scenes-v { display: flex; flex-direction: column; gap: 8px; }
+.st-scene { display: flex; gap: 11px; align-items: center; }
+.st-scene .thumbwrap { width: 46px; height: 82px; flex: none; }
+.st-thumb { display: block; width: 56px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border-color); }
+.st-thumb.live { box-shadow: inset 0 0 0 2px var(--text); }
+.st-scene-l { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.st-scene-l .key { color: var(--text2); font: 600 14px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+.st-scene-l .t { color: var(--text2); font: 14px/1.2 var(--font); }
+.st-scene.live .key { color: var(--text); }
+.st-scene.live .t { color: var(--text); font-weight: 600; }
+.st-add { display: flex; align-items: center; gap: 7px; height: 34px; color: var(--text2); font: 14px/1 var(--font); }
+.st-dim { opacity: 0.45; }
+
+/* Editor */
+.ed-head { display: flex; align-items: center; gap: 20px; height: 58px; padding: 0 22px; background: var(--surface); border-bottom: 1px solid var(--border-color); flex: none; }
+.ed-title { flex: 1; min-width: 0; }
+.ed-title .nm { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); font: 300 18px/1.2 var(--font); }
+.ed-title .meta { margin-top: 3px; color: var(--text2); font: 13px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+.ed-main { display: grid; grid-template-columns: 560px 1fr; flex: 1; min-height: 0; }
+.ed-transcriptcol { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--pane); border-right: 1px solid var(--border-color); }
+.ed-quick { display: flex; gap: 8px; padding: 13px 22px; border-bottom: 1px solid var(--border-color); flex: none; }
+.ed-q { display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 14px; border: 1px solid var(--border-color); background: var(--raised); color: var(--text); font: 14px/1 var(--font); }
+.ed-q svg { color: var(--text2); }
+.ed-transcript { flex: 1; min-height: 0; overflow: hidden; padding: 18px 26px 8px; }
+.ed-beat-h { display: flex; align-items: baseline; gap: 10px; margin: 15px 0 6px; }
+.ed-beat-h:first-child { margin-top: 0; }
+.ed-beat-h .h { color: var(--text2); font: 600 13px/1.2 var(--font); letter-spacing: 0.08em; text-transform: uppercase; }
+.ed-beat-h .t { color: var(--text3); font: 13px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+.ed-words { margin: 0; color: var(--text); font: 400 16px/1.6 var(--font); }
+.ed-words .filler { text-decoration: underline dotted var(--text3); text-underline-offset: 3px; }
+.ed-words .cut { color: var(--text3); text-decoration: line-through; }
+.ed-words .now { background: var(--raised); box-shadow: 0 0 0 2px var(--raised); color: var(--text); }
+.ed-transcap { padding: 10px 26px 14px; border-top: 1px solid var(--border-color); color: var(--text2); font: 13px/1.3 var(--font); }
+.ed-prevcol { display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+.ed-prevwrap { flex: 1; min-height: 0; display: grid; place-items: center; padding: 14px; background: #1c1d21; overflow: hidden; }
+.ed-transport { display: flex; align-items: center; justify-content: center; gap: 18px; height: 56px; border-top: 1px solid var(--border-color); flex: none; }
+.ed-tbtn { display: grid; place-items: center; width: 40px; height: 40px; color: var(--text); }
+.ed-play { display: grid; place-items: center; width: 44px; height: 44px; background: var(--text); color: var(--surface); }
+.ed-tm { margin-left: 6px; color: var(--text); font: 14px/1 var(--font); font-variant-numeric: tabular-nums; }
+.ed-tl { position: relative; height: 200px; padding: 12px 22px 14px; background: var(--pane); border-top: 1px solid var(--border-color); flex: none; display: flex; flex-direction: column; gap: 9px; }
+.ed-ruler { display: flex; justify-content: space-between; color: var(--text3); font: 13px/1 var(--font); font-variant-numeric: tabular-nums; }
+.ed-tl-body { position: relative; display: flex; flex-direction: column; gap: 9px; min-height: 0; }
+.ed-blocks { display: flex; gap: 3px; height: 60px; }
+.ed-block { position: relative; min-width: 0; overflow: hidden; border: 1px solid rgba(245, 165, 36, 0.42); background: rgba(245, 165, 36, 0.16); }
+.ed-block.on { box-shadow: inset 0 0 0 1.5px rgba(245, 165, 36, 0.95); }
+.ed-thumbs { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; gap: 2px; }
+.ed-thumbs span { position: relative; flex: 1; background: radial-gradient(120% 70% at 15% 0%, #4c5be0 0%, transparent 60%), radial-gradient(110% 70% at 100% 100%, #c2367f 0%, transparent 58%), #191b3a; }
+.ed-thumbs span::after { content: ""; position: absolute; left: 20%; right: 20%; top: 22%; bottom: 36%; border-radius: 1px; background: #fff; opacity: 0.94; }
+.ed-thumbs span::before { content: ""; position: absolute; right: 22%; bottom: 14%; width: 24%; height: 24%; border-radius: 2px; background: #1d2027; }
+.ed-block::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 52%; background: linear-gradient(rgba(24, 16, 2, 0), rgba(24, 16, 2, 0.85)); }
+.ed-block-l { position: absolute; left: 8px; bottom: 16px; z-index: 2; display: flex; align-items: baseline; gap: 8px; max-width: calc(100% - 16px); }
+.ed-block .bn { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #ffe6bd; font: 600 12px/1.1 var(--font); letter-spacing: 0.05em; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+.ed-block .bl { flex: none; color: #f3d6a4; font: 13px/1.1 var(--font); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+.ed-wave-in { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; align-items: flex-end; gap: 1px; height: 16px; padding: 0 1px; }
+.ed-wave-in i { flex: 1; min-width: 1px; background: rgba(255, 214, 150, 0.78); }
+.ed-caps { display: flex; align-items: center; gap: 6px; height: 30px; overflow: hidden; }
+.ed-cap { flex: none; padding: 6px 11px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--raised); color: var(--text2); font: 13px/1 var(--font); white-space: nowrap; }
+.ed-music { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; height: 30px; padding: 0 10px; background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(139, 92, 246, 0.4); }
+.ed-music .tr { color: #cbb8fa; font: 13px/1 var(--font); white-space: nowrap; }
+.ed-music .cc { color: #cbb8fa; font: 13px/1 var(--font); white-space: nowrap; }
+.ed-wave { display: flex; align-items: center; gap: 2px; height: 16px; }
+.ed-wave i { flex: 1; min-width: 1px; background: rgba(167, 139, 250, 0.85); }
+.ed-playhead { position: absolute; top: 26px; bottom: 14px; width: 2px; background: var(--text); z-index: 5; pointer-events: none; }
+.ed-playhead::before { content: ""; position: absolute; top: -5px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--text); }
+
+/* Export */
+.ex-scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 40; }
+.ex-dialog { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1320px; max-height: 800px; display: flex; flex-direction: column; background: var(--chrome); box-shadow: var(--shadow3); z-index: 41; }
+.ex-dhead { padding: 20px 26px 6px; }
+.ex-dhead .nm { color: var(--text); font: 300 22px/1.2 var(--font); }
+.ex-dhead .sub { margin-top: 3px; color: var(--text2); font: 13px/1 var(--font); }
+.ex-body { padding: 8px 26px 0; }
+.ex-prevs { display: flex; align-items: flex-start; justify-content: center; gap: 26px; }
+.ex-prev { display: flex; flex-direction: column; gap: 9px; flex: none; }
+.ex-frame { position: relative; height: 340px; overflow: hidden; background: #121316; box-shadow: inset 0 0 0 1px var(--border-color); }
+.ex-frame .pv { position: absolute; top: 0; left: 0; }
+.ex-safe { position: absolute; left: 0; right: 0; z-index: 3; background: rgba(0, 0, 0, 0.34); border-block: 1px dashed rgba(238, 240, 244, 0.55); }
+.ex-check { display: flex; align-items: center; gap: 8px; color: var(--text); font: 14px/1 var(--font); }
+.ex-cb { display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--text2); color: transparent; }
+.ex-cb.on { border-color: var(--text); background: var(--text); color: var(--chrome); }
+.ex-meta { color: var(--text2); font: 13px/1 var(--font); font-variant-numeric: tabular-nums; }
+.ex-fields { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; }
+.ex-fl { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
+.ex-fl .k { color: var(--text2); font: 14px/1 var(--font); }
+.ex-input { display: flex; align-items: center; height: 40px; padding: 0 12px; background: var(--field); color: var(--text); font: var(--type-body); }
+.ex-credit { margin-top: 10px; color: var(--text2); font: 13px/1.3 var(--font); }
+.ex-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 26px 20px; }
 `;
 
 const boardFor = (file, title, body, note, extra = {}) => ({ file, title, w: extra.w ?? W, h: extra.h ?? H, note, html: board({ title, tokensCss: extra.tokensCss, body, css, bodyClass: "wall" }) });
@@ -530,106 +611,216 @@ const dPeopleBody = (right) => {
   return `${bar}<div class="grow" style="display:grid;grid-template-columns:230px ${accounts ? "420px" : "380px"} 1fr;min-height:0">${dPeopleNav(accounts ? "accounts" : "all")}${middle}${right === "edit" ? dEditPane : accounts ? dAddAccountPane : dPersonDetail}</div>`;
 };
 
-// Studio (Dec 13): one stage, the scenes beside it, the sources below and Record at the end.
-const stMeter = [7, 13, 19, 11, 16, 8, 14, 20].map((h, i) => `<i${i < 5 ? ' class="on"' : ""} style="height:${h}px"></i>`).join("");
+// The produced video: the frame the audience sees, drawn once and reused at the stage's size, the
+// scene miniatures', the Editor's preview and the three export frames. Every size is a multiple of
+// --u, a hundredth of the frame's width, so it scales as a picture rather than a wireframe. This is
+// content, not chrome: colour, radii, shadows and photographs belong here.
+const pvNav = `<div class="pv-nav"><a>For you</a><a>Following</a><a>Popular</a><a>Saved</a><span class="pv-measure"><i></i><b>12 px</b></span></div>`;
+const pvWindow = `<div class="pv-win"><div class="pv-bar"><span class="pv-dots"><i></i><i></i><i></i></span><span class="pv-url"></span></div><div class="pv-page"><div class="pv-row"><span class="pv-sel">li + li a::before</span><span class="pv-hud">Dead zones <b>0</b> / 272 px</span></div>${pvNav}<div class="pv-copy"></div></div></div>`;
 
-const stCanvas = ({ rec = false } = {}) => `<div class="st-demo">
-  <div class="st-nav"><span class="st-hit on">For you</span><span class="st-hit">Following</span><span class="st-hit">Popular</span></div>
-  <div class="st-hero">
-    <div class="st-ep">Episode 1 · Modern CSS</div>
-    <div class="st-title">Dead zones between nav links</div>
-    <div class="st-sub">li + li a::before · inset-block · inline-size: var(--gap)</div>
-  </div>
-  ${rec ? `<span class="st-rec-chip"><i></i>REC 04:12</span>` : ""}
-  <div class="st-hud">Dead zones: <b>0</b> of 272 px</div>
-  <div class="st-code">
-    <div class="st-code-top">CSS</div>
-    <div class="st-line"><span class="st-ln">12</span>li + li a::before {</div>
-    <div class="st-line hot"><span class="st-ln">13</span>  inset-block: 0;</div>
-    <div class="st-line hot"><span class="st-ln">14</span>  inset-inline-end: 0;</div>
-    <div class="st-line"><span class="st-ln">15</span>  inline-size: var(--gap);</div>
-    <div class="st-line"><span class="st-ln">16</span>}</div>
-  </div>
-  <div class="st-pip"><img src="../assets/profile.jpg" alt="Camera"></div>
-</div>`;
+const cssCode = [
+  ["11", `<span class="tk-sel">li</span> <span class="tk-p">+</span> <span class="tk-sel">li</span> <span class="tk-sel">a</span><span class="tk-p">::before {</span>`, false],
+  ["12", `  <span class="tk-prop">position</span><span class="tk-p">:</span> <span class="tk-val">absolute</span><span class="tk-p">;</span>`, false],
+  ["13", `  <span class="tk-prop">inset-block</span><span class="tk-p">:</span> <span class="tk-val">0</span><span class="tk-p">;</span>`, true],
+  ["14", `  <span class="tk-prop">inset-inline-end</span><span class="tk-p">:</span> <span class="tk-val">0</span><span class="tk-p">;</span>`, true],
+  ["15", `  <span class="tk-prop">inline-size</span><span class="tk-p">:</span> <span class="tk-val">var(--gap)</span><span class="tk-p">;</span>`, false],
+  ["16", `  <span class="tk-prop">content</span><span class="tk-p">:</span> <span class="tk-val">""</span><span class="tk-p">;</span>`, false],
+];
+const htmlCode = [
+  ["1", `<span class="tk-p">&lt;</span><span class="tk-tag">nav</span><span class="tk-p">&gt;</span>`, false],
+  ["2", `  <span class="tk-p">&lt;</span><span class="tk-tag">ul</span><span class="tk-p">&gt;</span>`, false],
+  ["3", `    <span class="tk-p">&lt;</span><span class="tk-tag">li</span><span class="tk-p">&gt;&lt;</span><span class="tk-tag">a</span><span class="tk-p">&gt;</span><span class="tk-txt">For you</span><span class="tk-p">&lt;/</span><span class="tk-tag">a</span><span class="tk-p">&gt;&lt;/</span><span class="tk-tag">li</span><span class="tk-p">&gt;</span>`, true],
+  ["4", `    <span class="tk-p">&lt;</span><span class="tk-tag">li</span><span class="tk-p">&gt;&lt;</span><span class="tk-tag">a</span><span class="tk-p">&gt;</span><span class="tk-txt">Following</span><span class="tk-p">&lt;/</span><span class="tk-tag">a</span><span class="tk-p">&gt;&lt;/</span><span class="tk-tag">li</span><span class="tk-p">&gt;</span>`, true],
+  ["5", `    <span class="tk-p">&lt;</span><span class="tk-tag">li</span><span class="tk-p">&gt;&lt;</span><span class="tk-tag">a</span><span class="tk-p">&gt;</span><span class="tk-txt">Popular</span><span class="tk-p">&lt;/</span><span class="tk-tag">a</span><span class="tk-p">&gt;&lt;/</span><span class="tk-tag">li</span><span class="tk-p">&gt;</span>`, false],
+  ["6", `    <span class="tk-p">&lt;</span><span class="tk-tag">li</span><span class="tk-p">&gt;&lt;</span><span class="tk-tag">a</span><span class="tk-p">&gt;</span><span class="tk-txt">Saved</span><span class="tk-p">&lt;/</span><span class="tk-tag">a</span><span class="tk-p">&gt;&lt;/</span><span class="tk-tag">li</span><span class="tk-p">&gt;</span>`, false],
+  ["7", `  <span class="tk-p">&lt;/</span><span class="tk-tag">ul</span><span class="tk-p">&gt;</span>`, false],
+  ["8", `<span class="tk-p">&lt;/</span><span class="tk-tag">nav</span><span class="tk-p">&gt;</span>`, false],
+];
 
-const stStage = ({ rec = false } = {}) => `<div class="st-stagecol"><div class="st-screen">${stCanvas({ rec })}</div></div>`;
-
-const stScenes = (selected) => {
-  const scenes = [
-    { i: "square", name: "Full screen", sub: "Screen" },
-    { i: "camera", name: "Demo + camera", sub: "Screen, PiP right" },
-    { i: "terminal", name: "Code + camera", sub: "Code, PiP right" },
-  ];
-  return `<div class="st-rail-head"><span class="name">Scenes</span><span class="caption">3</span></div>${scenes.map((s, n) => `<div class="st-scene${n === selected ? " sel" : ""}"><span class="st-thumb">${icon(s.i, 18)}</span><span><span class="st-name">${s.name}</span><span class="st-sub">${s.sub}</span></span></div>`).join("")}<div class="st-new">${icon("plus", 17)}New scene</div>`;
+const pvCode = (kind) => {
+  const lines = kind === "html" ? htmlCode : cssCode;
+  return `<div class="pv-code"><div class="pv-code-top"><span class="pv-file">${kind === "html" ? "index.html" : "nav.css"}</span></div>${lines.map(([n, t, hot]) => `<div class="pv-line${hot ? " hot" : ""}"><span class="pv-ln">${n}</span><span class="pv-code-t">${t}</span></div>`).join("")}</div>`;
 };
 
-const stInspector = `<div class="st-insp-head"><div class="name">Screen</div><div class="sub">Window · 1920 × 1080</div></div>
-  <div class="st-field"><span class="k">Fit</span><span class="v">Fit</span></div>
-  <div class="st-field"><span class="k">Corners</span><span class="v">Square</span></div>
-  <div class="st-field"><span class="k">Opacity</span><span class="v">100%</span></div>
-  <div class="st-field"><span class="k">Crop</span><span class="v">16:9</span></div>
-  <div class="st-sec">Audio</div>
-  <div class="st-field"><span class="k">Microphone</span><span class="v">72%</span></div>
-  <div class="st-slider">${slider(72, "mic")}</div>
-  <div class="st-field"><span class="k">System</span><span class="v">40%</span></div>
-  <div class="st-slider">${slider(40, "volume")}</div>`;
+const produced = ({ w, ratio = "r916", scene = "code", code = "css", hook = false, caption = false }) => {
+  const withWin = scene !== "camera";
+  const withCard = scene === "code";
+  const withCam = (scene === "democam" || scene === "code") && ratio !== "r11";
+  return `<div class="pv ${ratio} scene-${scene}" style="width:${w}px;--u:${w / 100}px">
+    ${scene === "camera" ? `<span class="pv-camfill"></span>` : ""}
+    ${withWin ? pvWindow : ""}
+    ${withCard ? pvCode(code) : ""}
+    ${withCam ? `<div class="pv-cam"><span class="pv-face"></span></div>` : ""}
+    ${hook ? `<div class="pv-hook">I can’t believe<br>CSS can do this.</div>` : ""}
+    ${caption ? `<div class="pv-cap">the markup is plain:<br>a list with one link per item</div>` : ""}
+  </div>`;
+};
 
-const stSources = `<span class="st-src-label">Sources</span>${[["square", "Screen", true], ["camera", "Webcam"], ["terminal", "Code"], ["image", "Logo"], ["music", "Music"]].map(([i, n, on]) => `<span class="st-source${on ? " sel" : ""}"><span class="st-icon">${icon(i, 20)}</span>${n}</span>`).join("")}<span class="st-source add">${icon("plus", 18)}Add source</span>`;
+const stBeatsData = [
+  { name: "Hook", scene: "Demo + camera", len: "0:05", real: "0:04" },
+  { name: "Result", scene: "Demo", len: "0:07", real: "0:07" },
+  { name: "HTML", scene: "Code + camera", len: "0:08", real: "0:08" },
+  { name: "CSS", scene: "Code + camera", len: "0:22", real: "0:22" },
+  { name: "Result", scene: "Demo + camera", len: "0:06", real: "0:07" },
+];
 
-const stRecord = ({ recording = false } = {}) => `<div class="st-record">
-  <div class="st-mic"><span class="st-meter">${stMeter}</span>${recording ? `<span class="st-mic-on">${icon("check", 14)}Microphone on · 48 kHz</span>` : `<span>Microphone</span>`}</div>
-  ${recording ? `<span class="st-recchip"><i></i>REC 04:12</span>` : `<span class="st-timer">00:00</span>`}
-  <div class="st-end"><span class="st-save">${recording ? "Recording to Videos" : "Save to Videos"}</span><span class="st-recbtn">${recording ? `<span class="sq"></span>Stop` : `<span class="dot"></span>Record`}</span></div>
+const stBeatRows = ({ current = 0, recording = false } = {}) => stBeatsData.map((b, i) => {
+  const done = recording && i < current;
+  const on = i === current;
+  return `<div class="st-beat${on ? " on" : ""}${done ? " done" : ""}${recording && !on ? " st-dim" : ""}">
+    <span class="mark">${done ? icon("check", 13) : ""}</span>
+    <span><span class="nm">${b.name}</span><span class="sc">${b.scene}</span>${recording && on ? `<span class="st-prog"><i style="width:55%"></i></span>` : ""}</span>
+    <span class="ln">${done ? b.real : b.len}</span>
+  </div>${on && !recording ? `<div class="st-cue">I can’t believe CSS can do this.</div>` : ""}`;
+}).join("");
+
+const stRail = ({ recording = false, current = 0 } = {}) => `<div class="st-rail">
+  <div class="st-rail-title${recording ? " st-dim" : ""}">Run of show</div>
+  ${stBeatRows({ current, recording })}
+  <div class="st-addbeat${recording ? " st-dim" : ""}">${icon("plus", 15)}Beat</div>
+  <div class="st-keycap${recording ? " st-dim" : ""}">Space · next beat${recording ? ": CSS" : ""}</div>
 </div>`;
 
-const studioBody = ({ recording = false } = {}) => `${commandBar([{ icon: "plus", text: "Add source", primary: true }, { icon: "gridview", text: "Scenes" }, { icon: "arrange", text: "Layout" }, { icon: "computer", text: "Output" }])}
-  <div class="st-main"><div class="st-rail">${stScenes(recording ? 2 : 1)}</div>${stStage({ rec: recording })}<aside class="st-insp">${stInspector}</aside></div>
-  <div class="st-sources">${stSources}</div>
-  ${stRecord({ recording })}`;
+// The four scenes are the produced output drawn small, each arranged as its scene.
+const stSceneList = (liveN = "2") => {
+  const scenes = [[1, "Demo", "demo"], [2, "Demo + camera", "democam"], [3, "Code + camera", "code"], [4, "Camera", "camera"]];
+  return scenes.map(([n, name, kind]) => {
+    const live = String(n) === liveN;
+    return `<div class="st-scene${live ? " live" : ""}">
+      <span class="thumbwrap"><span class="st-thumb${live ? " live" : ""}">${produced({ w: 46, scene: kind })}</span></span>
+      <span class="st-scene-l"><span class="key">${n}</span><span class="t">${name}</span></span>
+    </div>`;
+  }).join("") + `<div class="st-add">${icon("plus", 16)}Add scene</div>`;
+};
 
-// Editor (Dec 13): the take on the preview, its tracks below, the selected clip beside.
-const edWave = Array.from({ length: 96 }, (_, i) => {
-  const h = 14 + Math.round(Math.abs(Math.sin(i * 0.7) * 0.55 + Math.sin(i * 0.23) * 0.45) * 72);
+const stInspector = () => `<div class="st-insp">
+  <div class="st-insp-head"><span class="nm">Camera</span><span class="sub">Front</span></div>
+  <div class="st-insp-sec"><span class="k">Shape</span><div class="st-shapes">
+    <button class="st-shape on" aria-label="Circle"><span style="border-radius:50%"></span></button>
+    <button class="st-shape" aria-label="Rounded"><span style="border-radius:5px"></span></button>
+    <button class="st-shape" aria-label="Square"><span style="border-radius:1px"></span></button>
+  </div></div>
+  <div class="st-insp-sec"><span class="k">Size</span><span class="v">58%</span></div>
+  <div class="st-insp-slider"><lc-slider value="58"></lc-slider></div>
+  <div class="st-insp-sec"><span class="k">Border</span>${toggle(true)}</div>
+  <div class="st-insp-sec st-backdrop"><span class="k">Backdrop</span><div class="st-swatches">
+    ${[["", true], ["dunes-mist", false], ["golden-waves", false], ["cosmic-cliffs", false]].map(([n, on]) => `<span class="st-swatch${on ? " on" : ""}" style="background:${n ? `url(../assets/wallpapers/${n}.jpg) center / cover` : "radial-gradient(120% 70% at 15% 0%, #4c5be0 0%, transparent 60%), radial-gradient(110% 70% at 100% 100%, #c2367f 0%, transparent 58%), #191b3a"}"></span>`).join("")}
+  </div></div>
+</div>`;
+
+const stBotbar = ({ recording = false } = {}) => `<div class="st-botbar">
+  <button class="st-opt${recording ? " st-dim" : ""}"><span class="ic">${icon("mic", 20)}<span class="meter"><i style="height:38%"></i><i style="height:78%"></i><i style="height:52%"></i></span></span>Microphone</button>
+  <button class="st-opt${recording ? " st-dim" : ""}"><span class="ic">${icon("camera", 20)}</span>Camera</button>
+  <button class="st-opt${recording ? " st-dim" : ""}"><span class="ic">${icon("sidebar", 20)}</span>Screen</button>
+  <span class="st-timer">${recording ? "00:23" : "00:00"}</span>
+  <span class="st-recbtn">
+    <span class="hit">${recording ? `<span class="dot"><span class="stopsq"></span></span>` : `<span class="dot"></span>`}</span>
+    <span class="key">${recording ? "Stop · R" : "Record · R"}</span>
+  </span>
+</div>`;
+
+const studioBody = ({ recording = false } = {}) => `<div class="st-head${recording ? " st-dim" : ""}">
+  <div class="st-ep-head"><span class="st-ep-name">Episode 1 · Dead zones between nav links</span></div>
+  <div class="st-format"><span class="on">9:16</span><span>1:1</span><span>16:9</span></div>
+</div>
+<div class="st-main${recording ? " is-rec" : ""}">
+  ${stRail({ recording, current: recording ? 2 : 0 })}
+  <div class="st-centre">
+    <div class="st-stage-area"><div class="st-stage-wrap"><div class="st-frame${recording ? " rec" : ""}">${produced({ w: 336, scene: recording ? "code" : "democam", code: recording ? "html" : "css", hook: !recording })}</div></div></div>
+    ${stBotbar({ recording })}
+  </div>
+  <div class="st-right">
+    <div class="st-scenes-v${recording ? " st-dim" : ""}">${stSceneList(recording ? "3" : "2")}</div>
+    ${recording ? "" : stInspector()}
+  </div>
+</div>`;
+
+// Editor (Dec 13): the take as words and picture. The transcript is the edit; deleting a word cuts
+// the take. The preview is the produced 9:16 frame; the beats, captions and music sit under it.
+const edBeats = [
+  { h: "Hook", t: "0:00–0:04", p: "I can’t believe CSS can do this." },
+  { h: "Result", t: "0:04–0:11", p: "Here’s the finished nav. Every link sits in its own box, and the gaps between them are dead." },
+  { h: "HTML", t: "0:11–0:19", p: `<span class="filler">um,</span> <span class="filler">so</span> the <span class="now">markup</span> is plain: a list with one link per item.` },
+  { h: "CSS", t: "0:19–0:41", p: `We add a pseudo-element to every link after the first. inset-block: 0 makes it full height, inset-inline-end: 0 pushes it to the right edge, and inline-size: var(--gap) gives it the gap’s width. <span class="cut">The gaps are dead zones.</span>` },
+  { h: "Result", t: "0:41–0:48", p: "Dead zones: zero of 272 pixels. Same markup, same gap, one pseudo-element." },
+];
+
+const edTranscript = edBeats.map((b) => `<div class="ed-beat-h"><span class="h">${b.h}</span><span class="t">${b.t}</span></div><p class="ed-words">${b.p}</p>`).join("");
+
+const edBlocks = [
+  { name: "Hook", len: "0:04", w: 4 },
+  { name: "Result", len: "0:07", w: 7 },
+  { name: "HTML", len: "0:08", w: 8, on: true },
+  { name: "CSS", len: "0:22", w: 22 },
+  { name: "Result", len: "0:07", w: 7 },
+];
+
+const edBars = (n, seed = 0) => Array.from({ length: n }, (_, i) => {
+  const h = 16 + Math.round(Math.abs(Math.sin((i + seed) * 0.6) * 0.55 + Math.sin((i + seed) * 0.21) * 0.45) * 80);
   return `<i style="height:${h}%"></i>`;
 }).join("");
 
-const edRail = navPane([{ items: [{ icon: "image", text: "Media", on: true }, { icon: "message", text: "Captions" }, { icon: "music", text: "Music" }, { icon: "list", text: "Presets" }] }]).replace("</carlos-nav-pane>", `<div class="ed-media"><div class="ed-media-head">This take</div><div class="ed-asset"><span class="th">${icon("square", 14)}</span><span class="nm clip">screen-take</span><span class="ln">0:53</span></div><div class="ed-asset"><span class="th">${icon("image", 14)}</span><span class="nm clip">profile.jpg</span><span class="ln">720²</span></div></div></carlos-nav-pane>`);
+const edCapsData = ["I can’t believe CSS can do this", "Here’s the finished nav", "Every link sits in its own box", "the markup is plain", "a list with one link per item", "We add a pseudo-element", "inset-block: 0", "the gaps are dead zones", "Dead zones: zero of 272 pixels"];
 
-const edTimeline = `<div class="ed-timeline">
-  <div class="ed-tl-head"><span class="name">The take</span><span class="caption">0:53 · 60 fps</span></div>
-  <div class="ed-tl-body">
-    <div class="ed-ruler"><span>0:00</span><span>0:10</span><span>0:20</span><span>0:30</span><span>0:40</span><span>0:50</span></div>
-    <div class="ed-track"><span class="lbl">Video</span><div class="ed-lane"><div class="ed-clip sel" style="flex:77"><span class="clipname">Screen take</span><span class="cliplen">0:00 – 0:41</span></div><div class="ed-clip" style="flex:23"><span class="clipname">Payoff</span><span class="cliplen">0:41 – 0:53</span></div></div></div>
-    <div class="ed-track"><span class="lbl">Captions</span><div class="ed-lane"><div class="ed-cap" style="flex:23"><span>I can't believe CSS can do this</span></div><span style="flex:2"></span><div class="ed-cap" style="flex:20"><span>li + li a::before</span></div><span style="flex:2"></span><div class="ed-cap" style="flex:30"><span>Dead zones: 0 of 272 px</span></div><span style="flex:23"></span></div></div>
-    <div class="ed-track"><span class="lbl">Music</span><div class="ed-lane"><div class="ed-music" style="flex:1"><span class="ed-wave">${edWave}</span></div></div></div>
-    <div class="ed-playhead" style="left:298px"></div>
+const editorBody = () => `<div class="ed-head">
+  <div class="ed-title"><div class="nm">Episode 1 · Dead zones between nav links</div><div class="meta">0:48 · target 0:45–1:00</div></div>
+  <div>${button("Export", { primary: true, icon: "download" })}</div>
+</div>
+<div class="ed-main">
+  <div class="ed-transcriptcol">
+    <div class="ed-quick">
+      <button class="ed-q">${icon("message", 17)}Remove 2 filler words</button>
+      <button class="ed-q">${icon("pause", 17)}Tighten 3 pauses</button>
+    </div>
+    <div class="ed-transcript">${edTranscript}</div>
+    <div class="ed-transcap">Delete words to cut. The same text is the captions.</div>
   </div>
+  <div class="ed-prevcol">
+    <div class="ed-prevwrap">${produced({ w: 280, scene: "code", code: "html", caption: true })}</div>
+    <div class="ed-transport">
+      <span class="ed-tbtn">${icon("prev", 18)}</span>
+      <span class="ed-play">${icon("play", 20)}</span>
+      <span class="ed-tbtn">${icon("next", 18)}</span>
+      <span class="ed-tm">0:12 / 0:48</span>
+    </div>
+  </div>
+</div>
+<div class="ed-tl">
+  <div class="ed-ruler">${["0:00", "0:08", "0:16", "0:24", "0:32", "0:40", "0:48"].map((t) => `<span>${t}</span>`).join("")}</div>
+  <div class="ed-tl-body">
+    <div class="ed-blocks">${edBlocks.map((b) => `<div class="ed-block${b.on ? " on" : ""}" style="flex:${b.w}"><span class="ed-thumbs">${Array.from({ length: 5 }, () => "<span></span>").join("")}</span><span class="ed-block-l"><span class="bn">${b.name}</span><span class="bl">${b.len}</span></span><span class="ed-wave-in">${edBars(18, b.w)}</span></div>`).join("")}</div>
+    <div class="ed-caps">${edCapsData.map((c) => `<span class="ed-cap">${c}</span>`).join("")}</div>
+    <div class="ed-music"><span class="tr">Night Lines · The Static Field</span><span class="ed-wave">${edBars(150)}</span><span class="cc">CC BY 4.0</span></div>
+  </div>
+  <div class="ed-playhead" style="left:calc(22px + (100% - 44px) * 0.25)"></div>
 </div>`;
 
-const editorBody = () => `${commandBar([{ icon: "download", text: "Export", primary: true }, { icon: "x", text: "Cut" }, { icon: "message", text: "Caption" }, { icon: "music", text: "Music" }])}
-  <div class="grow" style="display:grid;grid-template-columns:200px 1fr 260px;min-height:0">
-    <div class="ed-rail">${edRail}</div>
-    <div class="ed-centre">
-      <div class="ed-preview-wrap"><div class="ed-preview st-screen">${stCanvas()}</div></div>
-      <div class="ed-transport"><span class="ed-play">${icon("play", 15)}</span><span class="ed-time">0:12 <span class="rest">/ 0:53</span></span><span class="ed-scrub"><i style="width:23%"></i></span><span class="ed-fmt">16:9 · 1080p</span></div>
-      ${edTimeline}
-    </div>
-    <aside class="ed-insp"><div class="ed-insp-head">Selected clip</div><div class="ed-clipname">Screen take</div><div class="sub">Video · track 1 · 0:00 – 0:41</div><div class="ed-row"><span class="k">Duration</span><span class="v">0:41</span></div><div class="ed-row"><span class="k">Size</span><span class="v">1920 × 1080</span></div><div class="ed-row"><span class="k">Speed</span><span class="v">1.0×</span></div><div class="ed-row"><span class="k">Volume</span><span class="v">100%</span></div></aside>
+const exportFrame = (ratio) => {
+  const cfg = ratio === "r916" ? { w: 191, safe: [8, 13] } : ratio === "r11" ? { w: 340, safe: [6, 10] } : { w: 604, safe: [6, 8] };
+  return `<div class="ex-frame" style="width:${cfg.w}px">
+    ${produced({ w: cfg.w, ratio, scene: "code", code: ratio === "r169" ? "css" : "html", caption: ratio === "r916" })}
+    <div class="ex-safe" style="top:0;height:${cfg.safe[0]}%"></div>
+    <div class="ex-safe" style="bottom:0;height:${cfg.safe[1]}%"></div>
   </div>`;
+};
 
-const exportSheet = `<carlos-sheet open title="Export the episode" caption="Dead zones between nav links · 0:53">
-  <div class="ex-label">Aspect</div>
-  <div class="ex-ratios">
-    <div class="ex-ratio sel"><span class="ex-box r916"></span><span>9:16</span><span class="ex-dim">1080 × 1920</span></div>
-    <div class="ex-ratio"><span class="ex-box r11"></span><span>1:1</span><span class="ex-dim">1080 × 1080</span></div>
-    <div class="ex-ratio"><span class="ex-box r169"></span><span>16:9</span><span class="ex-dim">1920 × 1080</span></div>
+const exportDialog = `<div class="ex-scrim"></div>
+<section class="ex-dialog">
+  <div class="ex-dhead"><div class="nm">Export the episode</div><div class="sub">Dead zones between nav links · 0:48</div></div>
+  <div class="ex-body">
+    <div class="ex-prevs">
+      <div class="ex-prev">${exportFrame("r916")}<div class="ex-check"><span class="ex-cb on">${icon("check", 14)}</span>9:16</div><div class="ex-meta">1080 × 1920 · ~18 MB</div></div>
+      <div class="ex-prev">${exportFrame("r11")}<div class="ex-check"><span class="ex-cb on">${icon("check", 14)}</span>1:1</div><div class="ex-meta">1080 × 1080 · ~12 MB</div></div>
+      <div class="ex-prev">${exportFrame("r169")}<div class="ex-check"><span class="ex-cb"></span>16:9</div><div class="ex-meta">1920 × 1080 · ~15 MB</div></div>
+    </div>
+    <div class="ex-fields">
+      <div class="ex-fl"><span class="k">File name</span><span class="ex-input">dead-zones-between-nav-links</span></div>
+      <div class="ex-fl"><span class="k">Folder</span><span class="ex-input">Videos › Modern CSS</span></div>
+    </div>
+    <div class="ex-credit">Music credit added to the description: Night Lines, The Static Field, CC BY 4.0</div>
   </div>
-  <div class="ex-label">Resolution</div>
-  <div class="ex-field"><span class="k">1080p</span><span class="v">1080 × 1920</span></div>
-  <div class="ex-field"><span class="k">Format</span><span class="v">MP4 · H.264</span></div>
-  <div slot="actions" style="display:flex;gap:8px;justify-content:flex-end">${button("Cancel")}${button("Export", { primary: true })}</div>
-</carlos-sheet>`;
+  <div class="ex-actions">${button("Cancel")}${button("Export 2 videos", { primary: true })}</div>
+</section>`;
 
 export default (tokensCss) => {
   const B = (file, title, body, note) => ({ ...boardFor(file, title, body, note, { tokensCss }) });
@@ -677,12 +868,12 @@ export default (tokensCss) => {
         Bw("PickPersonDesktop.dc.html", "The people picker: a dialog over the app that asked", `${filesWindow({ box: [0, 0, 1440, 848] })}${dPickDialog}${taskbar({ running: ["files"], on: "files" })}`, "The system's picker is a dialog over the dimmed app that asked; it names the asking app and says only the person picked, and only the field asked for, is shared."),
         Bw("DialConfirmDesktop.dc.html", "A site's tel: link asks before it calls", `${browserWindow({ box: [0, 0, 1440, 848] })}${dCallDialog}${taskbar({ running: ["browser"], on: "browser" })}`, "A site's tel: link never places a call on its own: the shell's confirm names the number and the person, with Cancel the same size as Call."),
       ] },
-      { title: "Studio and editor", date: "Dec 13", note: "The Studio owns the live mix: the screen, one program or window, the webcam, an image, a video. The Editor cuts the take. The preview is the biggest surface on both; Record is the only red; the scenes and sources wait quietly around it. Both are 1440 × 848 windows above the taskbar.", boards: [
-        Bw("Studio.dc.html", "Studio: the stage, the sources and the record button", `${appWindow({ id: "studio", name: "Studio", color: palette.crimson, iconName: "camera", box: [0, 0, 1440, 848], body: studioBody() })}${taskbar({ pinned: ["browser", "studio", "files", "settings"], running: ["studio"], on: "studio" })}`, "The source tray is everything the Studio can put in the scene; the stage is the scene as the audience sees it. A program or a window source takes the same slot as the screen: the same row, the same inspector, the same Fit and Crop. The Record button is the only red on the desk."),
-        Bw("StudioRecording.dc.html", "Studio: recording, with the scene live", `${appWindow({ id: "studio", name: "Studio", color: palette.crimson, iconName: "camera", box: [0, 0, 1440, 848], body: studioBody({ recording: true }) })}${taskbar({ pinned: ["browser", "studio", "files", "settings"], running: ["studio"], on: "studio" })}`, "Recording changes only the state: the scene stays live, the REC chip and Stop take the record's crimson, the record bar says where the take goes, and the mic line is the quiet confirmation that audio is on. No other colour joins them."),
-        Bw("Editor.dc.html", "Editor: the take, its captions and the music", `${appWindow({ id: "editor", name: "Editor", color: palette.violet, iconName: "play", box: [0, 0, 1440, 848], body: editorBody() })}${taskbar({ pinned: ["browser", "editor", "files", "settings"], running: ["editor"], on: "editor" })}`, "The project is the same JSON the series template and scripts/video/assemble read, so the app and the headless path render the same edit: the same cuts, the same captions and the same music track. The accent is the playhead and the selected clip; the app's violet stays in its window mark."),
-        Bw("EditorExport.dc.html", "Editor: export the episode", `${appWindow({ id: "editor", name: "Editor", color: palette.violet, iconName: "play", box: [0, 0, 1440, 848], body: editorBody() })}${exportSheet}${taskbar({ pinned: ["browser", "editor", "files", "settings"], running: ["editor"], on: "editor" })}`, "Export is the system's sheet, not a new dialog: the aspect choices, the resolution and the two actions. The edit behind it does not change; only the output does."),
-      ] },
+      { title: "Studio and editor", date: "Dec 13", note: "A solo creator makes 45–60 s vertical videos about modern CSS. Each episode has a run of show, its beats: Hook, Result, HTML, CSS, Result. Studio records beat by beat: Space switches to the next beat's scene and drops a marker, so the take reaches the Editor already split. The chrome stays carlOS — square corners, the night tokens, Metro type — but the stage is the produced video, not a wireframe: a wallpaper backdrop, a light browser window with the nav's dead zones hatched in amber, the hook on a caption pill, the camera a real face in a rounded square, and the code as a real dark editor card with syntax colour. Scenes are the same produced output drawn small, one per scene; the recorder sits under the stage and the camera's inspector beside the scenes. Red is recording and nothing else. The Editor edits the picture and the words: the transcript is the cut and the captions, the timeline is chunky beats, caption pills and the music bed, and Export reframes the same produced episode for 9:16, 1:1 and 16:9.", boards: [
+        Bw("Studio.dc.html", "Studio: the episode's beats, the stage in 9:16, scenes as thumbnails", `${appWindow({ id: "studio", name: "Studio", color: palette.crimson, iconName: "camera", box: [0, 0, 1440, 848], body: studioBody() })}${taskbar({ pinned: ["browser", "studio", "files", "settings"], running: ["studio"], on: "studio" })}`, "The header holds only the episode's title and the output's format. The run of show makes the current beat and its cue the loudest thing on the rail, one 56 px row each with its scene and planned length. The tall 9:16 stage is the Hook's Demo + camera scene as the audience will see it: the fluted-glass backdrop, the lab page as a light browser window with its amber-hatched dead zones, the hook on a white-on-dark pill, and the creator's face in a rounded square above where the code card will sit. Four produced scenes stack on the right with their 1–4 keys, the live one inked; below them the camera's inspector offers shape, size, border and a row of wallpaper backdrops. Under the stage the recorder: Microphone with a level meter, Camera, Screen, the timer and a round crimson Record."),
+        Bw("StudioRecording.dc.html", "Studio: recording, the beat and the stage all that matter", `${appWindow({ id: "studio", name: "Studio", color: palette.crimson, iconName: "camera", box: [0, 0, 1440, 848], body: studioBody({ recording: true }) })}${taskbar({ pinned: ["browser", "studio", "files", "settings"], running: ["studio"], on: "studio" })}`, "Recording dims everything but the stage, the current beat, the timer and Stop. The frame takes the 2 px crimson edge and the REC mark; the finished beats keep their real lengths, the current one carries a progress line, and the stage is the HTML beat's scene, Code + camera, the dark editor card taking the lower third with the plain markup and the face above it. That scene is the live one in the column; the column dims, and the recorder's options dim while the timer and the square Stop glyph on the crimson stay bright. No inspector: nothing is being adjusted while the take runs."),
+        Bw("Editor.dc.html", "Editor: the take as text, split into beats", `${appWindow({ id: "editor", name: "Editor", color: palette.violet, iconName: "play", box: [0, 0, 1440, 848], body: editorBody() })}${taskbar({ pinned: ["browser", "editor", "files", "settings"], running: ["editor"], on: "editor" })}`, "The transcript is the edit: each beat's words under a small-caps heading and its time, filler words dotted-underlined, cut words struck and muted, and the word under the playhead on a raised block. Two quick actions above it remove filler and tighten pauses, as Screen Studio offers. Delete a word and the take cuts; the same text becomes the captions. The 9:16 preview is the produced Code + camera scene at the playhead, the caption pill clear of the camera. Below, the chunky timeline: a ruler, amber beat blocks carrying thumbnail strips and waveforms, a row of caption pills, the violet music bed, and an ink playhead with a round handle."),
+        Bw("EditorExport.dc.html", "Export: the three frames side by side", `${appWindow({ id: "editor", name: "Editor", color: palette.violet, iconName: "play", box: [0, 0, 1440, 848], body: editorBody() })}${exportDialog}${taskbar({ pinned: ["browser", "editor", "files", "settings"], running: ["editor"], on: "editor" })}`, "The export reframes the one produced episode at one height: 9:16 whole with the caption, 1:1 cropped to the nav and code, 16:9 with the code card beside the browser window. Each frame keeps its platform safe area dimmed under a dashed edge, its resolution and size in tabular figures, and only the checked frames are made. The file name, folder and music credit are confirmed before Export 2 videos. Taken away: the old wireframe mini-scenes, replaced by the same produced helper at three sizes."),
+      ] }
     ],
   };
 };

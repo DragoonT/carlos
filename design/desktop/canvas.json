@@ -176,31 +176,31 @@
     },
     "Studio.dc.html": {
       "x": 0,
-      "y": 14030,
+      "y": 14144,
       "w": 1440,
       "h": 900,
-      "title": "Studio: the stage, the sources and the record button"
+      "title": "Studio: the episode's beats, the stage in 9:16, scenes as thumbnails"
     },
     "StudioRecording.dc.html": {
       "x": 1560,
-      "y": 14030,
+      "y": 14144,
       "w": 1440,
       "h": 900,
-      "title": "Studio: recording, with the scene live"
+      "title": "Studio: recording, the beat and the stage all that matter"
     },
     "Editor.dc.html": {
       "x": 3120,
-      "y": 14030,
+      "y": 14144,
       "w": 1440,
       "h": 900,
-      "title": "Editor: the take, its captions and the music"
+      "title": "Editor: the take as text, split into beats"
     },
     "EditorExport.dc.html": {
       "x": 4680,
-      "y": 14030,
+      "y": 14144,
       "w": 1440,
       "h": 900,
-      "title": "Editor: export the episode"
+      "title": "Export: the three frames side by side"
     }
   },
   "order": [
@@ -493,31 +493,31 @@
       "x": 0,
       "y": 13871,
       "w": 900,
-      "text": "The Studio owns the live mix: the screen, one program or window, the webcam, an image, a video. The Editor cuts the take. The preview is the biggest surface on both; Record is the only red; the scenes and sources wait quietly around it. Both are 1440 × 848 windows above the taskbar."
+      "text": "A solo creator makes 45–60 s vertical videos about modern CSS. Each episode has a run of show, its beats: Hook, Result, HTML, CSS, Result. Studio records beat by beat: Space switches to the next beat's scene and drops a marker, so the take reaches the Editor already split. The chrome stays carlOS — square corners, the night tokens, Metro type — but the stage is the produced video, not a wireframe: a wallpaper backdrop, a light browser window with the nav's dead zones hatched in amber, the hook on a caption pill, the camera a real face in a rounded square, and the code as a real dark editor card with syntax colour. Scenes are the same produced output drawn small, one per scene; the recorder sits under the stage and the camera's inspector beside the scenes. Red is recording and nothing else. The Editor edits the picture and the words: the transcript is the cut and the captions, the timeline is chunky beats, caption pills and the music bed, and Export reframes the same produced episode for 9:16, 1:1 and 16:9."
     },
     "Studio": {
       "x": 0,
-      "y": 14960,
+      "y": 15074,
       "w": 620,
-      "text": "The source tray is everything the Studio can put in the scene; the stage is the scene as the audience sees it. A program or a window source takes the same slot as the screen: the same row, the same inspector, the same Fit and Crop. The Record button is the only red on the desk."
+      "text": "The header holds only the episode's title and the output's format. The run of show makes the current beat and its cue the loudest thing on the rail, one 56 px row each with its scene and planned length. The tall 9:16 stage is the Hook's Demo + camera scene as the audience will see it: the fluted-glass backdrop, the lab page as a light browser window with its amber-hatched dead zones, the hook on a white-on-dark pill, and the creator's face in a rounded square above where the code card will sit. Four produced scenes stack on the right with their 1–4 keys, the live one inked; below them the camera's inspector offers shape, size, border and a row of wallpaper backdrops. Under the stage the recorder: Microphone with a level meter, Camera, Screen, the timer and a round crimson Record."
     },
     "StudioRecording": {
       "x": 1560,
-      "y": 14960,
+      "y": 15074,
       "w": 620,
-      "text": "Recording changes only the state: the scene stays live, the REC chip and Stop take the record's crimson, the record bar says where the take goes, and the mic line is the quiet confirmation that audio is on. No other colour joins them."
+      "text": "Recording dims everything but the stage, the current beat, the timer and Stop. The frame takes the 2 px crimson edge and the REC mark; the finished beats keep their real lengths, the current one carries a progress line, and the stage is the HTML beat's scene, Code + camera, the dark editor card taking the lower third with the plain markup and the face above it. That scene is the live one in the column; the column dims, and the recorder's options dim while the timer and the square Stop glyph on the crimson stay bright. No inspector: nothing is being adjusted while the take runs."
     },
     "Editor": {
       "x": 3120,
-      "y": 14960,
+      "y": 15074,
       "w": 620,
-      "text": "The project is the same JSON the series template and scripts/video/assemble read, so the app and the headless path render the same edit: the same cuts, the same captions and the same music track. The accent is the playhead and the selected clip; the app's violet stays in its window mark."
+      "text": "The transcript is the edit: each beat's words under a small-caps heading and its time, filler words dotted-underlined, cut words struck and muted, and the word under the playhead on a raised block. Two quick actions above it remove filler and tighten pauses, as Screen Studio offers. Delete a word and the take cuts; the same text becomes the captions. The 9:16 preview is the produced Code + camera scene at the playhead, the caption pill clear of the camera. Below, the chunky timeline: a ruler, amber beat blocks carrying thumbnail strips and waveforms, a row of caption pills, the violet music bed, and an ink playhead with a round handle."
     },
     "EditorExport": {
       "x": 4680,
-      "y": 14960,
+      "y": 15074,
       "w": 620,
-      "text": "Export is the system's sheet, not a new dialog: the aspect choices, the resolution and the two actions. The edit behind it does not change; only the output does."
+      "text": "The export reframes the one produced episode at one height: 9:16 whole with the caption, 1:1 cropped to the nav and code, 16:9 with the code card beside the browser window. Each frame keeps its platform safe area dimmed under a dashed edge, its resolution and size in tabular figures, and only the checked frames are made. The file name, folder and music credit are confirmed before Export 2 videos. Taken away: the old wireframe mini-scenes, replaced by the same produced helper at three sizes."
     }
   },
   "designSystems": []

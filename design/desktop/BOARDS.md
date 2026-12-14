@@ -68,9 +68,9 @@ People is an app of its own; Phone and Messages name people through it. Every re
 
 ## Studio and editor · Dec 13
 
-The Studio owns the live mix: the screen, one program or window, the webcam, an image, a video. The Editor cuts the take. The preview is the biggest surface on both; Record is the only red; the scenes and sources wait quietly around it. Both are 1440 × 848 windows above the taskbar.
+A solo creator makes 45–60 s vertical videos about modern CSS. Each episode has a run of show, its beats: Hook, Result, HTML, CSS, Result. Studio records beat by beat: Space switches to the next beat's scene and drops a marker, so the take reaches the Editor already split. The chrome stays carlOS — square corners, the night tokens, Metro type — but the stage is the produced video, not a wireframe: a wallpaper backdrop, a light browser window with the nav's dead zones hatched in amber, the hook on a caption pill, the camera a real face in a rounded square, and the code as a real dark editor card with syntax colour. Scenes are the same produced output drawn small, one per scene; the recorder sits under the stage and the camera's inspector beside the scenes. Red is recording and nothing else. The Editor edits the picture and the words: the transcript is the cut and the captions, the timeline is chunky beats, caption pills and the music bed, and Export reframes the same produced episode for 9:16, 1:1 and 16:9.
 
-- Studio: Studio: the stage, the sources and the record button
-- StudioRecording: Studio: recording, with the scene live
-- Editor: Editor: the take, its captions and the music
-- EditorExport: Editor: export the episode
+- Studio: Studio: the episode's beats, the stage in 9:16, scenes as thumbnails
+- StudioRecording: Studio: recording, the beat and the stage all that matter
+- Editor: Editor: the take as text, split into beats
+- EditorExport: Export: the three frames side by side
