@@ -13,7 +13,18 @@ until this map is agreed.
   served on the app's own origin, 444719f8), and the picker sheet (ddf3e6f8). Not yet: Photos and
   Music reading the library, Files calling `noteChanged` when it moves a file, videos' and sounds'
   durations and posters, Discover (the importers).
-- **The Video spike** (`apps/video`, 995b8102), below.
+- **2026-12-14, the rest of step 1**: videos' and sounds' durations and sizes (`gst-discoverer`),
+  videos' posters, `library.thumbs` and `library.get({ path })`, Files telling the library what it
+  changes (efd50048, 8552c44a), Photos 1.3.0 searching, tagging and showing videos through the
+  library (052355d0).
+- **2026-12-14, step 2**: Studio's core, controllers and views in `packages/carlos-studio`
+  (7a81e00f, 1e451150, 1d7e1f8d), behind a host adapter ported from Light's admin, so nothing
+  imports it; reading and writing files scoped by folder (`files.read`, `files.write`,
+  `files:videos`, `files:music`, efd50048); `apps/video` 0.1.0 on them (1d7e1f8d). Not yet:
+  mediabunny and ffmpeg still load from esm.sh at run time (to vendor), the transport row
+  overflows at 390 px, the catalogue's signature is to be renewed on the Mac, Studio's
+  `controllers/studioDoc.js` keeps a camelCase file name its views import.
+- **The Video spike** (`apps/video`, 995b8102), below, is now the app.
 
 ## What exists
 
