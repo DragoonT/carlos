@@ -305,11 +305,13 @@ const main = async (): Promise<void> => {
       await delay(800);
       await capture("5-messages.png");
       await app.evaluate("window.__shell.home()");
+      await app.evaluate("window.__shell.open('today')");
+      await waitFor(async () => ((await app.evaluate("document.querySelectorAll('carlos-app-today').length")) as number) > 0, 10000);
+      await delay(600);
+      await capture("6-today.png");
+      await app.evaluate("window.__shell.home()");
       await app.evaluate("window.__shell.open('tasks')");
-      await waitFor(async () => ((await app.evaluate("document.querySelectorAll('.tasks-trow').length")) as number) > 0, 10000);
-      await capture("6-tasks-today.png");
-      await app.evaluate("(() => { const b = [...document.querySelectorAll('.tasks-pivot')].find((n) => n.textContent === 'projects'); if (b) b.click(); })()");
-      await delay(400);
+      await waitFor(async () => ((await app.evaluate("document.querySelectorAll('.tasks-prow').length")) as number) > 0, 10000);
       await capture("6-tasks-projects.png");
       await app.evaluate("document.querySelector('.tasks-prow').click()");
       await delay(400);
@@ -404,7 +406,7 @@ const main = async (): Promise<void> => {
 
     await app.evaluate("window.__shell.minimize('files')");
     await app.evaluate("window.__shell.open('tasks')");
-    await waitFor(async () => ((await app.evaluate("document.querySelectorAll('.tasks-trow').length")) as number) > 0, 10000);
+    await waitFor(async () => ((await app.evaluate("document.querySelectorAll('.tasks-prow').length")) as number) > 0, 10000);
     await capture("6-tasks.png");
 
     await app.evaluate("window.__shell.minimize('browser')");

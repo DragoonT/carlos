@@ -161,6 +161,8 @@ export const installFakeBackend = async (app: ChromiumApp, options: { data?: str
     homes: [lookPackage("homes", "home-mustache")].filter((entry) => entry !== null),
     // carlOS's own Light apps, as the page's demo lists them (app/src/lib/backend/demo/data.ts).
     systemApps: ["terminal", "camera", "photos", "files", "music"].map((id) => packageAt("apps", id)).filter((entry) => entry !== null),
+    // The games carlOS ships, as the page's demo lists them.
+    shippedApps: ["solitaire", "minesweeper"].map((id) => packageAt("apps", id)).filter((entry) => entry !== null),
   };
   const profilePath = join(repoRoot, "design", "assets", "profile.jpg");
   const profilePicture = existsSync(profilePath) ? "data:image/jpeg;base64," + readFileSync(profilePath).toString("base64") : null;
