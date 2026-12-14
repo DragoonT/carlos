@@ -18,6 +18,8 @@ export default {
   "system:network": { name: "Network", sentence: "see which network you are on" },
   "files:pictures": { name: "Your pictures", sentence: "open your pictures" },
   "files:downloads": { name: "Your downloads", sentence: "open your downloads" },
+  "files:videos": { name: "Your videos", sentence: "open your videos" },
+  "files:music": { name: "Your music files", sentence: "open your music files" },
   "contacts:read": { name: "Your contacts", sentence: "read your contacts" },
   "contacts:write": { name: "Your contacts", sentence: "change your contacts" },
   "people:read": { name: "Your people", sentence: "read your people" },

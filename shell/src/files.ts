@@ -18,14 +18,25 @@ import {
 import type { Stats } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { Entry, GameRead, Listing, Place, Storage } from "../contract.ts";
+import type { Entry, FileRead, FileStat, GameRead, Listing, Place, Storage } from "../contract.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 import { sign, verify } from "./signing.ts";
+
+/** The part of the media library Files tells when it changes a file; absent, a change tells no one. */
+export interface FileLibrary {
+  noteChanged(paths: string[]): Promise<unknown>;
+}
 
 const invalid = (): Error => new Error("invalid path");
 
 /** The largest JSON text an app may keep as a game save. */
 export const MAX_GAME_SAVE = 256 * 1024;
+/** The most bytes `readFile` answers as text. */
+export const MAX_FILE_READ_TEXT = 8 * 1024 * 1024;
+/** The most bytes `readFile` answers as base64 data. */
+export const MAX_FILE_READ_BYTES = 16 * 1024 * 1024;
+/** The most bytes one `writeFile` may write. */
+export const MAX_FILE_WRITE = 16 * 1024 * 1024;
 
 /** An app id, as the catalogue and the host API make them. */
 const GAME_ID = /^[a-z0-9-]{1,40}$/;
@@ -43,20 +54,23 @@ export class Files {
   stateDir: string;
 
   private key: Buffer | null = null;
+  private library: FileLibrary | null;
 
-  constructor(home: string, stateDir?: string) {
+  constructor(home: string, stateDir?: string, library?: FileLibrary | null) {
     const absolute = resolve(home);
     this.home = existsSync(absolute) ? realpathSync(absolute) : absolute;
     this.stateDir = stateDir === undefined ? join(dirname(this.home), "." + basename(this.home) + "-state") : resolve(stateDir);
+    this.library = library === undefined || library === null ? null : library;
   }
 
   places(): Place[] {
     const places: Place[] = [{ id: "home", name: "Home", path: "" }];
-    const named: { id: "downloads" | "documents" | "music" | "pictures"; name: string }[] = [
+    const named: { id: "downloads" | "documents" | "music" | "pictures" | "videos"; name: string }[] = [
       { id: "downloads", name: "Downloads" },
       { id: "documents", name: "Documents" },
       { id: "music", name: "Music" },
       { id: "pictures", name: "Pictures" },
+      { id: "videos", name: "Videos" },
     ];
     for (const place of named) {
       const path = join(this.home, place.name);
@@ -69,8 +83,8 @@ export class Files {
     return places;
   }
 
-  listDir(path: string): Listing {
-    const absolute = this.locate(path);
+  listDir(path: string, scope = ""): Listing {
+    const absolute = this.locate(path, scope);
     let info: Stats;
     try {
       info = statSync(absolute);
@@ -107,49 +121,109 @@ export class Files {
     return { path, entries };
   }
 
-  makeDir(path: string): Listing {
+  makeDir(path: string, scope = ""): Listing {
     if (path.length === 0) throw new Error("already exists");
-    const absolute = this.locate(path);
+    const absolute = this.locate(path, scope);
     try {
       mkdirSync(absolute);
     } catch {
       if (existsSync(absolute)) throw new Error("already exists");
       throw new Error("no such folder");
     }
-    return this.listDir(parentOf(path));
+    return this.listDir(parentOf(path), scope);
   }
 
-  rename(path: string, name: string): Listing {
+  rename(path: string, name: string, scope = ""): Listing {
     if (path.length === 0) throw invalid();
     const target = this.checkName(name);
-    const source = this.locate(path);
+    const source = this.locate(path, scope);
     if (!existsSync(source)) throw new Error("no such file or folder");
     const parent = parentOf(path);
     const destinationPath = parent.length === 0 ? target : parent + "/" + target;
-    const destination = this.locate(destinationPath);
+    const destination = this.locate(destinationPath, scope);
     if (existsSync(destination)) throw new Error("already exists");
     try {
       renameSync(source, destination);
     } catch {
       throw new Error("could not rename");
     }
-    return this.listDir(parent);
+    this.changed([path, destinationPath]);
+    return this.listDir(parent, scope);
   }
 
-  remove(path: string): Listing {
+  remove(path: string, scope = ""): Listing {
     if (path.length === 0) throw new Error("cannot remove the home folder");
-    const target = this.locate(path);
+    const target = this.locate(path, scope);
     if (!existsSync(target)) throw new Error("no such file or folder");
     try {
       rmSync(target, { recursive: true, force: true });
     } catch {
       throw new Error("could not remove");
     }
-    return this.listDir(parentOf(path));
+    this.changed([path]);
+    return this.listDir(parentOf(path), scope);
+  }
+
+  /** A file's contents: its UTF-8 text, or its bytes as base64. */
+  readFile(path: string, as: string, scope = ""): FileRead {
+    const target = this.locate(path, scope);
+    let info: Stats;
+    try {
+      info = statSync(target);
+    } catch {
+      throw new Error("no such file");
+    }
+    if (!info.isFile()) throw new Error("no such file");
+    if (as === "text") {
+      if (info.size > MAX_FILE_READ_TEXT) throw new Error("the file is larger than " + String(MAX_FILE_READ_TEXT) + " bytes");
+      return { text: readFileSync(target, "utf8") };
+    }
+    if (as === "bytes") {
+      if (info.size > MAX_FILE_READ_BYTES) throw new Error("the file is larger than " + String(MAX_FILE_READ_BYTES) + " bytes");
+      return { data: readFileSync(target).toString("base64") };
+    }
+    throw new Error("invalid read");
+  }
+
+  /** Write a file atomically, making the folders above it inside the scope. */
+  writeFile(path: string, text: string | null, data: string | null, scope = ""): boolean {
+    let bytes: Buffer;
+    if (text !== null && data === null) bytes = Buffer.from(text, "utf8");
+    else if (data !== null && text === null) bytes = Buffer.from(data, "base64");
+    else throw new Error("nothing to write");
+    if (bytes.length > MAX_FILE_WRITE) throw new Error("the file is larger than " + String(MAX_FILE_WRITE) + " bytes");
+    const target = this.writeTarget(path, scope);
+    const temp = target + "." + String(process.pid) + "." + String(++tempSeq) + ".tmp";
+    try {
+      writeFileSync(temp, bytes);
+      renameSync(temp, target);
+    } catch {
+      try {
+        rmSync(temp, { force: true });
+      } catch {}
+      throw new Error("could not write");
+    }
+    this.changed([path]);
+    return true;
+  }
+
+  /** What is at a path: a file or a folder, its size and when it changed; null when nothing is. */
+  stat(path: string, scope = ""): FileStat | null {
+    const target = this.locate(path, scope);
+    if (!existsSync(target)) return null;
+    let info: Stats;
+    try {
+      info = statSync(target);
+    } catch {
+      return null;
+    }
+    const folder = info.isDirectory();
+    return { kind: folder ? "folder" : "file", size: folder ? 0 : info.size, mtime: info.mtimeMs };
   }
 
   move(paths: string[], folder: string): Listing {
     const destination = this.folder(folder);
+    const changed: string[] = [];
     for (const path of paths) {
       const source = this.source(path);
       if (parentOf(path) === folder || realpathSync(dirname(source)) === destination.real) continue;
@@ -166,12 +240,15 @@ export class Files {
           throw new Error("could not move");
         }
       }
+      changed.push(path, this.relativeToHome(target));
     }
+    this.changed(changed);
     return this.listDir(folder);
   }
 
   copy(paths: string[], folder: string): Listing {
     const destination = this.folder(folder);
+    const changed: string[] = [];
     for (const path of paths) {
       const source = this.source(path);
       this.refuseInside(source, destination);
@@ -181,7 +258,9 @@ export class Files {
       } catch {
         throw new Error("could not copy");
       }
+      changed.push(this.relativeToHome(target));
     }
+    this.changed(changed);
     return this.listDir(folder);
   }
 
@@ -348,7 +427,7 @@ export class Files {
     return parts;
   }
 
-  private locate(path: string): string {
+  private locate(path: string, scope = ""): string {
     const parts = this.segments(path);
     const absolute = parts.length === 0 ? this.home : join(this.home, parts.join("/"));
     let real;
@@ -360,7 +439,72 @@ export class Files {
       real = join(realpathSync(parent), basename(absolute));
     }
     if (!this.contains(real)) throw new Error("outside the home");
+    if (scope.length > 0) {
+      this.withinScope(path, scope);
+      if (!this.isWithin(this.scopeBase(scope), real)) throw new Error("outside the scope");
+    }
     return absolute;
+  }
+
+  /** The real root a scope names: the folder itself, or where it will be made, inside the home. */
+  private scopeBase(scope: string): string {
+    const parts = this.segments(scope);
+    let absolute = parts.length === 0 ? this.home : join(this.home, parts.join("/"));
+    const rest: string[] = [];
+    while (!existsSync(absolute)) {
+      const parent = dirname(absolute);
+      if (parent === absolute) break;
+      rest.unshift(basename(absolute));
+      absolute = parent;
+    }
+    let real = realpathSync(absolute);
+    if (!this.contains(real)) throw new Error("outside the home");
+    for (const name of rest) real = join(real, name);
+    return real;
+  }
+
+  /** The absolute path a scope names, refusing a path outside it; its real root is `base`. */
+  private withinScope(path: string, scope: string): { absolute: string; base: string } {
+    const scopeParts = this.segments(scope);
+    const parts = this.segments(path);
+    for (let index = 0; index < scopeParts.length; index += 1) {
+      if (parts[index] !== scopeParts[index]) throw new Error("outside the scope");
+    }
+    const base = this.scopeBase(scope);
+    const rest = parts.slice(scopeParts.length);
+    return { absolute: rest.length === 0 ? base : join(base, rest.join("/")), base };
+  }
+
+  /** Where a write goes: its folders made inside the scope, never through a symlink that leaves it. */
+  private writeTarget(path: string, scope: string): string {
+    const { absolute, base } = this.withinScope(path, scope);
+    if (absolute === base) throw invalid();
+    mkdirSync(base, { recursive: true });
+    const parent = dirname(absolute);
+    const rest = relative(base, parent);
+    let current = base;
+    if (rest.length > 0) {
+      for (const part of rest.split(sep)) {
+        current = join(current, part);
+        if (existsSync(current)) {
+          if (!this.isWithin(base, realpathSync(current))) throw new Error("outside the scope");
+        } else {
+          mkdirSync(current);
+        }
+      }
+    }
+    return absolute;
+  }
+
+  /** Tell the media library what changed, when one is here to tell. */
+  private changed(paths: string[]): void {
+    if (this.library === null || paths.length === 0) return;
+    void this.library.noteChanged(paths).catch(() => {});
+  }
+
+  /** An absolute path under the home, as the home-relative path the library takes. */
+  private relativeToHome(absolute: string): string {
+    return relative(this.home, absolute).split(sep).join("/");
   }
 
   private contains(real: string): boolean {
@@ -437,12 +581,19 @@ export const filesService = (files: Files): Service =>
     name: "files",
     methods: [
       method("places", [], () => files.places()),
-      method("listDir", ["string"], (args) => files.listDir(args.str(0))),
-      method("makeDir", ["string"], (args) => files.makeDir(args.str(0))),
-      method("rename", ["string", "string"], (args) => files.rename(args.str(0), args.str(1))),
-      method("remove", ["string"], (args) => files.remove(args.str(0))),
+      method("listDir", ["string", "string"], (args) => files.listDir(args.str(0), args.str(1))),
+      method("makeDir", ["string", "string"], (args) => files.makeDir(args.str(0), args.str(1))),
+      method("rename", ["string", "string", "string"], (args) => files.rename(args.str(0), args.str(1), args.str(2))),
+      method("remove", ["string", "string"], (args) => files.remove(args.str(0), args.str(1))),
       method("move", ["strings", "string"], (args) => files.move(args.strings(0), args.str(1))),
       method("copy", ["strings", "string"], (args) => files.copy(args.strings(0), args.str(1))),
+      method("readFile", ["string", "string", "string"], (args) => files.readFile(args.str(0), args.str(1), args.str(2))),
+      method("writeFile", ["string", "value", "value", "string"], (args) => {
+        const text = args.value(1);
+        const data = args.value(2);
+        return files.writeFile(args.str(0), typeof text === "string" ? text : null, typeof data === "string" ? data : null, args.str(3));
+      }),
+      method("stat", ["string", "string"], (args) => files.stat(args.str(0), args.str(1))),
       method("storage", [], () => files.storage()),
       method("saveGame", ["string", "string"], (args) => files.saveGame(args.str(0), args.str(1))),
       method("loadGame", ["string"], (args) => files.loadGame(args.str(0))),

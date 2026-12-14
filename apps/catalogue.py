@@ -43,6 +43,8 @@ KNOWN_USES = (
     "system:network",
     "files:pictures",
     "files:downloads",
+    "files:videos",
+    "files:music",
     "files:all",
     "contacts:read",
     "contacts:write",

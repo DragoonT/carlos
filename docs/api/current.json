@@ -32,6 +32,26 @@
       "level": 2,
       "privileged": true
     },
+    "files:downloads": {
+      "kind": "asked",
+      "level": 6,
+      "privileged": false
+    },
+    "files:music": {
+      "kind": "asked",
+      "level": 6,
+      "privileged": false
+    },
+    "files:pictures": {
+      "kind": "asked",
+      "level": 6,
+      "privileged": false
+    },
+    "files:videos": {
+      "kind": "asked",
+      "level": 6,
+      "privileged": false
+    },
     "fitness:read": {
       "kind": "asked",
       "level": 5,
@@ -314,6 +334,9 @@
     "MAX_FIGURES": 4,
     "MAX_FILE_BATCH": 500,
     "MAX_FILE_NAME": 255,
+    "MAX_FILE_READ_BYTES": 16777216,
+    "MAX_FILE_READ_TEXT": 8388608,
+    "MAX_FILE_WRITE": 16777216,
     "MAX_GAME_SAVE": 262144,
     "MAX_HANDLE": 300,
     "MAX_LIBRARY_LIMIT": 200,
@@ -597,6 +620,16 @@
       ],
       "level": 2
     },
+    "files.read": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
     "files.remove": {
       "capability": "files:all",
       "kinds": [
@@ -617,6 +650,16 @@
       ],
       "level": 2
     },
+    "files.stat": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
     "files.storage": {
       "capability": "files:all",
       "kinds": [
@@ -626,6 +669,16 @@
         "light"
       ],
       "level": 2
+    },
+    "files.write": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
     },
     "games.load": {
       "capability": "games:saves",

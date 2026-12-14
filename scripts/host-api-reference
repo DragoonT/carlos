@@ -134,6 +134,9 @@ const buildArguments = (api) => {
     MAX_PATH,
     MAX_FILE_NAME,
     MAX_FILE_BATCH,
+    MAX_FILE_READ_TEXT,
+    MAX_FILE_READ_BYTES,
+    MAX_FILE_WRITE,
     MAX_MEDIA_TRACKS,
     MAX_MEDIA_TRACK_ID,
     MAX_ALBUM_IDS,
@@ -196,6 +199,9 @@ const buildArguments = (api) => {
     "files.rename": "A path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, then a name of 1 to " + MAX_FILE_NAME + " characters, with no `/` or NUL and not `.` or `..`.",
     "files.move": "One array of 1 to " + MAX_FILE_BATCH + " paths, each 1 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, then a folder path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL.",
     "files.copy": "One array of 1 to " + MAX_FILE_BATCH + " paths, each 1 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, then a folder path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL.",
+    "files.read": "One object, `{ path, as? }`: a path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, and `as` `text` (UTF-8, at most " + MAX_FILE_READ_TEXT + " bytes; the default) or `bytes` (base64, at most " + MAX_FILE_READ_BYTES + " bytes).",
+    "files.write": "One object, `{ path, text?, data? }`: a path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL, and exactly one of its UTF-8 `text` or its `data` as base64, at most " + MAX_FILE_WRITE + " bytes.",
+    "files.stat": "One object, `{ path }`: a path of 0 to " + MAX_PATH + " characters, relative to the home, with no leading `/` and no NUL.",
     "games.save": "One value: any JSON value, its serialised form at most " + MAX_GAME_SAVE + " characters.",
     "games.progress": "One object: `done` and `total`, each a whole number from 0, and an optional `best` (text, the best time).",
     "tile.set": "One object, `{ eyebrow?, text, sub? }` (each a string of at most " + MAX_TILE_TEXT + " characters; `text` is required), or `null` to clear the tile.",
@@ -334,6 +340,9 @@ const ANSWERS = {
   "files.move": "`Listing`: the destination folder after the move. An item whose name is taken takes the next free name (`report (2).pdf`); moving one into the folder it is already in leaves it be; a folder moved into itself or into one of its own subfolders is refused.",
   "files.copy": "`Listing`: the destination folder after the copy. An item whose name is taken takes the next free name (`report (2).pdf`); a folder is copied with what it holds; a folder copied into itself or into one of its own subfolders is refused.",
   "files.storage": "`Storage`: `{ total, free }`, in bytes, of the filesystem holding the home.",
+  "files.read": "`{ text }` for `as: \"text\"`, or `{ data }` with the file's bytes as base64 for `as: \"bytes\"`.",
+  "files.write": "`true`: the file is written atomically, its folders inside the scope made, at most " + (16 * 1024 * 1024) + " bytes.",
+  "files.stat": "`{ kind, size, mtime }`: a file or a folder (`\"file\"` or `\"folder\"`), its size (0 for a folder) and when it changed in milliseconds since the epoch, or `null` when there is nothing there.",
   "games.save": "`true`: the save is kept at `Games/<app id>/save.json` in the home, written atomically, signed, and survives a reinstall.",
   "games.load": "`{ data, intact }`: the save's JSON value and whether its signature matched, or `null` when there is none. `intact` is false when the file was edited by hand in Files, is not carlOS's shape, or was written before signing; an edited save is answered, never refused.",
   "games.progress": "`true`: what the game's page shows as progress, kept at `Games/<app id>/progress.json` and signed.",
@@ -459,7 +468,7 @@ const GROUPS = [
     namespace: "files",
     title: "files.*",
     kinds:
-      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.",
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). `files:all` is a privileged capability for a `system` app the catalogue lists; a folder-scoped permission (`files:videos`, `files:music`, `files:pictures`, `files:downloads`) is asked, and covers that folder and everything under it for `files.list`, `files.createFolder`, `files.remove`, `files.rename`, `files.read`, `files.write` and `files.stat`.",
   },
   {
     namespace: "games",
@@ -532,6 +541,9 @@ const LIMIT_NAMES = [
   "MAX_PATH",
   "MAX_FILE_NAME",
   "MAX_FILE_BATCH",
+  "MAX_FILE_READ_TEXT",
+  "MAX_FILE_READ_BYTES",
+  "MAX_FILE_WRITE",
   "MAX_MEDIA_TRACKS",
   "MAX_MEDIA_TRACK_ID",
   "MAX_ALBUM_IDS",
@@ -569,6 +581,9 @@ const LIMIT_LEVELS = {
   MAX_ALBUM_IDS: 2,
   MAX_ALBUM_ID: 2,
   MAX_FILE_BATCH: 3,
+  MAX_FILE_READ_TEXT: 6,
+  MAX_FILE_READ_BYTES: 6,
+  MAX_FILE_WRITE: 6,
   MAX_WINDOW_TITLE: 3,
   MAX_GAME_SAVE: 3,
   MAX_TILE_TEXT: 3,
@@ -610,7 +625,7 @@ const MODEL_CAP_LEVELS = { "fitness:read": 5, "fitness:write": 5 };
 
 /** The whole surface, as current.json holds it. */
 const buildSurface = (api, permissions, modelCaps) => {
-  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS } = api;
+  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, FILE_SCOPES, FILE_SCOPES_LEVEL } = api;
   const { PERMISSIONS, PRIVILEGED } = permissions;
 
   const methods = {};
@@ -634,6 +649,18 @@ const buildSurface = (api, permissions, modelCaps) => {
           .filter((candidate) => CAPABILITIES[candidate] === id)
           .map((candidate) => METHOD_LEVELS[candidate] ?? 1),
       ),
+      privileged: PRIVILEGED.has(id),
+    };
+  }
+
+  // A folder-scoped files permission guards the files methods for a path inside its folder; the
+  // level is the one the scopes were added at, not the methods' own.
+  for (const id of Object.keys(FILE_SCOPES ?? {})) {
+    if (capabilities[id] !== undefined) continue;
+    const entry = PERMISSIONS[id];
+    capabilities[id] = {
+      kind: entry === undefined ? null : entry.kind,
+      level: FILE_SCOPES_LEVEL ?? API_LEVEL,
       privileged: PRIVILEGED.has(id),
     };
   }
@@ -733,11 +760,15 @@ const snapshotProblems = (surface, level, saved) => {
 };
 
 const buildReference = (api, permissions, modelCaps) => {
-  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, LEVELS } = api;
+  const { API_LEVEL, API_FLOOR, CAPABILITIES, METHOD_LEVELS, LEVELS, FILE_SCOPES } = api;
   const { PERMISSIONS } = permissions;
   const surface = buildSurface(api, permissions, modelCaps);
   const methods = Object.keys(CAPABILITIES);
   const ARGUMENTS = buildArguments(api);
+  const SCOPED_FILES = new Set(["files.list", "files.createFolder", "files.remove", "files.rename", "files.read", "files.write", "files.stat"]);
+  const scopedWords = Object.keys(FILE_SCOPES ?? {})
+    .map((id) => "`" + id + "` (" + FILE_SCOPES[id] + ")")
+    .join(", ");
 
   const permissionOf = (id) => {
     if (id === null) return "None";
@@ -746,6 +777,10 @@ const buildReference = (api, permissions, modelCaps) => {
     const kind = entry.kind === "install" ? "install; allowed at install, not prompted" : "asked; prompted the first time it is needed";
     return "`" + entry.id + "` — " + entry.name + " (" + kind + ")";
   };
+  const permissionOfMethod = (method) =>
+    SCOPED_FILES.has(method)
+      ? "`files:all` for the home, or one of " + scopedWords + " for a path inside that folder"
+      : permissionOf(CAPABILITIES[method]);
 
   const argumentsOf = (method) => ARGUMENTS[method] ?? "Takes no arguments.";
   const answerOf = (method) => ANSWERS[method] ?? "`null`.";
@@ -800,7 +835,7 @@ const buildReference = (api, permissions, modelCaps) => {
           "` | " +
           sinceOf(method) +
           " | " +
-          permissionOf(CAPABILITIES[method]) +
+          permissionOfMethod(method) +
           " | " +
           argumentsOf(method) +
           " | " +

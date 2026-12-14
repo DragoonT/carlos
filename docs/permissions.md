@@ -109,7 +109,7 @@ ways it can be asked for.
 | `notifications` | the web `Notification`, the host API's `notify` | install | no |
 | `system:battery` | host API `system.battery` | install | no |
 | `system:network` | host API `system.network` | install | no |
-| `files:pictures`, `files:downloads` | host API, later | asked | no |
+| `files:pictures`, `files:downloads`, `files:videos`, `files:music` | host API, a folder and everything under it | asked | no |
 | `contacts:read`, `contacts:write` | host API, later | asked | no |
 
 - **install**: low risk; shown on the install sheet as a switch, on by default, changeable after.

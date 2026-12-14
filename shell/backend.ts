@@ -135,7 +135,6 @@ const camera = new Camera();
 const musicSystemArg = valueAfter(args, "--music-system");
 const music = new Music(home, { system: musicSystemArg.length > 0 ? musicSystemArg : "/usr/share/carlos/music" });
 const app = new ChromiumApp({ web, launcher, chromium, userDataDir, downloads: downloadsArg.length > 0 ? downloadsArg : undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, settings: settingsArg, flags, iwa, iwaPort, camera, music, windowed });
-const files = new Files(home, stateDir);
 const photos = new Photos(home);
 const settings = new Settings({ settingsFile: settingsArg, requestsDir: updateRequestsArg || undefined, updateState: updateStateArg || undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, home });
 app.blocking = () => settings.blocking();
@@ -170,6 +169,8 @@ const library = new Library({
   emit: (event, value) => route("library", event, value),
 });
 setMediaLibrary(library);
+// Files tells the library when it changes something, so an edit shows there without a scan.
+const files = new Files(home, stateDir, library);
 // The system's Bluetooth: BlueZ over D-Bus, and one bluetoothctl for pairing and discovery.
 const bluetooth = new Bluetooth({
   emit: (event, value) => route("bluetooth", event, value),

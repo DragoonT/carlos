@@ -5,7 +5,8 @@
     { "id": "downloads", "name": "Downloads", "path": "Downloads" },
     { "id": "documents", "name": "Documents", "path": "Documents" },
     { "id": "music", "name": "Music", "path": "Music" },
-    { "id": "pictures", "name": "Pictures", "path": "Pictures" }
+    { "id": "pictures", "name": "Pictures", "path": "Pictures" },
+    { "id": "videos", "name": "Videos", "path": "Videos" }
   ],
   "listings": [
     {
@@ -32,6 +33,7 @@
         { "name": "Documents", "kind": "folder", "size": 0, "type": "Folder", "offset": 900 },
         { "name": "Music", "kind": "folder", "size": 0, "type": "Folder", "offset": 1400 },
         { "name": "Pictures", "kind": "folder", "size": 0, "type": "Folder", "offset": 1600 },
+        { "name": "Videos", "kind": "folder", "size": 0, "type": "Folder", "offset": 1700 },
         { "name": "notes.md", "kind": "file", "size": 6144, "type": "Markdown", "offset": 4320 }
       ]
     },
@@ -52,6 +54,25 @@
       "path": "Pictures",
       "entries": [
         { "name": "Screenshot 2026-11-21 at 10.44.png", "kind": "file", "size": 1782579, "type": "PNG image", "offset": 236 }
+      ]
+    },
+    {
+      "path": "Videos",
+      "entries": [
+        { "name": "Projects", "kind": "folder", "size": 0, "type": "Folder", "offset": 480 }
+      ]
+    },
+    {
+      "path": "Videos/Projects",
+      "entries": [
+        { "name": "demo", "kind": "folder", "size": 0, "type": "Folder", "offset": 480 }
+      ]
+    },
+    {
+      "path": "Videos/Projects/demo",
+      "entries": [
+        { "name": "project.json", "kind": "file", "size": 72, "type": "JSON", "offset": 480 },
+        { "name": "notes.md", "kind": "file", "size": 15, "type": "Markdown", "offset": 480 }
       ]
     }
   ]

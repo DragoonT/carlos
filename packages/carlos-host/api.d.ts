@@ -173,6 +173,12 @@ export interface Storage {
   free: number;
 }
 
+export interface FileStat {
+  kind: "file" | "folder";
+  size: number;
+  mtime: number;
+}
+
 export interface GameProgress {
   done: number;
   total: number;
@@ -482,6 +488,9 @@ export interface CarlosRequest {
   "files.remove": { args: [path: string]; answer: Listing };
   "files.move": { args: [paths: string[], folder: string]; answer: Listing };
   "files.copy": { args: [paths: string[], folder: string]; answer: Listing };
+  "files.read": { args: [{ path: string; as?: "text" | "bytes" }]; answer: { text: string } | { data: string } };
+  "files.write": { args: [{ path: string; text?: string; data?: string }]; answer: true };
+  "files.stat": { args: [{ path: string }]; answer: FileStat | null };
   "files.storage": { args: []; answer: Storage };
   "games.save": { args: [data: unknown]; answer: true };
   "games.load": { args: []; answer: GameRead | null };

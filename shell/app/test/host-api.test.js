@@ -44,8 +44,10 @@ import {
   METHOD_LEVELS,
   argumentError,
   capabilityOf,
+  filePermissionOf,
   isMethod,
   levelOf,
+  scopeOf,
   messageCode,
   newToken,
   pickRows,
@@ -199,6 +201,9 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("files.remove"), true);
     assert.equal(isMethod("files.move"), true);
     assert.equal(isMethod("files.copy"), true);
+    assert.equal(isMethod("files.read"), true);
+    assert.equal(isMethod("files.write"), true);
+    assert.equal(isMethod("files.stat"), true);
     assert.equal(isMethod("files.storage"), true);
     assert.equal(isMethod("games.save"), true);
     assert.equal(isMethod("games.load"), true);
@@ -231,7 +236,6 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("messages.markRead"), true);
     assert.equal(isMethod("messages.remove"), true);
     assert.equal(isMethod("messages.draft"), true);
-    assert.equal(isMethod("files.read"), false);
     assert.equal(capabilityOf("app.info"), null);
     assert.equal(capabilityOf("system:battery"), null);
     assert.equal(capabilityOf("system.battery"), "system:battery");
@@ -244,7 +248,7 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["camera.list", "camera.select", "camera.viewfinder", "camera.take"]) assert.equal(capabilityOf(method), "camera", method);
     for (const method of ["photos.scan", "photos.thumbs", "photos.view"]) assert.equal(capabilityOf(method), "photos:read", method);
     assert.equal(capabilityOf("photos.delete"), "photos:write");
-    for (const method of ["files.places", "files.list", "files.createFolder", "files.rename", "files.remove", "files.move", "files.copy", "files.storage"])
+    for (const method of ["files.places", "files.list", "files.createFolder", "files.rename", "files.remove", "files.move", "files.copy", "files.read", "files.write", "files.stat", "files.storage"])
       assert.equal(capabilityOf(method), "files:all", method);
     for (const method of ["media.play", "media.toggle", "media.next", "media.previous", "media.seek", "media.shuffle", "media.repeat"])
       assert.equal(capabilityOf(method), "media", method);
@@ -278,6 +282,15 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["library.list", "library.search", "library.get"]) assert.equal(capabilityOf(method), "library:read", method);
     assert.equal(capabilityOf("library.update"), "library:write");
     for (const method of ["library.scan", "library.transcript"]) assert.equal(capabilityOf(method), "library:all", method);
+    assert.equal(scopeOf("files:all"), "");
+    assert.equal(scopeOf("files:videos"), "Videos");
+    assert.equal(scopeOf("files:music"), "Music");
+    assert.equal(scopeOf("files:pictures"), "Pictures");
+    assert.equal(scopeOf("files:downloads"), "Downloads");
+    assert.equal(scopeOf("camera"), null);
+    assert.equal(filePermissionOf("Videos/Projects/demo/project.json"), "files:videos");
+    assert.equal(filePermissionOf("Music/song.mp3"), "files:music");
+    assert.equal(filePermissionOf("Documents/note.txt"), null);
   });
 
   it("gives every current method level 1 except the level 2 methods, and the level 3 ones, and refuses a newer level unless the app names it", () => {
@@ -378,7 +391,7 @@ describe("the host API's methods and capabilities", () => {
       "home.live",
       "home.live.action",
     ]);
-    const level6 = new Set(["media.pick", "library.list", "library.search", "library.get", "library.update", "library.scan", "library.transcript"]);
+    const level6 = new Set(["media.pick", "library.list", "library.search", "library.get", "library.update", "library.scan", "library.transcript", "files.read", "files.write", "files.stat"]);
     assert.equal(API_LEVEL, 6);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
@@ -666,6 +679,23 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "a\u0000b"]), renameError);
     assert.equal(argumentError("files.rename", ["Downloads/report.pdf"]), renameError);
     assert.equal(argumentError("files.rename", ["Downloads/report.pdf", "renamed.pdf", "again"]), renameError);
+
+    assert.equal(argumentError("files.read", [{ path: "Videos/Projects/demo/project.json" }]), null);
+    assert.equal(argumentError("files.read", [{ path: "Videos/a.mp4", as: "bytes" }]), null);
+    assert.equal(argumentError("files.read", [{}]), "files.read's path is a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL");
+    assert.equal(argumentError("files.read", [{ path: "/etc/passwd" }]), "files.read's path is a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL");
+    assert.equal(argumentError("files.read", [{ path: "a.txt", as: "binary" }]), "files.read's as is text or bytes");
+    assert.equal(argumentError("files.read", []), "files.read takes one object");
+    assert.equal(argumentError("files.write", [{ path: "Videos/a.txt", text: "hi" }]), null);
+    assert.equal(argumentError("files.write", [{ path: "Videos/a.bin", data: "AAEC" }]), null);
+    assert.equal(argumentError("files.write", [{ path: "Videos/a.txt" }]), "files.write needs text or data, not both");
+    assert.equal(argumentError("files.write", [{ path: "Videos/a.txt", text: "hi", data: "AAEC" }]), "files.write needs text or data, not both");
+    assert.equal(argumentError("files.write", [{ path: "Videos/a.txt", text: 7 }]), "files.write's text is a string");
+    assert.equal(argumentError("files.write", [{ path: "Videos/a.bin", data: 7 }]), "files.write's data is base64 text");
+    assert.equal(argumentError("files.write", [{ path: "/etc/passwd", text: "hi" }]), "files.write's path is a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL");
+    assert.equal(argumentError("files.stat", [{ path: "Videos/Projects/demo" }]), null);
+    assert.equal(argumentError("files.stat", [{}]), "files.stat's path is a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL");
+    assert.equal(argumentError("files.stat", []), "files.stat takes one object");
 
     /** @param {string} method @returns {string} */
     const batchError = (method) =>

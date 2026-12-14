@@ -30,6 +30,8 @@ import type {
   Display,
   Duty,
   Entry,
+  FileRead,
+  FileStat,
   HeartDevice,
   HeartOwnedDevice,
   HeartResult,
@@ -1174,6 +1176,64 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     const at = path.lastIndexOf("/");
     return at < 0 ? path : path.slice(at + 1);
   };
+  const base64Of = (bytes: Uint8Array): string => {
+    let text = "";
+    for (const byte of bytes) text += String.fromCharCode(byte);
+    return btoa(text);
+  };
+  const bytesOf = (data: string): Uint8Array => {
+    const text = atob(data);
+    const bytes = new Uint8Array(text.length);
+    for (let index = 0; index < text.length; index += 1) bytes[index] = text.charCodeAt(index);
+    return bytes;
+  };
+  // A file's contents the tree keeps; the demo project lives under Videos/Projects/demo.
+  const fileContents = new Map<string, Uint8Array>();
+  const putText = (path: string, text: string): void => {
+    fileContents.set(path, new TextEncoder().encode(text));
+  };
+  putText("Videos/Projects/demo/project.json", JSON.stringify({ format: "studio/0.1", title: "Demo project", tracks: [] }, null, 2) + "\n");
+  putText("Videos/Projects/demo/notes.md", "# Demo project\n");
+  const entryOf = (path: string): Entry | undefined => {
+    const listing = listings.get(parentOf(path));
+    return listing === undefined ? undefined : listing.entries.find((entry) => entry.name === childOf(path));
+  };
+  const ensureDir = (path: string): void => {
+    if (path.length === 0 || listings.has(path)) return;
+    ensureDir(parentOf(path));
+    listingOf(parentOf(path)).entries.push({ name: childOf(path), kind: "folder", size: 0, modified: now(), type: "Folder" });
+    listings.set(path, { path, entries: [] });
+  };
+  const readFile = (path: string, as: string): FileRead => {
+    const entry = entryOf(path);
+    if (entry === undefined || entry.kind !== "file") throw new Error("no such file");
+    const bytes = fileContents.get(path) ?? new Uint8Array();
+    if (as === "bytes") return { data: base64Of(bytes) };
+    if (as === "text") return { text: new TextDecoder().decode(bytes) };
+    throw new Error("invalid read");
+  };
+  const writeFile = (path: string, text: string | null, data: string | null): boolean => {
+    let bytes: Uint8Array;
+    if (text !== null) bytes = new TextEncoder().encode(text);
+    else if (data !== null) bytes = bytesOf(data);
+    else throw new Error("nothing to write");
+    ensureDir(parentOf(path));
+    const listing = listingOf(parentOf(path));
+    const entry = listing.entries.find((item) => item.name === childOf(path));
+    if (entry === undefined) listing.entries.push({ name: childOf(path), kind: "file", size: bytes.length, modified: now(), type: "File" });
+    else {
+      entry.kind = "file";
+      entry.size = bytes.length;
+      entry.modified = now();
+    }
+    fileContents.set(path, bytes);
+    return true;
+  };
+  const stat = (path: string): FileStat | null => {
+    const entry = entryOf(path);
+    if (entry === undefined) return path.length === 0 ? { kind: "folder", size: 0, mtime: now() } : null;
+    return { kind: entry.kind, size: entry.kind === "folder" ? 0 : (fileContents.get(path)?.length ?? entry.size), mtime: entry.modified };
+  };
   const makeDir = (path: string): Listing => {
     const parent = parentOf(path);
     const listing = listingOf(parent);
@@ -1221,6 +1281,29 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("remove", (args: unknown[]) => {
     try {
       return Promise.resolve(remove(str(args, 0)));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+  app.handle("readFile", (args: unknown[]) => {
+    try {
+      return Promise.resolve(readFile(str(args, 0), str(args, 1)));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+  app.handle("writeFile", (args: unknown[]) => {
+    try {
+      const text = typeof args[1] === "string" ? args[1] : null;
+      const data = typeof args[2] === "string" ? args[2] : null;
+      return Promise.resolve(writeFile(str(args, 0), text, data));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+  app.handle("stat", (args: unknown[]) => {
+    try {
+      return Promise.resolve(stat(str(args, 0)));
     } catch (error) {
       return Promise.reject(error instanceof Error ? error : new Error(String(error)));
     }

@@ -12,11 +12,11 @@ The media library: the system's picker, and the library as rows for apps the per
 
 Added:
 
-- Methods: `library.get`, `library.list`, `library.scan`, `library.search`, `library.transcript`, `library.update`, `media.pick`.
+- Methods: `files.read`, `files.stat`, `files.write`, `library.get`, `library.list`, `library.scan`, `library.search`, `library.transcript`, `library.update`, `media.pick`.
 - Events: `library.changed`.
 - Mirrored values: none.
 - Models: none.
-- Capabilities: `library:all` (install, privileged), `library:read` (asked), `library:write` (asked).
+- Capabilities: `files:downloads` (asked), `files:music` (asked), `files:pictures` (asked), `files:videos` (asked), `library:all` (install, privileged), `library:read` (asked), `library:write` (asked).
 
 ## Level 5 — carlOS 0.6.0
 

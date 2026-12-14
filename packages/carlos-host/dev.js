@@ -73,6 +73,9 @@ const METHODS = [
   "heart.disconnect",
   "heart.devices",
   "live.set",
+  "files.read",
+  "files.write",
+  "files.stat",
   "media.pick",
   "library.list",
   "library.search",
@@ -290,6 +293,24 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   /** A request's one object argument, or {}. */
   const objectOf = (/** @type {unknown} */ payload) => (typeof payload === "object" && payload !== null && !Array.isArray(payload) ? /** @type {Record<string, unknown>} */ (payload) : {});
 
+  /** The files the stand-in keeps, by path; the demo project is under Videos/Projects/demo. */
+  /** @type {Map<string, Uint8Array>} */
+  const devFiles = new Map();
+  const fileBytes = (/** @type {unknown} */ value) => {
+    if (typeof value !== "string") throw new Error("nothing to write");
+    const text = atob(value);
+    const bytes = new Uint8Array(text.length);
+    for (let index = 0; index < text.length; index += 1) bytes[index] = text.charCodeAt(index);
+    return bytes;
+  };
+  const fileBase64 = (/** @type {Uint8Array} */ bytes) => {
+    let text = "";
+    for (const byte of bytes) text += String.fromCharCode(byte);
+    return btoa(text);
+  };
+  devFiles.set("Videos/Projects/demo/project.json", new TextEncoder().encode(JSON.stringify({ format: "studio/0.1", title: "Demo project", tracks: [] }, null, 2) + "\n"));
+  devFiles.set("Videos/Projects/demo/notes.md", new TextEncoder().encode("# Demo project\n"));
+
   /** @type {Record<string, (...args: unknown[]) => unknown>} */
   const defaults = {
     "app.info": () => ({ ...info }),
@@ -385,6 +406,26 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     "heart.disconnect": () => true,
     "heart.devices": () => [],
     "live.set": () => true,
+    "files.read": (/** @type {unknown} */ payload) => {
+      const record = objectOf(payload);
+      const path = String(record["path"] ?? "");
+      const bytes = devFiles.get(path);
+      if (bytes === undefined) throw new Error("no such file");
+      return record["as"] === "bytes" ? { data: fileBase64(bytes) } : { text: new TextDecoder().decode(bytes) };
+    },
+    "files.write": (/** @type {unknown} */ payload) => {
+      const record = objectOf(payload);
+      const path = String(record["path"] ?? "");
+      const bytes = typeof record["text"] === "string" ? new TextEncoder().encode(record["text"]) : fileBytes(record["data"]);
+      devFiles.set(path, bytes);
+      return true;
+    },
+    "files.stat": (/** @type {unknown} */ payload) => {
+      const path = String(objectOf(payload)["path"] ?? "");
+      const bytes = devFiles.get(path);
+      if (bytes === undefined) return path.length === 0 || path.endsWith("/Projects") || path.endsWith("/demo") ? { kind: "folder", size: 0, mtime: Date.now() } : null;
+      return { kind: "file", size: bytes.length, mtime: Date.now() };
+    },
     "media.pick": () => ({ items: libraryItems.slice(0, 2).map(libraryItem) }),
     "library.list": () => ({ items: libraryItems.map(libraryItem), total: libraryItems.length }),
     "library.search": (/** @type {unknown} */ payload) => {

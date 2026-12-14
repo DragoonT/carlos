@@ -282,6 +282,62 @@ describe("a Light app's window", () => {
     }
   });
 
+  it("reads and writes a file inside an app's folder scope, and refuses another folder", async () => {
+    const app = { ...lightApp, id: "video-demo", name: "Video Demo", entry: "https://example.com/video-demo/", uses: ["files:videos"], api: 6 };
+    const older = { ...lightApp, id: "video-old", name: "Video Old", entry: "https://example.com/video-old/", uses: ["files:videos"], api: 5 };
+    for (const entry of [app, older]) {
+      await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (entry)), choice: { granted: ["files:videos"], refused: [], start: false, notifications: false } });
+      await until(() => apps.byId(entry.id) !== null);
+    }
+    const record = apps.byId("video-demo");
+    assert.ok(record !== null);
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    /** @param {string} id @param {string} name @param {unknown[]} args */
+    const ask = (id, name, args) => host.accept(record.id, session.token + JSON.stringify({ kind: "request", id, name, payload: args }));
+    try {
+      ask("f1", "files.read", [{ path: "Videos/Projects/demo/project.json" }]);
+      await until(() => sent.some((message) => message.id === "f1" && message.kind === "response"));
+      const read = sent.find((message) => message.id === "f1");
+      assert.equal(read?.ok, true, JSON.stringify(read?.error));
+      assert.match(String(/** @type {{ text: string }} */ (read?.value).text), /Demo project/);
+
+      ask("f2", "files.write", [{ path: "Videos/Projects/demo/render.json", text: '{"ok":true}' }]);
+      await until(() => sent.some((message) => message.id === "f2" && message.kind === "response"));
+      assert.equal(sent.find((message) => message.id === "f2")?.ok, true);
+
+      ask("f3", "files.read", [{ path: "Videos/Projects/demo/render.json" }]);
+      await until(() => sent.some((message) => message.id === "f3" && message.kind === "response"));
+      assert.equal(/** @type {{ text: string }} */ (sent.find((message) => message.id === "f3")?.value).text, '{"ok":true}');
+
+      ask("f4", "files.stat", [{ path: "Videos/Projects/demo/render.json" }]);
+      await until(() => sent.some((message) => message.id === "f4" && message.kind === "response"));
+      assert.equal(/** @type {{ kind: string }} */ (sent.find((message) => message.id === "f4")?.value).kind, "file");
+
+      ask("f5", "files.read", [{ path: "Pictures/Screenshot 2026-11-21 at 10.44.png" }]);
+      await until(() => sent.some((message) => message.id === "f5" && message.kind === "response"));
+      const refused = sent.find((message) => message.id === "f5");
+      assert.equal(refused?.ok, false);
+      assert.match(String(/** @type {Record<string, unknown>} */ (refused?.error).message), /may not use Pictures\//);
+
+      const oldRecord = apps.byId("video-old");
+      assert.ok(oldRecord !== null);
+      /** @type {Array<Record<string, unknown>>} */
+      const oldSent = [];
+      const oldSession = host.open(oldRecord, fakeFrame(), "https://example.com/", (message) => oldSent.push(/** @type {Record<string, unknown>} */ (message)));
+      host.accept(oldRecord.id, oldSession.token + JSON.stringify({ kind: "request", id: "o1", name: "files.read", payload: [{ path: "Videos/Projects/demo/project.json" }] }));
+      await until(() => oldSent.some((message) => message.id === "o1" && message.kind === "response"));
+      const tooOld = oldSent.find((message) => message.id === "o1");
+      assert.equal(tooOld?.ok, false);
+      assert.match(String(/** @type {Record<string, unknown>} */ (tooOld?.error).message), /must name api 6 to use files\.read/);
+      host.forget(oldRecord.id);
+    } finally {
+      host.forget(record.id);
+      for (const id of ["video-demo", "video-old"]) if (apps.byId(id) !== null) await act("apps.uninstall", { id });
+    }
+  });
+
   it("answers a refused method with an error and never runs it", async () => {
     /** @type {Array<Record<string, unknown>>} */
     const sent = [];
@@ -457,6 +513,9 @@ describe("a Light app's window", () => {
       remove: () => listing,
       move: () => listing,
       copy: () => listing,
+      readFile: () => ({ text: "" }),
+      writeFile: () => true,
+      stat: () => null,
       storage: () => storage,
       saveGame: () => true,
       loadGame: () => null,

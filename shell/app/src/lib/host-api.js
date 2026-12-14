@@ -22,6 +22,21 @@ export const MAX_PHOTO_NAMES = 60;
 export const MAX_PATH = 4096;
 export const MAX_FILE_NAME = 255;
 export const MAX_FILE_BATCH = 500;
+/** The most bytes `files.read` answers as text. */
+export const MAX_FILE_READ_TEXT = 8 * 1024 * 1024;
+/** The most bytes `files.read` answers as base64 data. */
+export const MAX_FILE_READ_BYTES = 16 * 1024 * 1024;
+/** The most bytes one `files.write` may write. */
+export const MAX_FILE_WRITE = 16 * 1024 * 1024;
+/** The permission each scoped folder needs, and the folder it covers. */
+export const FILE_SCOPES = Object.freeze({
+  "files:pictures": "Pictures",
+  "files:downloads": "Downloads",
+  "files:videos": "Videos",
+  "files:music": "Music",
+});
+/** The level the folder-scoped files permissions were added at. */
+export const FILE_SCOPES_LEVEL = 6;
 export const MAX_MEDIA_TRACKS = 1000;
 export const MAX_MEDIA_TRACK_ID = 200;
 export const MAX_ALBUM_IDS = 60;
@@ -172,6 +187,9 @@ export const CAPABILITIES = Object.freeze({
   "files.remove": "files:all",
   "files.move": "files:all",
   "files.copy": "files:all",
+  "files.read": "files:all",
+  "files.write": "files:all",
+  "files.stat": "files:all",
   "files.storage": "files:all",
   "games.save": "games:saves",
   "games.load": "games:saves",
@@ -284,6 +302,9 @@ export const METHOD_LEVELS = Object.freeze({
   "files.remove": 2,
   "files.move": 3,
   "files.copy": 3,
+  "files.read": 6,
+  "files.write": 6,
+  "files.stat": 6,
   "files.storage": 2,
   "media.play": 2,
   "media.toggle": 2,
@@ -411,6 +432,33 @@ export const isMethod = (method) => Object.prototype.hasOwnProperty.call(CAPABIL
  * @returns {string | null}
  */
 export const capabilityOf = (method) => (isMethod(method) ? CAPABILITIES[method] : null);
+
+/**
+ * The folder a files permission covers, relative to the home ("" for the whole home), or null when
+ * the permission names no folder.
+ * @param {string} permission
+ * @returns {string | null}
+ */
+export const scopeOf = (permission) => {
+  if (permission === "files:all") return "";
+  const scopes = /** @type {Record<string, string>} */ (FILE_SCOPES);
+  return Object.prototype.hasOwnProperty.call(scopes, permission) ? scopes[permission] : null;
+};
+
+/**
+ * The folder permission a path needs, from its first folder, or null when no scoped folder covers
+ * it (only `files:all`, the home, does).
+ * @param {string} path
+ * @returns {string | null}
+ */
+export const filePermissionOf = (path) => {
+  if (typeof path !== "string") return null;
+  const at = path.indexOf("/");
+  const folder = at < 0 ? path : path.slice(0, at);
+  const scopes = /** @type {Record<string, string>} */ (FILE_SCOPES);
+  for (const permission of Object.keys(scopes)) if (scopes[permission] === folder) return permission;
+  return null;
+};
 
 /**
  * A `@lightstart/rpc` frame from the app, or null when it is not one: an object with a string
@@ -1842,6 +1890,28 @@ export const argumentError = (method, args) => {
     return args.length === 1 && isPhotoNames(args[0]) ? null : "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..";
   if (method === "photos.view" || method === "photos.delete")
     return args.length === 1 && isPhotoName(args[0]) ? null : method + " takes a photo's name of 1 to " + String(MAX_PHOTO_NAME) + " characters, without / or ..";
+  if (method === "files.read") {
+    if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0])) return "files.read takes one object";
+    const record = /** @type {Record<string, unknown>} */ (args[0]);
+    if (!isPath(record.path)) return "files.read's path is a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL";
+    if (record.as !== undefined && record.as !== "text" && record.as !== "bytes") return "files.read's as is text or bytes";
+    return null;
+  }
+  if (method === "files.write") {
+    if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0])) return "files.write takes one object";
+    const record = /** @type {Record<string, unknown>} */ (args[0]);
+    if (!isPath(record.path)) return "files.write's path is a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL";
+    if ((record.text === undefined) === (record.data === undefined)) return "files.write needs text or data, not both";
+    if (record.text !== undefined && typeof record.text !== "string") return "files.write's text is a string";
+    if (record.data !== undefined && typeof record.data !== "string") return "files.write's data is base64 text";
+    return null;
+  }
+  if (method === "files.stat") {
+    if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0])) return "files.stat takes one object";
+    const record = /** @type {Record<string, unknown>} */ (args[0]);
+    if (!isPath(record.path)) return "files.stat's path is a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL";
+    return null;
+  }
   if (method === "files.list" || method === "files.createFolder" || method === "files.remove")
     return args.length === 1 && isPath(args[0]) ? null : method + " takes a path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL";
   if (method === "files.rename")

@@ -74,7 +74,9 @@ import {
   readPick,
   readRpcFrame,
   readTile,
+  filePermissionOf,
   refusal,
+  scopeOf as fileScopeOf,
 } from "../lib/host-api.js";
 import { servesApi } from "../lib/components.js";
 import { ANNOUNCEMENT_MS, announcedTitle, lastAnnouncement } from "../lib/fitness.js";
@@ -152,6 +154,27 @@ const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
 const UNLOGGED = new Set(["keyboard.type", "keyboard.key"]);
 /** The methods a preview frame may not call, even when it holds the permission. */
 const PREVIEW_REFUSED = new Set(["games.save", "games.progress", "tile.set", "system.vibrate", "notify"]);
+
+/** The files methods a folder-scoped permission may use, for a path inside its folder. */
+const SCOPED_FILES = new Set(["files.list", "files.createFolder", "files.remove", "files.rename", "files.read", "files.write", "files.stat"]);
+
+/**
+ * The path a scoped files method names: its first argument, or the object's `path` for the level 6 methods.
+ * @param {string} method
+ * @param {unknown[]} args
+ * @returns {string}
+ */
+const scopedFilePath = (method, args) => {
+  if (method === "files.read" || method === "files.write" || method === "files.stat") {
+    const record = args[0];
+    if (typeof record === "object" && record !== null && !Array.isArray(record)) {
+      const path = /** @type {Record<string, unknown>} */ (record).path;
+      return typeof path === "string" ? path : "";
+    }
+    return "";
+  }
+  return typeof args[0] === "string" ? args[0] : "";
+};
 
 /**
  * The hashes the backend's loopback route serves to an app: `*` when it may read the whole
@@ -946,8 +969,13 @@ class HostApi extends Controller {
       throw new Error("not in a preview");
     }
     const granted = apps.byId(session.record.id)?.granted ?? session.record.granted;
-    // An app that provides people saves without being asked again: its records go to its own source.
-    const capability = method === "people.save" && granted.includes("people:provide") ? "people:provide" : capabilityOf(method);
+    // A files method asks for the folder its path is in, or for the whole home with `files:all`.
+    let scope = "";
+    let capability = method === "people.save" && granted.includes("people:provide") ? "people:provide" : capabilityOf(method);
+    if (SCOPED_FILES.has(method)) {
+      scope = await this._filesScope(session, scopedFilePath(method, args), granted);
+      capability = null;
+    }
     if (capability !== null && !(await permissions.request({ app: session.record.id, permission: capability }))) {
       const denied = session.record.name + " may not use " + capability;
       this._log(session, method, denied);
@@ -1129,13 +1157,28 @@ class HostApi extends Controller {
     else if (method === "photos.view") value = await hostMedia.view(/** @type {string} */ (args[0]));
     else if (method === "photos.delete") value = await hostMedia.remove(/** @type {string} */ (args[0]));
     else if (method === "files.places") value = await hostFiles.places();
-    else if (method === "files.list") value = await hostFiles.list(/** @type {string} */ (args[0]));
-    else if (method === "files.createFolder") value = await hostFiles.createFolder(/** @type {string} */ (args[0]));
-    else if (method === "files.rename") value = await hostFiles.rename(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
-    else if (method === "files.remove") value = await hostFiles.remove(/** @type {string} */ (args[0]));
+    else if (method === "files.list") value = await hostFiles.list(/** @type {string} */ (args[0]), scope);
+    else if (method === "files.createFolder") value = await hostFiles.createFolder(/** @type {string} */ (args[0]), scope);
+    else if (method === "files.rename") value = await hostFiles.rename(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]), scope);
+    else if (method === "files.remove") value = await hostFiles.remove(/** @type {string} */ (args[0]), scope);
     else if (method === "files.move") value = await hostFiles.move(/** @type {string[]} */ (args[0]), /** @type {string} */ (args[1]));
     else if (method === "files.copy") value = await hostFiles.copy(/** @type {string[]} */ (args[0]), /** @type {string} */ (args[1]));
-    else if (method === "files.storage") value = await hostFiles.storage();
+    else if (method === "files.read") {
+      const record = /** @type {Record<string, unknown>} */ (args[0]);
+      const as = record.as === "bytes" ? "bytes" : "text";
+      value = await hostFiles.readFile(/** @type {string} */ (record.path), as, scope);
+    } else if (method === "files.write") {
+      const record = /** @type {Record<string, unknown>} */ (args[0]);
+      value = await hostFiles.writeFile(
+        /** @type {string} */ (record.path),
+        typeof record.text === "string" ? record.text : null,
+        typeof record.data === "string" ? record.data : null,
+        scope,
+      );
+    } else if (method === "files.stat") {
+      const record = /** @type {Record<string, unknown>} */ (args[0]);
+      value = await hostFiles.stat(/** @type {string} */ (record.path), scope);
+    } else if (method === "files.storage") value = await hostFiles.storage();
     else if (method === "games.save") {
       const read = readGameSave(args);
       if ("error" in read) {
@@ -1722,6 +1765,29 @@ class HostApi extends Controller {
     const hash = typeof item.hash === "string" ? item.hash : "";
     const base = origin.length > 0 ? origin : "/";
     return { ...item, url: base + ".carlos/media/" + hash };
+  }
+
+  /**
+   * The folder a files call is scoped to, after the broker allowed it: the home with `files:all`,
+   * else the folder the path's first part names with its permission. A path no granted folder
+   * covers is refused as `<app> may not use <path>`.
+   * @param {HostSession} session
+   * @param {string} path
+   * @param {string[]} granted
+   * @returns {Promise<string>}
+   */
+  async _filesScope(session, path, granted) {
+    const name = session.record.name;
+    if (granted.includes("files:all")) {
+      if (await permissions.request({ app: session.record.id, permission: "files:all" })) return "";
+      throw new Error(name + " may not use " + path);
+    }
+    const permission = filePermissionOf(path);
+    const scope = permission === null ? null : fileScopeOf(permission);
+    if (permission === null || scope === null) throw new Error(name + " may not use " + path);
+    if (!(await permissions.request({ app: session.record.id, permission }))) throw new Error(name + " may not use " + path);
+    if (scope.length === 0) throw new Error(name + " may not use " + path);
+    return scope;
   }
 
   /**

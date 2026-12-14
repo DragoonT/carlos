@@ -43,14 +43,20 @@ export interface Api {
   gpuInfo(): GpuInfo;
   /** The places Files shows, those that exist under the home. */
   places(): Place[];
-  /** A folder's entries; `path` is relative to the home ("" is the home itself). */
-  listDir(path: string): Listing;
+  /** A folder's entries; `path` is relative to the home ("" is the home itself), and `scope` the folder ("Videos") it must stay inside, "" for the home. */
+  listDir(path: string, scope?: string): Listing;
   /** Make a folder at `path` (its parent must exist); answers the parent's new listing. */
-  makeDir(path: string): Listing;
+  makeDir(path: string, scope?: string): Listing;
   /** Give the file or folder at `path` the name `name` in the same folder; answers that folder's listing. */
-  rename(path: string, name: string): Listing;
+  rename(path: string, name: string, scope?: string): Listing;
   /** Delete the file or folder (with what it holds) at `path`; answers the parent's listing. */
-  remove(path: string): Listing;
+  remove(path: string, scope?: string): Listing;
+  /** A file's contents: its UTF-8 text (`as` "text") or its bytes as base64 (`as` "bytes"). */
+  readFile(path: string, as: string, scope?: string): FileRead;
+  /** Write a file atomically, making its folders inside `scope`; exactly one of `text` or `data` (base64). */
+  writeFile(path: string, text: string | null, data: string | null, scope?: string): boolean;
+  /** What is at `path`: a file or a folder with its size and modification time, or null when nothing is. */
+  stat(path: string, scope?: string): FileStat | null;
   /** Move each path into `folder`, naming one that is taken with the next free name; answers the folder's listing. */
   move(paths: string[], folder: string): Listing;
   /** Copy each path (a folder with what it holds) into `folder`, naming one that is taken with the next free name; answers the folder's listing. */
@@ -432,7 +438,7 @@ export interface About {
  * path whose real location (symlinks resolved) is outside the home, with an error the page shows.
  */
 export interface Place {
-  id: "home" | "downloads" | "documents" | "music" | "pictures";
+  id: "home" | "downloads" | "documents" | "music" | "pictures" | "videos";
   /** What the page shows: "Home", "Downloads", ... */
   name: string;
   /** Relative to the home: "" for the home, "Downloads", ... */
@@ -455,6 +461,19 @@ export interface Listing {
   path: string;
   /** Folders first, then files, each by name (case-insensitive). Hidden entries (".name") left out. */
   entries: Entry[];
+}
+
+/** A file's contents: its UTF-8 text, or its bytes as base64. */
+export interface FileRead {
+  text?: string;
+  data?: string;
+}
+
+/** What is at a path: a file or a folder, its size (0 for a folder) and when it changed. */
+export interface FileStat {
+  kind: "file" | "folder";
+  size: number;
+  mtime: number;
 }
 
 /** One SMS as carlOS keeps it (its own copy; the modem's copy is never deleted). */

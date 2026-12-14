@@ -6,18 +6,21 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { backend } from "../lib/backend/index.js";
 
-/** @import { GameRead, Listing, Place, Storage } from "../../../contract.ts" */
+/** @import { FileRead, FileStat, GameRead, Listing, Place, Storage } from "../../../contract.ts" */
 
 /**
  * The backend's file calls, over another implementation in a test.
  * @typedef {{
  *   places: () => Place[] | Promise<Place[]>,
- *   listDir: (path: string) => Listing | Promise<Listing>,
- *   makeDir: (path: string) => Listing | Promise<Listing>,
- *   rename: (path: string, name: string) => Listing | Promise<Listing>,
- *   remove: (path: string) => Listing | Promise<Listing>,
+ *   listDir: (path: string, scope: string) => Listing | Promise<Listing>,
+ *   makeDir: (path: string, scope: string) => Listing | Promise<Listing>,
+ *   rename: (path: string, name: string, scope: string) => Listing | Promise<Listing>,
+ *   remove: (path: string, scope: string) => Listing | Promise<Listing>,
  *   move: (paths: string[], folder: string) => Listing | Promise<Listing>,
  *   copy: (paths: string[], folder: string) => Listing | Promise<Listing>,
+ *   readFile: (path: string, as: string, scope: string) => FileRead | Promise<FileRead>,
+ *   writeFile: (path: string, text: string | null, data: string | null, scope: string) => boolean | Promise<boolean>,
+ *   stat: (path: string, scope: string) => FileStat | null | Promise<FileStat | null>,
  *   storage: () => Storage | Promise<Storage>,
  *   saveGame: (id: string, data: string) => boolean | Promise<boolean>,
  *   loadGame: (id: string) => GameRead | null | Promise<GameRead | null>,
@@ -30,12 +33,15 @@ class HostFiles extends Controller {
   /** The backend's calls, over another implementation in a test. @type {FilesBackend} */
   api = {
     places: () => backend().call.places(),
-    listDir: (path) => backend().call.listDir(path),
-    makeDir: (path) => backend().call.makeDir(path),
-    rename: (path, name) => backend().call.rename(path, name),
-    remove: (path) => backend().call.remove(path),
+    listDir: (path, scope) => backend().call.listDir(path, scope),
+    makeDir: (path, scope) => backend().call.makeDir(path, scope),
+    rename: (path, name, scope) => backend().call.rename(path, name, scope),
+    remove: (path, scope) => backend().call.remove(path, scope),
     move: (paths, folder) => backend().call.move(paths, folder),
     copy: (paths, folder) => backend().call.copy(paths, folder),
+    readFile: (path, as, scope) => backend().call.readFile(path, as, scope),
+    writeFile: (path, text, data, scope) => backend().call.writeFile(path, text, data, scope),
+    stat: (path, scope) => backend().call.stat(path, scope),
     storage: () => backend().call.storage(),
     saveGame: (id, data) => backend().call.saveGame(id, data),
     loadGame: (id) => backend().call.loadGame(id),
@@ -52,24 +58,39 @@ class HostFiles extends Controller {
     return this.api.places();
   }
 
-  /** @param {string} path @returns {Listing | Promise<Listing>} */
-  list(path) {
-    return this.api.listDir(path);
+  /** @param {string} path @param {string} [scope] @returns {Listing | Promise<Listing>} */
+  list(path, scope = "") {
+    return this.api.listDir(path, scope);
   }
 
-  /** @param {string} path @returns {Listing | Promise<Listing>} */
-  createFolder(path) {
-    return this.api.makeDir(path);
+  /** @param {string} path @param {string} [scope] @returns {Listing | Promise<Listing>} */
+  createFolder(path, scope = "") {
+    return this.api.makeDir(path, scope);
   }
 
-  /** @param {string} path @param {string} name @returns {Listing | Promise<Listing>} */
-  rename(path, name) {
-    return this.api.rename(path, name);
+  /** @param {string} path @param {string} name @param {string} [scope] @returns {Listing | Promise<Listing>} */
+  rename(path, name, scope = "") {
+    return this.api.rename(path, name, scope);
   }
 
-  /** @param {string} path @returns {Listing | Promise<Listing>} */
-  remove(path) {
-    return this.api.remove(path);
+  /** @param {string} path @param {string} [scope] @returns {Listing | Promise<Listing>} */
+  remove(path, scope = "") {
+    return this.api.remove(path, scope);
+  }
+
+  /** @param {string} path @param {string} as @param {string} [scope] @returns {FileRead | Promise<FileRead>} */
+  readFile(path, as, scope = "") {
+    return this.api.readFile(path, as, scope);
+  }
+
+  /** @param {string} path @param {string | null} text @param {string | null} data @param {string} [scope] @returns {boolean | Promise<boolean>} */
+  writeFile(path, text, data, scope = "") {
+    return this.api.writeFile(path, text, data, scope);
+  }
+
+  /** @param {string} path @param {string} [scope] @returns {FileStat | null | Promise<FileStat | null>} */
+  stat(path, scope = "") {
+    return this.api.stat(path, scope);
   }
 
   /** @param {string[]} paths @param {string} folder @returns {Listing | Promise<Listing>} */

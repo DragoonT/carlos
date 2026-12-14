@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { Files, MAX_GAME_SAVE, filesService } from "../src/files.ts";
+import { Files, MAX_FILE_READ_TEXT, MAX_FILE_WRITE, MAX_GAME_SAVE, filesService, type FileLibrary } from "../src/files.ts";
 import { Args } from "../host/service.ts";
 
 const withHome = (run: (home: string, files: Files) => void): void => {
@@ -377,6 +377,94 @@ describe("files", () => {
     });
   });
 
+  it("reads, writes and stats a file inside a scope, atomically", () => {
+    const home = mkdtempSync(join(tmpdir(), "os-files-read-"));
+    try {
+      const files = new Files(home);
+      assert.equal(files.writeFile("Videos/Projects/demo/a.txt", "hello", null, "Videos"), true);
+      assert.deepEqual(readdirSync(join(home, "Videos", "Projects", "demo")), ["a.txt"]);
+      assert.deepEqual(files.readFile("Videos/Projects/demo/a.txt", "text", "Videos"), { text: "hello" });
+      assert.deepEqual(files.readFile("Videos/Projects/demo/a.txt", "bytes", "Videos"), { data: Buffer.from("hello").toString("base64") });
+      const info = files.stat("Videos/Projects/demo/a.txt", "Videos");
+      assert.equal(info?.kind, "file");
+      assert.equal(info?.size, 5);
+      assert.ok((info?.mtime ?? 0) > 0);
+      assert.equal(files.stat("Videos/Projects/demo/gone.txt", "Videos"), null);
+      assert.equal(files.writeFile("Videos/Projects/demo/b.bin", null, Buffer.from([0, 1, 2]).toString("base64"), "Videos"), true);
+      assert.deepEqual(files.readFile("Videos/Projects/demo/b.bin", "bytes", "Videos"), { data: "AAEC" });
+      assert.equal(files.stat("Videos/Projects/demo", "Videos")?.kind, "folder");
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a write over its limit, and a text read over its own", () => {
+    const home = mkdtempSync(join(tmpdir(), "os-files-limits-"));
+    try {
+      const files = new Files(home);
+      assert.throws(() => files.writeFile("Videos/big.txt", "x".repeat(MAX_FILE_WRITE + 1), null, "Videos"), /larger than/);
+      mkdirSync(join(home, "Videos"), { recursive: true });
+      writeFileSync(join(home, "Videos", "long.txt"), Buffer.alloc(MAX_FILE_READ_TEXT + 1, 120));
+      assert.throws(() => files.readFile("Videos/long.txt", "text", "Videos"), /larger than/);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a path outside the scope, and a symlink that leaves it", () => {
+    const outside = mkdtempSync(join(tmpdir(), "os-files-scope-outside-"));
+    try {
+      writeFileSync(join(outside, "secret.txt"), "secret");
+      const home = mkdtempSync(join(tmpdir(), "os-files-scope-"));
+      try {
+        const files = new Files(home);
+        mkdirSync(join(home, "Pictures"));
+        mkdirSync(join(home, "Videos"));
+        writeFileSync(join(home, "Pictures", "a.txt"), "a");
+        symlinkSync(outside, join(home, "Videos", "escape"), "dir");
+        assert.throws(() => files.readFile("Pictures/a.txt", "text", "Videos"), /outside the scope/);
+        assert.throws(() => files.stat("Pictures/a.txt", "Videos"), /outside the scope/);
+        assert.throws(() => files.writeFile("Pictures/b.txt", "b", null, "Videos"), /outside the scope/);
+        assert.throws(() => files.readFile("Videos/escape/secret.txt", "text", "Videos"), /outside the (scope|home)/);
+        assert.throws(() => files.writeFile("Videos/escape/new.txt", "n", null, "Videos"), /outside the scope/);
+        assert.equal(existsSync(join(outside, "new.txt")), false);
+      } finally {
+        rmSync(home, { recursive: true, force: true });
+      }
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it("tells the media library what changed on write, move and remove", () => {
+    const home = mkdtempSync(join(tmpdir(), "os-files-library-"));
+    try {
+      /** @type {string[][]} */
+      const seen: string[][] = [];
+      const library: FileLibrary = {
+        noteChanged: (paths) => {
+          seen.push([...paths]);
+          return Promise.resolve({ added: 0, removed: 0, changed: 0 });
+        },
+      };
+      const files = new Files(home, undefined, library);
+      files.writeFile("Videos/a.txt", "a", null, "Videos");
+      assert.deepEqual(seen[0], ["Videos/a.txt"]);
+      files.makeDir("Videos/Dest", "Videos");
+      files.move(["Videos/a.txt"], "Videos/Dest");
+      assert.deepEqual(seen[1], ["Videos/a.txt", "Videos/Dest/a.txt"]);
+      files.remove("Videos/Dest/a.txt", "Videos");
+      assert.deepEqual(seen[2], ["Videos/Dest/a.txt"]);
+      files.writeFile("Videos/a.txt", "a", null, "Videos");
+      files.copy(["Videos/a.txt"], "Videos/Dest");
+      assert.deepEqual(seen[4], ["Videos/Dest/a.txt"]);
+      files.rename("Videos/a.txt", "b.txt", "Videos");
+      assert.deepEqual(seen[5], ["Videos/a.txt", "Videos/b.txt"]);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it("exposes the files service", async () => {
     const home = mkdtempSync(join(tmpdir(), "os-files-service-"));
     try {
@@ -385,7 +473,7 @@ describe("files", () => {
       assert.equal(service.name, "files");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["places", "listDir", "makeDir", "rename", "remove", "move", "copy", "storage", "saveGame", "loadGame", "saveProgress", "loadProgress"],
+        ["places", "listDir", "makeDir", "rename", "remove", "move", "copy", "readFile", "writeFile", "stat", "storage", "saveGame", "loadGame", "saveProgress", "loadProgress"],
       );
       const listing = (await service.methods[1]?.invoke(new Args([""]))) as { entries: { name: string }[] };
       assert.ok(listing.entries.some((entry) => entry.name === "a.txt"));
