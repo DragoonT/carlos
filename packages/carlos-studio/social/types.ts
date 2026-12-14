@@ -392,10 +392,50 @@ export interface LinkedProject {
   templateInputs?: Record<string, string>;
 }
 
+/**
+ * Stand-ins for the optional Instagram package's request, queue and page
+ * shapes. The host's provider fills them when an app installs the extension;
+ * without one they stay unknown, as the shared code only passes them through.
+ */
+export type PublishProgress = Record<string, unknown>;
+export type PageOptions = Record<string, unknown>;
+export type AccountInsightsOptions = Record<string, unknown>;
+export type MessageRecipient = string | Record<string, unknown>;
+
+/** One request to publish or schedule a post. */
+export interface PublishRequest {
+  kind?: string;
+  accountId?: string;
+  [key: string]: unknown;
+}
+
+/** One job in the Instagram queue, and what it last reported. */
+export interface QueueJob {
+  [key: string]: unknown;
+  id: string;
+  ref?: string;
+  accountId: string;
+  request: PublishRequest;
+  result?: { mediaId: string; permalink: string | null; containerId?: string; hostedUrls?: string[] } | null;
+  dueAt?: string;
+  status: string;
+  lastError?: { kind?: string; message?: string } | null;
+  updatedAt: string;
+  createdAt?: string;
+  attempts?: number;
+  hosted?: unknown[];
+}
+
+/** One day of account insights from the network. */
+export interface InsightDay {
+  day: string;
+  [metric: string]: string | number | undefined;
+}
+
 /** The `instagram` page controller as Studio reaches it, in Studio's own shapes. */
 export interface InstagramApi {
   accounts: InstagramAccount[];
-  queue: import("@lightstart/instagram/types.ts").QueueJob[];
+  queue: QueueJob[];
   available: boolean;
   $ready: Promise<void>;
   $state: {
@@ -408,16 +448,16 @@ export interface InstagramApi {
   refreshAccount(id: string): Promise<InstagramAccount | null>;
   enableMessages(id: string): Promise<string>;
   canMessage(id: string): boolean;
-  publishNow(request: import("@lightstart/instagram/types.ts").PublishRequest): Promise<{ mediaId: string, permalink: string | null }>;
-  schedule(request: import("@lightstart/instagram/types.ts").PublishRequest, at: string, options?: { id?: string, ref?: string }): Promise<import("@lightstart/instagram/types.ts").QueueJob>;
-  cancel(id: string): Promise<import("@lightstart/instagram/types.ts").QueueJob | null>;
-  retry(id: string): Promise<import("@lightstart/instagram/types.ts").QueueJob | null>;
+  publishNow(request: PublishRequest): Promise<{ mediaId: string, permalink: string | null }>;
+  schedule(request: PublishRequest, at: string, options?: { id?: string, ref?: string }): Promise<QueueJob>;
+  cancel(id: string): Promise<QueueJob | null>;
+  retry(id: string): Promise<QueueJob | null>;
   remove(id: string): Promise<void>;
-  job(id: string): import("@lightstart/instagram/types.ts").QueueJob | null;
-  media(accountId: string, options?: import("@lightstart/instagram/types.ts").PageOptions): Promise<{ data: InstagramMediaNode[], after: string | null }>;
-  comments(mediaId: string, options?: import("@lightstart/instagram/types.ts").PageOptions, accountId?: string): Promise<{ data: InstagramComment[], after: string | null }>;
-  insights(accountId: string, options?: import("@lightstart/instagram/types.ts").AccountInsightsOptions): Promise<import("@lightstart/instagram/types.ts").InsightDay[]>;
-  messages(accountId: string, options?: import("@lightstart/instagram/types.ts").PageOptions): Promise<{ data: InstagramConversation[], after: string | null }>;
+  job(id: string): QueueJob | null;
+  media(accountId: string, options?: PageOptions): Promise<{ data: InstagramMediaNode[], after: string | null }>;
+  comments(mediaId: string, options?: PageOptions, accountId?: string): Promise<{ data: InstagramComment[], after: string | null }>;
+  insights(accountId: string, options?: AccountInsightsOptions): Promise<InsightDay[]>;
+  messages(accountId: string, options?: PageOptions): Promise<{ data: InstagramConversation[], after: string | null }>;
   conversation(accountId: string, id: string, options?: { limit?: number }): Promise<InstagramConversationDetail>;
-  sendMessage(accountId: string, recipient: import("@lightstart/instagram/types.ts").MessageRecipient, text: string): Promise<SendMessageResult>;
+  sendMessage(accountId: string, recipient: MessageRecipient, text: string): Promise<SendMessageResult>;
 }

@@ -29,6 +29,7 @@ live in `types.ts`.
 | `templates/` | Template documents, their fill, defaults and thumbnails |
 | `lib/` | The core's pure helpers |
 | `controllers/` | The project editor, its document and its page controllers |
+| `social/` | Social's data layer, publishing, messaging and the Instagram mapping, behind the host adapter; its views are not here yet |
 | `views/` | The editor's views: the project editor, its panels, the projects and templates pages, the screen recorder and the modals it opens |
 | `host/` | The host adapter: `files`, `history`, `dialogs` and the page state over a `FilesBackend`, and a memory backend for tests |
 | `snippets/` | The built-in snippets and the user-snippet seam |
@@ -52,6 +53,7 @@ The core never reads a global. Everything a host owns is injected:
 | `listRenderRows({ fs, open })` | `assets/media.js` | Opening a project from a media row |
 | `deleteProject({ slug, fs, closeTabs })` | `timeline/ops.js` | Closing the tabs a deleted project had open |
 | `docSnapshotTx({ ..., doc })` | `timeline/snapshot-tx.js` | Handing an undo snapshot back to the open document |
+| `configureHost({ social: { providers: { instagram } } })` | `host/index.js`, read by `social/lib/instagram.js` | The optional Instagram controller Social publishes, reads comments and messages through |
 
 A `StudioFs` (in `types.ts`) is the files the core reads and writes. `resourceReverted` in
 `timeline/reverted.js` is a light event a host can follow to reload a closed project.
@@ -66,12 +68,20 @@ files backend, Studio's root, the page state and, when the app has them, the med
 and Social. A `FilesBackend` has `read`, `readBlob`, `write`, `delete`, `list` and `exists`;
 `host/memory.js` supplies one over memory, with a small content-addressed library beside it.
 
-What does not move here yet: `units/`, Social, `extension.js` and `agent-tools.js`. `uri.js`
-speaks the app's own paths (`/`, `/project/<slug>`, `/templates`). The library itself lives
-outside the package: `library.js` forwards to the small interface `configureHost({ library })`
+Social's controllers, its store and its pure helpers are here in `social/`; its views are not
+(part two). Posts keep Studio's data layout under the configured root, so the app chooses where
+they live. Instagram itself is not ported: `social/lib/instagram.js` reads the controller the
+host supplies through `configureHost({ social: { providers: { instagram } } })`, and with no
+provider every publishing, comments, messages and insights path answers "not connected".
+`social/types.ts` also carries small stand-ins for the Instagram shapes the shared code names,
+and `social/lib/instagram-map.js` stays pure so a provider can arrive later.
+
+What does not move here yet: `units/`, Social's views, `extension.js` and `agent-tools.js`.
+`uri.js` speaks the app's own paths (`/`, `/project/<slug>`, `/templates`). The library itself
+lives outside the package: `library.js` forwards to the small interface `configureHost({ library })`
 supplies (including its `generateActions`, when it has them) and answers empty/null without one.
 `lib/today.js`, `lib/posts.js` and `lib/social-metrics.js` are here; their `social/types.ts`
-is copied for its shapes, with a local declaration for the Instagram types it names.
+is copied for its shapes.
 
 ## Tests
 

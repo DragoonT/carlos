@@ -7,9 +7,9 @@ still applies here unless carlOS's own `AGENTS.md` says otherwise.
 ## Scope
 
 This package holds Studio's pure core, its renderer, its editor controllers and its editor
-views behind a host adapter. Templates and the shared editor helpers live in their own folders.
-Do not fork a helper that one of those folders already owns. The units, Social, the extension
-entry and the agent tools are not here.
+views behind a host adapter, and Social's data layer and controllers. Templates and the shared
+editor helpers live in their own folders. Do not fork a helper that one of those folders already
+owns. The units, Social's views, the extension entry and the agent tools are not here.
 
 ## Rules the sources keep
 
@@ -28,6 +28,10 @@ entry and the agent tools are not here.
   controllers and views import `host/index.js`, which implements the pieces they used, and the
   library interface comes through `configureHost({ library })`. Views do not register
   themselves: `tags.json` names each tag's module for the app's generation.
+- `@lightstart/instagram` is not imported by the package. Social reads the controller the host
+  supplies through `configureHost({ social: { providers: { instagram } } })`; with no provider
+  every path that needs it answers "not connected", and `social/lib/instagram-map.js` stays
+  pure so a provider can come later.
 
 ## Gates
 
