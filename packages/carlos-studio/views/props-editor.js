@@ -12,7 +12,7 @@ import { renderEffectsSection, renderFiltersSection } from "./props-editor/effec
 import { renderAnimationsSection, renderKeyframesSection } from "./props-editor/motion.js";
 import { renderLayoutSection } from "./props-editor/layout.js";
 
-import studioDoc from "../controllers/doc.js";
+import studioDoc from "../controllers/studio-doc.js";
 import { importToLibrary } from "../library.js";
 import { generateActions } from "../library.js";
 import { run } from "../commands.js";

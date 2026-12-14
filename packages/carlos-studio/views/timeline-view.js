@@ -19,7 +19,7 @@ import { renderTimelineToolbar } from "./timeline/toolbar.js";
 import { openClipContextMenu } from "./clip-menu.js";
 import { openContextMenu } from "./context-menu.js";
 import { hasAssetDrag, readAssetDrag } from "../host/assets.js";
-import studioDoc from "../controllers/doc.js";
+import studioDoc from "../controllers/studio-doc.js";
 import { getFs } from "../controllers/doc/shared.js";
 
 /** @import { TypeDefinition as Prop } from "@lightstart/light/types" */

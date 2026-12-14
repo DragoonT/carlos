@@ -4,7 +4,7 @@ import { openPage } from "@lightstart/app/web/test";
 import manifest from "../.light/app.js";
 import { connectImage } from "../src/lib/seams.js";
 import { setJobEngine } from "../src/lib/jobs.js";
-import studioDoc from "@carlos/studio/controllers/doc.js";
+import studioDoc from "@carlos/studio/controllers/studio-doc.js";
 
 /** @param {() => boolean} check @param {number} [timeout] */
 const until = async (check, timeout = 8000) => {

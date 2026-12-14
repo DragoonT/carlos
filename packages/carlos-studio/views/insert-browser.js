@@ -21,7 +21,7 @@ import { INSERT_TABS, catalogFor, categoriesFor, defaultCategory, filterCategory
 import { classifyInput, isImportInput } from "../lib/quick-input.js";
 import { withLazyThumbs } from "./with-lazy-thumbs.js";
 import { openProject, renderProjectsSection } from "./sidebar/projects.js";
-import studioDoc from "../controllers/doc.js";
+import studioDoc from "../controllers/studio-doc.js";
 import studio from "../controllers/studio.js";
 import { mediaItems, removeFromLibrary } from "../library.js";
 import { dialogs } from "../host/index.js";

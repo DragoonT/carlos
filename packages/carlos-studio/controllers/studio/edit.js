@@ -57,7 +57,7 @@ export const studioEdit = defineMixin(/** @satisfies {ThisType<StudioController>
   /** @param {string | undefined} slug */
   async _resolveSlug(slug) {
     if (slug) return slug;
-    const { default: doc } = await import("../doc.js");
+    const { default: doc } = await import("../studio-doc.js");
     const target = doc.activeSlug;
     if (!target) throw new Error("no slug given and no project is open; see studio_describe");
     return target;
@@ -68,7 +68,7 @@ export const studioEdit = defineMixin(/** @satisfies {ThisType<StudioController>
    * @returns {Promise<{ ok: boolean, slug: string, touched?: string[], newIds?: string[], errors?: string[], warnings: string[] }>}
    */
   async _commit({ slug, page, ops, label }) {
-    const { default: doc } = await import("../doc.js");
+    const { default: doc } = await import("../studio-doc.js");
     const fs = getFs();
     const templateIds = opTemplateIds(ops);
     const getTemplate = templateIds.length ? await this.templateResolver(templateIds) : undefined;
@@ -164,7 +164,7 @@ export const studioEdit = defineMixin(/** @satisfies {ThisType<StudioController>
     }
     const fs = getFs();
     const projects = await listProjects({ fs });
-    const { default: doc } = await import("../doc.js");
+    const { default: doc } = await import("../studio-doc.js");
     const opened = doc.activeSlug && doc.activeProject
       ? {
         uri: doc.activeUri, slug: doc.activeSlug, kind: doc.activeProject.kind || "video",
@@ -186,7 +186,7 @@ export const studioEdit = defineMixin(/** @satisfies {ThisType<StudioController>
   /** @param {{ slug?: string, page?: number, validate?: boolean }} [args] */
   async readProject({ slug, page, validate } = {}) {
     const target = await this._resolveSlug(slug);
-    const { default: doc } = await import("../doc.js");
+    const { default: doc } = await import("../studio-doc.js");
     const live = doc.activeSlug === target ? doc.editState() : null;
     /** @type {EditState} */
     let state;
@@ -216,7 +216,7 @@ export const studioEdit = defineMixin(/** @satisfies {ThisType<StudioController>
   async createPost({ slug, renderId } = {}) {
     if (!this.social()) throw new Error("the social unit is not installed");
     const target = await this._resolveSlug(slug);
-    const { default: doc } = await import("../doc.js");
+    const { default: doc } = await import("../studio-doc.js");
     if (doc.activeSlug !== target) {
       openUri(projectUri(target));
       await waitFor(() => doc.activeSlug === target && !!doc.activeProject);

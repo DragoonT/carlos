@@ -1,7 +1,7 @@
 import { defineComponent } from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import T from "@lightstart/light/types";
-import studioDoc from "../controllers/doc.js";
+import studioDoc from "../controllers/studio-doc.js";
 import { inspectorTopBar } from "./inspector/inspector-panel.js";
 import { contextHint, panelMenuItems, renderElementRegion, renderScopePanels } from "./inspector/panels.js";
 

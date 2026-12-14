@@ -13,7 +13,8 @@ import { renderProjectTransport } from "./project/transport.js";
 import { defineComponent } from "@lightstart/light";
 
 import { withWindowKeys } from "./with-window-keys.js";
-import studioDoc from "../controllers/doc.js";
+import { env } from "@lightstart/light/env";
+import studioDoc from "../controllers/studio-doc.js";
 import { dialogs } from "../host/index.js";
 
 import T from "@lightstart/light/types";
@@ -84,6 +85,7 @@ export default defineComponent({
     redoLabel: T.string({ defaultValue: "", sync: "studioDoc" }),
     templateInfo: /** @type {Prop<DocTemplateInfo | null>} */ (T.object({ defaultValue: null, sync: "studioDoc" })),
     templatePreviewOn: T.boolean({ defaultValue: true, sync: "studioDoc" }),
+    phone: T.boolean({ defaultValue: false }),
     now: 0,
     _clock: T.number({ reactive: false, defaultValue: 0 }),
     _canvasCtl: /** @type {Prop<ReturnType<typeof createCanvasInteractionsController>>} */ (T.object({ reactive: false, defaultValue: null })),
@@ -118,10 +120,12 @@ export default defineComponent({
     this._clock = window.setInterval(() => {
       this.now = Date.now();
     }, 30000);
+    this.phone = env.width < 600;
     this.$own([
       () => this._io.disconnect(),
       () => clearInterval(this._clock),
       doc.onFrame(() => this._drawPreview()),
+      env.subscribe((snapshot) => { this.phone = snapshot.width < 600; }),
     ]);
     if (!(await whenStudioReady()).ready) return;
     return doc.open(this._projectUri());
@@ -421,7 +425,7 @@ export default defineComponent({
               ${renderProjectTransport({
                 meta, project: this.project, playing: this.playing, loop: this.loop,
                 playheadMs: this.playheadMs, editingDuration: this.editingDuration,
-                zoomLabel: this._zoomLabel(), safeGuide: this.safeGuide,
+                zoomLabel: this._zoomLabel(), safeGuide: this.safeGuide, phone: this.phone,
                 on: { zoomIn: () => this._zoomIn(), zoomOut: () => this._zoomOut(), zoomFit: () => this._zoomFit() },
               })}
             </div>

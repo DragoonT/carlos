@@ -19,7 +19,7 @@
  *  }
  */
 import { html } from "@lightstart/light/html";
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 import studio from "../../controllers/studio.js";
 import { renderExportPanel } from "./export-panel.js";
 

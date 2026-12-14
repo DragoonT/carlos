@@ -11,7 +11,7 @@
  * the document controller; the view re-renders via `$requestUpdate()`.
  */
 
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 import { findClipAtPoint, getClipBBox, unionBBox } from "../../clips/bbox.js";
 import { isLayerLocked } from "../../timeline/groups.js";
 import { findClipObj } from "../../controllers/doc/shared.js";

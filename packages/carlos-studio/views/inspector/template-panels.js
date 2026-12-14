@@ -12,7 +12,7 @@
  *  }
  */
 import { html } from "@lightstart/light/html";
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 import studio from "../../controllers/studio.js";
 import { renderVariableForm, varKey } from "../../lib/variable-form.js";
 import { CLIP_TYPES } from "../../clips/index.js";

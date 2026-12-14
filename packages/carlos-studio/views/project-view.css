@@ -454,6 +454,19 @@
     width: 104px;
     letter-spacing: 0.04em;
   }
+  .transport.is-phone {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .transport.is-phone .timecode {
+    width: auto;
+    min-width: 0;
+    flex: 0 1 auto;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .transport-spacer { flex: 1; }
   .transport-zoom {
     display: flex;

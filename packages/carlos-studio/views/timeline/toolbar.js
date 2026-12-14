@@ -7,7 +7,7 @@
  *  { timelineStyle, zoom, hasSelection, canSplit, filmstrips, on: { fit() } }
  */
 import { html } from "@lightstart/light/html";
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 import { ZOOM_MAX, ZOOM_MIN } from "../../timeline/geometry.js";
 
 const MODES = [{ value: "layers", label: "Layers" }, { value: "tracks", label: "Tracks" }];

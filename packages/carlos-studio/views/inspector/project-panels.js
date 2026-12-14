@@ -11,7 +11,7 @@
  *  }
  */
 import { html } from "@lightstart/light/html";
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 import { formatsForKind } from "../../lib/formats.js";
 import { OBJECTIVES, getObjective } from "../../lib/objectives.js";
 import { isPageAnimated, hasMotionMedia, mainPhotoLayer } from "../../timeline/animate-slide.js";

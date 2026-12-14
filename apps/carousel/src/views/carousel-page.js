@@ -9,9 +9,11 @@ import { signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { currentRoute } from "@lightstart/app/web";
 import carousel from "../controllers/carousel.js";
-import { isProjectSource, moveCrop, sourceName, sourceUrl } from "../lib/carousels.js";
+import { cropAspect, isProjectSource, moveCrop, resizeCrop, sourceName, sourceUrl } from "../lib/carousels.js";
 
 /** @import { Crop, Slide } from "../lib/carousels.js" */
+
+/** @typedef {"nw" | "ne" | "sw" | "se"} Corner */
 
 class CarouselPage extends View {
   static icons = ["plus", "download"];
@@ -27,8 +29,11 @@ class CarouselPage extends View {
   /** A slide whose media failed to load, shown as gone. @type {import("@lightstart/light/signals").Signal<string>} */
   broken = signal("");
 
-  /** @type {{ clientX: number, clientY: number, crop: Crop } | null} */
+  /** @type {{ clientX: number, clientY: number, crop: Crop, corner: Corner | null } | null} */
   _drag = null;
+
+  /** The corner handles a crop frame draws, clockwise from the top left. @type {Corner[]} */
+  static corners = ["nw", "ne", "se", "sw"];
 
   firstUpdated() {
     const slug = currentRoute.value?.params?.slug ?? "";
@@ -70,14 +75,26 @@ class CarouselPage extends View {
     return Number.isInteger(index) ? index : -1;
   }
 
-  /** @param {PointerEvent} event @param {Slide} slide */
-  _frameDown(event, slide) {
+  /** @param {PointerEvent} event @param {Slide} slide @param {Corner | null} [corner] */
+  _frameDown(event, slide, corner = null) {
     if (event.button !== 0) return;
     event.preventDefault();
-    this._drag = { clientX: event.clientX, clientY: event.clientY, crop: this.liveCrop.value ?? slide.crop };
+    if (corner !== null) event.stopPropagation();
+    this._drag = { clientX: event.clientX, clientY: event.clientY, crop: this.liveCrop.value ?? slide.crop, corner };
     this.liveCrop.value = this._drag.crop;
     const target = event.currentTarget;
-    if (target instanceof Element) target.setPointerCapture(event.pointerId);
+    if (target instanceof Element) {
+      try { target.setPointerCapture(event.pointerId); } catch {}
+    }
+  }
+
+  /** @param {Slide} slide @returns {{ width: number, height: number }} */
+  _natural(slide) {
+    const element = this.querySelector(".car-shot .car-media");
+    if (element instanceof HTMLImageElement) return { width: element.naturalWidth, height: element.naturalHeight };
+    if (element instanceof HTMLVideoElement) return { width: element.videoWidth, height: element.videoHeight };
+    void slide;
+    return { width: 0, height: 0 };
   }
 
   /** @param {PointerEvent} event @param {Slide} slide */
@@ -87,10 +104,17 @@ class CarouselPage extends View {
     if (!(shot instanceof HTMLElement)) return;
     const rect = shot.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
+    if (this._drag.corner !== null) {
+      const natural = this._natural(slide);
+      const shape = carousel.current.value?.shape ?? "4:5";
+      const aspect = cropAspect(shape, natural.width, natural.height);
+      const point = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+      this.liveCrop.value = resizeCrop(this._drag.crop, this._drag.corner, point, aspect);
+      return;
+    }
     const dx = (event.clientX - this._drag.clientX) / rect.width;
     const dy = (event.clientY - this._drag.clientY) / rect.height;
     this.liveCrop.value = moveCrop(this._drag.crop, dx, dy);
-    void slide;
   }
 
   /** @param {Slide} slide */
@@ -181,7 +205,10 @@ class CarouselPage extends View {
           : html`<img class="car-media" src=${url} alt=${slide.alt} draggable="false" @load=${() => this._fitIfFull(slide)} @error=${() => { this.broken.value = slide.id; }} />`}
         <div class="car-frame" style=${this._frameStyle(slide)}
           @pointerdown=${(/** @type {PointerEvent} */ event) => this._frameDown(event, slide)}>
-          <span class="car-frame-handle"></span>
+          ${CarouselPage.corners.map((corner) => html`
+            <span class="car-frame-handle ${corner}" data-corner=${corner}
+              @pointerdown=${(/** @type {PointerEvent} */ event) => this._frameDown(event, slide, corner)}></span>
+          `)}
         </div>
       </div>`;
   }

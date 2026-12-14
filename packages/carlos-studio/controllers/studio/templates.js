@@ -395,7 +395,7 @@ export const studioTemplates = defineMixin(/** @satisfies {ThisType<StudioContro
     const doc = await readTemplateDoc(fs, id);
     if (!doc) throw new Error(`"${id}" has no workspace copy`);
     const outputs = Object.keys(doc.outputs);
-    const { default: studioDoc } = await import("../doc.js");
+    const { default: studioDoc } = await import("../studio-doc.js");
     if (outputs.some((output) => studioDoc.activeSlug === templateSlug(id, output))) await studioDoc.close();
     for (const output of outputs) void (projectUri(templateSlug(id, output)));
     await withFileSnapshot(TEMPLATES_URI, docFileUris(id, outputs), `${verb} ${doc.manifest.name}`, async () => {
@@ -508,7 +508,7 @@ export const studioTemplates = defineMixin(/** @satisfies {ThisType<StudioContro
     const filled = await this.fillDoc(doc, await this.templateData(kind.id, nextInputs, { importMedia: true }), { kind, outputs: [output] });
     const out = filled.outputs[output];
     if (!out) throw new Error(filled.warnings.join("; ") || `"${id}" has no ${output} output`);
-    const { default: studioDoc } = await import("../doc.js");
+    const { default: studioDoc } = await import("../studio-doc.js");
     const isOpen = studioDoc.activeSlug === slug;
     if (isOpen) await studioDoc.flushSave();
     const [projectJson, timelineJson, pagesJson] = ["project.json", "timeline.json", "pages.json"].map((file) => projectFile(slug, file));

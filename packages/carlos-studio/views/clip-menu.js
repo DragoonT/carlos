@@ -1,4 +1,4 @@
-import studioDoc from "../controllers/doc.js";
+import studioDoc from "../controllers/studio-doc.js";
 import { run } from "../commands.js";
 import { openContextMenu } from "./context-menu.js";
 

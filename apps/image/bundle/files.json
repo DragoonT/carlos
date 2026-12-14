@@ -1,15 +1,15 @@
 {
-  "version": "0.2.1",
+  "version": "0.2.2",
   "files": [
     {
       "path": "404.html",
       "size": 964,
-      "sha256": "4a266c222a5c27a9602acebb79639e65b04f993aaccf0c079e59ef4cd0ee8ff3"
+      "sha256": "b1aee8b8372fed2160972ad857a0364eb2f37e0143a3fb3fe78e377ca06f3782"
     },
     {
       "path": "_headers",
-      "size": 3519,
-      "sha256": "cef1a56d9c28e4cac60ee6b78f46f8e26dfa93cfe8595669577bae1d49aaba32"
+      "size": 3526,
+      "sha256": "6332c769a009fb6d319b02a35152e823b2481850fbcc26da052ac123f657e96b"
     },
     {
       "path": "aac-transcode-VNKB26VH.js",
@@ -62,9 +62,19 @@
       "sha256": "aded236a5d4061ed68b1cbc6137ac010d578c53558b6e587874f14cd684e2a42"
     },
     {
+      "path": "chunk-CIL6UGBY.js",
+      "size": 273859,
+      "sha256": "27497cdfddd5abd42b6fe04e072cbef8db20d28ebb6c5e6ea96d013ae5cf0c6a"
+    },
+    {
       "path": "chunk-E6TYPEML.js",
       "size": 3265,
       "sha256": "5a754114bbe2ed9e2dec84d53bade6a2f0d7c1baf98dc9b96dae4bbbaf57d54e"
+    },
+    {
+      "path": "chunk-GT2LIU5I.js",
+      "size": 60882,
+      "sha256": "1a74783ce5cfa64036c6a300f24581f589c09c9c02f8d7dd721ff3e99d4d5ca9"
     },
     {
       "path": "chunk-HNIBXHFM.js",
@@ -77,11 +87,6 @@
       "sha256": "3c78e9eb538b1ba0b53a07f3a33e9b2c0482d4aaa9ffe246cd51f43b6e91f6bd"
     },
     {
-      "path": "chunk-I6LLUWF6.js",
-      "size": 273803,
-      "sha256": "380a630352ede2c08ddab5c88074ed6f718b69a54a0faa6087b08df629314352"
-    },
-    {
       "path": "chunk-JIFST5VY.js",
       "size": 6893,
       "sha256": "15e6df20a962ef9f9a8f51641187bd3ea5c19a53645ed56bd5152f06b37bb1b6"
@@ -90,11 +95,6 @@
       "path": "chunk-LVRRAJ5F.js",
       "size": 143,
       "sha256": "5117ef58a714cdc70f89ecc0f8b2b10f9ec6e2b698eb23829f558418d2322257"
-    },
-    {
-      "path": "chunk-NFUGYNG2.js",
-      "size": 60882,
-      "sha256": "3cc8cc096e4412a2dcdeb703076bfad70303fa170ebe5174fb6ab1d9156fecea"
     },
     {
       "path": "chunk-OFOOFRPD.js",
@@ -147,11 +147,6 @@
       "sha256": "0b3e627c8b99104747f539ac8ee9215d2ba5f0fa43019884eba6265f6c06922d"
     },
     {
-      "path": "doc-EIGSNHK3.js",
-      "size": 314,
-      "sha256": "654897c6732560702d747f66328a495ba13978b16d1e6f2121ccbc8356342f1d"
-    },
-    {
       "path": "file-upload-HF5SIELM.js",
       "size": 5997,
       "sha256": "9a6092375f8cfe68c15c83811aaa09fe72ecda8bfe4c41b7f5a713628ef2de5d"
@@ -179,7 +174,7 @@
     {
       "path": "index.html",
       "size": 964,
-      "sha256": "4a266c222a5c27a9602acebb79639e65b04f993aaccf0c079e59ef4cd0ee8ff3"
+      "sha256": "b1aee8b8372fed2160972ad857a0364eb2f37e0143a3fb3fe78e377ca06f3782"
     },
     {
       "path": "indexeddb-WHYQLDK5.js",
@@ -192,9 +187,9 @@
       "sha256": "96db758bd4ddf0d761305dec993103f6178912559acd1cfecf3e19100c4f331c"
     },
     {
-      "path": "module-0-FP77W5H3.js",
-      "size": 429074,
-      "sha256": "7d1d6c44f1c2ed202e7d8db242dc777ed323b7d897e269ba06ae2ffaffd13549"
+      "path": "module-0-3EBHUWVJ.js",
+      "size": 430510,
+      "sha256": "7e130abdce8c195f4e2cc000ba5ec951c9ba4f5590cbc30624fe4afb4b9ea669"
     },
     {
       "path": "neobrutalist-EZIHTKI6.js",
@@ -222,14 +217,19 @@
       "sha256": "950c9c83e779335b5e3baae5f1f9cceac8fcd627b7d407c4306292ecc68d005e"
     },
     {
-      "path": "studio-JEEKPEZW.js",
+      "path": "studio-CYRU7YR2.js",
       "size": 231,
-      "sha256": "43c03752a6e534bf37419d6d58a2e200b2c94d6db45f000be3692f604a321458"
+      "sha256": "5445bbc2aa33708f74935d0a957477cb7c823bd39db4f7e53d84e4ef4d9d2c54"
     },
     {
-      "path": "style-0-QSCWOQ2N.css",
-      "size": 251210,
-      "sha256": "52d4252e718e76659a74cb6ddc52fd552e5104af653a58b320d564793a83da89"
+      "path": "studio-doc-4ZFLQP75.js",
+      "size": 314,
+      "sha256": "a00209b9cdf623aeb4a12a1d3b7120cd355661838f88d27ad20cbbe96f9afb19"
+    },
+    {
+      "path": "style-0-67FOZPR5.css",
+      "size": 251414,
+      "sha256": "3348f69ea43d60b50e124e4ae8a0c8e0d5fef6673365c26731168464d69597ef"
     },
     {
       "path": "transformers.web-JT6JRGLO.js",

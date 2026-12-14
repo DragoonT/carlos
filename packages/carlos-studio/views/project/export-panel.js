@@ -13,7 +13,7 @@
  *  }
  */
 import { html } from "@lightstart/light/html";
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 import { exportFpsOptions, exportScaleOptions } from "../../lib/formats.js";
 import { isRenderActive, renderProgressPct, renderStatusLabel } from "../../lib/render-progress.js";
 import { projectRenderUri } from "../../timeline/ops.js";

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import manifest from "../.light/app.js";
 import { connectImage, currentBackend } from "../src/lib/seams.js";
-import studioDoc from "@carlos/studio/controllers/doc.js";
+import studioDoc from "@carlos/studio/controllers/studio-doc.js";
 
 /** @param {() => boolean} check @param {number} [timeout] */
 const until = async (check, timeout = 8000) => {

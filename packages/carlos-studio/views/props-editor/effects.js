@@ -11,7 +11,7 @@
  *  }
  */
 import { html, nothing } from "@lightstart/light/html";
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 import { EFFECT_LIST, getEffect } from "../../render/gl.js";
 import { installedItemCard, paramSlider } from "../filter-stack.js";
 

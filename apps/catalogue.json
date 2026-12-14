@@ -73,8 +73,8 @@
         "files:pictures",
         "library:read"
       ],
-      "version": "0.1.1",
-      "filesHash": "f9614de54b131b8b76b6744bd72f0192ccd075780ece09864ea11c6c55db562f",
+      "version": "0.1.2",
+      "filesHash": "35799ce36e2953afae7f8322fe50ff9507fd2a093be664aea7c8af8212557900",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -532,8 +532,8 @@
         "files:pictures",
         "library:read"
       ],
-      "version": "0.2.1",
-      "filesHash": "1a97fdb03cb3a26392c04f752423c17e53414c7d1c2f7a241997fbf2cf8fbda1",
+      "version": "0.2.2",
+      "filesHash": "e50a7dbfefe3d277d03d33f1c807be4eb4db7a636c587ef8fe54d411d4c0b22e",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -1001,8 +1001,8 @@
         "media",
         "screen"
       ],
-      "version": "0.2.3",
-      "filesHash": "203e83ab04c15f376af688f87b0d1fa5f796a5d862f4b9cf808ded307119d4c2",
+      "version": "0.2.4",
+      "filesHash": "46e556df7ab16df559f13e46c5f4c73065c5f820cfd0b978ea37eb46e51bdad1",
       "lock": null,
       "home": null,
       "source": "catalogue",

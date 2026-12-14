@@ -12,7 +12,7 @@
  *  }
  */
 import { html, nothing } from "@lightstart/light/html";
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 import { presetsFor, getPreset } from "../../animations/registry.js";
 import { KEYFRAME_PROPS } from "../../lib/clip-edits.js";
 import { installedItemCard } from "../filter-stack.js";

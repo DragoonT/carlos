@@ -6,7 +6,7 @@ import { displayRows } from "../timeline/groups.js";
 import { computeReorderTarget, dragSourceSet } from "../timeline/drop-math.js";
 import { renderRow } from "../lib/render/layer-panel-row.js";
 import { openClipContextMenu } from "./clip-menu.js";
-import studioDoc from "../controllers/doc.js";
+import studioDoc from "../controllers/studio-doc.js";
 
 const LAYER_DRAG_PREFIX = "studio-layer:";
 

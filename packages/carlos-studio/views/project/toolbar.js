@@ -7,7 +7,7 @@
  *  { tool, browserCollapsed, selectionLabel }
  */
 import { html } from "@lightstart/light/html";
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 
 /** @param {{ tool: string, browserCollapsed: boolean, selectionLabel: string }} ctx */
 export const renderProjectToolbar = ({ tool, browserCollapsed, selectionLabel }) => {

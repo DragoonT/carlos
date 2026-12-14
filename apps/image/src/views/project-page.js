@@ -1,7 +1,7 @@
 import View, { defineComponent } from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
-import studioDoc from "@carlos/studio/controllers/doc.js";
+import studioDoc from "@carlos/studio/controllers/studio-doc.js";
 import { LAMA, MODNET } from "../lib/models.js";
 import { actionError, downloadLine, eraseOnLayer, modelKept, removeBackgroundOnLayer } from "../lib/image-actions.js";
 

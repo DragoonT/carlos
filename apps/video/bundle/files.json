@@ -1,15 +1,15 @@
 {
-  "version": "0.2.3",
+  "version": "0.2.4",
   "files": [
     {
       "path": "404.html",
       "size": 1068,
-      "sha256": "c17e32cfe9bbe277da94f7655eea0f7fcb7cf0b7c88dfed38de2c8ffcd539ab9"
+      "sha256": "ee509f3b02a8840f3cf8f259bf62cc90033e2ca585f2fabf340ef6a369767f98"
     },
     {
       "path": "_headers",
-      "size": 2891,
-      "sha256": "bb40cb3677968c334ffdd4a5d03101f8d678c7b4e7946d496a58f8eaff207188"
+      "size": 2898,
+      "sha256": "6d362a434f43d711765082b69155e0f458dbbd49135ccf64369e62a3f640fd75"
     },
     {
       "path": "aac-transcode-VNKB26VH.js",
@@ -32,11 +32,6 @@
       "sha256": "640bd6d832d61a816c91913a67a69ac5374a0443ebcfb9eddbb474d6a2a6fd8a"
     },
     {
-      "path": "chunk-BQ2QLWD6.js",
-      "size": 274075,
-      "sha256": "3b04411aca7e486e38ed4ba8f958f56e4de9cb70ccd71091322ce972d814491a"
-    },
-    {
       "path": "chunk-CTXXWZSU.js",
       "size": 95613,
       "sha256": "6a0ba22fa5094284b1ec1a738231c168cc36a602060334a8022861902c6aa429"
@@ -55,6 +50,11 @@
       "path": "chunk-ENFPJC7X.js",
       "size": 776,
       "sha256": "9cbad14968cd486e355f78cc35b2f2557f33f9040005998f7d255a610ead08de"
+    },
+    {
+      "path": "chunk-FBPDUPOL.js",
+      "size": 60880,
+      "sha256": "686067637ba14ff68a1c0edf90a8c782fb36ac341903982034c39e72db2dcc72"
     },
     {
       "path": "chunk-GDAUAXOP.js",
@@ -92,14 +92,14 @@
       "sha256": "4cf027eb56e45f15af5f9819cd1dc69227bca704823a91a9aec04aff33e75b7d"
     },
     {
+      "path": "chunk-QHMU7HTU.js",
+      "size": 274131,
+      "sha256": "38914055cc13df048d2e7dc04a3e6ec36f8ff1285f9e45b5cb1902a1084cac81"
+    },
+    {
       "path": "chunk-SQE76S5B.js",
       "size": 577,
       "sha256": "11247d28c5c2fb3d976002c2b55fecb6ba19fd88153e11d2c7af5832fd6ff331"
-    },
-    {
-      "path": "chunk-VHRFY4CV.js",
-      "size": 60880,
-      "sha256": "e5e9f166cd428889a2a54da46a67f83ffffa9fa5c1238e6dc26f3f09161d2585"
     },
     {
       "path": "chunk-VYGQIYC2.js",
@@ -132,11 +132,6 @@
       "sha256": "0b3e627c8b99104747f539ac8ee9215d2ba5f0fa43019884eba6265f6c06922d"
     },
     {
-      "path": "doc-G67BPXTT.js",
-      "size": 370,
-      "sha256": "fb83c43e30426b94fc27d724296a1181fe426bd3dd226488f571d660a5973ff5"
-    },
-    {
       "path": "file-upload-EXEOSWNL.js",
       "size": 6030,
       "sha256": "4de8e1c1c1c9f8340dc45342bc403b2be798d4b3d438c74ed11ff79433bedce2"
@@ -154,7 +149,7 @@
     {
       "path": "index.html",
       "size": 1068,
-      "sha256": "c17e32cfe9bbe277da94f7655eea0f7fcb7cf0b7c88dfed38de2c8ffcd539ab9"
+      "sha256": "ee509f3b02a8840f3cf8f259bf62cc90033e2ca585f2fabf340ef6a369767f98"
     },
     {
       "path": "indexeddb-PI6QLI5X.js",
@@ -167,9 +162,9 @@
       "sha256": "96db758bd4ddf0d761305dec993103f6178912559acd1cfecf3e19100c4f331c"
     },
     {
-      "path": "module-0-6CH34QKG.js",
-      "size": 433931,
-      "sha256": "3a91f1c172b67557966ae5f5602352b5e40426e8b080e32d8ebfb9e5dbeed879"
+      "path": "module-0-6YGWSBGC.js",
+      "size": 435367,
+      "sha256": "952ec7e460cbbaed0e9204123464fe645bf9fd413164d17bcdf89d8b561b7538"
     },
     {
       "path": "neobrutalist-EZIHTKI6.js",
@@ -187,14 +182,19 @@
       "sha256": "8f35334d628b1c3d30dda25c398c16fab0eec1010b1e800d2544042242cd6acb"
     },
     {
-      "path": "studio-5IL7C7ZX.js",
+      "path": "studio-7QJXD3IY.js",
       "size": 287,
-      "sha256": "c92cfc4c76d59cfee2db1a88a6feb8cc2d06446e2c2a7ab9fbe2819f4f6be21f"
+      "sha256": "ef512c4a19fff0d93965cb6796064b9ce34171c4e6a03122fc1fe1b489c43260"
     },
     {
-      "path": "style-0-4ZDEJCGJ.css",
-      "size": 253058,
-      "sha256": "6fe22e66c60b6ffb451a3643ed66857a997b1545aa5a507c57bc4914d975539a"
+      "path": "studio-doc-I776V6NB.js",
+      "size": 370,
+      "sha256": "65d739ccd9ff5610da09d4963f21ba27e707f737d22413edb7c66f222d862558"
+    },
+    {
+      "path": "style-0-BKD4RAU5.css",
+      "size": 253262,
+      "sha256": "7b36f8d80892b37cd7ea56f159c596a268f6201931a1d2c15079976a18cc8217"
     },
     {
       "path": "video-sources-L4V2FL3K.js",

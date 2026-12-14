@@ -15,7 +15,7 @@ import { event, signal } from "@lightstart/light/signals";
 import { relay } from "@lightstart/rpc";
 import { configureHost, getLibrary } from "@carlos/studio/host/index.js";
 import { configureCapture } from "@carlos/studio/snippets/capture.js";
-import studioDoc from "@carlos/studio/controllers/doc.js";
+import studioDoc from "@carlos/studio/controllers/studio-doc.js";
 import { MemoryFilesBackend, MemoryLibrary } from "@carlos/studio/host/memory.js";
 import { guessMime, kindForExt } from "@carlos/studio/host/assets.js";
 import { bytesOf, carlosFiles, extOf, granted, objectOf, servedLevel, textOf } from "@carlos/studio/host/carlos.js";

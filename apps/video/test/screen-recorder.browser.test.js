@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import { installDevCarlos } from "@carlos/host/dev";
 import { serve } from "@lightstart/rpc";
-import studioDoc from "@carlos/studio/controllers/doc.js";
+import studioDoc from "@carlos/studio/controllers/studio-doc.js";
 import { connectVideo, recorder } from "../src/lib/seams.js";
 
 /** @param {unknown} value @returns {Record<string, unknown>} */

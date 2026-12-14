@@ -14,7 +14,7 @@
  *  }
  */
 import { html } from "@lightstart/light/html";
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 import { inspectorPanel } from "./inspector-panel.js";
 import { CLIP_TYPES } from "../../clips/index.js";
 import { coerceFieldValue, formFieldsFor, sharedFields, sharedValues } from "../../lib/props-form.js";

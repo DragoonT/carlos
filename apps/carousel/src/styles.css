@@ -415,6 +415,8 @@ body {
   display: inline-block;
   max-width: 100%;
   line-height: 0;
+  overflow: hidden;
+  border-radius: 6px;
   touch-action: none;
 }
 
@@ -437,13 +439,18 @@ body {
 
 :where(carousel-root) .car-frame-handle {
   position: absolute;
-  right: -6px;
-  bottom: -6px;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
   border-radius: 50%;
   background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  touch-action: none;
 }
+:where(carousel-root) .car-frame-handle.nw { left: 0; top: 0; cursor: nwse-resize; }
+:where(carousel-root) .car-frame-handle.ne { right: 0; top: 0; cursor: nesw-resize; }
+:where(carousel-root) .car-frame-handle.se { right: 0; bottom: 0; cursor: nwse-resize; }
+:where(carousel-root) .car-frame-handle.sw { left: 0; bottom: 0; cursor: nesw-resize; }
 
 :where(carousel-root) .car-stage-actions {
   display: flex;

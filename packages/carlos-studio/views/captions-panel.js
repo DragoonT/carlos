@@ -4,7 +4,7 @@ import { defineComponent } from "@lightstart/light";
 /** @import { CaptionsClip, CaptionPage, CaptionWord } from "../types.ts" */
 import { wordsByCharWeight } from "../lib/captions-build.js";
 import { toSrt, toVtt, parseSrt } from "../lib/captions-io.js";
-import studioDoc from "../controllers/doc.js";
+import studioDoc from "../controllers/studio-doc.js";
 import { dialogs } from "../host/index.js";
 
 const EMPH_COLORS = ["#ffd60a", "#7bf1a8", "#7ab7ff", "#ff725e"];

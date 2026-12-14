@@ -12,7 +12,7 @@
  * lookups via `getRowsEl()`.
  */
 
-import studioDoc from "../../controllers/doc.js";
+import studioDoc from "../../controllers/studio-doc.js";
 import { computeReorderTarget, dragSourceSet } from "../../timeline/drop-math.js";
 import { snapMs, MS_PER_PX, ROW_SPAN, AXIS_LOCK_THRESHOLD_PX, RESIZE_HANDLE_PX, clipsIntersecting } from "../../timeline/geometry.js";
 import { isLayerLocked } from "../../timeline/groups.js";

@@ -86,7 +86,7 @@ export const studioSettingsSections = [
 const isImageClip = (clip) => clip !== null && typeof clip === "object" && (/** @type {Record<string, unknown>} */ (clip)).type === "image";
 
 /** @returns {Promise<import("./controllers/controller-types.d.ts").StudioDocController>} */
-const docHandle = async () => /** @type {import("./controllers/controller-types.d.ts").StudioDocController} */ (/** @type {unknown} */ ((await import("./controllers/doc.js")).default));
+const docHandle = async () => /** @type {import("./controllers/controller-types.d.ts").StudioDocController} */ (/** @type {unknown} */ ((await import("./controllers/studio-doc.js")).default));
 
 /** @param {string} text @param {string} title */
 const copyForAi = async (text, title) => {

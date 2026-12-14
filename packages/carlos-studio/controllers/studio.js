@@ -247,7 +247,7 @@ export default defineController({
   },
   /** @param {RenderRequestOptions} [args] */
   async requestRender({ slug, scale, fps, speed, noAudio } = {}) {
-    const { default: studioDoc } = await import("./doc.js");
+    const { default: studioDoc } = await import("./studio-doc.js");
     return studioDoc.startRender({ slug, scale, fps, speed, noAudio });
   },
 

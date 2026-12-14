@@ -73,6 +73,70 @@ export const coverCrop = (mediaWidth, mediaHeight, shape) => {
 };
 
 /**
+ * The crop shape a lock keeps, in a source's normalised coordinates: the carousel's shape
+ * divided by the source's own width over height, so the frame drawn on screen keeps the shape.
+ * @param {Shape} shape
+ * @param {number} mediaWidth
+ * @param {number} mediaHeight
+ * @returns {number}
+ */
+export const cropAspect = (shape, mediaWidth, mediaHeight) => {
+  const source = mediaWidth > 0 && mediaHeight > 0 ? mediaWidth / mediaHeight : 1;
+  return shapeRatio(shape) / source;
+};
+
+/**
+ * Resize a crop by one of its corners, keeping the opposite corner anchored and the crop inside
+ * its source. `point` is the dragged corner in the source's normalised coordinates, and `aspect`
+ * is the crop's width over height (see `cropAspect`), so the frame keeps the carousel's shape.
+ * @param {Crop} crop
+ * @param {"nw" | "ne" | "sw" | "se"} corner
+ * @param {{ x: number, y: number }} point
+ * @param {number} aspect
+ * @returns {Crop}
+ */
+export const resizeCrop = (crop, corner, point, aspect) => {
+  const safe = clampCrop(crop);
+  const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  const east = corner.endsWith("e");
+  const south = corner.startsWith("s");
+  const anchorX = east ? safe.x : safe.x + safe.w;
+  const anchorY = south ? safe.y : safe.y + safe.h;
+  const maxW = east ? 1 - anchorX : anchorX;
+  const maxH = south ? 1 - anchorY : anchorY;
+  const wantedW = Math.max(Math.abs(point.x - anchorX), Math.abs(point.y - anchorY) * ratio);
+  let w = Math.min(Math.max(0.01, wantedW), Math.max(0.01, maxW));
+  let h = w / ratio;
+  if (h > maxH) {
+    h = Math.max(0.01, maxH);
+    w = h * ratio;
+  }
+  h = Math.min(h, 1);
+  w = Math.min(w, 1);
+  const x = east ? anchorX : anchorX - w;
+  const y = south ? anchorY : anchorY - h;
+  return clampCrop({ x, y, w, h });
+};
+
+/**
+ * A media's rectangle inside a stage, centred and scaled to fit it (what `object-fit: contain`
+ * does), so the crop frame can be drawn over the whole photo.
+ * @param {number} stageWidth
+ * @param {number} stageHeight
+ * @param {number} mediaWidth
+ * @param {number} mediaHeight
+ * @returns {{ x: number, y: number, w: number, h: number }}
+ */
+export const containRect = (stageWidth, stageHeight, mediaWidth, mediaHeight) => {
+  if (stageWidth <= 0 || stageHeight <= 0 || mediaWidth <= 0 || mediaHeight <= 0)
+    return { x: 0, y: 0, w: 0, h: 0 };
+  const scale = Math.min(stageWidth / mediaWidth, stageHeight / mediaHeight);
+  const w = mediaWidth * scale;
+  const h = mediaHeight * scale;
+  return { x: (stageWidth - w) / 2, y: (stageHeight - h) / 2, w, h };
+};
+
+/**
  * A crop as the pixels of a source, for a canvas's `drawImage`.
  * @param {Crop} crop
  * @param {number} mediaWidth

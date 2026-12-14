@@ -16,7 +16,7 @@ const main = async (): Promise<void> => {
   eq("the root wires", String(await connectStudio()), "null");
 
   const { default: studio } = await import("../controllers/studio.js");
-  const { default: doc } = await import("../controllers/doc.js");
+  const { default: doc } = await import("../controllers/studio-doc.js");
   const made = await studio.createProject({ name: "Doc Test", kind: "video" });
   await doc.open(`studio://project/${made.slug}`);
   await tick();

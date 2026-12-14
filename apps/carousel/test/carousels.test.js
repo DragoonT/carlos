@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  containRect,
   coverCrop,
   coverIndex,
+  cropAspect,
   cropRect,
   exportNames,
   moveSlide,
   removeSlide,
+  resizeCrop,
   setCover,
   slideOf,
 } from "../src/lib/carousels.js";
@@ -60,6 +63,44 @@ describe("the crop frame", () => {
   it("turns a normalised crop into source pixels", () => {
     const rect = cropRect({ x: 0.1, y: 0.2, w: 0.5, h: 0.6 }, 1000, 500);
     assert.deepEqual(rect, { sx: 100, sy: 100, sw: 500, sh: 300 });
+  });
+
+  it("computes the lock for a landscape source and 4:5", () => {
+    assert.ok(Math.abs(cropAspect("4:5", 1600, 900) - 0.45) < 1e-9);
+    assert.ok(Math.abs(cropAspect("1:1", 1600, 900) - 0.5625) < 1e-9);
+    assert.equal(cropAspect("1:1", 0, 0), 1);
+  });
+
+  it("resizes from a corner and keeps the shape", () => {
+    const crop = { x: 0.25, y: 0.1, w: 0.5, h: 0.4 };
+    const aspect = 1.25;
+    const next = resizeCrop(crop, "se", { x: 0.95, y: 0.95 }, aspect);
+    assert.ok(Math.abs(next.w / next.h - aspect) < 1e-9);
+    assert.equal(next.x, 0.25);
+    assert.equal(next.y, 0.1);
+    assert.ok(next.x + next.w <= 1 + 1e-9);
+    assert.ok(next.y + next.h <= 1 + 1e-9);
+  });
+
+  it("anchors the opposite corner while resizing from the north west", () => {
+    const crop = { x: 0.2, y: 0.2, w: 0.5, h: 0.4 };
+    const next = resizeCrop(crop, "nw", { x: 0.05, y: 0.05 }, 1);
+    assert.ok(Math.abs(next.x + next.w - 0.7) < 1e-9);
+    assert.ok(Math.abs(next.y + next.h - 0.6) < 1e-9);
+    assert.ok(Math.abs(next.w - next.h) < 1e-9);
+  });
+
+  it("clamps a resize that runs past the source", () => {
+    const next = resizeCrop({ x: 0.5, y: 0.5, w: 0.2, h: 0.2 }, "se", { x: 2, y: 2 }, 0.5);
+    assert.ok(next.x + next.w <= 1 + 1e-9);
+    assert.ok(next.y + next.h <= 1 + 1e-9);
+    assert.ok(Math.abs(next.w / next.h - 0.5) < 1e-9);
+  });
+
+  it("centres a whole photo inside a stage", () => {
+    assert.deepEqual(containRect(400, 400, 800, 400), { x: 0, y: 100, w: 400, h: 200 });
+    assert.deepEqual(containRect(400, 400, 400, 800), { x: 100, y: 0, w: 200, h: 400 });
+    assert.deepEqual(containRect(0, 400, 400, 800), { x: 0, y: 0, w: 0, h: 0 });
   });
 });
 

@@ -2,7 +2,7 @@ import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import { currentRoute, navigate } from "@lightstart/app/web";
 import studio from "@carlos/studio/controllers/studio.js";
-import studioDoc from "@carlos/studio/controllers/doc.js";
+import studioDoc from "@carlos/studio/controllers/studio-doc.js";
 import { dialogs } from "@carlos/studio/host/index.js";
 import { pickLibrary } from "../lib/seams.js";
 import { installDialogs } from "./dialogs.js";
