@@ -33,8 +33,32 @@ import { client, mirror, relay } from "@lightstart/rpc";
 /** @typedef {{ app: string, appName: string, kind: string, state: "recording" | "paused", title: string, figures: Array<{ label: string, value: string }> }} Workout */
 /** @typedef {{ app: string, appName: string, label: string, text: string, action?: { id: string, label: string } }} LiveLine */
 
-/** The occurrences carlOS reports to an app, relayed rather than mirrored. */
-const RELAYED = ["lock.pin", "lock.wake", "terminal.data", "terminal.exit", "stores.event", "calls.on", "messages.onSend"];
+/**
+ * The occurrences carlOS reports to an app, relayed rather than mirrored: every event of every level
+ * (`docs/api/current.json`'s `events`, which a test holds this list to). `on` hears only these; a
+ * name missing here would never reach the app.
+ */
+export const RELAYED = Object.freeze([
+  "app.paused",
+  "app.resumed",
+  "bluetooth.disconnected",
+  "bluetooth.value",
+  "calls.on",
+  "capture.state",
+  "heart.rate",
+  "library.changed",
+  "library.transcribe",
+  "live.action",
+  "lock.pin",
+  "lock.wake",
+  "messages.onSend",
+  "stores.event",
+  "terminal.data",
+  "terminal.exit",
+  "workout.control",
+  "workout.sample",
+  "workout.state",
+]);
 
 /** The shape each mirrored value must have before it reaches a signal. @type {Record<string, (value: unknown) => boolean>} */
 const CHECKS = {

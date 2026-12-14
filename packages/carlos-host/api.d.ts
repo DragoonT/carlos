@@ -122,6 +122,17 @@ export interface LibraryChange {
 
 export type LibraryTranscript = Record<string, unknown>;
 
+/** A screen recording, as `capture.state` answers and relays it. */
+export interface CaptureState {
+  id: string;
+  path: string;
+  audio: "none" | "mic" | "system";
+  startedAt: number;
+  seconds: number;
+  state: "recording" | "stopped" | "failed";
+  reason?: string;
+}
+
 export interface TranscribeJob {
   id: string;
   hash: string;
@@ -586,6 +597,10 @@ export interface CarlosRequest {
   "library.transcript": { args: [{ hash: string }]; answer: LibraryTranscript | null };
   "library.transcribe": { args: [{ hash: string }]; answer: { id: string } };
   "library.transcribeState": { args: []; answer: TranscribeState };
+  "capture.screenshot": { args: [] | [{ output?: string }]; answer: { path: string } };
+  "capture.start": { args: [] | [{ audio?: "none" | "mic" | "system"; output?: string }]; answer: { id: string } };
+  "capture.stop": { args: []; answer: { path: string; seconds: number } };
+  "capture.state": { args: []; answer: CaptureState | null };
 }
 
 export type CarlosMethod = keyof CarlosRequest;
@@ -609,6 +624,7 @@ export interface CarlosEvent {
   "live.action": { action: { id: string; label: string } };
   "library.changed": LibraryChange;
   "library.transcribe": TranscribeJob;
+  "capture.state": CaptureState;
 }
 
 export type CarlosEventName = keyof CarlosEvent;
