@@ -5050,6 +5050,58 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
 .fd .pivots + .mu-glance, .fd .mh-face > .mu-glance:first-child { margin-top: 20px; }
 .fd-why { margin-top: 4px; font: 400 14px/1.4 var(--font); color: var(--text2); }
 .fd-end { margin-top: 26px; font: 300 22px/1.2 var(--font); }
+/* The calendar (Dec 14, docs/calendar.md): the day in the glance's two columns, the hours on the
+   left; free time is named like an event, quietly; now is one cream line across; a clash sits where
+   it happens with its fix. Weeks draw each day as a bar of its busy hours instead of a month grid. */
+.cal-day { display: grid; grid-template-columns: 56px 1fr; gap: 0 12px; margin-top: 18px; }
+.cal-day dt { padding-top: 3px; font: 400 14px/1.3 var(--font); color: var(--text2); font-feature-settings: "tnum"; }
+.cal-day dd { margin: 0 0 14px; min-width: 0; }
+.cal-ev { padding-left: 12px; border-left: 3px solid var(--text); }
+.cal-ev .t { font: 400 17px/1.3 var(--font); }
+.cal-ev .s { margin-top: 2px; font: 400 14px/1.35 var(--font); color: var(--text2); }
+.cal-free { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 15px; color: var(--text2); font: 400 15px/1.3 var(--font); }
+.cal-free .keep { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; background: color-mix(in srgb, #000 12%, var(--mu-ground)); color: var(--text); font: 400 14px/1 var(--font); }
+.cal-leave { display: flex; align-items: center; gap: 8px; padding-left: 15px; font: 400 14px/1.3 var(--font); color: var(--text2); }
+.cal-now { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; font: 500 13px/1 var(--font); font-feature-settings: "tnum"; }
+.cal-now i { flex: 1; height: 2px; background: var(--text); }
+.cal-clash { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cal-clash .cal-ev { border-left-style: dashed; }
+.cal-fix { margin-top: 10px; }
+.cal-weekdays, .cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-weekdays { margin-top: 18px; font: 600 11px/1.5 var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text2); text-align: center; }
+.cal-week { margin-top: 4px; }
+.cal-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 8px; }
+.cal-cell b { display: grid; place-items: center; width: 32px; height: 32px; font: 400 16px/1 var(--font); font-feature-settings: "tnum"; }
+.cal-cell.now b { background: var(--accent); color: var(--on-accent); }
+.cal-cell.out b { color: var(--text2); }
+.cal-bar { display: flex; flex-direction: column; gap: 1px; width: 14px; }
+.cal-bar i { display: block; height: 3px; background: color-mix(in srgb, #000 16%, var(--mu-ground)); }
+.cal-bar i.on { background: var(--text); }
+.cal-legend { margin-top: 16px; font: 400 14px/1.45 var(--font); color: var(--text2); }
+.cal-parse { margin-top: 14px; }
+.cal-sheet { color: var(--text); }
+/* Drafts (Dec 14, docs/feed.md): what Carlos changed is marked in the text, a word he could not know
+   is a gap to fill, and Send holds the message five seconds with Undo. */
+.fd-draft ins { text-decoration: underline 2px; text-underline-offset: 3px; }
+.fd-draft del { opacity: 0.7; }
+.fd-heard { margin-top: 10px; font: 400 14px/1.4 var(--font); color: var(--text2); }
+.fd-gap { display: inline-block; min-width: 2.6em; padding: 0 6px; border-bottom: 2px solid var(--text); background: color-mix(in srgb, #000 12%, var(--mu-ground)); }
+.fd-acts span.off { opacity: 0.6; }
+.fd-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.fd-stack span { display: flex; align-items: center; height: 44px; padding: 0 14px; background: color-mix(in srgb, #000 12%, var(--mu-ground)); font: 400 15px/1 var(--font); }
+.fd-stack span.p { background: var(--accent); color: var(--on-accent); }
+.fd-sending { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 0 0 0 14px; height: 44px; background: color-mix(in srgb, #000 12%, var(--mu-ground)); font: 400 15px/1 var(--font); }
+.fd-sending b { display: grid; place-items: center; height: 44px; padding: 0 18px; background: var(--accent); color: var(--on-accent); font-weight: 400; }
+.fd-drain { height: 2px; margin-top: 4px; background: color-mix(in srgb, #000 16%, var(--mu-ground)); }
+.fd-drain i { display: block; width: 62%; height: 100%; background: var(--text); }
+.fd-why-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.fd-why-list div { display: flex; gap: 10px; align-items: flex-start; font: 400 14px/1.4 var(--font); color: var(--text2); }
+.fd-why-list svg { flex: none; margin-top: 1px; color: var(--text); }
+.fd-edit { margin-top: 8px; padding: 10px 12px; background: color-mix(in srgb, #000 14%, var(--mu-ground)); border-bottom: 2px solid var(--text); font: 400 16px/1.45 var(--font); }
+.fd-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; vertical-align: -3px; background: var(--text); }
+.fd-listen { position: absolute; left: 0; right: 0; bottom: var(--navbar-clear); padding: 16px 24px 18px; background: color-mix(in srgb, #000 22%, var(--mu-ground)); z-index: 20; }
+.fd-listen .heard { margin-top: 6px; font: 300 22px/1.25 var(--font); }
+.fd-listen .eyebrow2 { display: flex; align-items: center; gap: 8px; font: 600 11px/1.5 var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text2); }
 .fd .field { margin-top: 10px; }
 .fd .banner { background: color-mix(in srgb, #000 12%, var(--mu-ground)); }
 .fd .banner .fd-acts span { background: color-mix(in srgb, #000 24%, var(--mu-ground)); }

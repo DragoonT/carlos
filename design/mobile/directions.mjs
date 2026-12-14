@@ -762,6 +762,58 @@ ${themeClasses()}
 .fd .pivots + .mu-glance, .fd .mh-face > .mu-glance:first-child { margin-top: 20px; }
 .fd-why { margin-top: 4px; font: 400 14px/1.4 var(--font); color: var(--text2); }
 .fd-end { margin-top: 26px; font: 300 22px/1.2 var(--font); }
+/* The calendar (Dec 14, docs/calendar.md): the day in the glance's two columns, the hours on the
+   left; free time is named like an event, quietly; now is one cream line across; a clash sits where
+   it happens with its fix. Weeks draw each day as a bar of its busy hours instead of a month grid. */
+.cal-day { display: grid; grid-template-columns: 56px 1fr; gap: 0 12px; margin-top: 18px; }
+.cal-day dt { padding-top: 3px; font: 400 14px/1.3 var(--font); color: var(--text2); font-feature-settings: "tnum"; }
+.cal-day dd { margin: 0 0 14px; min-width: 0; }
+.cal-ev { padding-left: 12px; border-left: 3px solid var(--text); }
+.cal-ev .t { font: 400 17px/1.3 var(--font); }
+.cal-ev .s { margin-top: 2px; font: 400 14px/1.35 var(--font); color: var(--text2); }
+.cal-free { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 15px; color: var(--text2); font: 400 15px/1.3 var(--font); }
+.cal-free .keep { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; background: color-mix(in srgb, #000 12%, var(--mu-ground)); color: var(--text); font: 400 14px/1 var(--font); }
+.cal-leave { display: flex; align-items: center; gap: 8px; padding-left: 15px; font: 400 14px/1.3 var(--font); color: var(--text2); }
+.cal-now { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; font: 500 13px/1 var(--font); font-feature-settings: "tnum"; }
+.cal-now i { flex: 1; height: 2px; background: var(--text); }
+.cal-clash { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cal-clash .cal-ev { border-left-style: dashed; }
+.cal-fix { margin-top: 10px; }
+.cal-weekdays, .cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-weekdays { margin-top: 18px; font: 600 11px/1.5 var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text2); text-align: center; }
+.cal-week { margin-top: 4px; }
+.cal-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 8px; }
+.cal-cell b { display: grid; place-items: center; width: 32px; height: 32px; font: 400 16px/1 var(--font); font-feature-settings: "tnum"; }
+.cal-cell.now b { background: var(--accent); color: var(--on-accent); }
+.cal-cell.out b { color: var(--text2); }
+.cal-bar { display: flex; flex-direction: column; gap: 1px; width: 14px; }
+.cal-bar i { display: block; height: 3px; background: color-mix(in srgb, #000 16%, var(--mu-ground)); }
+.cal-bar i.on { background: var(--text); }
+.cal-legend { margin-top: 16px; font: 400 14px/1.45 var(--font); color: var(--text2); }
+.cal-parse { margin-top: 14px; }
+.cal-sheet { color: var(--text); }
+/* Drafts (Dec 14, docs/feed.md): what Carlos changed is marked in the text, a word he could not know
+   is a gap to fill, and Send holds the message five seconds with Undo. */
+.fd-draft ins { text-decoration: underline 2px; text-underline-offset: 3px; }
+.fd-draft del { opacity: 0.7; }
+.fd-heard { margin-top: 10px; font: 400 14px/1.4 var(--font); color: var(--text2); }
+.fd-gap { display: inline-block; min-width: 2.6em; padding: 0 6px; border-bottom: 2px solid var(--text); background: color-mix(in srgb, #000 12%, var(--mu-ground)); }
+.fd-acts span.off { opacity: 0.6; }
+.fd-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.fd-stack span { display: flex; align-items: center; height: 44px; padding: 0 14px; background: color-mix(in srgb, #000 12%, var(--mu-ground)); font: 400 15px/1 var(--font); }
+.fd-stack span.p { background: var(--accent); color: var(--on-accent); }
+.fd-sending { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 0 0 0 14px; height: 44px; background: color-mix(in srgb, #000 12%, var(--mu-ground)); font: 400 15px/1 var(--font); }
+.fd-sending b { display: grid; place-items: center; height: 44px; padding: 0 18px; background: var(--accent); color: var(--on-accent); font-weight: 400; }
+.fd-drain { height: 2px; margin-top: 4px; background: color-mix(in srgb, #000 16%, var(--mu-ground)); }
+.fd-drain i { display: block; width: 62%; height: 100%; background: var(--text); }
+.fd-why-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.fd-why-list div { display: flex; gap: 10px; align-items: flex-start; font: 400 14px/1.4 var(--font); color: var(--text2); }
+.fd-why-list svg { flex: none; margin-top: 1px; color: var(--text); }
+.fd-edit { margin-top: 8px; padding: 10px 12px; background: color-mix(in srgb, #000 14%, var(--mu-ground)); border-bottom: 2px solid var(--text); font: 400 16px/1.45 var(--font); }
+.fd-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; vertical-align: -3px; background: var(--text); }
+.fd-listen { position: absolute; left: 0; right: 0; bottom: var(--navbar-clear); padding: 16px 24px 18px; background: color-mix(in srgb, #000 22%, var(--mu-ground)); z-index: 20; }
+.fd-listen .heard { margin-top: 6px; font: 300 22px/1.25 var(--font); }
+.fd-listen .eyebrow2 { display: flex; align-items: center; gap: 8px; font: 600 11px/1.5 var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text2); }
 .fd .field { margin-top: 10px; }
 .fd .banner { background: color-mix(in srgb, #000 12%, var(--mu-ground)); }
 .fd .banner .fd-acts span { background: color-mix(in srgb, #000 24%, var(--mu-ground)); }
@@ -1481,7 +1533,7 @@ const fdScreen = (inner, { time = "07:12", keys = false } = {}) => themed("cobal
 const fdToday = fdScreen(`${fdHead("Carlos got <b>5 things</b> ready while the phone charged.")}${fdList([["Mail", fdAna()], ["Calendar", fdClash()], ["Phone", fdBruno]])}`);
 const fdFinish = fdScreen(`${fdHead("<b>4 things</b> left.")}${fdList([
   ["Calendar", `<div class="fd-t">Dentist moved to Friday 09:30</div><div class="fd-x">The clinic was told.</div>${fdActs([["Undo", "q"]])}`],
-  ["Mail", fdAna(`<div class="fd-ask">Send this to Ana now?</div>${fdActs([["Cancel"], ["Send", "p", "send"]])}`)],
+  ["Mail", fdAna(`<div class="fd-sending"><span>Sending to Ana…</span><b>Undo</b></div><div class="fd-drain"><i></i></div>`)],
 ])}`);
 const fdTask = `<div class="fd-t">Book the flat <small>· 14:00</small></div><div class="fd-x">Due today · 3 of 7 things for the move done.</div>${fdActs([["Mark as done", "q", "check"]])}`;
 const fdRest = fdScreen(`${fdList([["Phone", fdBruno], ["Messages", fdCondo], ["Tasks", fdTask]])}<div class="fd-end">That’s everything for now.</div><div class="fd-why" style="margin-top:8px;font-size:15px">Overnight Carlos read 41 mails, 6 chats and 2 calendars on this phone, from 23:40 to 06:10 while it charged. Nothing was sent or changed without you.</div>`);
@@ -1514,6 +1566,56 @@ const qxLine = (key, value, on) => `<dt>${key}</dt><dd${on === false ? ' class="
 const qxThin = (key, pct) => `<dt>${key}</dt><dd><span class="thin"><i style="width:${pct}%"></i></span></dd><span style="font:400 13px/1 var(--font);color:var(--qx-dim)">${pct}</span>`;
 const qxLines = `<div class="qx lines">${statusBar()}<div class="qx-in"><div class="qx-head"><div class="mu-date">Wednesday · 2 December</div><div class="qx-clock">14:32<small>82% · 9 h left</small></div></div><div class="qx-slab"><dl class="qx-dl">${qxLine("Wi-Fi", "Home-5G <small>· strong</small>", true)}${qxLine("Mobile", "Claro <small>· 4G · 2.1 GB this month</small>", true)}${qxLine("Bluetooth", "Buds Pro <small>· 80%</small>", true)}${qxLine("Airplane", "Off", false)}</dl></div><div class="qx-slab"><div class="qx-words"><span class="on">Blocking</span><span>Quiet</span><span>Night light</span><span class="on">Rotation</span><span>Hotspot</span><span>Location</span></div></div><div class="qx-slab"><dl class="qx-dl">${qxThin("Light", 70)}${qxThin("Sound", 45)}</dl></div><div class="qx-slab"><dl class="qx-dl">${qxLine("Ana", "Are we still on for coffee at 4?")}${qxLine("WhatsApp", "Mãe <small>· Chego às 6 · 3 new</small>")}${qxLine("Next", "Book the flat <small>· 14:00</small>")}${qxLine("Update", "Restart to install <small>· 20261214</small>")}</dl></div><div class="qx-foot"><span>${icon("settings", 18)}All settings</span><span>${icon("power", 18)}Power</span><span style="margin-left:auto;color:var(--qx-dim)">Clear</span></div></div>${navbar()}</div>`;
 const qxHalf = `<div class="qx half">${statusBar()}<div class="qx-in"><div class="qx-icons">${[["wifi", true], ["phone", true], ["bluetooth", true], ["moon", false], ["shield", true], ["sun", false]].map(([i, on]) => `<span${on ? ' class="on"' : ""}>${icon(i, 22)}</span>`).join("")}</div>${qxTrack("sun", 70)}${qxNotes.slice(0, 2).map(qxNote).join("")}<div class="qx-more">2 more · pull again for everything</div><div class="qx-grip"></div></div></div>`;
+// The calendar (Dec 14, docs/calendar.md): free time is the subject, not the gaps between boxes.
+// The day lists what happens in the glance's grammar, names each free stretch with Keep it (Carlos
+// turns invitations away from it), says when to leave for what is elsewhere, and shows a clash
+// where it happens with its fix. Weeks draw every day as a bar of its busy hours, 08 to 20.
+const calHead = (on, title = "thursday 3") => `<div class="mu-date">Calendar · December</div><div class="mh-hi">${title}</div>${pivots(["day", "weeks"], on, 'style="margin-top:12px"')}`;
+const calEv = (t, sub) => `<div class="cal-ev"><div class="t">${t}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
+const calFree = (text, keep = true) => `<div class="cal-free"><span>${text}</span>${keep ? '<span class="keep">Keep it</span>' : ""}</div>`;
+const calRow = (time, body) => `<dt>${time}</dt><dd>${body}</dd>`;
+const calClash = `<div class="cal-clash">${calEv("Flat handover", "09:00–10:00 · Rua Farme 12 · Ana")}${calEv("Dr. Lima", "09:30 · dentist")}</div><div class="cal-fix"><div class="fd-why">They overlap from 09:30. Dr. Lima has Friday 09:30 free.</div><div class="fd-draft">Move the dentist to Friday 09:30 and let the clinic know.</div>${fdActs([["Move it", "p", "check"], ["Other times"]])}</div>`;
+const calDayRows = (clash = true) => [
+  calRow("08:25", `<div class="cal-leave">${icon("pin", 16)}<span>Leave for the handover · 25 min by bus</span></div>`),
+  calRow("09:00", clash ? calClash : calEv("Flat handover", "09:00–10:00 · Rua Farme 12 · Ana")),
+  calRow("10:00", calFree("Free · 2½ h")),
+  `<div class="cal-now"><span>11:20</span><i></i></div>`,
+  calRow("12:30", calEv("Lunch with Bruno", "Zazá Bistrô · 1 h")),
+  calRow("13:30", calFree("Free · 1½ h", false)),
+  calRow("15:00", calEv("Call with the estate agent", "30 min · phone")),
+  calRow("15:30", calFree("Free until 19:30")),
+  calRow("19:30", calEv("Pilates", "Studio Ipanema · 1 h")),
+].join("");
+const calScreen = (inner, { time = "11:20", keys = false, overlay = "" } = {}) => themed("cobalt", `<div class="screen mu mh fd">${statusBar({ time })}<div class="mh-face">${inner}</div>${overlay}${keys ? `${keyboard}${navbar({ keyboard: true })}` : navbar()}</div>`);
+const calDay = calScreen(`${calHead(0)}<dl class="cal-day">${calDayRows(true)}</dl>`);
+// Busy hours 08..20 per day of December's five weeks, Monday first (steps 0..11 are 08..19). The
+// weekends and the holidays are open, Tuesday the 8th is full, today is the day view's.
+const calSpecial = { 3: [1, 2, 4, 7, 11], 8: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 24: [], 25: [], 31: [] };
+const calBusy = (d, column) => {
+  if (column >= 5) return Array(12).fill(false);
+  const taken = calSpecial[d] ?? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((h) => ((d * 7 + h * 3) % 5) === 0);
+  return Array.from({ length: 12 }, (_, h) => taken.includes(h));
+};
+const calWeeksData = [[30, 1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12, 13], [14, 15, 16, 17, 18, 19, 20], [21, 22, 23, 24, 25, 26, 27], [28, 29, 30, 31, 1, 2, 3]];
+const calCell = (n, out, today, column) => `<div class="cal-cell${out ? " out" : ""}${today ? " now" : ""}"><b>${n}</b><span class="cal-bar">${calBusy(n, out ? 5 : column).map((on) => `<i${on ? ' class="on"' : ""}></i>`).join("")}</span></div>`;
+const calWeeks = calScreen(`${calHead(1, "december")}<div class="cal-weekdays">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span>${d}</span>`).join("")}</div>${calWeeksData.map((week, w) => `<div class="cal-week">${week.map((n, column) => calCell(n, (w === 0 && n > 20) || (w === 4 && n < 10), w === 0 && n === 3, column)).join("")}</div>`).join("")}<div class="cal-legend">A filled step is an hour taken, 08 to 20.</div>`);
+const calAdd = calScreen(`${calHead(0)}${field({ icon: "", value: "dinner with Ana friday 8 at Zazá", touch: true, extra: 'style="display:flex;margin-top:16px"' })}<dl class="mu-glance cal-parse">${[["Dinner", "<div class=\"fd-t\">Dinner with Ana</div><div class=\"fd-x\">Friday 18 December · 20:00 to 22:00 · Zazá Bistrô · Ana invited</div><div class=\"fd-why\">You’re free then; the next thing is Saturday at 10.</div>" + fdActs([["Add", "p", "plus"], ["Change"]])]].map(([k, v]) => `<dt>${k}</dt><dd class="fd-item">${v}</dd>`).join("")}</dl>`, { keys: true });
+const calEventSheet = `<div class="scrim"></div><div class="sheet cal-sheet" style="padding:0 20px calc(var(--navbar-clear) + 14px);background:var(--ground)"><div class="grip"></div><div class="title" style="font:300 26px/1.2 var(--font)">Flat handover</div><div class="caption" style="margin-top:4px;color:var(--text2)">Thursday 3 December · 09:00 to 10:00</div><dl class="mu-glance" style="margin-top:16px;gap:12px 12px">${[["Where", "Rua Farme de Amoedo 12, Ipanema"], ["Leave", "08:25 · 25 min by bus 474"], ["With", "Ana Souza"], ["From", "Ana’s mail of 28 November"]].map(([k, v]) => `<dt>${k}</dt><dd class="fd-item">${v}</dd>`).join("")}</dl>${fdActs([["Directions", "", "pin"], ["Message Ana", "", "message"]])}${fdActs([["Move"], ["Delete"]])}</div>`;
+const calEvent = calScreen(`${calHead(0)}<dl class="cal-day">${calDayRows(false)}</dl>`, { overlay: calEventSheet });
+const calInvite = fdScreen(`${fdHead("Carlos got <b>3 things</b> ready.")}${fdList([["Messages", `<div class="fd-t">Ana suggests dinner on Friday at 8 <small>· 21:04</small></div><div class="fd-why">You’re free then. Saturday morning is the car with Bruno.</div><div class="fd-draft">Add “Dinner with Ana” on Friday at 20:00 at Zazá Bistrô, and tell her yes.</div>${fdActs([["Yes, add it", "p", "check"], ["Another time"]])}`], ["Calendar", `<div class="fd-t">Next week is full on Tuesday</div><div class="fd-x">Five meetings from 09:00 to 18:00 and no lunch. Wednesday at 13:00 is free.</div>${fdActs([["Keep Tuesday 12:30 free", "q"]])}`]])}`, { time: "07:40" });
+
+// Drafts (Dec 14): Carlos's drafts say what they know. Edit is the draft in place; holding the
+// mustache over a card tells Carlos how to change it, and what he changed is marked; a word he
+// cannot know is a gap with its choices; a yes-or-no question gets three replies in the person's
+// language; Why lists what the draft was built from; Send holds a message five seconds with Undo.
+const drAnaHead = `<div class="fd-t">Ana asks if Thursday still works <small>· 22:41</small></div>`;
+const drEdit = fdScreen(`${fdHead("<b>5 things</b> are ready.")}${fdList([["Mail", `${drAnaHead}<div class="fd-edit">Hi Ana, yes, 09:00 works. I’ll bring the signed contract and both sets of keys. See you there<span class="fd-caret"></span></div><div class="fd-heard">Carlos wrote it; change anything.</div>${fdActs([["Cancel"], ["Send", "p", "send"]])}`]])}`, { keys: true });
+const drSayListen = `<div class="fd-listen"><div class="eyebrow2">${icon("mic", 14)}Listening · changing the reply to Ana</div><div class="heard">“Shorter, and say I’ll bring wine”</div></div>`;
+const drSay = fdScreen(`${fdHead("<b>5 things</b> are ready.")}${fdList([["Mail", `${drAnaHead}<div class="fd-draft">Hi Ana, yes, 09:00 works. I’ll bring the signed contract<del> and both sets of keys</del>.<ins> And wine for the new place!</ins></div><div class="fd-heard">Changed as you asked: shorter, and the wine.</div>${fdActs([["Send", "p", "send"], ["Undo change"]])}`]])}`, {}).replace(`${navbar()}</div>`, `${drSayListen}${navbar()}</div>`);
+const drGap = fdScreen(`${fdHead("<b>5 things</b> are ready.")}${fdList([["Mail", `${drAnaHead}<div class="fd-draft">Hi Ana, yes, 09:00 works. I’ll bring the signed contract and <span class="fd-gap">?</span> sets of keys.</div><div class="fd-why">Carlos does not know how many sets of keys you have.</div><div class="fd-stack"><span>One set</span><span>Two sets</span><span>Leave the keys out</span></div>${fdActs([["Send", "off", "send"], ["Edit"]])}`]])}`);
+const drQuick = fdScreen(`${fdHead("<b>5 things</b> are ready.")}${fdList([["Messages", `<div class="fd-t">Mãe <small>· 07:02</small></div><div class="fd-draft">Almoço domingo à 1? Traz o bolo da Farme.</div><div class="fd-why">In Portuguese, as you write to her.</div><div class="fd-stack"><span class="p">Vou sim, levo o bolo</span><span>Chego lá pelas 2</span><span>Não vou conseguir</span></div>${fdActs([["Write my own", "q"]])}`]])}`);
+const drWhy = fdScreen(`${fdHead("<b>5 things</b> are ready.")}${fdList([["Mail", `${drAnaHead}<div class="fd-draft">Hi Ana, yes, 09:00 works. I’ll bring the signed contract and both sets of keys.</div><div class="fd-why-list"><div>${icon("mail", 16)}<span>Ana’s mail at 22:41, asking about Thursday</span></div><div>${icon("calendar", 16)}<span>The handover on Thursday at 09:00, in your calendar</span></div><div>${icon("tasks", 16)}<span>“Sign the contract”, done yesterday in Tasks</span></div><div>${icon("message", 16)}<span>How you write to Ana: short, no greeting line beyond Hi</span></div></div>${fdActs([["Send", "p", "send"], ["Edit"]])}`]])}`);
+
 export default (tokensCss) => {
   const B = (file, title, body, note, wall = false) => ({ file, title, w: W, h: H, note, html: board({ title, tokensCss, body, css, bodyClass: wall ? "wall" : "" }) });
   return {
@@ -1712,12 +1814,26 @@ export default (tokensCss) => {
       ] },
       { title: "The feed: Today", date: "Dec 13, revised", note: "Today is not a list of what happened: it is the work Carlos got ready while the phone charged overnight, and the person starts the day by finishing it (docs/feed.md). Each card is one piece of prepared work: what happened in a line, why it is on top, what Carlos prepared (a reply drafted, a clash with its fix, a voice message written out, a long chat read), and the one or two taps that finish it. Nothing is sent or changed until the person taps; what cannot be undone asks once more in the card, and what was done keeps Undo. No prompt and nothing to set up. What is going on now (a run, a song) stays in the lock's and the home's glance, not here. Drawn in Cobalt, the Mustache look, in the glance's grammar.", boards: [
         B("Today.dc.html", "Morning: what Carlos got ready", fdToday, "The greeting says how much is ready and when it was done; the pivots filter it (all, messages, calendar) and keep what was finished (done). Ana's question is on top because she has been waiting since last night, which the card says in one line, with the reply drafted under it and Send filled, the one action the page asks for. The clash between the handover and the dentist comes with its fix already found, Accept to apply it."),
-        B("TodayFinish.dc.html", "Finishing: one tap, a second one for what cannot be undone", fdFinish, "Accept moved the dentist and told the clinic; the card shrinks to what was done, with Undo, and the count above drops to 4. Send is a mail that cannot be taken back, so its first tap asks in the card itself. The rule is the phone's, from the tool's risk, and the same for every card."),
+        B("TodayFinish.dc.html", "Finishing: one tap, and a way back", fdFinish, "Accept moved the dentist and told the clinic; the card shrinks to what was done, with Undo, and the count above drops to 4. Send holds the mail five seconds with Undo, the line under it running out, then sends: one tap to act and still a way back, in place of a second tap. A call cannot be held back, so Call back keeps its question."),
         B("TodayRest.dc.html", "The rest of the morning, and the end of the list", fdRest, "Bruno's two calls come with his voice message written out, so Call back is a decision, not a chore. The building's 38 messages are read and summed up in one line that says there is nothing to do, with Got it. What is due today in Tasks is a card here too, finished with Mark as done: Tasks has no today of its own. The list ends by saying so, and with what Carlos read overnight and when: on this phone, on the charger, nothing sent or changed without the person."),
         B("TodayDone.dc.html", "Done: the morning finished", fdDoneList, "When every card is finished the greeting says so and Done holds today's finished work, the person's and Carlos's, newest first, each with Undo while the tool still allows it. This is the feed's empty state: not a blank page, but the work that was done."),
         B("TodayNight.dc.html", "Overnight: the lock while Carlos works", fdNight, "Carlos works while the phone is on the charger, the screen off and the person asleep, on the phone's own model or the paired AI host. The lock says so quietly in one line, how far it got, beside the charge and the alarm; nothing lights up and nothing makes a sound."),
         B("TodayLock.dc.html", "Morning: the lock says what is ready", fdLock, "In the morning the lock's first line is what is ready, as a count and its kinds, never names or text behind the lock. The first unlock of the morning opens Today, not the home."),
         B("TodayHome.dc.html", "The home: what is ready, one tap away", fdHome, "Later in the day the home's glance keeps the line while anything is ready, with Open at its end; it goes when the list is finished. The run and the song keep their lines here when they are going."),
+      ] },
+      { title: "Calendar", date: "Dec 14", note: "The calendar's subject is the person's time, not a grid of boxes (docs/calendar.md). The day is drawn in the glance's grammar, hours on the left, and free time is named like an event, quietly, with Keep it, which has Carlos turn invitations away from it. Something elsewhere says when to leave. A clash is shown where it happens with Carlos's fix, the same card Today shows. Weeks replace the month grid: each day is a bar of its busy hours, so a free afternoon shows across five weeks at once. Adding is one sentence, read back before it is added. Drawn in Cobalt, the Mustache look.", boards: [
+        B("CalendarDay.dc.html", "The day: what happens, what is free, when to leave", calDay, "The hours on the left, each thing in a line with its place and length. The handover is elsewhere, so the day says when to leave and how long the bus takes. It clashes with the dentist from 09:30: both stand side by side, dashed, with the fix found (Move it) under them. Free stretches are named, Free · 2½ h, with Keep it; now is a cream line across the day."),
+        B("CalendarWeeks.dc.html", "Weeks: every day as its busy hours", calWeeks, "No month of empty squares: each day is a bar of twelve steps, 08 to 20, filled where something is. A free afternoon or a full Tuesday reads across five weeks at a glance, and the day opens on a tap. Today is the one filled number."),
+        B("CalendarAdd.dc.html", "Adding: one sentence, read back", calAdd, "The person types or says what it is, dinner with Ana friday 8 at Zazá, and the calendar reads it back as it will be added: the day, the time with an end it guessed, the place it found and Ana invited, and whether they are free. Add, or Change to fix a part."),
+        B("CalendarEvent.dc.html", "One event: where, when to leave, with whom, from where", calEvent, "The event's sheet keeps the glance's grammar: where, when to leave and by what, who it is with, and where it came from (Ana's mail), so the person knows why it is there. Directions and Message Ana are what one does next; Move and Delete below."),
+        B("TodayInvite.dc.html", "Today: an invitation and a full day, prepared", calInvite, "The calendar feeds Today. Ana's dinner suggestion comes with the person's evening already checked and the event and the reply ready in one tap; a Tuesday with five meetings and no lunch comes with the half hour to keep."),
+      ] },
+      { title: "Drafts", date: "Dec 14", note: "Carlos's drafts say what they know and what they do not (docs/feed.md, Drafts). Edit puts the draft in the card with the keyboard. Holding the mustache over a card tells Carlos how to change it, by voice, and what he changed is marked in the text, words added underlined and words taken out faded. A word he cannot know is a gap with its choices, and Send waits for it. A question that wants yes or no gets three replies in the person's language. Why lists what the draft was built from. Send holds a message or a mail five seconds with Undo, in place of a second tap (TodayFinish); a call keeps its second tap.", boards: [
+        B("DraftEdit.dc.html", "Edit: the draft in place", drEdit, "Edit turns the quoted draft into the field itself, the caret at its end and the keyboard up; the card says Carlos wrote it and that anything may change. Send sends what is there."),
+        B("DraftSay.dc.html", "Hold the mustache: say how to change it", drSay, "Holding the mustache while a card is in view asks Carlos about that card. The person says shorter, and say I'll bring wine; the draft changes in place, the wine underlined and the keys faded out, with a line saying what was done. Undo change gives the earlier draft back."),
+        B("DraftGap.dc.html", "A gap Carlos could not fill", drGap, "Carlos does not guess what only the person knows: the number of sets of keys is a gap in the draft, the card says why, and the choices are under it. Send waits, faded, until the gap is filled."),
+        B("DraftQuick.dc.html", "Yes or no: three replies, in her language", drQuick, "Mãe asks about Sunday lunch in Portuguese, and the replies are in Portuguese, as the person writes to her: yes, late, or no. One tap sends it, with the same five seconds of Undo; Write my own opens the field."),
+        B("DraftWhy.dc.html", "Why this draft", drWhy, "Tapping the draft opens what it was built from: Ana's mail, the handover in the calendar, the contract marked done yesterday in Tasks, and how the person writes to Ana. Nothing else was read for it."),
       ] },
     ],
   };

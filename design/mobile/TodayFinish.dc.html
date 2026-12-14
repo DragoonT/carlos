@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" data-size="compact"><head>
 <meta charset="utf-8">
-<title>Finishing: one tap, a second one for what cannot be undone</title>
+<title>Finishing: one tap, and a way back</title>
 <style>
 /* Generated from design/system/tokens.mjs (theme night); do not edit. */
 :root {
@@ -5049,6 +5049,58 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
 .fd .pivots + .mu-glance, .fd .mh-face > .mu-glance:first-child { margin-top: 20px; }
 .fd-why { margin-top: 4px; font: 400 14px/1.4 var(--font); color: var(--text2); }
 .fd-end { margin-top: 26px; font: 300 22px/1.2 var(--font); }
+/* The calendar (Dec 14, docs/calendar.md): the day in the glance's two columns, the hours on the
+   left; free time is named like an event, quietly; now is one cream line across; a clash sits where
+   it happens with its fix. Weeks draw each day as a bar of its busy hours instead of a month grid. */
+.cal-day { display: grid; grid-template-columns: 56px 1fr; gap: 0 12px; margin-top: 18px; }
+.cal-day dt { padding-top: 3px; font: 400 14px/1.3 var(--font); color: var(--text2); font-feature-settings: "tnum"; }
+.cal-day dd { margin: 0 0 14px; min-width: 0; }
+.cal-ev { padding-left: 12px; border-left: 3px solid var(--text); }
+.cal-ev .t { font: 400 17px/1.3 var(--font); }
+.cal-ev .s { margin-top: 2px; font: 400 14px/1.35 var(--font); color: var(--text2); }
+.cal-free { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 15px; color: var(--text2); font: 400 15px/1.3 var(--font); }
+.cal-free .keep { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; background: color-mix(in srgb, #000 12%, var(--mu-ground)); color: var(--text); font: 400 14px/1 var(--font); }
+.cal-leave { display: flex; align-items: center; gap: 8px; padding-left: 15px; font: 400 14px/1.3 var(--font); color: var(--text2); }
+.cal-now { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; font: 500 13px/1 var(--font); font-feature-settings: "tnum"; }
+.cal-now i { flex: 1; height: 2px; background: var(--text); }
+.cal-clash { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cal-clash .cal-ev { border-left-style: dashed; }
+.cal-fix { margin-top: 10px; }
+.cal-weekdays, .cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-weekdays { margin-top: 18px; font: 600 11px/1.5 var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text2); text-align: center; }
+.cal-week { margin-top: 4px; }
+.cal-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 8px; }
+.cal-cell b { display: grid; place-items: center; width: 32px; height: 32px; font: 400 16px/1 var(--font); font-feature-settings: "tnum"; }
+.cal-cell.now b { background: var(--accent); color: var(--on-accent); }
+.cal-cell.out b { color: var(--text2); }
+.cal-bar { display: flex; flex-direction: column; gap: 1px; width: 14px; }
+.cal-bar i { display: block; height: 3px; background: color-mix(in srgb, #000 16%, var(--mu-ground)); }
+.cal-bar i.on { background: var(--text); }
+.cal-legend { margin-top: 16px; font: 400 14px/1.45 var(--font); color: var(--text2); }
+.cal-parse { margin-top: 14px; }
+.cal-sheet { color: var(--text); }
+/* Drafts (Dec 14, docs/feed.md): what Carlos changed is marked in the text, a word he could not know
+   is a gap to fill, and Send holds the message five seconds with Undo. */
+.fd-draft ins { text-decoration: underline 2px; text-underline-offset: 3px; }
+.fd-draft del { opacity: 0.7; }
+.fd-heard { margin-top: 10px; font: 400 14px/1.4 var(--font); color: var(--text2); }
+.fd-gap { display: inline-block; min-width: 2.6em; padding: 0 6px; border-bottom: 2px solid var(--text); background: color-mix(in srgb, #000 12%, var(--mu-ground)); }
+.fd-acts span.off { opacity: 0.6; }
+.fd-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.fd-stack span { display: flex; align-items: center; height: 44px; padding: 0 14px; background: color-mix(in srgb, #000 12%, var(--mu-ground)); font: 400 15px/1 var(--font); }
+.fd-stack span.p { background: var(--accent); color: var(--on-accent); }
+.fd-sending { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 0 0 0 14px; height: 44px; background: color-mix(in srgb, #000 12%, var(--mu-ground)); font: 400 15px/1 var(--font); }
+.fd-sending b { display: grid; place-items: center; height: 44px; padding: 0 18px; background: var(--accent); color: var(--on-accent); font-weight: 400; }
+.fd-drain { height: 2px; margin-top: 4px; background: color-mix(in srgb, #000 16%, var(--mu-ground)); }
+.fd-drain i { display: block; width: 62%; height: 100%; background: var(--text); }
+.fd-why-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.fd-why-list div { display: flex; gap: 10px; align-items: flex-start; font: 400 14px/1.4 var(--font); color: var(--text2); }
+.fd-why-list svg { flex: none; margin-top: 1px; color: var(--text); }
+.fd-edit { margin-top: 8px; padding: 10px 12px; background: color-mix(in srgb, #000 14%, var(--mu-ground)); border-bottom: 2px solid var(--text); font: 400 16px/1.45 var(--font); }
+.fd-caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; vertical-align: -3px; background: var(--text); }
+.fd-listen { position: absolute; left: 0; right: 0; bottom: var(--navbar-clear); padding: 16px 24px 18px; background: color-mix(in srgb, #000 22%, var(--mu-ground)); z-index: 20; }
+.fd-listen .heard { margin-top: 6px; font: 300 22px/1.25 var(--font); }
+.fd-listen .eyebrow2 { display: flex; align-items: center; gap: 8px; font: 600 11px/1.5 var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text2); }
 .fd .field { margin-top: 10px; }
 .fd .banner { background: color-mix(in srgb, #000 12%, var(--mu-ground)); }
 .fd .banner .fd-acts span { background: color-mix(in srgb, #000 24%, var(--mu-ground)); }
@@ -5718,20 +5770,26 @@ carlos-app-mark .store-glyph-text {
 [data-size=compact] :where(carlos-status-bar) .using {
   display: block;
   flex: none;
-  width: 8px;
-  height: 8px;
+}
+[data-size=compact] :where(carlos-status-bar) .using lc-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 [data-size=compact] :where(carlos-status-bar) .using.camera,
 [data-size=compact] :where(carlos-status-bar) .using.microphone {
-  background: var(--carlos-status-bar-using);
+  color: var(--carlos-status-bar-using);
 }
-[data-size=compact] :where(carlos-status-bar) .using.location {
-  background: var(--color-primary);
+[data-size=compact] :where(carlos-status-bar) .using.location,
+[data-size=compact] :where(carlos-status-bar) .using.workout {
+  color: var(--color-primary);
 }
 [data-size=compact] :where(carlos-status-bar) .using.screen {
-  background: var(--color-danger);
+  color: var(--color-danger);
 }
 [data-size=compact] :where(carlos-status-bar) .using.other {
+  width: 8px;
+  height: 8px;
   background: var(--text-secondary);
 }
 [data-size=compact] :where(carlos-status-bar) .statusbar-state {
@@ -5886,6 +5944,52 @@ carlos-app-mark .store-glyph-text {
   max-width: 100%;
   overflow: hidden;
   line-height: 1.15;
+}
+
+/* packages/carlos-ui/busy-ring/busy-ring.css */
+:where(carlos-busy-ring) {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  line-height: 0;
+}
+:where(carlos-busy-ring) .cbr-icon {
+  display: inline-grid;
+  place-items: center;
+}
+:where(carlos-busy-ring) .cbr-ring {
+  position: absolute;
+  inset: calc(-1 * var(--carlos-busy-ring-gap, 4px));
+  box-sizing: border-box;
+  border: var(--carlos-busy-ring-width, 2px) solid var(--carlos-busy-ring-color, var(--color-primary));
+  border-top-color: transparent;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+:where(carlos-busy-ring)[data-busy] .cbr-ring {
+  opacity: 1;
+  animation: carlos-busy-ring-turn 1s linear infinite;
+}
+@keyframes carlos-busy-ring-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes carlos-busy-ring-pulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(carlos-busy-ring)[data-busy] .cbr-ring {
+    border-color: var(--carlos-busy-ring-color, var(--color-primary));
+    animation: carlos-busy-ring-pulse 1.4s ease-in-out infinite;
+  }
 }
 
 /* packages/carlos-ui/notice/notice.css */
@@ -6641,6 +6745,33 @@ carlos-app-mark .store-glyph-text {
 :where(carlos-nav-pane) .nav .item lc-icon {
   width: 17px;
   height: 17px;
+}
+lc-segmented.pivots {
+  --lc-segmented-track-background: transparent;
+  --lc-segmented-track-padding: 0;
+  --lc-segmented-border-radius: 0;
+  --lc-segmented-gap: 24px;
+  --lc-segmented-option-flex: none;
+  --lc-segmented-option-padding: 0;
+  --lc-segmented-option-min-height: auto;
+  --lc-segmented-font-size: 42px;
+  --lc-segmented-font-weight: 300;
+  --lc-segmented-line-height: 1.1;
+  --lc-segmented-letter-spacing: var(--font-headline-tracking, var(--track-headline));
+  --lc-segmented-text-transform: lowercase;
+  --lc-segmented-color: var(--text-muted);
+  --lc-segmented-hover-color: var(--text-muted);
+  --lc-segmented-hover-background: transparent;
+  --lc-segmented-selected-color: var(--text-color);
+  --lc-segmented-selected-background: transparent;
+  --lc-segmented-selected-font-weight: 300;
+}
+lc-segmented.pivots .segmented-option:focus-visible {
+  outline: var(--layout-focus-ring, 2px) solid var(--color-primary);
+  outline-offset: 2px;
+}
+[data-size=compact] lc-segmented.pivots {
+  --lc-segmented-font-size: 34px;
 }
 
 /* ../light/packages/light/theme/theme.css */
@@ -8683,6 +8814,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="keyboard"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10m-9-4h.01'/%3E%3Crect width='20' height='16' x='2' y='4' rx='2'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="lock"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="mic"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M12 19v3m7-12v2a7 7 0 0 1-14 0v-2'/%3E%3Crect width='6' height='13' x='9' y='2' rx='3'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-activity"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-browser"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E %3Cpath d='M3.5 12h17M12 3.5c2.3 2.5 3.4 5.3 3.4 8.5s-1.1 6-3.4 8.5c-2.3-2.5-3.4-5.3-3.4-8.5s1.1-6 3.4-8.5z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-camera"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4z'/%3E %3Ccircle cx='12' cy='13.2' r='3.4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-chatgpt"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z'/%3E %3Cpath d='M12 8l3.5 2v4L12 16l-3.5-2v-4z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -8739,6 +8871,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="os-keypad"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='5' r='1.4'/%3E %3Ccircle cx='12' cy='5' r='1.4'/%3E %3Ccircle cx='18' cy='5' r='1.4'/%3E %3Ccircle cx='6' cy='10' r='1.4'/%3E %3Ccircle cx='12' cy='10' r='1.4'/%3E %3Ccircle cx='18' cy='10' r='1.4'/%3E %3Ccircle cx='6' cy='15' r='1.4'/%3E %3Ccircle cx='12' cy='15' r='1.4'/%3E %3Ccircle cx='18' cy='15' r='1.4'/%3E %3Ccircle cx='12' cy='20' r='1.4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-left"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 6l-6 6 6 6'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-list"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h13M8 12h13M8 18h13'/%3E %3Ccircle cx='4' cy='6' r='1' fill='%23000' stroke='none'/%3E %3Ccircle cx='4' cy='12' r='1' fill='%23000' stroke='none'/%3E %3Ccircle cx='4' cy='18' r='1' fill='%23000' stroke='none'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-location"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0'/%3E %3Ccircle cx='12' cy='10' r='3'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-lock"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E %3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-max"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='5' width='14' height='14'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-message"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v11h-7l-5 4v-4H4z'/%3E %3Cpath d='M8 9h8M8 12h5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -8770,6 +8903,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="os-repeat"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9a4 4 0 0 1 4-4h11M16 2l3 3-3 3M20 15a4 4 0 0 1-4 4H5M8 22l-3-3 3-3'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-restore"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='7' y='4' width='13' height='13'/%3E %3Cpath d='M4 8v12h12'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-right"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="os-screen"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3M8 21h8m-4-4v4m5-13l5-5m-5 0h5v5'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-search"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E %3Cpath d='M20 20l-4-4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-send"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 4L4 11l6 2 2 6z'/%3E %3Cpath d='M20 4L10 13'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-settings"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8'/%3E %3Ccircle cx='16' cy='7' r='2'/%3E %3Ccircle cx='10' cy='17' r='2'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -9229,7 +9363,7 @@ lc-icon[data-inline-icon] > svg { display: block; width: 100%; height: 100%; }
           <button type="button" role="radio" aria-checked="false" class="segmented-option"><!--$-->messages<!--/--><!--$--><!--/--></button><!--/--><!--$-->
           <button type="button" role="radio" aria-checked="false" class="segmented-option"><!--$-->calendar<!--/--><!--$--><!--/--></button><!--/--><!--$-->
           <button type="button" role="radio" aria-checked="false" class="segmented-option"><!--$-->done<!--/--><!--$--><!--/--></button><!--/--><!--/-->
-      </div><!--/r--></lc-segmented><dl class="mu-glance"><dt>Calendar</dt><dd class="fd-item"><div class="fd-t">Dentist moved to Friday 09:30</div><div class="fd-x">The clinic was told.</div><div class="fd-acts"><span class="q">Undo</span></div></dd><dt>Mail</dt><dd class="fd-item"><div class="fd-t">Ana asks if Thursday still works <small>· 22:41</small></div><div class="fd-why">She has been waiting on you since last night.</div><div class="fd-draft">Hi Ana, yes, 09:00 works. I’ll bring the signed contract and both sets of keys.</div><div class="fd-ask">Send this to Ana now?</div><div class="fd-acts"><span class="">Cancel</span><span class="p"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block"><path d="M20 4L4 11l6 2 2 6z"></path><path d="M20 4L10 13"></path></svg>Send</span></div></dd></dl></div><nav class="navbar" aria-label="Navigation"><carlos-nav-bar class="carlos-nav-bar"><!--$r-->
+      </div><!--/r--></lc-segmented><dl class="mu-glance"><dt>Calendar</dt><dd class="fd-item"><div class="fd-t">Dentist moved to Friday 09:30</div><div class="fd-x">The clinic was told.</div><div class="fd-acts"><span class="q">Undo</span></div></dd><dt>Mail</dt><dd class="fd-item"><div class="fd-t">Ana asks if Thursday still works <small>· 22:41</small></div><div class="fd-why">She has been waiting on you since last night.</div><div class="fd-draft">Hi Ana, yes, 09:00 works. I’ll bring the signed contract and both sets of keys.</div><div class="fd-sending"><span>Sending to Ana…</span><b>Undo</b></div><div class="fd-drain"><i></i></div></dd></dl></div><nav class="navbar" aria-label="Navigation"><carlos-nav-bar class="carlos-nav-bar"><!--$r-->
       <button type="button" part="carlos-nav-bar-back" data-nav="back" aria-label="Back, hold for the switcher"><lc-icon name="os-nav-back" class="lc-icon" data-inline-icon=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
   <path d="M17.5 4.5v15L6 12z" fill="currentColor" stroke-linejoin="round"></path>
 </svg>

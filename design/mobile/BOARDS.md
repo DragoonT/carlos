@@ -264,9 +264,29 @@ Bluetooth as the person meets it: one switch in Settings and Quick settings, the
 Today is not a list of what happened: it is the work Carlos got ready while the phone charged overnight, and the person starts the day by finishing it (docs/feed.md). Each card is one piece of prepared work: what happened in a line, why it is on top, what Carlos prepared (a reply drafted, a clash with its fix, a voice message written out, a long chat read), and the one or two taps that finish it. Nothing is sent or changed until the person taps; what cannot be undone asks once more in the card, and what was done keeps Undo. No prompt and nothing to set up. What is going on now (a run, a song) stays in the lock's and the home's glance, not here. Drawn in Cobalt, the Mustache look, in the glance's grammar.
 
 - Today: Morning: what Carlos got ready
-- TodayFinish: Finishing: one tap, a second one for what cannot be undone
+- TodayFinish: Finishing: one tap, and a way back
 - TodayRest: The rest of the morning, and the end of the list
 - TodayDone: Done: the morning finished
 - TodayNight: Overnight: the lock while Carlos works
 - TodayLock: Morning: the lock says what is ready
 - TodayHome: The home: what is ready, one tap away
+
+## Calendar · Dec 14
+
+The calendar's subject is the person's time, not a grid of boxes (docs/calendar.md). The day is drawn in the glance's grammar, hours on the left, and free time is named like an event, quietly, with Keep it, which has Carlos turn invitations away from it. Something elsewhere says when to leave. A clash is shown where it happens with Carlos's fix, the same card Today shows. Weeks replace the month grid: each day is a bar of its busy hours, so a free afternoon shows across five weeks at once. Adding is one sentence, read back before it is added. Drawn in Cobalt, the Mustache look.
+
+- CalendarDay: The day: what happens, what is free, when to leave
+- CalendarWeeks: Weeks: every day as its busy hours
+- CalendarAdd: Adding: one sentence, read back
+- CalendarEvent: One event: where, when to leave, with whom, from where
+- TodayInvite: Today: an invitation and a full day, prepared
+
+## Drafts · Dec 14
+
+Carlos's drafts say what they know and what they do not (docs/feed.md, Drafts). Edit puts the draft in the card with the keyboard. Holding the mustache over a card tells Carlos how to change it, by voice, and what he changed is marked in the text, words added underlined and words taken out faded. A word he cannot know is a gap with its choices, and Send waits for it. A question that wants yes or no gets three replies in the person's language. Why lists what the draft was built from. Send holds a message or a mail five seconds with Undo, in place of a second tap (TodayFinish); a call keeps its second tap.
+
+- DraftEdit: Edit: the draft in place
+- DraftSay: Hold the mustache: say how to change it
+- DraftGap: A gap Carlos could not fill
+- DraftQuick: Yes or no: three replies, in her language
+- DraftWhy: Why this draft

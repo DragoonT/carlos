@@ -11,6 +11,7 @@ TodayNight, TodayLock, TodayHome), and Tasks without its today pivot; the deskto
 - [A card is prepared work](#a-card-is-prepared-work)
 - [When and where Carlos works](#when-and-where-carlos-works)
 - [Finishing a card](#finishing-a-card)
+- [Drafts](#drafts)
 - [The page](#the-page)
 - [The lock and the home](#the-lock-and-the-home)
 - [Where the work comes from](#where-the-work-comes-from)
@@ -92,12 +93,32 @@ interface TodayCard {
 
 - The filled action runs the source app's tool (`docs/webmcp.md`), in the background: the app's
   window never opens.
-- An action whose tool cannot be undone (sending, calling, paying, deleting) asks once more in the
-  card ("Send this to Ana now?" · Cancel · Send). The phone takes the risk from the tool, never
-  from the model.
+- Sending a message or a mail is held five seconds with Undo, the line under it running out, then
+  goes: one tap to act and still a way back (TodayFinish). An action that cannot be held back or
+  undone (calling, paying, deleting) asks once more in the card ("Call Bruno now?" · Cancel · Call).
+  The phone takes the risk from the tool, never from the model.
 - A finished card shrinks to what was done ("Dentist moved to Friday 09:30 · The clinic was told")
   with Undo while the tool allows it, then moves to Done. The greeting's count drops.
 - Edit opens the draft in the card with the keyboard; Other times opens the app's own choice.
+
+## Drafts
+
+Carlos's drafts say what they know and what they do not (`design/mobile`, the band "Drafts"):
+
+- **Edit** turns the quoted draft into the field itself, with the keyboard; "Carlos wrote it;
+  change anything."
+- **Hold the mustache** while a card is in view to tell Carlos how to change it ("shorter, and say
+  I'll bring wine"). The draft changes in place, words added underlined and words taken out faded,
+  with a line saying what was done and Undo change.
+- **A gap** where Carlos cannot know something only the person knows (how many sets of keys): the
+  draft shows a blank, the card says why, the choices sit under it, and Send waits for it.
+- **Quick replies** for a question that wants yes or no: three replies, in the language the person
+  uses with that person (Portuguese with Mãe), one tap to send with the same five seconds of Undo,
+  and Write my own.
+- **Why** lists what the draft was built from: the message, the calendar, Tasks, how the person
+  writes to that person. Nothing else was read for it.
+- Drafts are in the person's voice: Carlos reads how they write to each person (length, greeting,
+  language) from their own sent messages, on the phone.
 
 ## The page
 
@@ -168,7 +189,10 @@ A new level (6), for apps declaring the `today` use:
 - Carlos works in the background, on the charger, on the phone or the person's AI host; he only
   prepares, and nothing changes until the person taps.
 - A card says what happened, why it is on top, what was prepared, and the taps that finish it.
-- What cannot be undone asks once more in the card; what was done keeps Undo.
+- Sending is held five seconds with Undo instead of a second tap; what cannot be held back or
+  undone (a call, a payment) asks once more in the card; what was done keeps Undo.
+- A draft leaves a gap rather than guess, marks what Carlos changed, and says what it was built
+  from.
 - What is going on now stays in the lock's and the home's glance.
 - One Today, by removing rather than adding: the page is Today; Tasks loses its "today" pivot
   (what is due today is a card here, finished with Mark as done; Tasks keeps projects and duties);
