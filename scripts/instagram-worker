@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+/**
+ * Deploy carlOS's Instagram worker to the owner's own Cloudflare account.
+ *
+ * It creates the R2 bucket and the KV namespace the worker needs, writes a
+ * wrangler.toml and a copy of the worker sources into a temporary folder,
+ * deploys, then asks for INSTAGRAM_APP_ID and INSTAGRAM_APP_SECRET through
+ * `wrangler secret put` (typed into wrangler, never read from a file here). A
+ * fresh per-device key is generated and put as INSTAGRAM_DEVICE_KEY; it is
+ * printed once so it can be pasted into Posts.
+ *
+ * Nothing is deployed unless it is run. `--dry-run` only writes the files.
+ */
+
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const PACKAGE = join(ROOT, "packages", "carlos-instagram");
+const CRON = "17 */6 * * *";
+
+/** The files the worker imports, relative to the package root. */
+const SOURCES = [
+  "worker/index.js",
+  "worker/handler.js",
+  "worker/cors.js",
+  "worker/signed-request.js",
+  "client.js",
+  "errors.js",
+  "setups.js",
+  "oauth.js",
+  "lib/token-policy.js",
+];
+
+/** @param {string[]} argv */
+const parse = (argv) => {
+  /** @type {Record<string, string | boolean>} */
+  const args = {};
+  for (let at = 0; at < argv.length; at += 1) {
+    const arg = argv[at];
+    if (!arg.startsWith("--")) continue;
+    const name = arg.slice(2);
+    const next = argv[at + 1];
+    if (next !== undefined && !next.startsWith("--")) {
+      args[name] = next;
+      at += 1;
+    } else args[name] = true;
+  }
+  return args;
+};
+
+const args = parse(process.argv.slice(2));
+if (args.help === true) {
+  process.stdout.write(`Usage: scripts/instagram-worker [options]
+
+  --worker-name <name>   Worker name (default carlos-instagram)
+  --bucket <name>        R2 bucket (default <worker>-media)
+  --kv-name <name>       KV namespace title (default <worker>-accounts)
+  --kv-id <id>           Use an existing KV namespace instead of creating one
+  --origins <list>       Comma-separated CORS origins; "*" for any (default "*")
+  --ttl <seconds>        How long hosted media stays public (default 172800)
+  --dry-run              Write the deploy files and print the steps only
+  --skip-create          Do not create the R2 bucket or KV namespace
+`);
+  process.exit(0);
+}
+
+/** @param {string} value */
+const slug = (value) => value.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "carlos-instagram";
+
+const workerName = slug(String(args["worker-name"] ?? "carlos-instagram"));
+const bucket = String(args.bucket ?? `${workerName}-media`);
+const kvName = String(args["kv-name"] ?? `${workerName}-accounts`);
+const origins = String(args.origins ?? "*");
+const ttl = String(args.ttl ?? "172800");
+
+/** @param {string[]} command @param {{ cwd?: string, input?: string, capture?: boolean }} [options] */
+const run = (command, { cwd = process.cwd(), input, capture = false } = {}) => {
+  const result = spawnSync(command[0], command.slice(1), {
+    cwd,
+    stdio: capture ? ["pipe", "pipe", "inherit"] : "inherit",
+    encoding: "utf8",
+    ...(input === undefined ? {} : { input }),
+    env: process.env,
+  });
+  if (result.error) throw result.error;
+  if (capture && result.stdout) process.stdout.write(result.stdout);
+  if (result.status !== 0) throw new Error(`${command.join(" ")} exited with ${result.status}`);
+  return result.stdout ?? "";
+};
+
+const work = mkdtempSync(join(tmpdir(), "carlos-instagram-worker-"));
+for (const source of SOURCES) {
+  const target = join(work, source);
+  mkdirSync(dirname(target), { recursive: true });
+  copyFileSync(join(PACKAGE, source), target);
+}
+
+let kvId = typeof args["kv-id"] === "string" ? args["kv-id"] : "";
+
+if (!args["skip-create"] && !args["dry-run"] && !kvId) {
+  try {
+    const output = run(["npx", "wrangler", "kv", "namespace", "create", kvName], { cwd: work, capture: true });
+    kvId = /([0-9a-f]{32})/.exec(output)?.[1] ?? "";
+  } catch {
+    process.stderr.write(`Could not create the KV namespace "${kvName}". If it exists, pass --kv-id from the Cloudflare dashboard.\n`);
+    process.exit(1);
+  }
+}
+
+if (!kvId) kvId = "<kv-namespace-id>";
+
+const toml = `name = ${JSON.stringify(workerName)}
+main = "worker/index.js"
+compatibility_date = "${new Date().toISOString().slice(0, 10)}"
+
+[vars]
+ALLOWED_ORIGINS = ${JSON.stringify(origins)}
+MEDIA_TTL_SECONDS = ${JSON.stringify(ttl)}
+
+[[kv_namespaces]]
+binding = "ACCOUNTS"
+id = ${JSON.stringify(kvId)}
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = ${JSON.stringify(bucket)}
+
+[triggers]
+crons = [${JSON.stringify(CRON)}]
+`;
+writeFileSync(join(work, "wrangler.toml"), toml);
+
+process.stdout.write(`Wrote ${join(work, "wrangler.toml")}\n`);
+
+if (args["dry-run"] === true) {
+  process.stdout.write(`[dry-run] Would create the R2 bucket "${bucket}" and the KV namespace "${kvName}" if needed.\n`);
+  process.stdout.write(`[dry-run] Would run: npx wrangler deploy\n`);
+  process.stdout.write(`[dry-run] Then: wrangler secret put INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET and INSTAGRAM_DEVICE_KEY\n`);
+  process.exit(0);
+}
+
+if (!args["skip-create"]) {
+  try {
+    run(["npx", "wrangler", "r2", "bucket", "create", bucket], { cwd: work });
+  } catch {
+    process.stderr.write(`The R2 bucket "${bucket}" was not created; if it already exists, this is fine.\n`);
+  }
+}
+
+let deployment = "";
+try {
+  deployment = run(["npx", "wrangler", "deploy"], { cwd: work, capture: true });
+} catch (error) {
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.exit(1);
+}
+
+const workerUrl = /https:\/\/[^\s]+\.workers\.dev/.exec(deployment)?.[0] ?? `https://${workerName}.<your-subdomain>.workers.dev`;
+
+const deviceKey = randomBytes(24).toString("base64url");
+run(["npx", "wrangler", "secret", "put", "INSTAGRAM_APP_ID"], { cwd: work });
+run(["npx", "wrangler", "secret", "put", "INSTAGRAM_APP_SECRET"], { cwd: work });
+run(["npx", "wrangler", "secret", "put", "INSTAGRAM_DEVICE_KEY"], { cwd: work, input: `${deviceKey}\n` });
+
+process.stdout.write(`
+Instagram worker: ${workerUrl}
+
+In the Meta app's Instagram > API setup with Instagram login > Business login settings:
+  Deauthorize callback URL:  ${workerUrl}/deauthorize
+  Data deletion request URL: ${workerUrl}/data-deletion
+Under OAuth redirect URIs, add:
+  ${workerUrl}/oauth/callback
+
+Device key (paste it into Posts > Accounts, together with the worker URL):
+  ${deviceKey}
+
+The key is shown once. It lives in the worker as INSTAGRAM_DEVICE_KEY and in
+Posts' own app storage.
+`);

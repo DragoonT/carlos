@@ -1,0 +1,22 @@
+{
+  "name": "@carlos/instagram",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Instagram professional accounts for carlOS's Posts: the Graph client, the publish pipeline, the worker the person deploys to Cloudflare, and Posts' provider over it.",
+  "exports": {
+    ".": "./index.js",
+    "./provider": "./provider.js",
+    "./worker/*": "./worker/*",
+    "./*": "./*"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.*",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "typescript": "^6.0.3"
+  }
+}

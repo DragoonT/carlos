@@ -19,6 +19,7 @@ import { MemoryLibrary } from "@carlos/studio/host/memory.js";
 import { kindForExt } from "@carlos/studio/host/assets.js";
 import { carlosFiles, extOf, granted, objectOf, servedLevel, textOf } from "@carlos/studio/host/carlos.js";
 import { registerAddresses } from "@carlos/studio/uri.js";
+import { instagramProvider } from "@carlos/instagram";
 import seriesUnit from "@carlos/studio/units/series.js";
 import planningUnit from "@carlos/studio/units/planning.js";
 import insightsUnit from "@carlos/studio/units/insights.js";
@@ -144,7 +145,7 @@ const libraryFor = (carlos, backend, root) => {
 const connect = async () => {
   const backend = createBackend();
   const seed = libraryFor(null, backend, ROOT);
-  configureHost({ files: backend, root: ROOT, media: MEDIA, config: { title: "Posts", folders: [ROOT] }, library: seed.library });
+  configureHost({ files: backend, root: ROOT, media: MEDIA, config: { title: "Posts", folders: [ROOT] }, library: seed.library, social: { providers: { instagram: instagramProvider() } } });
   await seedDemo(/** @type {import("@carlos/studio/host/types.ts").FilesBackend} */ (backend), ROOT);
 
   const carlos = /** @type {Carlos | null} */ (/** @type {unknown} */ (await whenCarlos()));
@@ -152,7 +153,7 @@ const connect = async () => {
   if ((await servedLevel(carlos)) < LEVEL || !granted(carlos, "files:documents")) return;
   const documents = carlosFiles(carlos);
   const live = libraryFor(carlos, documents, LIVE_ROOT);
-  configureHost({ files: documents, root: LIVE_ROOT, media: LIVE_MEDIA, config: { title: "Posts", folders: [LIVE_ROOT] }, library: live.library });
+  configureHost({ files: documents, root: LIVE_ROOT, media: LIVE_MEDIA, config: { title: "Posts", folders: [LIVE_ROOT] }, library: live.library, social: { providers: { instagram: instagramProvider() } } });
   if (state !== null) state.pick = live.pick;
 };
 

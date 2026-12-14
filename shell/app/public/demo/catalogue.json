@@ -835,8 +835,8 @@
         "media",
         "files:documents"
       ],
-      "version": "0.1.2",
-      "filesHash": "992de674eb5b858ef7ae2dd67a7dcf1a9b82c65be7d5f5aa8f09a16023bf3a25",
+      "version": "0.1.3",
+      "filesHash": "5066e61707bb8b4c65810984a2355c7cc958cced7ac88856d8d5fc816b153b24",
       "lock": null,
       "home": null,
       "source": "catalogue",

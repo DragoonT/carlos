@@ -21,8 +21,11 @@ Planning and Insights units from
 - **Media**: picked with `media.pick` (the system sheet) and read from the
   library's URLs (`library.list`). Video's, Image's and Carousel's renders are
   library items, so they can be chosen for a post's slides or cover.
-- **Instagram** is the host's provider. With none, the account is "not
-  connected" and publishing, comments and insights say so with a plain line.
+- **Instagram** publishes through the person's own Cloudflare worker, set with
+  its URL and device key in Accounts ([`docs/instagram.md`](../../docs/instagram.md)).
+  Until it is set, the account is "not connected" and publishing, comments and
+  insights say so with a plain line. The provider comes from
+  [`@carlos/instagram`](../../packages/carlos-instagram).
 - **Demo**: in the IndexedDB fallback, an empty workspace is seeded with a week
   of three posts (one from a Carousel render), an idea, a series and a result
   row, so the pages have something to draw in a tab. The `Documents/Posts`
