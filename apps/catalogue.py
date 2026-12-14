@@ -46,6 +46,7 @@ KNOWN_USES = (
     "files:downloads",
     "files:videos",
     "files:music",
+    "files:documents",
     "files:all",
     "contacts:read",
     "contacts:write",

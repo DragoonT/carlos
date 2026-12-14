@@ -16,7 +16,7 @@ Added:
 - Events: `capture.state`, `library.changed`, `library.transcribe`.
 - Mirrored values: none.
 - Models: none.
-- Capabilities: `files:downloads` (asked), `files:music` (asked), `files:pictures` (asked), `files:videos` (asked), `library:all` (install, privileged), `library:read` (asked), `library:write` (asked), `screen` (asked).
+- Capabilities: `files:documents` (asked), `files:downloads` (asked), `files:music` (asked), `files:pictures` (asked), `files:videos` (asked), `library:all` (install, privileged), `library:read` (asked), `library:write` (asked), `screen` (asked).
 
 ## Level 5 — carlOS 0.6.0
 

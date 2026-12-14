@@ -43,6 +43,7 @@ export const PERMISSIONS = Object.freeze({
   "files:downloads": Object.freeze({ id: "files:downloads", name: "Your downloads", sentence: "open your downloads", kind: "asked", sign: false }),
   "files:videos": Object.freeze({ id: "files:videos", name: "Your videos", sentence: "open your videos", kind: "asked", sign: false }),
   "files:music": Object.freeze({ id: "files:music", name: "Your music files", sentence: "open your music files", kind: "asked", sign: false }),
+  "files:documents": Object.freeze({ id: "files:documents", name: "Your documents", sentence: "open your documents", kind: "asked", sign: false }),
   "files:all": Object.freeze({ id: "files:all", name: "All your files", sentence: "read and change every file in your home", kind: "install", sign: false }),
   "contacts:read": Object.freeze({ id: "contacts:read", name: "Your contacts", sentence: "read your contacts", kind: "asked", sign: false }),
   "contacts:write": Object.freeze({ id: "contacts:write", name: "Your contacts", sentence: "change your contacts", kind: "asked", sign: false }),

@@ -32,6 +32,11 @@
       "level": 2,
       "privileged": true
     },
+    "files:documents": {
+      "kind": "asked",
+      "level": 6,
+      "privileged": false
+    },
     "files:downloads": {
       "kind": "asked",
       "level": 6,

@@ -287,13 +287,15 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["library.transcribe", "library.transcribeState"]) assert.equal(capabilityOf(method), "library:write", method);
     assert.equal(scopeOf("files:all"), "");
     assert.equal(scopeOf("files:videos"), "Videos");
+    assert.equal(scopeOf("files:documents"), "Documents");
     assert.equal(scopeOf("files:music"), "Music");
     assert.equal(scopeOf("files:pictures"), "Pictures");
     assert.equal(scopeOf("files:downloads"), "Downloads");
     assert.equal(scopeOf("camera"), null);
     assert.equal(filePermissionOf("Videos/Projects/demo/project.json"), "files:videos");
     assert.equal(filePermissionOf("Music/song.mp3"), "files:music");
-    assert.equal(filePermissionOf("Documents/note.txt"), null);
+    assert.equal(filePermissionOf("Documents/note.txt"), "files:documents");
+    assert.equal(filePermissionOf("Desktop/note.txt"), null);
   });
 
   it("gives every current method level 1 except the level 2 methods, and the level 3 ones, and refuses a newer level unless the app names it", () => {

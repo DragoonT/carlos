@@ -21,6 +21,7 @@ export default {
   "files:downloads": { name: "Seus downloads", sentence: "abrir seus downloads" },
   "files:videos": { name: "Seus vídeos", sentence: "abrir seus vídeos" },
   "files:music": { name: "Seus arquivos de música", sentence: "abrir seus arquivos de música" },
+  "files:documents": { name: "Seus documentos", sentence: "abrir seus documentos" },
   "contacts:read": { name: "Seus contatos", sentence: "ler seus contatos" },
   "contacts:write": { name: "Seus contatos", sentence: "alterar seus contatos" },
   "people:read": { name: "Suas pessoas", sentence: "ler suas pessoas" },

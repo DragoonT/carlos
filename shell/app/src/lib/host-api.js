@@ -34,6 +34,7 @@ export const FILE_SCOPES = Object.freeze({
   "files:downloads": "Downloads",
   "files:videos": "Videos",
   "files:music": "Music",
+  "files:documents": "Documents",
 });
 /** The level the folder-scoped files permissions were added at. */
 export const FILE_SCOPES_LEVEL = 6;

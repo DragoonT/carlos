@@ -490,7 +490,7 @@ const GROUPS = [
     namespace: "files",
     title: "files.*",
     kinds:
-      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). `files:all` is a privileged capability for a `system` app the catalogue lists; a folder-scoped permission (`files:videos`, `files:music`, `files:pictures`, `files:downloads`) is asked, and covers that folder and everything under it for `files.list`, `files.createFolder`, `files.remove`, `files.rename`, `files.read`, `files.write` and `files.stat`.",
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). `files:all` is a privileged capability for a `system` app the catalogue lists; a folder-scoped permission (`files:videos`, `files:music`, `files:pictures`, `files:downloads`, `files:documents`) is asked, and covers that folder and everything under it for `files.list`, `files.createFolder`, `files.remove`, `files.rename`, `files.read`, `files.write` and `files.stat`.",
   },
   {
     namespace: "games",
