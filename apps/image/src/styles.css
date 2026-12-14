@@ -360,3 +360,103 @@ image-templates-view {
     grid-template-columns: 1fr;
   }
 }
+
+/* Image's own actions on the selected image layer, beside Studio's inspector. */
+.image-actions {
+  position: fixed;
+  right: 24px;
+  top: 96px;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 248px;
+  padding: 12px;
+  border: 1px solid var(--border-color, #2b2b33);
+  border-radius: 10px;
+  background: var(--color-surface, #17171c);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+  font-size: 13px;
+}
+
+.ia-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text-color, #f2f2f5);
+}
+
+.ia-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color, #2b2b33);
+  border-radius: 8px;
+  background: var(--color-surface-light, #22222a);
+  color: var(--text-color, #f2f2f5);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ia-button.primary {
+  border-color: var(--accent-color, #6a00ff);
+  background: var(--accent-color, #6a00ff);
+  color: #fff;
+}
+
+.ia-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ia-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ia-line,
+.ia-progress,
+.ia-error {
+  margin: 0;
+  line-height: 1.35;
+  font-size: 12px;
+  color: var(--text-secondary, #a4a4ae);
+}
+
+.ia-error {
+  color: var(--danger-color, #ff6b6b);
+}
+
+.ia-row {
+  display: flex;
+  gap: 8px;
+}
+
+.ia-row .ia-button {
+  width: auto;
+  flex: 1;
+  justify-content: center;
+}
+
+.image-brush-overlay {
+  z-index: 80;
+  border-radius: 2px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+@media (max-width: 700px) {
+  .image-actions {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 12px;
+    width: auto;
+  }
+}

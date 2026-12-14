@@ -26,5 +26,6 @@ export default defineApp({
   root: "app-root",
   locale: "en",
   utilities: true,
+  worker: true,
   theme: lightThemeOf(themeOf("night")),
 });
