@@ -23,6 +23,12 @@ importers:
       '@lightstart/light':
         specifier: link:../../../light/packages/light
         version: link:../../../light/packages/light
+      lottie-web:
+        specifier: ^5.13.0
+        version: 5.13.0
+      mediabunny:
+        specifier: ^1.66.7
+        version: 1.66.7
     devDependencies:
       '@lightstart/cli':
         specifier: link:../../../light/packages/cli
@@ -42,8 +48,20 @@ importers:
 
 packages:
 
+  '@types/dom-mediacapture-transform@0.1.12':
+    resolution: {integrity: sha512-d7/QsLRwF864A5mgIM/YrfiglHoYn7zgCcAoJgW404r+2DwnNr7EBbLnCWpmOMgH8y0te73L1AV6H1bmauaWFw==}
+
+  '@types/dom-webcodecs@0.1.13':
+    resolution: {integrity: sha512-O5hkiFIcjjszPIYyUSyvScyvrBoV3NOEEZx/pMlsu44TKzWNkLVBBxnxJz42in5n3QIolYOcBYFCPZZ0h8SkwQ==}
+
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
+
+  lottie-web@5.13.0:
+    resolution: {integrity: sha512-+gfBXl6sxXMPe8tKQm7qzLnUy5DUPJPKIyRHwtpCpyUEYjHYRJC/5gjUvdkuO2c3JllrPtHXH5UJJK8LRYl5yQ==}
+
+  mediabunny@1.66.7:
+    resolution: {integrity: sha512-5/3j+YXAq0/SfF8jkaCNC9GMoukCGe/hPZxlzGYDubp275Tn3SE8OqfvcESXc5eWCEMBISYz8rSDXCUzfjEJiA==}
 
   playwright-core@1.66.0:
     resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
@@ -65,9 +83,22 @@ packages:
 
 snapshots:
 
+  '@types/dom-mediacapture-transform@0.1.12':
+    dependencies:
+      '@types/dom-webcodecs': 0.1.13
+
+  '@types/dom-webcodecs@0.1.13': {}
+
   '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
+
+  lottie-web@5.13.0: {}
+
+  mediabunny@1.66.7:
+    dependencies:
+      '@types/dom-mediacapture-transform': 0.1.12
+      '@types/dom-webcodecs': 0.1.13
 
   playwright-core@1.66.0: {}
 

@@ -17,11 +17,7 @@
     "checkJs": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "resolveJsonModule": true,
-    "paths": {
-      "mediabunny": ["./vendor/mediabunny.d.ts"],
-      "https://esm.sh/mediabunny@1": ["./vendor/mediabunny.d.ts"]
-    }
+    "resolveJsonModule": true
   },
   "include": ["**/*.ts", "**/*.js"],
   "exclude": ["node_modules", "test", "dist", "out"]

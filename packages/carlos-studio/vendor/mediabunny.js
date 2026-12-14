@@ -1,1 +1,1 @@
-export * from "https://esm.sh/mediabunny@1";
+export * from "mediabunny";

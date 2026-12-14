@@ -22,7 +22,9 @@
     "@lightstart/app": "link:../../../light/packages/app",
     "@lightstart/components": "link:../../../light/packages/components",
     "@lightstart/form": "link:../../../light/packages/form",
-    "@lightstart/light": "link:../../../light/packages/light"
+    "@lightstart/light": "link:../../../light/packages/light",
+    "lottie-web": "^5.13.0",
+    "mediabunny": "^1.66.7"
   },
   "devDependencies": {
     "@lightstart/cli": "link:../../../light/packages/cli",

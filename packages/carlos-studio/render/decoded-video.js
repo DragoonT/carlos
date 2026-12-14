@@ -13,7 +13,7 @@
  * can't be read or decoded: callers fall back to `createVideoSource`.
  */
 
-import { Input, BlobSource, ALL_FORMATS, CanvasSink } from "https://esm.sh/mediabunny@1";
+import { Input, BlobSource, ALL_FORMATS, CanvasSink } from "../vendor/mediabunny.js";
 
 const EPSILON_SEC = 0.0005;
 

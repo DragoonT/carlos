@@ -2,12 +2,12 @@
 import {
   Output, Mp4OutputFormat, BufferTarget,
   EncodedVideoPacketSource, EncodedAudioPacketSource, EncodedPacket,
-} from "https://esm.sh/mediabunny@1";
+} from "../vendor/mediabunny.js";
 import { AUDIO_TARGET_SAMPLE_RATE, AUDIO_TARGET_CHANNELS } from "./audio.js";
 
 const H264_CODEC = "avc1.4D4028";
 
-/** @type {Array<{ wcCodec: string, muxCodec: import("mediabunny").AudioCodec }>} */
+/** @type {Array<{ wcCodec: string, muxCodec: import("../vendor/mediabunny.js").AudioCodec }>} */
 const AUDIO_CONFIGS = [
   { wcCodec: "mp4a.40.2", muxCodec: "aac" },
   { wcCodec: "opus",      muxCodec: "opus" },
@@ -17,7 +17,7 @@ const AUDIO_CONFIGS = [
  * Resolve the first AAC/Opus codec the runtime supports for our target sample
  * rate + channel layout. Returns null if no audio codec is available.
  *
- * @returns {Promise<{ wcCodec: string, muxCodec: import("mediabunny").AudioCodec } | null>}
+ * @returns {Promise<{ wcCodec: string, muxCodec: import("../vendor/mediabunny.js").AudioCodec } | null>}
  */
 const pickAudioCodec = async () => {
   for (const cfg of AUDIO_CONFIGS) {
@@ -36,8 +36,8 @@ const pickAudioCodec = async () => {
  * @param {Timeline["meta"]} meta
  * @param {{ audio: boolean }} [opts]
  * @returns {Promise<{
- *   videoSource: import("mediabunny").EncodedVideoPacketSource,
- *   audioSource: import("mediabunny").EncodedAudioPacketSource | null,
+ *   videoSource: import("../vendor/mediabunny.js").EncodedVideoPacketSource,
+ *   audioSource: import("../vendor/mediabunny.js").EncodedAudioPacketSource | null,
  *   audioWcCodec: string | null,
  *   finalize: () => Promise<Blob>,
  * }>}
@@ -84,7 +84,7 @@ export const createMp4Output = async (meta, opts = { audio: false }) => {
 
 /**
  * @param {Timeline["meta"]} meta
- * @param {import("mediabunny").EncodedVideoPacketSource} videoSource
+ * @param {import("../vendor/mediabunny.js").EncodedVideoPacketSource} videoSource
  * @returns {VideoEncoder}
  */
 export const createVideoEncoder = (meta, videoSource) => {
@@ -108,7 +108,7 @@ export const createVideoEncoder = (meta, videoSource) => {
 };
 
 /**
- * @param {import("mediabunny").EncodedAudioPacketSource} audioSource
+ * @param {import("../vendor/mediabunny.js").EncodedAudioPacketSource} audioSource
  * @param {string} wcCodec: WebCodecs codec string (e.g. "mp4a.40.2" or "opus")
  * @returns {AudioEncoder}
  */
