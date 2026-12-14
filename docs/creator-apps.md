@@ -64,6 +64,15 @@ until this map is agreed.
   than ffmpeg.wasm: `shell/src/transcode.ts` re-encodes the sound with GStreamer (or ffmpeg) and
   copies the video, the carlOS API's level 6 serves it as `media.transcode`, and Video's seams ask
   for it; ffmpeg.wasm stays only as the fallback in a tab.
+- **2026-12-14, the rest of step 8**: the importers wired (e1b6ac1c) and Discover in the picker
+  (576569dc); AAC transcoding in the backend, `media.transcode`, replacing ffmpeg.wasm for Video
+  (a2f3732d); ONNX Runtime's WASM shipped once with carlOS under `/.carlos/runtime/` (026cd8ad);
+  Instagram for Posts through the person's own Cloudflare worker (`packages/carlos-instagram`,
+  `docs/instagram.md`, 24b20ff9), to be deployed by its owner with `scripts/instagram-worker`;
+  `carlos` 0.6.0-r1 depends on wf-recorder, gst-libav, gst-plugins-bad, ffmpeg, whisper.cpp and
+  yt-dlp (87cdabdc). Not yet: an app cannot keep a secret in carlOS's password store (Posts keeps
+  the worker's device key in its own storage), the importers' keys are entered by hand in the
+  password store, and everything here is untested on the phone.
 - **The Video spike** (`apps/video`, 995b8102), below, is now the app.
 
 ## What exists
