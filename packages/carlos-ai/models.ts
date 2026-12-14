@@ -111,6 +111,11 @@ const wireTool = (tool: Tool): { name: string; description: string; inputSchema:
   inputSchema: tool.inputSchema,
 });
 
+type WireTool = ReturnType<typeof wireTool>;
+
+/** Whether two tool lists are the same list the host was last sent: names, descriptions and schemas. */
+const sameTools = (a: readonly WireTool[], b: readonly WireTool[]): boolean => JSON.stringify(a) === JSON.stringify(b);
+
 interface ByteReader {
   read(): Promise<{ done: boolean; value?: Uint8Array }>;
 }
@@ -143,6 +148,7 @@ const streamLines = async function* (body: ByteStream): AsyncGenerator<string> {
 export const hostModel = (options: HostModelOptions): Model => {
   let session = options.session;
   let hostName = "your computer";
+  let sent: WireTool[] = [];
   const agentName = options.agent === "claude" ? "Claude" : options.model ?? "DeepSeek";
 
   const post = async (path: string, body: unknown): Promise<unknown> => {
@@ -160,6 +166,8 @@ export const hostModel = (options: HostModelOptions): Model => {
     },
     async *turn(text, tools, runTool) {
       let response: Response;
+      const offered = toolsNow(tools).map(wireTool);
+      sent = offered;
       try {
         response = await options.fetch(endpoint(options.url, "/v1/turn"), {
           method: "POST",
@@ -169,7 +177,7 @@ export const hostModel = (options: HostModelOptions): Model => {
             agent: options.agent,
             ...(options.model === undefined ? {} : { model: options.model }),
             text,
-            tools: toolsNow(tools).map(wireTool),
+            tools: offered,
             system: SYSTEM_PROMPT,
           }),
         });
@@ -205,6 +213,16 @@ export const hostModel = (options: HostModelOptions): Model => {
           const id = typeof event["id"] === "string" ? event["id"] : "";
           const name = typeof event["name"] === "string" ? event["name"] : "";
           const outcome = await runTool(name, event["input"]);
+          const current = toolsNow(tools).map(wireTool);
+          if (session !== undefined && !sameTools(current, sent)) {
+            try {
+              await post("/v1/tools", { session, tools: current });
+              sent = current;
+            } catch (error) {
+              yield { type: "error", message: `The AI host could not take the new tools: ${error instanceof Error ? error.message : String(error)}` };
+              return;
+            }
+          }
           try {
             await post("/v1/result", { session: session ?? "", id, text: outcome.text, isError: outcome.isError === true });
           } catch (error) {
@@ -246,6 +264,7 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
   const agentName = options.agent === "claude" ? "Claude" : options.model ?? "DeepSeek";
   let active: OpenedSession | undefined;
   let hostName = options.hostName ?? "your computer";
+  let sent: WireTool[] = [];
 
   const openSession = async (): Promise<OpenedSession> => {
     let deliverFirst: ((message: Bytes) => void) | undefined;
@@ -334,11 +353,13 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
           }
           active = opened;
         }
+        const offered = toolsNow(tools).map(wireTool);
+        sent = offered;
         const body = {
           agent: options.agent,
           ...(options.model === undefined ? {} : { model: options.model }),
           text,
-          tools: toolsNow(tools).map(wireTool),
+          tools: offered,
           system: SYSTEM_PROMPT,
         };
         let sealed: Bytes;
@@ -419,6 +440,17 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
             const id = typeof event["id"] === "string" ? event["id"] : "";
             const name = typeof event["name"] === "string" ? event["name"] : "";
             const outcome = await runTool(name, event["input"]);
+            const current = toolsNow(tools).map(wireTool);
+            if (!sameTools(current, sent)) {
+              try {
+                const answer = await postSession("/v2/tools", opened, JSON.stringify({ tools: current }));
+                if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));
+                sent = current;
+              } catch (error) {
+                yield { type: "error", message: `The AI host could not take the new tools: ${error instanceof Error ? error.message : String(error)}` };
+                return;
+              }
+            }
             try {
               const answer = await postSession("/v2/result", opened, JSON.stringify({ id, text: outcome.text, isError: outcome.isError === true }));
               if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));

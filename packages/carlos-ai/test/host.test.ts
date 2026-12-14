@@ -101,6 +101,107 @@ describe("hostModel", () => {
     }
   });
 
+  it("posts the changed tools before the call's result", async () => {
+    const order: string[] = [];
+    let toolsBody: Record<string, unknown> = {};
+    let announceResult: (() => void) | undefined;
+    const resultSeen = new Promise<void>((resolve) => {
+      announceResult = resolve;
+    });
+    const server = createServer(async (request, response) => {
+      const body = await bodyOf(request);
+      if (request.url === "/v1/turn") {
+        response.writeHead(200, { "content-type": "application/x-ndjson" });
+        response.write(JSON.stringify({ type: "session", session: "s1" }) + "\n");
+        response.write(JSON.stringify({ type: "call", id: "c1", name: "set_brightness", input: { level: 50 } }) + "\n");
+        await resultSeen;
+        response.write(JSON.stringify({ type: "done", stop: "end" }) + "\n");
+        response.end();
+        return;
+      }
+      if (request.url === "/v1/tools") {
+        order.push("tools");
+        toolsBody = recordOf(JSON.parse(body));
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ ok: true }));
+        return;
+      }
+      if (request.url === "/v1/result") {
+        order.push("result");
+        announceResult?.();
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ ok: true }));
+        return;
+      }
+      response.writeHead(404);
+      response.end();
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address !== null && typeof address !== "string");
+    try {
+      const model = hostModel({ url: `http://127.0.0.1:${address.port}`, token: "secret", agent: "claude", fetch: globalThis.fetch });
+      const current = [tool("set_brightness")];
+      const events: ModelEvent[] = [];
+      const runTool = async (): Promise<{ text: string }> => {
+        current.push(tool("set_volume"));
+        return { text: "Brightness set to 50%." };
+      };
+      for await (const event of model.turn("brighter", () => current, runTool)) events.push(event);
+
+      assert.deepEqual(order, ["tools", "result"], "the new list went before the result");
+      const sent = Array.isArray(toolsBody["tools"]) ? toolsBody["tools"] : [];
+      assert.deepEqual(sent.map((entry) => recordOf(entry)["name"]), ["set_brightness", "set_volume"]);
+      assert.equal(toolsBody["session"], "s1");
+      assert.equal(events.at(-1)?.type, "done");
+    } finally {
+      await closeServer(server);
+    }
+  });
+
+  it("posts no tool list when the call did not change it", async () => {
+    const order: string[] = [];
+    const server = createServer(async (request, response) => {
+      await bodyOf(request);
+      if (request.url === "/v1/turn") {
+        response.writeHead(200, { "content-type": "application/x-ndjson" });
+        response.write(JSON.stringify({ type: "session", session: "s1" }) + "\n");
+        response.write(JSON.stringify({ type: "call", id: "c1", name: "set_brightness", input: { level: 50 } }) + "\n");
+        response.write(JSON.stringify({ type: "done", stop: "end" }) + "\n");
+        response.end();
+        return;
+      }
+      if (request.url === "/v1/tools") {
+        order.push("tools");
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ ok: true }));
+        return;
+      }
+      if (request.url === "/v1/result") {
+        order.push("result");
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ ok: true }));
+        return;
+      }
+      response.writeHead(404);
+      response.end();
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address !== null && typeof address !== "string");
+    try {
+      const model = hostModel({ url: `http://127.0.0.1:${address.port}`, token: "secret", agent: "claude", fetch: globalThis.fetch });
+      for await (const _event of model.turn("brighter", [tool("set_brightness")], async () => ({ text: "Done." }))) {
+        // drain
+      }
+      assert.deepEqual(order, ["result"]);
+    } finally {
+      await closeServer(server);
+    }
+  });
+
   it("resumes the session the host named on the next turn", async () => {
     const sessions: unknown[] = [];
     const server = createServer(async (request, response) => {

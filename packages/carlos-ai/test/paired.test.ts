@@ -105,6 +105,8 @@ interface FakeHost {
   sessionIds: string[];
   turnBodies: Record<string, unknown>[];
   results: Record<string, unknown>[];
+  toolBodies: Record<string, unknown>[];
+  order: string[];
   closed: boolean;
   code(): Promise<string>;
   close(): Promise<void>;
@@ -129,6 +131,8 @@ const startFakeHost = async (options: FakeHostOptions): Promise<FakeHost> => {
   const sessionIds: string[] = [];
   const turnBodies: Record<string, unknown>[] = [];
   const results: Record<string, unknown>[] = [];
+  const toolBodies: Record<string, unknown>[] = [];
+  const order: string[] = [];
 
   const server = createServer(async (request, response) => {
     try {
@@ -242,6 +246,27 @@ const startFakeHost = async (options: FakeHostOptions): Promise<FakeHost> => {
         return;
       }
 
+      if (request.url === "/v2/tools") {
+        const id = stringOf(body["session"]);
+        const session = sessions.get(id);
+        if (session === undefined) {
+          sendJson(response, 400, { ok: false, message: "unknown session" });
+          return;
+        }
+        let plain: Bytes;
+        try {
+          plain = await session.receive.open(decodeBase64(stringOf(body["m"])));
+        } catch {
+          sendJson(response, 400, { ok: false, message: "the message did not open" });
+          return;
+        }
+        order.push("tools");
+        toolBodies.push(recordOf(JSON.parse(decoder.decode(plain))));
+        const ack = await session.send.seal(encoder.encode(JSON.stringify({ ok: true })));
+        sendJson(response, 200, { m: encodeBase64(ack) });
+        return;
+      }
+
       if (request.url === "/v2/result") {
         const id = stringOf(body["session"]);
         const session = sessions.get(id);
@@ -257,6 +282,7 @@ const startFakeHost = async (options: FakeHostOptions): Promise<FakeHost> => {
           return;
         }
         const result = recordOf(JSON.parse(decoder.decode(plain)));
+        order.push("result");
         results.push(result);
         const waiter = resultWaiters.get(`${id}:${stringOf(result["id"])}`);
         if (waiter !== undefined) {
@@ -316,6 +342,8 @@ const startFakeHost = async (options: FakeHostOptions): Promise<FakeHost> => {
     sessionIds,
     turnBodies,
     results,
+    toolBodies,
+    order,
     closed: false,
     async code() {
       if (currentPairing === undefined) throw new Error("no pairing started");
@@ -446,6 +474,38 @@ describe("pairedHostModel", () => {
 
       await model.close?.();
       assert.equal(host.closed, true);
+    } finally {
+      await host.close();
+    }
+  });
+
+  it("posts the changed tools over the sealed wire before the call's result", async () => {
+    const staticKey = await generateKeyPair();
+    const phoneKey = await exportPublicKey(staticKey.publicKey);
+    const host = await startFakeHost({
+      phoneId: "phone-1",
+      hostName: "test-mac",
+      phoneKey,
+      onTurn: async (_body, io) => {
+        await io.send({ type: "call", id: "c1", name: "set_brightness", input: { level: 50 } });
+        await io.result("c1");
+        await io.send({ type: "done" });
+      },
+    });
+    try {
+      const hostKey = encodeBase64(await exportPublicKey(host.staticKey.publicKey));
+      const model = pairedHostModel({ url: host.url, phoneId: host.phoneId, staticKey, hostKey, agent: "claude", fetch: globalThis.fetch });
+      const current = [tool("set_brightness")];
+      const runTool = async (): Promise<{ text: string }> => {
+        current.push(tool("set_volume"));
+        return { text: "Brightness set to 50%." };
+      };
+      for await (const _event of model.turn("brighter", () => current, runTool)) {
+        // drain
+      }
+      assert.deepEqual(host.order, ["tools", "result"], "the new list went before the result");
+      const sent = Array.isArray(host.toolBodies[0]?.["tools"]) ? host.toolBodies[0]["tools"] : [];
+      assert.deepEqual(sent.map((entry) => recordOf(entry)["name"]), ["set_brightness", "set_volume"]);
     } finally {
       await host.close();
     }
