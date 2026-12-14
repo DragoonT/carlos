@@ -243,14 +243,28 @@ they are first used, from public servers:
 - **Video, Image, Posts** (Studio's renderer): `ffmpeg.wasm`'s files from `esm.sh` and
   `cdn.jsdelivr.net`, when a video is rendered or its audio transcoded. It stays as it is until the
   backend does the transcoding (`docs/creator-apps.md`).
-- **Image**, Remove background and Erase: ONNX Runtime's WASM from `cdn.jsdelivr.net` (about
-  22 MB) and the models from Hugging Face, MODNet (`Xenova/modnet`, about 25 MB) and LaMa
-  (`Carve/LaMa-ONNX`, about 208 MB), each only after the person confirms the download, then kept
-  in the app's cache. The WASM is not shipped in the bundle because its `.wasm` files are larger
-  than the bundle's 5 MB per-file limit (about 21.6 MB and 11.1 MB).
+- **Image**, Remove background and Erase: the models from Hugging Face, MODNet (`Xenova/modnet`,
+  about 25 MB) and LaMa (`Carve/LaMa-ONNX`, about 208 MB), each only after the person confirms the
+  download, then kept in the app's cache. ONNX Runtime's WASM does not leave the phone: carlOS
+  ships the version its apps need, pinned, and serves it to every app from the shell's web folder
+  (about 33 MB), so it is updated with carlOS. Only in a tab outside carlOS does it come from
+  `cdn.jsdelivr.net`.
 
 The requests carry the phone's IP address and the app's user agent, not an account or device ID.
 The picture being cut out or erased never leaves the phone.
+
+### Instagram in Posts
+
+Instagram in Posts publishes through a Cloudflare Worker the person deploys for
+themselves (`docs/instagram.md`). The worker keeps Meta's app secret and the
+connected accounts' access tokens, calls `api.instagram.com` and
+`graph.instagram.com`, and hosts media in its R2 bucket for Instagram to fetch.
+Posts keeps only the worker's address and a per-device key in the app's own
+storage, and sends the key, the account id and the media being published to the
+worker. No Instagram token or Meta app secret is stored on the phone. The key is
+not in carlOS's password store because apps cannot call its fixed secret ids
+today; treat Posts' app storage like the rest of the phone's data, and redeploy
+to replace the key if needed.
 
 ### Package updates
 

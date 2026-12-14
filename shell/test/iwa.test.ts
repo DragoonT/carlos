@@ -47,9 +47,12 @@ describe("the loopback server's Light app origins", () => {
     writeFileSync(join(web, "index.html"), "<h1>the shell</h1>");
     mkdirSync(join(web, "assets", "fonts"), { recursive: true });
     mkdirSync(join(web, "assets", "wallpapers"), { recursive: true });
+    mkdirSync(join(web, "assets", "runtime", "onnxruntime", "1.2.3"), { recursive: true });
     mkdirSync(join(web, "icons"), { recursive: true });
     writeFileSync(join(web, "assets", "fonts", "x.ttf"), Buffer.from([0, 1, 2, 3]));
     writeFileSync(join(web, "assets", "wallpapers", "x.jpg"), Buffer.from([4, 5, 6]));
+    writeFileSync(join(web, "assets", "runtime", "onnxruntime", "1.2.3", "ort-wasm-simd-threaded.wasm"), Buffer.from([0, 97, 115, 109]));
+    writeFileSync(join(web, "assets", "runtime", "onnxruntime", "1.2.3", "ort-wasm-simd-threaded.mjs"), "export default 1;");
     writeFileSync(join(web, "icons", "os-lock.svg"), "<svg></svg>");
 
     const app = join(state, "apps", "demo");
@@ -203,6 +206,36 @@ describe("the loopback server's Light app origins", () => {
     assert.equal(head.status, 200);
     assert.equal(head.headers["content-type"], "font/ttf");
     assert.equal(head.body.length, 0);
+  });
+
+  it("serves the shipped runtime's WASM and modules with long-lived caching", async () => {
+    const host = "demo.apps.localhost:" + String(server.port);
+    const wasm = await answer(server.port, host, "/.carlos/runtime/onnxruntime/1.2.3/ort-wasm-simd-threaded.wasm");
+    assert.equal(wasm.status, 200);
+    assert.deepEqual(wasm.body, Buffer.from([0, 97, 115, 109]));
+    assert.equal(wasm.headers["content-type"], "application/wasm");
+    assert.equal(wasm.headers["cache-control"], "public, max-age=31536000, immutable");
+    assert.equal(wasm.headers["x-content-type-options"], "nosniff");
+
+    const module = await answer(server.port, host, "/.carlos/runtime/onnxruntime/1.2.3/ort-wasm-simd-threaded.mjs");
+    assert.equal(module.status, 200);
+    assert.equal(module.headers["content-type"], "text/javascript; charset=utf-8");
+    assert.equal(module.headers["cache-control"], "public, max-age=31536000, immutable");
+
+    const head = await answer(server.port, host, "/.carlos/runtime/onnxruntime/1.2.3/ort-wasm-simd-threaded.wasm", "HEAD");
+    assert.equal(head.status, 200);
+    assert.equal(head.headers["content-type"], "application/wasm");
+    assert.equal(head.body.length, 0);
+  });
+
+  it("refuses a runtime path outside the shipped folder", async () => {
+    const host = "demo.apps.localhost:" + String(server.port);
+    const missing = await answer(server.port, host, "/.carlos/runtime/onnxruntime/1.2.3/other.wasm");
+    assert.equal(missing.status, 404);
+    const parent = await answer(server.port, host, "/.carlos/runtime/../fonts/x.ttf");
+    assert.equal(parent.status, 404);
+    const encoded = await answer(server.port, host, "/.carlos/runtime/%2e%2e/fonts/x.ttf");
+    assert.equal(encoded.status, 404);
   });
 
   it("refuses a parent path and its encoded form under the shared assets", async () => {

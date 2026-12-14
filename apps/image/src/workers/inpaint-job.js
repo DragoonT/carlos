@@ -4,7 +4,7 @@
  * source through the mask, so untouched areas stay sharp. The handlers take
  * their runner, so a test stubs the model and drives the wire protocol.
  */
-import { LAMA, ORT_WASM, engineName, hasWebGPU, messageOf } from "../lib/models.js";
+import { LAMA, ORT_WASM, engineName, hasWebGPU, messageOf, wasmPaths } from "../lib/models.js";
 
 /** @typedef {{ stage: string, pct: number, file?: string, model?: string, device?: string }} WorkerReport */
 /** @typedef {(report: WorkerReport) => void} Report */
@@ -19,10 +19,10 @@ const sessions = new Map();
  */
 const loadOrt = () => {
   if (!ortPromise)
-    ortPromise = import("onnxruntime-web").then((loaded) => {
+    ortPromise = import("onnxruntime-web").then(async (loaded) => {
       const ort = /** @type {any} */ (loaded);
       if (!ort.InferenceSession) throw new Error("ONNX runtime unavailable");
-      ort.env.wasm.wasmPaths = ORT_WASM;
+      ort.env.wasm.wasmPaths = (await wasmPaths()) ?? ORT_WASM;
       ort.env.wasm.numThreads = 1;
       return ort;
     });

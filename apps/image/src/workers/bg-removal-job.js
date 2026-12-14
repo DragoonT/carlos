@@ -4,7 +4,7 @@
  * channel of the source image, and a transparent PNG comes back. The handlers
  * take their runner, so a test stubs the model and drives the wire protocol.
  */
-import { MODNET, TRANSFORMERS_WASM, engineName, hasWebGPU, messageOf } from "../lib/models.js";
+import { MODNET, TRANSFORMERS_WASM, engineName, hasWebGPU, messageOf, wasmPaths } from "../lib/models.js";
 
 /** @typedef {{ stage: string, pct: number, file?: string, model?: string, device?: string }} WorkerReport */
 /** @typedef {(report: WorkerReport) => void} Report */
@@ -21,9 +21,9 @@ const models = new Map();
  */
 const loadTransformers = () => {
   if (!transformersPromise)
-    transformersPromise = import("@huggingface/transformers").then((loaded) => {
+    transformersPromise = import("@huggingface/transformers").then(async (loaded) => {
       const transformers = /** @type {any} */ (loaded);
-      transformers.env.backends.onnx.wasm.wasmPaths = TRANSFORMERS_WASM;
+      transformers.env.backends.onnx.wasm.wasmPaths = (await wasmPaths()) ?? TRANSFORMERS_WASM;
       transformers.env.backends.onnx.wasm.numThreads = 1;
       transformers.env.useBrowserCache = true;
       return transformers;

@@ -45,9 +45,44 @@ export const LAMA = {
   inputSize: 512,
 };
 
-/** Where the runtimes load their WASM from when a job starts (not at build time). */
+/** The ONNX Runtime version carlOS ships, the one `@huggingface/transformers` 3.8.1 expects. */
+export const ORT_VERSION = "1.22.0-dev.20250409-89f8206ba4";
+
+/** On the phone, carlOS serves the WASM on the app's own origin, once, for every app. */
+export const SHIPPED_WASM = `/.carlos/runtime/onnxruntime/${ORT_VERSION}/`;
+
+/** In a tab outside carlOS there is no shell to serve it, so the CDNs are the fallback. */
 export const TRANSFORMERS_WASM = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/";
-export const ORT_WASM = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/";
+export const ORT_WASM = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
+
+/** A file the shipped folder holds; asking for it once tells whether this is carlOS. */
+export const WASM_PROBE = "ort-wasm-simd-threaded.wasm";
+
+/**
+ * The WASM base this page should load from: carlOS's shipped folder when it answers, else null (a
+ * tab outside carlOS, where the caller falls back to the CDN). It asks once, with a HEAD.
+ * @param {(input: string, init?: { method?: string }) => Promise<{ ok: boolean }>} [fetchImpl]
+ * @param {string} [probe]
+ * @returns {Promise<string | null>}
+ */
+export const chooseWasmPaths = async (fetchImpl = fetch, probe = WASM_PROBE) => {
+  try {
+    const response = await fetchImpl(SHIPPED_WASM + probe, { method: "HEAD" });
+    if (response.ok) return SHIPPED_WASM;
+  } catch {
+    // No shell on this origin (a plain tab): the CDN it is.
+  }
+  return null;
+};
+
+/** @type {Promise<string | null> | null} */
+let wasmPathsPromise = null;
+
+/** The choice above, made once for the whole page and shared by both runtimes. */
+export const wasmPaths = () => {
+  if (!wasmPathsPromise) wasmPathsPromise = chooseWasmPaths();
+  return wasmPathsPromise;
+};
 
 /** @param {unknown} error @param {string} fallback @returns {string} */
 export const messageOf = (error, fallback) =>

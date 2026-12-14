@@ -148,7 +148,7 @@ const appFile = (c: Context, id: string, apps: LightApps): Reply => {
     .header("x-content-type-options", "nosniff");
 };
 
-/** A shared asset on an app origin: `/.carlos/fonts/*`, `/.carlos/wallpapers/*` and `/.carlos/icons/*` from the shell's web folder. */
+/** A shared asset on an app origin: `/.carlos/fonts/*`, `/.carlos/wallpapers/*`, `/.carlos/icons/*` and `/.carlos/runtime/*` from the shell's web folder. */
 const assetFile = (c: Context, webDir: string): Reply => {
   let path: string;
   try {
@@ -156,17 +156,21 @@ const assetFile = (c: Context, webDir: string): Reply => {
   } catch {
     return text("not found", 404);
   }
-  const roots: Array<[string, string]> = [
-    ["/.carlos/fonts/", join(webDir, "assets", "fonts")],
-    ["/.carlos/wallpapers/", join(webDir, "assets", "wallpapers")],
-    ["/.carlos/icons/", join(webDir, "icons")],
+  const roots: Array<[string, string, string]> = [
+    ["/.carlos/fonts/", join(webDir, "assets", "fonts"), "max-age=86400"],
+    ["/.carlos/wallpapers/", join(webDir, "assets", "wallpapers"), "max-age=86400"],
+    ["/.carlos/icons/", join(webDir, "icons"), "max-age=86400"],
+    // A pinned runtime under a versioned path never changes in place, so it is cacheable forever.
+    ["/.carlos/runtime/", join(webDir, "assets", "runtime"), "public, max-age=31536000, immutable"],
   ];
   let folder = "";
   let rest = "";
-  for (const [prefix, root] of roots) {
+  let cache = "";
+  for (const [prefix, root, control] of roots) {
     if (path.startsWith(prefix)) {
       folder = root;
       rest = path.slice(prefix.length);
+      cache = control;
       break;
     }
   }
@@ -182,7 +186,7 @@ const assetFile = (c: Context, webDir: string): Reply => {
     return text("not found", 404);
   }
   return bytes(new Uint8Array(body), mimeOf(file))
-    .header("cache-control", "max-age=86400")
+    .header("cache-control", cache)
     .header("x-content-type-options", "nosniff");
 };
 

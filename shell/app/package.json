@@ -27,7 +27,8 @@
     "@lightstart/qr": "link:../../../light/packages/qr",
     "@lightstart/router": "link:../../../light/packages/router",
     "@lightstart/rpc": "link:../../../light/packages/rpc",
-    "@lightstart/stt": "link:../../../light/packages/stt"
+    "@lightstart/stt": "link:../../../light/packages/stt",
+    "onnxruntime-web": "1.22.0-dev.20250409-89f8206ba4"
   },
   "devDependencies": {
     "@carlos/build": "link:../../packages/carlos-build",

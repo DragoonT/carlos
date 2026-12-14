@@ -5,15 +5,56 @@
  * shell's page builds the apps it carries before the page is read. A folder whose app.json is not a
  * built kind is left to Light's own build.
  */
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
 import { defineExtension } from "@lightstart/cli";
-import type {} from "@lightstart/build";
+import type { BuildContext } from "@lightstart/build";
 import { publishCarried } from "../../lib/carried.js";
 import { readApp } from "../../lib/config.js";
 import { filesJson } from "../../lib/files.js";
 import { injectRoute, relativeHtml } from "../../lib/paths.js";
 import { makePreview } from "../../lib/preview.js";
+
+/** The ONNX Runtime files the creator apps' WASM loads, the SIMD threaded build and its JSEP/WebGPU variant. */
+export const RUNTIME_FILES = Object.freeze([
+  "ort-wasm-simd-threaded.wasm",
+  "ort-wasm-simd-threaded.mjs",
+  "ort-wasm-simd-threaded.jsep.wasm",
+  "ort-wasm-simd-threaded.jsep.mjs",
+]);
+
+/**
+ * The page's own origin serves ONNX Runtime's WASM to every app, at the version pinned in its
+ * `package.json`, so it is read from the installed package here rather than committed twice.
+ * @param {BuildContext} ctx
+ */
+const copyRuntime = (ctx: BuildContext): void => {
+  // Only the shell's page ships the runtime; an app that depends on onnxruntime-web (Image) must not
+  // carry 33 MB of it in its own bundle, which a bundle's 5 MB a file would refuse anyway.
+  let name = "";
+  try {
+    name = String(JSON.parse(readFileSync(join(ctx.root, "package.json"), "utf8")).name ?? "");
+  } catch {
+    return;
+  }
+  if (name !== "carlos-os") return;
+  const require = createRequire(join(ctx.root, "package.json"));
+  let main: string;
+  try {
+    main = require.resolve("onnxruntime-web");
+  } catch {
+    return;
+  }
+  const packageRoot = dirname(dirname(main));
+  const version = String(JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")).version);
+  const prefix = `assets/runtime/onnxruntime/${version}/`;
+  for (const name of RUNTIME_FILES) {
+    const source = join(packageRoot, "dist", name);
+    if (!existsSync(source)) throw new Error(`onnxruntime-web ${version} has no dist/${name}`);
+    ctx.outputs.set(prefix + name, readFileSync(source));
+  }
+};
 
 export default defineExtension("build", {
   args: {
@@ -32,6 +73,7 @@ export default defineExtension("build", {
           },
         });
       }
+      api.steps.add({ name: "runtime", run: copyRuntime });
       return;
     }
 

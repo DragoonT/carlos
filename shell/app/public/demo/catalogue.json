@@ -532,8 +532,8 @@
         "files:pictures",
         "library:read"
       ],
-      "version": "0.2.2",
-      "filesHash": "e50a7dbfefe3d277d03d33f1c807be4eb4db7a636c587ef8fe54d411d4c0b22e",
+      "version": "0.2.3",
+      "filesHash": "151af46bd83ad0b04c35cfb80ff11330c6edb6753c3f1ea22e75f7578c82f4a9",
       "lock": null,
       "home": null,
       "source": "catalogue",
