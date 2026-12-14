@@ -6,6 +6,15 @@ six units, `@lightstart/library` and the tools beside them) becomes several carl
 system services, open source in this repository. Nothing here is built yet; nothing is redrawn
 until this map is agreed.
 
+## Built
+
+- **2026-12-13/14, step 1 of the plan, most of it**: the library service (`shell/src/library.ts`,
+  93144173), the carlOS API's level 6, not yet released (`media.pick`, `library.*`, picked items
+  served on the app's own origin, 444719f8), and the picker sheet (ddf3e6f8). Not yet: Photos and
+  Music reading the library, Files calling `noteChanged` when it moves a file, videos' and sounds'
+  durations and posters, Discover (the importers).
+- **The Video spike** (`apps/video`, 995b8102), below.
+
 ## What exists
 
 The Studio is a tool of Light's admin (`@lightstart/admin`): it runs only under `light serve`, at
