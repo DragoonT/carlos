@@ -15,9 +15,6 @@ import { whenStudioReady } from "@carlos/studio/ready.js";
 /** @import { TypeDefinition as Prop } from "@lightstart/light/types" */
 /** @import { StudioProject } from "@carlos/studio/types.ts" */
 
-/** @param {StudioProject} project */
-const isImage = (project) => (project.kind || "video") === "image";
-
 const ImageProjectsView = defineComponent({
   tag: "image-projects-view",
   style: false,
@@ -40,8 +37,8 @@ const ImageProjectsView = defineComponent({
   },
 
   async _load() {
-    const projects = await studio.listProjects().catch(() => []);
-    this.projects = /** @type {StudioProject[]} */ (projects.filter(isImage));
+    const projects = await studio.listProjects({ kinds: ["image"] }).catch(() => []);
+    this.projects = /** @type {StudioProject[]} */ (projects);
     this.covers = {};
     this.loaded = true;
     for (const project of this.projects) {

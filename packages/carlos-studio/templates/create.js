@@ -82,3 +82,6 @@ export const validateProjectFiles = async (fs, slug) => {
   const { errors, warnings } = validateEditState({ project, timeline, pages, page: 0 }, touched);
   return { files, errors, warnings };
 };
+
+/** A carousel template as a carousel and its Image project cards. */
+export { makeProjectsFromTemplate } from "./make-projects.js";

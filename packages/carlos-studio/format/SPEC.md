@@ -56,6 +56,50 @@ media/<slug>/
 }
 ```
 
+### Carousel fields (`kind: "carousel"`)
+
+A carousel keeps its shape and caption on the project, and its slides in
+`pages.json` (one page per slide). Its fields are **top-level**, not under
+`extensions`:
+
+```jsonc
+// project.json
+{
+  "version": "studio/0.1",
+  "slug": "spring-places",
+  "name": "Spring places",
+  "kind": "carousel",
+  "shape": "1:1" | "4:5",           // the slide canvas
+  "caption": "",                    // the post caption
+  "createdAt": "ISO",
+  "updatedAt": "ISO"
+}
+```
+
+```jsonc
+// pages.json: the pages carry their reference and framing on the page
+[
+  {
+    "format": "studio/0.1",
+    "meta": { "width": 1080, "height": 1350 },   // the shape's canvas
+    "layers": [ /* ... */ ],
+    "source": { "library": "<hash>" } | { "project": "<path>" },
+    "crop": { "x": 0, "y": 0, "w": 1, "h": 1 },  // normalized to the source
+    "alt": "",                                   // accessible text
+    "cover": true                                // one slide may be the cover
+  }
+]
+```
+
+`source` names a library asset by its content hash, or an Image or Video
+project by its path. Other `source` fields (`url`, `name`, `kind`, `ext`,
+`width`, `height`) are hints a reader may keep. Anything else on the project or
+a page, including other `extensions`, is preserved on read and write.
+
+The first Carousel (0.1.0) wrote `shape` under `extensions["carlos:carousel"]`
+and each page's `source`, `crop`, `alt` and `cover` under the same extension;
+readers accept that form, and writers emit the top-level fields.
+
 ## 3. Scene document: `scene.json`
 
 ```jsonc

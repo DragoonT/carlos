@@ -125,8 +125,9 @@ export default defineController({
     try { return (await this._brand.ensure()) ?? null; } catch { return null; }
   },
 
-  listProjects() {
-    return listProjects({ fs: getFs() });
+  /** @param {{ kinds?: string[] }} [opts] */
+  listProjects({ kinds } = {}) {
+    return listProjects({ fs: getFs(), kinds });
   },
   /** @param {string} slug */
   loadProject(slug) {

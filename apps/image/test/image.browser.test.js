@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import manifest from "../.light/app.js";
 import { connectImage, currentBackend } from "../src/lib/seams.js";
-import { exportImageToRenders, installExportNotice } from "../src/lib/export.js";
 import studioDoc from "@carlos/studio/controllers/doc.js";
 
 /** @param {() => boolean} check @param {number} [timeout] */
@@ -54,15 +53,15 @@ describe("the image editor in a tab", () => {
       await page.find("studio-project-view .project-header");
       await until(() => studioDoc.activeSlug === "demo" && !!studioDoc.activeTimeline && studioDoc.assetsReady);
       await page.find("studio-project-view canvas");
-      installExportNotice();
 
-      const where = await exportImageToRenders({ format: "png", scale: 1 });
-      assert.ok(where, "the export answers a path");
-      assert.match(where, /^Pictures\/Projects\/demo\/renders\/[^/]+\/output\.png$/);
+      const made = await studioDoc.exportImage({ format: "png", scale: 1 });
+      assert.ok(made?.path, "the export answers a path");
+      assert.equal(made.renderId != null, true, "the export answers its render id");
+      assert.match(made.path, /^Pictures\/Projects\/demo\/renders\/[^/]+\/output\.png$/);
 
       const backend = currentBackend();
       assert.ok(backend, "the editor has a files backend");
-      assert.equal(await backend.exists(/** @type {string} */ (where)), true, "the render is written to the backend");
+      assert.equal(await backend.exists(/** @type {string} */ (made.path)), true, "the render is written to the backend");
     } finally {
       await page.stop();
     }

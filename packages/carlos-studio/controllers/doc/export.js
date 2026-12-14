@@ -20,6 +20,17 @@ import { getFs, notify, requireFs } from "./shared.js";
 
 const DOWNLOAD_GAP_MS = 250;
 
+/**
+ * A written file's path as the host names it: Studio's root over the media root.
+ * @param {{ getRootPath?: () => string }} fs
+ * @param {string} uri
+ */
+const reportedPath = (fs, uri) => {
+  const relative = uri.replace(/^file:\/\/\//, "");
+  const root = typeof fs.getRootPath === "function" ? fs.getRootPath().replace(/\/+$/, "") : "";
+  return root ? `${root}/${relative}` : relative;
+};
+
 export const docExport = defineMixin(/** @satisfies {ThisType<StudioDocController>} */ ({
   props: {
     exporting: false,
@@ -67,10 +78,14 @@ export const docExport = defineMixin(/** @satisfies {ThisType<StudioDocControlle
   async render({ scale = 1, fps = null, speed, noAudio } = {}) {
     if (!this.activeTimeline) return;
     await this.flushSave();
+    const fs = getFs();
     const result = await studio.renderProject({
       slug: this.activeSlug, scale, fps, speed, noAudio, project: this.activeProject, timeline: this.activeTimeline,
     }).catch(() => null);
-    if (result?.blob) this.downloadBlob(result.blob, `${this.activeSlug}-${result.id}.mp4`);
+    if (!result?.blob) return null;
+    this.downloadBlob(result.blob, `${this.activeSlug}-${result.id}.mp4`);
+    const made = result.outputs?.find((/** @type {{ name?: string, uri?: string }} */ output) => output.name === "output.mp4") ?? result.outputs?.[0];
+    return { path: made?.uri && fs ? reportedPath(fs, made.uri) : null, renderId: result.id };
   },
 
   /** @param {string} id */
@@ -110,6 +125,7 @@ export const docExport = defineMixin(/** @satisfies {ThisType<StudioDocControlle
     bump(rendersRevision);
     this.downloadBlob(blob, `${this.activeSlug}-${id}.${ext}`);
     notify({ title: `${format.toUpperCase()} exported`, body: `${Math.round(blob.size / 1024)} KB · ${outW}×${outH}` });
+    return { path: reportedPath(fs, projectRenderUri(this.activeSlug, id, `output.${ext}`)), renderId: id };
   },
 
   exportPng() {

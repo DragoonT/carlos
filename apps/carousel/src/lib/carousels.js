@@ -1,46 +1,42 @@
 /**
- * @file Carousel's pure parts, kept outside the views and the controller so they can be tested
- * under node: the two shapes, the crop frame's maths, the cover rules, reordering, the filenames
- * an export writes, and the carousel's `project.json` and `pages.json` inside the `studio/0.1`
- * format. A page points at a library asset or at an Image or Video project: what the format has
- * no field for sits in the page's `extensions` under `carlos:carousel`.
+ * @file Carousel's pure UI parts, kept outside the views and the controller so they can be
+ * tested under node: the two shapes, the crop frame's maths, the cover rules, reordering and the
+ * filenames an export writes. The carousel's `project.json` and `pages.json` live in
+ * `@carlos/studio/format/carousel.js`; the names are re-exported here for the app.
  */
 
-/** The carousel's shape, `1:1` or `4:5`, and the canvas each makes. */
-export const SHAPES = /** @type {Record<Shape, { width: number, height: number }>} */ ({
-  "1:1": { width: 1080, height: 1080 },
-  "4:5": { width: 1080, height: 1350 },
-});
+import {
+  clampCrop,
+  defaultCrop,
+  isProjectSource,
+  shapeRatio,
+} from "@carlos/studio/format/carousel.js";
 
-/** @typedef {"1:1" | "4:5"} Shape */
-/** @typedef {{ x: number, y: number, w: number, h: number }} Crop */
-/** @typedef {{ library: string, url?: string, name?: string, kind?: "image" | "video", ext?: string , width?: number, height?: number }} LibrarySource */
-/** @typedef {{ project: string, name?: string, kind?: "image" | "video" }} ProjectSource */
-/** @typedef {LibrarySource | ProjectSource} SlideSource */
-/** @typedef {{ id: string, source: SlideSource, crop: Crop, alt: string, cover?: boolean }} Slide */
-/** @typedef {{ slug: string, name: string, shape: Shape, caption: string, slides: Slide[], created: number, updated: number }} Carousel */
+export {
+  carouselOf,
+  clampCrop,
+  defaultCrop,
+  isProjectSource,
+  isShape,
+  pageMeta,
+  pagesOf,
+  projectOf,
+  shapeRatio,
+  shapeSize,
+  SHAPES,
+} from "@carlos/studio/format/carousel.js";
+
+/** @typedef {import("@carlos/studio/format/carousel.js").Shape} Shape */
+/** @typedef {import("@carlos/studio/format/carousel.js").Crop} Crop */
+/** @typedef {import("@carlos/studio/format/carousel.js").LibrarySource} LibrarySource */
+/** @typedef {import("@carlos/studio/format/carousel.js").ProjectSource} ProjectSource */
+/** @typedef {import("@carlos/studio/format/carousel.js").SlideSource} SlideSource */
+/** @typedef {import("@carlos/studio/format/carousel.js").Slide} Slide */
+/** @typedef {import("@carlos/studio/format/carousel.js").Carousel} Carousel */
 /** @typedef {{ page: number, title: string, shape: string }} CarouselSummary */
-
-/** The extension key the format's `extensions` carries the carousel's own fields in. */
-export const EXTENSION = "carlos:carousel";
-
-/** @param {unknown} value @returns {value is Shape} */
-export const isShape = (value) => value === "1:1" || value === "4:5";
-
-/** @param {Shape} shape @returns {{ width: number, height: number }} */
-export const shapeSize = (shape) => SHAPES[isShape(shape) ? shape : "4:5"];
-
-/** @param {Shape} shape @returns {number} */
-export const shapeRatio = (shape) => {
-  const size = shapeSize(shape);
-  return size.width / size.height;
-};
 
 /** A zero-padded number for an export's name. @param {number} value @returns {string} */
 export const pad = (value) => String(value).padStart(2, "0");
-
-/** @param {SlideSource} source @returns {boolean} */
-export const isProjectSource = (source) => typeof (/** @type {ProjectSource} */ (source)).project === "string";
 
 /** The file an export writes for a slide: a video keeps its own extension, everything else is a JPEG. @param {Slide} slide @returns {string} */
 export const slideExt = (slide) => {
@@ -56,25 +52,6 @@ export const exportName = (slide, index) => pad(index + 1) + "." + slideExt(slid
 
 /** Every export's name, in slide order. @param {Slide[]} slides @returns {string[]} */
 export const exportNames = (slides) => slides.map((slide, index) => exportName(slide, index));
-
-/** A full-frame crop, the frame a new slide starts with. @returns {Crop} */
-export const defaultCrop = () => ({ x: 0, y: 0, w: 1, h: 1 });
-
-/** @param {unknown} value @returns {value is number} */
-const number = (value) => typeof value === "number" && Number.isFinite(value);
-
-/**
- * A crop kept inside its source: positive size, inside 0 to 1.
- * @param {Crop} crop
- * @returns {Crop}
- */
-export const clampCrop = (crop) => {
-  const w = Math.min(1, Math.max(0.01, number(crop.w) ? crop.w : 1));
-  const h = Math.min(1, Math.max(0.01, number(crop.h) ? crop.h : 1));
-  const x = Math.min(1 - w, Math.max(0, number(crop.x) ? crop.x : 0));
-  const y = Math.min(1 - h, Math.max(0, number(crop.y) ? crop.y : 0));
-  return { x, y, w, h };
-};
 
 /**
  * The largest centred crop of a source that fills the carousel's shape (what object-fit cover
@@ -236,152 +213,6 @@ export const newCarousel = (name, extra = {}) => {
     created: now,
     updated: now,
     ...extra,
-  };
-};
-
-/** The scene meta a page of this shape carries. @param {Shape} shape */
-export const pageMeta = (shape) => {
-  const size = shapeSize(shape);
-  return { width: size.width, height: size.height, fps: 1, duration: 1000, background: "#0a0a0a" };
-};
-
-/** @param {SlideSource} source @param {boolean} [keep] */
-const sourceFields = (source, keep = true) => {
-  if (isProjectSource(source)) {
-    const project = /** @type {ProjectSource} */ (source);
-    return {
-      project: project.project,
-      ...(project.name === undefined ? {} : { name: project.name }),
-      ...(project.kind === undefined ? {} : { kind: project.kind }),
-    };
-  }
-  const library = /** @type {LibrarySource} */ (source);
-  return {
-    library: library.library,
-    ...(library.url === undefined || !keep ? {} : { url: library.url }),
-    ...(library.name === undefined ? {} : { name: library.name }),
-    ...(library.kind === undefined ? {} : { kind: library.kind }),
-    ...(library.ext === undefined ? {} : { ext: library.ext }),
-    ...(library.width === undefined ? {} : { width: library.width }),
-    ...(library.height === undefined ? {} : { height: library.height }),
-  };
-};
-
-/**
- * A slide as the format's page: a `studio/0.1` scene whose `extensions` carries the reference,
- * the crop, the alt text and the cover flag.
- * @param {Slide} slide
- * @param {Shape} shape
- */
-export const pageOfSlide = (slide, shape) => ({
-  format: "studio/0.1",
-  meta: pageMeta(shape),
-  layers: [{ id: "bg", type: "color-bg", start: 0, duration: 1000, color: "#0a0a0a" }],
-  extensions: {
-    [EXTENSION]: {
-      source: sourceFields(slide.source),
-      crop: clampCrop(slide.crop),
-      alt: slide.alt,
-      ...(slide.cover === true ? { cover: true } : {}),
-    },
-  },
-});
-
-/**
- * The slide a page carries, or null when it has no carousel fields.
- * @param {unknown} page
- * @returns {Slide | null}
- */
-export const slideOfPage = (page) => {
-  if (page === null || typeof page !== "object") return null;
-  const extensions = /** @type {Record<string, unknown>} */ (page)["extensions"];
-  if (extensions === null || typeof extensions !== "object") return null;
-  const own = /** @type {Record<string, unknown>} */ (extensions)[EXTENSION];
-  if (own === null || typeof own !== "object") return null;
-  const fields = /** @type {Record<string, unknown>} */ (own);
-  const raw = fields["source"];
-  if (raw === null || typeof raw !== "object") return null;
-  const source = /** @type {Record<string, unknown>} */ (raw);
-  const library = typeof source["library"] === "string" ? source["library"] : "";
-  const project = typeof source["project"] === "string" ? source["project"] : "";
-  if (library === "" && project === "") return null;
-  /** @type {SlideSource} */
-  const ref = library !== ""
-    ? {
-      library,
-      ...(typeof source["url"] === "string" ? { url: source["url"] } : {}),
-      ...(typeof source["name"] === "string" ? { name: source["name"] } : {}),
-      ...(source["kind"] === "video" ? { kind: /** @type {"video"} */ ("video") } : {}),
-      ...(typeof source["ext"] === "string" ? { ext: source["ext"] } : {}),
-      ...(typeof source["width"] === "number" ? { width: source["width"] } : {}),
-      ...(typeof source["height"] === "number" ? { height: source["height"] } : {}),
-    }
-    : {
-      project,
-      ...(typeof source["name"] === "string" ? { name: source["name"] } : {}),
-      ...(source["kind"] === "video" ? { kind: /** @type {"video"} */ ("video") } : {}),
-    };
-  const cropValue = fields["crop"];
-  const crop = cropValue !== null && typeof cropValue === "object"
-    ? clampCrop(/** @type {Crop} */ (cropValue))
-    : defaultCrop();
-  return {
-    id: "slide-" + library + project,
-    source: ref,
-    crop,
-    alt: typeof fields["alt"] === "string" ? fields["alt"] : "",
-    ...(fields["cover"] === true ? { cover: true } : {}),
-  };
-};
-
-/** @param {Carousel} carousel */
-export const projectOf = (carousel) => ({
-  version: "studio/0.1",
-  slug: carousel.slug,
-  name: carousel.name,
-  kind: "carousel",
-  caption: carousel.caption,
-  createdAt: new Date(carousel.created).toISOString(),
-  updatedAt: new Date(carousel.updated).toISOString(),
-  extensions: { [EXTENSION]: { shape: carousel.shape } },
-});
-
-/** @param {Carousel} carousel @returns {Array<Record<string, unknown>>} */
-export const pagesOf = (carousel) => carousel.slides.map((slide) => pageOfSlide(slide, carousel.shape));
-
-/**
- * Read a project's `project.json` and `pages.json` into a carousel. A page the carousel does not
- * know is dropped; an absent cover makes the first slide the cover.
- * @param {string} slug
- * @param {unknown} project
- * @param {unknown} pages
- * @returns {Carousel}
- */
-export const carouselOf = (slug, project, pages) => {
-  const record = project !== null && typeof project === "object" ? /** @type {Record<string, unknown>} */ (project) : {};
-  const extensions = record["extensions"] !== null && typeof record["extensions"] === "object"
-    ? /** @type {Record<string, unknown>} */ (record["extensions"])
-    : {};
-  const own = extensions[EXTENSION] !== null && typeof extensions[EXTENSION] === "object"
-    ? /** @type {Record<string, unknown>} */ (extensions[EXTENSION])
-    : {};
-  const shape = isShape(own["shape"]) ? own["shape"] : "4:5";
-  const list = Array.isArray(pages) ? pages : [];
-  /** @type {Slide[]} */
-  const slides = [];
-  for (const page of list) {
-    const slide = slideOfPage(page);
-    if (slide !== null) slides.push(slide);
-  }
-  const coverId = slides.length === 0 ? "" : (slides.find((slide) => slide.cover === true)?.id ?? slides[0].id);
-  return {
-    slug,
-    name: typeof record["name"] === "string" && record["name"].length > 0 ? record["name"] : slug,
-    shape,
-    caption: typeof record["caption"] === "string" ? record["caption"] : "",
-    slides: setCover(slides, coverId),
-    created: typeof record["createdAt"] === "string" ? Date.parse(record["createdAt"]) || Date.now() : Date.now(),
-    updated: typeof record["updatedAt"] === "string" ? Date.parse(record["updatedAt"]) || Date.now() : Date.now(),
   };
 };
 

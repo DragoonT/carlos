@@ -86,6 +86,7 @@ export default defineComponent({
     thumbs: /** @type {Prop<Record<string, string>>} */ (T.object({ attribute: false, defaultValue: {} })),
     filter: "",
     tab: T.string({ defaultValue: "all", enum: TABS.map((t) => t.id) }),
+    creates: /** @type {Prop<string[]>} */ (T.array({ defaultValue: [] })),
     myLook: true,
     usage: /** @type {Prop<Record<string, { n: number, ratio: number | null }>>} */ (T.object({ attribute: false, defaultValue: {} })),
     using: /** @type {Prop<{ entry: TemplateEntry, name: string, values: Record<string, unknown> } | null>} */ (T.object({ attribute: false, defaultValue: null })),
@@ -284,10 +285,16 @@ export default defineComponent({
   /** @returns {Array<{ entry: TemplateEntry, kind: TemplateKind }>} */
   _pairs() {
     const kinds = new Map(studio.templateKinds().map((kind) => [kind.id, kind]));
+    const creates = Array.isArray(this.creates) && this.creates.length ? this.creates : null;
     return this.entries
       .filter((entry) => !this.filter || entry.kind === this.filter)
       .map((entry) => ({ entry, kind: kinds.get(entry.kind) }))
-      .filter((pair) => !!pair.kind)
+      .filter((pair) => {
+        if (!pair.kind) return false;
+        if (!creates) return true;
+        const made = pair.kind.creates;
+        return !!made && creates.includes(made);
+      })
       .map((pair) => /** @type {{ entry: TemplateEntry, kind: TemplateKind }} */ (pair));
   },
 
@@ -348,14 +355,17 @@ export default defineComponent({
     const shown = pairs.filter(({ entry, kind }) => inTab(this.tab, entry, kind));
     const filterKind = this.filter ? all.find((k) => k.id === this.filter) : null;
     const active = Math.max(0, TABS.findIndex((t) => t.id === this.tab));
+    const showTabs = !(Array.isArray(this.creates) && this.creates.length === 1);
     return html`
       <div class="tv-root">
         <header class="tv-head">
-          <lc-tabs class="tv-tabs" variant="underline" .activeTab=${active}
-            @tab-change=${(/** @type {CustomEvent<number>} */ e) => { this.tab = TABS[e.detail]?.id ?? "all"; }}>
-            ${TABS.map((t) => html`<button slot="tab" data-tab=${t.id}>${t.label} <span class="tv-tab-count">${pairs.filter(({ entry, kind }) => inTab(t.id, entry, kind)).length}</span></button>`)}
-            <div slot="panel"></div>
-          </lc-tabs>
+          ${showTabs ? html`
+            <lc-tabs class="tv-tabs" variant="underline" .activeTab=${active}
+              @tab-change=${(/** @type {CustomEvent<number>} */ e) => { this.tab = TABS[e.detail]?.id ?? "all"; }}>
+              ${TABS.map((t) => html`<button slot="tab" data-tab=${t.id}>${t.label} <span class="tv-tab-count">${pairs.filter(({ entry, kind }) => inTab(t.id, entry, kind)).length}</span></button>`)}
+              <div slot="panel"></div>
+            </lc-tabs>
+          ` : html`<span class="tv-note">${this.creates[0] === "video" ? "Reels" : this.creates[0] === "carousel" ? "Carousels" : "Templates"}</span>`}
           <div class="tv-head-actions">
             <lc-switch size="sm" label="My look" ?checked=${this.myLook} data-my-look
               @change=${(/** @type {CustomEvent<{ checked: boolean }>} */ e) => this._setMyLook(e.detail.checked)}></lc-switch>
@@ -368,7 +378,7 @@ export default defineComponent({
             ${filterKind.description ? html`<span class="tv-note">${filterKind.description}</span>` : ""}
           </div>
         ` : ""}
-        ${this.tab === "series" ? html`<p class="tv-note">Series templates take a list or a data source and fill themselves.</p>` : ""}
+        ${showTabs && this.tab === "series" ? html`<p class="tv-note">Series templates take a list or a data source and fill themselves.</p>` : ""}
         ${!all.length
           ? html`<lc-empty-state icon="layout-template" description="No template kinds are installed here."></lc-empty-state>`
           : shown.length

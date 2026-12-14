@@ -6,11 +6,13 @@
  */
 
 import { whenCarlos } from "@carlos/host";
+import { MemoryFilesBackend } from "@carlos/studio/host/memory.js";
 import { demoCarousel, demoPhotos } from "../demo.js";
 import { filesRepo, memoryRepo, ROOT } from "./repo.js";
 
 /** @import { LibrarySource } from "./carousels.js" */
 /** @import { Repo } from "./repo.js" */
+/** @import { FilesBackend } from "@carlos/studio/host/types.ts" */
 
 /**
  * @typedef {{
@@ -120,3 +122,67 @@ export const openImage = async (route = "") => {
 
 /** The folder carousels live under, for a caller that shows it. */
 export const carouselRoot = () => ROOT;
+
+/**
+ * A `FilesBackend` over carlOS's `files.*`, for the template flow when it
+ * writes Image projects beside the carousel.
+ * @param {Carlos} carlos
+ * @returns {FilesBackend}
+ */
+const filesBackend = (carlos) => ({
+  async read(path) {
+    try {
+      const answer = objectOf(await carlos.request("files.read", [{ path, as: "text" }]));
+      return typeof answer["text"] === "string" ? answer["text"] : null;
+    } catch {
+      return null;
+    }
+  },
+  async readBlob(path) {
+    try {
+      const answer = objectOf(await carlos.request("files.read", [{ path, as: "bytes" }]));
+      const data = typeof answer["data"] === "string" ? answer["data"] : "";
+      if (data === "") return null;
+      const text = atob(data);
+      const bytes = new Uint8Array(text.length);
+      for (let index = 0; index < text.length; index += 1) bytes[index] = text.charCodeAt(index);
+      return new Blob([/** @type {ArrayBuffer} */ (bytes.buffer)]);
+    } catch {
+      return null;
+    }
+  },
+  async write(path, content) {
+    if (typeof content === "string") await carlos.request("files.write", [{ path, text: content }]);
+    else await carlos.request("files.write", [{ path, data: btoa(String.fromCharCode(...new Uint8Array(await content.arrayBuffer()))) }]);
+  },
+  async delete(path) {
+    await carlos.request("files.remove", [path]);
+  },
+  async list(dir) {
+    const answer = objectOf(await carlos.request("files.list", [dir]));
+    const entries = Array.isArray(answer["entries"]) ? answer["entries"] : [];
+    return entries.map((value) => {
+      const entry = objectOf(value);
+      const name = typeof entry["name"] === "string" ? entry["name"] : "";
+      return { path: `${dir}/${name}`, name, kind: entry["kind"] === "folder" ? "dir" : "file", size: 0, modified: 0 };
+    });
+  },
+  async exists(path) {
+    try {
+      return (await carlos.request("files.stat", [{ path }])) !== null;
+    } catch {
+      return false;
+    }
+  },
+});
+
+/**
+ * The files and folders the template flow writes through: carlOS's files
+ * when live, a memory backend in a tab.
+ * @returns {Promise<{ fs: FilesBackend, root: string, media: string }>}
+ */
+export const templateFiles = async () => {
+  const connected = await connectHost();
+  const fs = connected.live && connected.carlos !== null ? filesBackend(connected.carlos) : new MemoryFilesBackend();
+  return { fs: /** @type {FilesBackend} */ (fs), root: "Pictures", media: "Projects" };
+};

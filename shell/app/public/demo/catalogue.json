@@ -33,7 +33,7 @@
         "library:read"
       ],
       "version": "0.1.0",
-      "filesHash": "3b9ffb12273a504fc6647f03a600a4a8c0ed3da2bf4c96d33fd4c78b69762e18",
+      "filesHash": "26aa3898ce7c60610a588c0e4fd6173c7581d4ae745c0e1085b62d9710330dbe",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -409,7 +409,7 @@
         "library:read"
       ],
       "version": "0.1.0",
-      "filesHash": "36936708f6455dba8b78b64c1454260a820f54874ad12904e1c230c07d9153cb",
+      "filesHash": "b102b795c4b97a455e79e8a307c0cf487ce836906c16f7fa525932c718340fd2",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -837,7 +837,7 @@
         "media"
       ],
       "version": "0.1.0",
-      "filesHash": "5d64dede8ac8b9bbb79ce393fe8112ca84ea4859b6944b437a1a4ff9ae0932ce",
+      "filesHash": "876a90c641e5573ae823dc20e62e5d07c99f5ea1279c764d01a1b52d9a12e5d6",
       "lock": null,
       "home": null,
       "source": "catalogue",

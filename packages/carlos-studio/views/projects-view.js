@@ -58,6 +58,7 @@ export default defineComponent({
     templateTotal: 0,
     templateThumbs: /** @type {Prop<Record<string, string>>} */ (T.object({ attribute: false, defaultValue: {} })),
     kind: "",
+    kinds: /** @type {Prop<string[]>} */ (T.array({ defaultValue: [] })),
     show: "progress",
     loaded: false,
     unavailable: "",
@@ -83,7 +84,8 @@ export default defineComponent({
   },
 
   async _loadProjects() {
-    const projects = /** @type {StudioProject[]} */ (await studio.listProjects().catch(() => []));
+    const kinds = Array.isArray(this.kinds) && this.kinds.length ? this.kinds : undefined;
+    const projects = /** @type {StudioProject[]} */ (await studio.listProjects({ kinds }).catch(() => []));
     const counts = await Promise.all(projects.map((project) => studio.listRenders(project.slug).then((/** @type {unknown[]} */ renders) => renders.length).catch(() => 0)));
     this.rendered = Object.fromEntries(projects.map((project, i) => [project.slug, counts[i]]));
     this.projects = projects;

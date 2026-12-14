@@ -10,6 +10,7 @@ import { computed, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
 import listicle from "@carlos/studio/data/templates/listicle.js";
 import polaroid from "@carlos/studio/data/templates/polaroid.js";
+import { makeProjectsFromTemplate } from "@carlos/studio/templates/make-projects.js";
 import {
   coverCrop,
   coverSlide,
@@ -26,7 +27,7 @@ import {
   sourceUrl,
   uniqueSlug,
 } from "../lib/carousels.js";
-import { connectHost, openImage, pickMedia } from "../lib/host.js";
+import { connectHost, openImage, pickMedia, templateFiles } from "../lib/host.js";
 
 /** @import { Carousel, LibrarySource, Shape, Slide, SlideSource } from "../lib/carousels.js" */
 /** @import { Repo } from "../lib/repo.js" */
@@ -158,20 +159,13 @@ class CarouselController extends Controller {
     if (template === undefined) return null;
     const taken = this.rows.value.map((row) => row.slug);
     const slug = uniqueSlug(template.name, taken);
-    const carousel = newCarousel(template.name, { slug });
-    const count = 4;
-    /** @type {Slide[]} */
-    const slides = [];
-    for (let index = 0; index < count; index += 1) {
-      const card = "Pictures/Projects/" + slug + "-card-" + String(index + 1);
-      slides.push(slideOf({ project: card, name: template.name + " card " + String(index + 1) }, index === 0));
-    }
-    carousel.slides = slides;
-    carousel.caption = "";
+    const { fs, root, media } = await templateFiles();
+    const made = await makeProjectsFromTemplate({ fs, root, media, templateId: id, name: template.name, slug });
+    const carousel = /** @type {Carousel} */ (made.carouselObject);
     const repo = await this.repo();
     await repo.save(carousel);
     await this.refresh();
-    await this.open(slug);
+    await this.open(carousel.slug);
     this.note.value = { key: "carousel.note.templateCards", name: template.name };
     return carousel;
   }

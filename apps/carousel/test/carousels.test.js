@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  carouselOf,
   coverCrop,
   coverIndex,
   cropRect,
   exportNames,
   moveSlide,
-  newCarousel,
-  pagesOf,
-  projectOf,
   removeSlide,
   setCover,
   slideOf,
@@ -102,34 +98,5 @@ describe("export names", () => {
   it("pads past ten", () => {
     const list = Array.from({ length: 11 }, (_, index) => image("a" + String(index)));
     assert.equal(exportNames(list)[10], "11.jpg");
-  });
-});
-
-describe("the studio/0.1 files", () => {
-  it("keeps the reference, crop, alt and cover in the page's extensions", () => {
-    const slides = [image("a", true)];
-    slides[0].alt = "A wide street";
-    slides[0].crop = { x: 0.25, y: 0, w: 0.5, h: 1 };
-    const current = newCarousel("Spring", { slug: "spring", shape: "1:1", caption: "Hello", slides });
-    const pages = pagesOf(current);
-    const meta = /** @type {{ width: number, height: number }} */ (pages[0].meta);
-    assert.equal(meta.width, 1080);
-    assert.equal(meta.height, 1080);
-    const extensions = /** @type {Record<string, unknown>} */ (pages[0].extensions);
-    const own = /** @type {Record<string, unknown>} */ (extensions["carlos:carousel"]);
-    assert.deepEqual(own["source"], { library: "a", url: "a.jpg", name: "a.jpg", kind: "image", ext: "jpg" });
-    assert.deepEqual(own["crop"], { x: 0.25, y: 0, w: 0.5, h: 1 });
-    assert.equal(own["alt"], "A wide street");
-    assert.equal(own["cover"], true);
-  });
-
-  it("reads a carousel back with its shape and caption", () => {
-    const current = newCarousel("Spring", { slug: "spring", shape: "1:1", caption: "Hello", slides: [image("a", true), image("b")] });
-    const back = carouselOf("spring", projectOf(current), pagesOf(current));
-    assert.equal(back.shape, "1:1");
-    assert.equal(back.caption, "Hello");
-    assert.deepEqual(back.slides.map((slide) => libraryOf(slide)), ["a", "b"]);
-    assert.equal(back.slides[0].cover, true);
-    assert.notEqual(back.slides[1].cover, true);
   });
 });

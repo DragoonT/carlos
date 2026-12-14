@@ -109,11 +109,19 @@ export const projectTree = async ({ fs }) => {
   return { tree, projectCount };
 };
 
-/** @param {{ fs: StudioFs }} args @returns {Promise<StudioProject[]>} */
-export const listProjects = async ({ fs }) => {
+/**
+ * Every project under the media root, newest first.
+ * `kinds` keeps only projects whose own `project.kind` is one of them; it
+ * does not remap an image to a story.
+ * @param {{ fs: StudioFs, kinds?: string[] }} args
+ * @returns {Promise<StudioProject[]>}
+ */
+export const listProjects = async ({ fs, kinds }) => {
   const out = /** @type {StudioProject[]} */ ([]);
   await walkForProjects(fs, MEDIA_ROOT, "", 0, out);
-  return out.sort((a, b) => (a.updatedAt || "") < (b.updatedAt || "") ? 1 : -1);
+  const chosen = Array.isArray(kinds) && kinds.length ? new Set(kinds) : null;
+  const filtered = chosen ? out.filter((project) => chosen.has(project.kind || "video")) : out;
+  return filtered.sort((a, b) => (a.updatedAt || "") < (b.updatedAt || "") ? 1 : -1);
 };
 
 /** @param {unknown} raw */

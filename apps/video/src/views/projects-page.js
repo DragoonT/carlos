@@ -3,7 +3,7 @@ import { html } from "@lightstart/light/html";
 
 class VideoProjectsPage extends View {
   render() {
-    return html`<div class="video-page"><studio-projects-view></studio-projects-view></div>`;
+    return html`<div class="video-page"><studio-projects-view .kinds=${["video"]}></studio-projects-view></div>`;
   }
 }
 
