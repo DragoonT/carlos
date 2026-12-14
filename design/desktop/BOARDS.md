@@ -74,3 +74,10 @@ A solo creator makes 45–60 s vertical videos about modern CSS. Each episode ha
 - StudioRecording: Studio: recording, the beat and the stage all that matter
 - Editor: Editor: the take as text, split into beats
 - EditorExport: Export: the three frames side by side
+
+## Video and the media library · Dec 14
+
+The media library is the phone's, not an app's: every image, video and sound the person keeps, identified by its hash, with a title, tags, a poster and a transcript, so Photos, Music, Video and everything else are views over one set of files. Video is Studio's project editor for video, in carlOS, with the library in its Insert panel and its project a folder in ~/Videos/Projects. The picker is the system's because every app asks the same way, media.pick({ kinds, multiple }), and gets back only what the person picked: no permission is asked, as people.pick asks none, because nothing but the picked items is ever shared.
+
+- MediaPicker: The media picker: any app asks, the person picks
+- VideoEditor: Video: Studio's editor in carlOS

@@ -201,6 +201,20 @@
       "w": 1440,
       "h": 900,
       "title": "Export: the three frames side by side"
+    },
+    "MediaPicker.dc.html": {
+      "x": 0,
+      "y": 15812,
+      "w": 1440,
+      "h": 900,
+      "title": "The media picker: any app asks, the person picks"
+    },
+    "VideoEditor.dc.html": {
+      "x": 1560,
+      "y": 15812,
+      "w": 1440,
+      "h": 900,
+      "title": "Video: Studio's editor in carlOS"
     }
   },
   "order": [
@@ -231,7 +245,9 @@
     "Studio.dc.html",
     "StudioRecording.dc.html",
     "Editor.dc.html",
-    "EditorExport.dc.html"
+    "EditorExport.dc.html",
+    "MediaPicker.dc.html",
+    "VideoEditor.dc.html"
   ],
   "notes": {
     "band-0": {
@@ -518,6 +534,31 @@
       "y": 15074,
       "w": 620,
       "text": "The export reframes the one produced episode at one height: 9:16 whole with the caption, 1:1 cropped to the nav and code, 16:9 with the code card beside the browser window. Each frame keeps its platform safe area dimmed under a dashed edge, its resolution and size in tabular figures, and only the checked frames are made. The file name, folder and music credit are confirmed before Export 2 videos. Taken away: the old wireframe mini-scenes, replaced by the same produced helper at three sizes."
+    },
+    "band-9": {
+      "x": 0,
+      "y": 15516,
+      "text": "Video and the media library · Dec 14",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-9-note": {
+      "x": 0,
+      "y": 15596,
+      "w": 900,
+      "text": "The media library is the phone's, not an app's: every image, video and sound the person keeps, identified by its hash, with a title, tags, a poster and a transcript, so Photos, Music, Video and everything else are views over one set of files. Video is Studio's project editor for video, in carlOS, with the library in its Insert panel and its project a folder in ~/Videos/Projects. The picker is the system's because every app asks the same way, media.pick({ kinds, multiple }), and gets back only what the person picked: no permission is asked, as people.pick asks none, because nothing but the picked items is ever shared."
+    },
+    "MediaPicker": {
+      "x": 0,
+      "y": 16742,
+      "w": 620,
+      "text": "The sheet is the system's, drawn over the dimmed app that asked: a square 980 × 640 dialog naming Video and the kinds it asked for. Places on the left (Recent, Photos, Videos, Music, Screen recordings, Imported, and Discover with Pexels, Giphy and Jamendo named small); one search over titles, tags and what was said; kinds as chips; and the library's real thumbnails, videos carrying their length bottom-right in tabular figures and audio its waveform. Three items are picked, each numbered in the theme's primary in the order they will arrive; the hovered video shows why a search for the words in it matched, a transcript line under the search. No permission is asked because only the picked items are shared, as people.pick does."
+    },
+    "VideoEditor": {
+      "x": 1560,
+      "y": 16742,
+      "w": 620,
+      "text": "Studio's editor, redrawn as Video: the header is back, the project's title, undo and redo, and Share and Export; Insert holds the library the picker shows (Browse library opens the picker, Record screen is one tile); the canvas is the produced 9:16 frame under a select and an add tool, with the transport beneath it; the inspector is the selected camera layer's position, size, shape, border, animation and filters; the timeline is Screen Studio's and Tella's, a layers column with eyes, locks and glyphs beside a ruler with the beats flagged, chunky 44 px clips coloured by kind, and the playhead. Taken away: the spike's output-format chips and its separate Projects tab — the episode is 9:16, and Share and Export already sit where that decision is made."
     }
   },
   "designSystems": []

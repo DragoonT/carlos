@@ -350,6 +350,128 @@ carlos-taskbar .app-icon.settings { background: var(--steel); }
 .ex-input { display: flex; align-items: center; height: 40px; padding: 0 12px; background: var(--field); color: var(--text); font: var(--type-body); }
 .ex-credit { margin-top: 10px; color: var(--text2); font: 13px/1.3 var(--font); }
 .ex-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 26px 20px; }
+
+/* Video and the media library (Dec 14): the system's picker sheet and Video's editor. Chrome stays
+   carlOS (square, night tokens, Metro type); thumbnails, waveforms and the produced frame are
+   content and keep their own image colours. Every class is prefixed vl-. */
+.vl-sheet { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 980px; height: 640px; display: flex; flex-direction: column; background: var(--chrome); box-shadow: var(--shadow3); z-index: 41; }
+.vl-mp-head { display: flex; align-items: flex-start; gap: 14px; padding: 20px 24px 12px; }
+.vl-mp-title { color: var(--text); font: 300 22px/1.2 var(--font); }
+.vl-mp-sub { margin-top: 4px; color: var(--text2); font: 13px/1.3 var(--font); }
+.vl-mp-close { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px 0 auto; color: var(--text2); flex: none; }
+.vl-mp-search { padding: 0 24px 8px; }
+.vl-mp-search .fieldadd, .vl-mp-search lc-search { display: block; width: 100%; }
+.vl-mp-match { display: flex; align-items: center; gap: 8px; padding: 2px 24px 12px; color: var(--text2); font: 13px/1.3 var(--font); }
+.vl-mp-match svg { color: var(--accent-text); flex: none; }
+.vl-mp-match b { color: var(--text); font-weight: 600; }
+.vl-mp-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px 1fr; border-top: 1px solid var(--border-color); }
+.vl-mp-places { display: flex; flex-direction: column; padding: 10px 0; background: var(--pane); border-right: 1px solid var(--border-color); overflow: hidden; }
+.vl-mp-place { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 20px; color: var(--text2); font: 14px/1.2 var(--font); }
+.vl-mp-place svg { color: var(--text3); flex: none; }
+.vl-mp-place.on { background: var(--accent-soft); color: var(--text); }
+.vl-mp-place.on svg { color: var(--accent-text); }
+.vl-mp-disc { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; }
+.vl-mp-prov { margin-top: 4px; color: var(--text2); font: 13px/1.3 var(--font); }
+.vl-mp-main { display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+.vl-mp-chips { display: flex; gap: 6px; padding: 14px 20px 10px; flex: none; }
+.vl-mp-chip { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border: 1px solid var(--border-color); background: var(--surface); color: var(--text2); font: 14px/1 var(--font); }
+.vl-mp-chip.on { border-color: var(--text2); background: var(--raised); color: var(--text); }
+.vl-mp-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 10px; padding: 2px 20px 16px; overflow: hidden; }
+.vl-th { position: relative; min-height: 0; overflow: hidden; background: var(--pane); box-shadow: inset 0 0 0 1px var(--border-color); }
+.vl-th.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.vl-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.vl-shade { position: absolute; inset: 0; background: linear-gradient(rgba(6, 8, 18, 0.18), rgba(6, 8, 18, 0) 40%, rgba(6, 8, 18, 0.78)); }
+.vl-dur { position: absolute; right: 6px; bottom: 6px; z-index: 2; padding: 3px 6px; background: rgba(6, 8, 18, 0.72); color: #fff; font: 600 13px/1 var(--font); font-variant-numeric: tabular-nums; }
+.vl-tn { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #fff; font: 13px/1.2 var(--font); }
+.vl-tn.d { bottom: 34px; }
+.vl-picked { position: absolute; left: 6px; top: 6px; z-index: 3; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 7px 0 5px; background: var(--accent); color: #06111f; font: 600 13px/1 var(--font); font-variant-numeric: tabular-nums; }
+.vl-vplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; background: rgba(6, 8, 18, 0.55); color: #fff; }
+.vl-wave { position: absolute; left: 10px; right: 10px; bottom: 9px; z-index: 2; display: flex; align-items: center; gap: 2px; height: 20px; }
+.vl-wave i { flex: 1; min-width: 1px; background: rgba(255, 255, 255, 0.82); }
+.vl-mp-foot { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-top: 1px solid var(--border-color); background: var(--chrome); flex: none; }
+.vl-mp-count { color: var(--text); font: 14px/1 var(--font); font-variant-numeric: tabular-nums; }
+.vl-mp-note { color: var(--text2); font: 13px/1 var(--font); }
+.vl-mp-actions { display: flex; gap: 8px; margin-left: auto; }
+
+.vl-head { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 14px; background: var(--surface); border-bottom: 1px solid var(--border-color); flex: none; }
+.vl-back { display: grid; place-items: center; width: 40px; height: 40px; color: var(--text2); flex: none; }
+.vl-title { flex: 1; min-width: 0; }
+.vl-title .nm { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); font: 300 18px/1.2 var(--font); }
+.vl-title .sub { margin-top: 2px; color: var(--text2); font: 13px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+.vl-hbtn { display: grid; place-items: center; width: 36px; height: 36px; color: var(--text2); }
+.vl-actions { display: flex; align-items: center; gap: 8px; margin-left: 6px; }
+.vl-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px 1fr 340px; }
+.vl-left { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--pane); border-right: 1px solid var(--border-color); }
+.vl-tabs { display: flex; flex: none; border-bottom: 1px solid var(--border-color); }
+.vl-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 2px 9px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text2); font: 13px/1 var(--font); }
+.vl-tab.on { border-bottom-color: var(--accent); background: var(--surface); color: var(--text); }
+.vl-leftbody { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 14px 14px 12px; overflow: hidden; }
+.vl-sec { color: var(--text2); font: 600 13px/1 var(--font); letter-spacing: 0.06em; text-transform: uppercase; }
+.vl-libgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vl-lib { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-color); }
+.vl-lib::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(transparent, rgba(6, 8, 18, 0.72)); }
+.vl-lib .vl-tn { left: 7px; right: 7px; bottom: 6px; z-index: 2; }
+.vl-lib.add { display: grid; place-items: center; align-content: center; gap: 7px; border: 1px dashed var(--border-color); box-shadow: none; color: var(--text2); font: 13px/1.25 var(--font); text-align: center; }
+.vl-browse { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border: 1px solid var(--border-color); background: var(--raised); color: var(--text); font: 14px/1 var(--font); }
+.vl-centre { display: flex; flex-direction: column; min-height: 0; background: #1c1d21; }
+.vl-toolrow { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border-color); flex: none; }
+.vl-tool { display: grid; place-items: center; width: 38px; height: 38px; color: var(--text2); }
+.vl-tool.on { background: var(--raised); color: var(--text); }
+.vl-stagearea { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px 16px; }
+.vl-transport { display: flex; align-items: center; justify-content: center; gap: 14px; height: 54px; background: var(--surface); border-top: 1px solid var(--border-color); flex: none; }
+.vl-play { display: grid; place-items: center; width: 44px; height: 44px; background: var(--text); color: var(--surface); flex: none; }
+.vl-time { color: var(--text); font: 14px/1 var(--font); font-variant-numeric: tabular-nums; }
+.vl-tbtn { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; color: var(--text2); font: 13px/1 var(--font); }
+.vl-right { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--pane); border-left: 1px solid var(--border-color); }
+.vl-rightbody { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 14px 16px; overflow: hidden; }
+.vl-insp-head { display: flex; align-items: baseline; gap: 8px; }
+.vl-name { color: var(--text); font: 300 18px/1.2 var(--font); }
+.vl-sub { color: var(--text2); font: 13px/1 var(--font); }
+.vl-nrow { display: flex; align-items: center; gap: 10px; }
+.vl-nk { color: var(--text2); font: 13px/1 var(--font); flex: none; }
+.vl-v { display: flex; align-items: center; flex: 1; min-width: 0; height: 38px; padding: 0 10px; background: var(--field); color: var(--text); font: 15px/1 var(--font); }
+.vl-pos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.vl-f { display: flex; align-items: center; gap: 5px; height: 38px; padding: 0 8px; background: var(--field); color: var(--text); font: 15px/1 var(--font); font-variant-numeric: tabular-nums; }
+.vl-f .vk { color: var(--text2); font: 13px/1 var(--font); }
+.vl-shapes { display: flex; gap: 6px; }
+.vl-shape { display: grid; place-items: center; width: 38px; height: 34px; border: 1px solid var(--border-color); background: var(--surface); }
+.vl-shape span { display: block; width: 15px; height: 15px; border: 1.5px solid var(--text2); }
+.vl-shape.on { border-color: var(--text); background: var(--raised); }
+.vl-shape.on span { border-color: var(--text); }
+.vl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vl-sels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vl-sel { display: flex; flex-direction: column; gap: 5px; }
+.vl-sel .k { color: var(--text2); font: 13px/1 var(--font); }
+.vl-sel .v { display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 9px; background: var(--field); color: var(--text); font: 15px/1 var(--font); }
+.vl-sel .v svg { color: var(--text2); }
+.vl-filters { display: flex; gap: 6px; }
+.vl-filter { flex: 1; aspect-ratio: 1; background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px var(--border-color); }
+.vl-filter.on { outline: 2px solid var(--text); outline-offset: 1px; }
+.vl-tl { display: flex; height: 250px; background: var(--pane); border-top: 1px solid var(--border-color); flex: none; }
+.vl-tl-layers { width: 300px; flex: none; padding-top: 30px; background: var(--pane); border-right: 1px solid var(--border-color); overflow: hidden; }
+.vl-layer { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; color: var(--text2); font: 14px/1 var(--font); }
+.vl-layer.on { background: var(--raised); color: var(--text); }
+.vl-layer .ic { display: grid; place-items: center; width: 24px; height: 24px; flex: none; color: var(--text3); }
+.vl-layer .g { display: grid; place-items: center; width: 24px; height: 24px; flex: none; color: var(--text2); }
+.vl-layer.on .g { color: #e88fa9; }
+.vl-layer .nm { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vl-tl-tracks { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); overflow: hidden; }
+.vl-ruler { position: relative; height: 30px; flex: none; border-bottom: 1px solid var(--border-color); background: var(--pane); color: var(--text2); font: 13px/1 var(--font); font-variant-numeric: tabular-nums; }
+.vl-tick { position: absolute; top: 15px; transform: translateX(-50%); }
+.vl-flag { position: absolute; top: 2px; z-index: 2; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; height: 15px; padding: 0 5px 0 4px; background: var(--raised); color: var(--text2); font: 13px/1 var(--font); white-space: nowrap; }
+.vl-flag::before { content: ""; width: 0; height: 0; border-left: 3px solid var(--text3); border-top: 3px solid transparent; border-bottom: 3px solid transparent; }
+.vl-track { position: relative; height: 44px; flex: none; border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
+.vl-clip { position: absolute; top: 0; bottom: 0; display: flex; align-items: flex-start; padding: 7px 8px; overflow: hidden; }
+.vl-clip .cl { position: relative; z-index: 2; color: inherit; font: 600 12px/1 var(--font); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.vl-clip.video { background: linear-gradient(180deg, #f5a524, #dd8410); color: #241400; }
+.vl-clip.image { background: #177f7a; color: #eafcf9; }
+.vl-clip.text { background: #6f52c9; color: #fff; }
+.vl-clip.camera { background: rgba(226, 122, 173, 0.85); color: #2a0d19; }
+.vl-clip.audio { background: #3c7450; color: #eafaef; }
+.vl-clip .clw { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; align-items: flex-end; gap: 1px; height: 18px; padding: 0 2px; opacity: 0.65; }
+.vl-clip .clw i { flex: 1; min-width: 1px; background: currentColor; }
+.vl-ph { position: absolute; top: 18px; bottom: 0; width: 2px; background: var(--text); z-index: 6; pointer-events: none; }
+.vl-ph::before { content: ""; position: absolute; top: -5px; left: -5px; width: 12px; height: 12px; background: var(--text); }
 `;
 
 const boardFor = (file, title, body, note, extra = {}) => ({ file, title, w: extra.w ?? W, h: extra.h ?? H, note, html: board({ title, tokensCss: extra.tokensCss, body, css, bodyClass: "wall" }) });
@@ -822,6 +944,145 @@ const exportDialog = `<div class="ex-scrim"></div>
   <div class="ex-actions">${button("Cancel")}${button("Export 2 videos", { primary: true })}</div>
 </section>`;
 
+// The library the picker and Video both read: real thumbnails, the picked order, a video that
+// matched on its transcript, and an audio tile with its waveform.
+const vlLibrary = [
+  { k: "image", name: "Fluted glass", img: "../assets/wallpapers/fluted-glass.jpg", pick: 2 },
+  { k: "video", name: "Nav gaps · Hook", img: "../assets/wallpapers/aurora-peak.jpg", dur: "0:34", pick: 1, on: true },
+  { k: "audio", name: "Night Lines", img: "../assets/covers/night-lines.jpg", dur: "3:48", pick: 3 },
+  { k: "video", name: "Talking head", img: "../demo-person/candidates/3.jpg", dur: "1:12" },
+  { k: "image", name: "Dune ridge", img: "../assets/wallpapers/dunes-mist.jpg" },
+  { k: "image", name: "Golden waves", img: "../assets/wallpapers/golden-waves.jpg" },
+];
+
+const vlThumb = (m) => `<div class="vl-th${m.on ? " on" : ""}">
+  <span class="vl-img" style="background-image:url(${m.img})"></span>
+  <span class="vl-shade"></span>
+  ${m.k === "video" ? `<span class="vl-vplay">${icon("play", 18)}</span>` : ""}
+  ${m.k === "audio" ? `<span class="vl-wave">${edBars(26, 3)}</span>` : ""}
+  ${m.pick ? `<span class="vl-picked">${icon("check", 11)}${m.pick}</span>` : ""}
+  <span class="vl-tn${m.dur ? " d" : ""}">${m.name}</span>
+  ${m.dur && m.k !== "audio" ? `<span class="vl-dur">${m.dur}</span>` : ""}
+</div>`;
+
+const vlLibTile = (m) => `<div class="vl-lib">
+  <span class="vl-img" style="background-image:url(${m.img})"></span>
+  <span class="vl-tn">${m.name}</span>
+</div>`;
+
+const vlPlace = (i, text, on = false, prov = "") => `<div class="vl-mp-place${on ? " on" : ""}${prov ? " vl-mp-disc" : ""}">${icon(i, 18)}<div><div>${text}</div>${prov}</div></div>`;
+
+const vlPickerSheet = () => `<section class="vl-sheet" aria-label="Pick media for Video">
+  <div class="vl-mp-head"><div><div class="vl-mp-title">Video wants photos or videos</div><div class="vl-mp-sub">Only what you pick is shared with Video.</div></div><span class="vl-mp-close">${icon("x", 18)}</span></div>
+  <div class="vl-mp-search">${field({ text: "Search titles, tags and transcripts" })}</div>
+  <div class="vl-mp-match">${icon("message", 14)}<span><b>Transcript match</b> · Nav gaps, 0:34 — “shadow links, and the dead zones between links…”</span></div>
+  <div class="vl-mp-body">
+    <nav class="vl-mp-places">
+      ${vlPlace("clock", "Recent", true)}
+      ${vlPlace("image", "Photos")}
+      ${vlPlace("play", "Videos")}
+      ${vlPlace("music", "Music")}
+      ${vlPlace("sidebar", "Screen recordings")}
+      ${vlPlace("download", "Imported")}
+      ${vlPlace("star", "Discover", false, `<div class="vl-mp-prov">Pexels · Giphy · Jamendo</div>`)}
+    </nav>
+    <div class="vl-mp-main">
+      <div class="vl-mp-chips">${["All", "Images", "Videos", "Audio"].map((c, i) => `<span class="vl-mp-chip${i === 0 ? " on" : ""}">${c}</span>`).join("")}</div>
+      <div class="vl-mp-grid">${vlLibrary.map(vlThumb).join("")}</div>
+    </div>
+  </div>
+  <div class="vl-mp-foot"><span class="vl-mp-count">3 picked</span><span class="vl-mp-note">Recent · 248 items</span><div class="vl-mp-actions">${button("Cancel")}${button("Add 3", { primary: true })}</div></div>
+</section>`;
+
+const vlEye = `<span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.4"/></svg></span>`;
+
+const vlClip = (kind, label, left, width, wave = false) => `<div class="vl-clip ${kind}" style="left:${left}%;width:${width}%"><span class="cl">${label}</span>${wave ? `<span class="clw">${edBars(kind === "video" ? 46 : 70, left)}</span>` : ""}</div>`;
+
+const vlLayersData = [
+  { k: "video", g: "play", name: "Screen · Hook" },
+  { k: "image", g: "image", name: "Browser window" },
+  { k: "text", g: "doc", name: "Hook & captions" },
+  { k: "camera", g: "camera", name: "Camera", on: true },
+  { k: "audio", g: "music", name: "Night Lines" },
+];
+
+const vlVideoTimeline = `<div class="vl-tl">
+  <div class="vl-tl-layers">${vlLayersData.map((l) => `<div class="vl-layer${l.on ? " on" : ""}">${vlEye}<span class="ic">${icon("lock", 14)}</span><span class="g">${icon(l.g, 15)}</span><span class="nm">${l.name}</span></div>`).join("")}</div>
+  <div class="vl-tl-tracks">
+    <div class="vl-ruler">
+      ${["0:00", "0:06", "0:12", "0:18", "0:24", "0:30", "0:36", "0:42", "0:48"].map((t, i) => `<span class="vl-tick" style="left:${2 + (i / 8) * 96}%">${t}</span>`).join("")}
+      ${[["Hook", 2], ["Result", 9.5], ["HTML", 23], ["CSS", 40], ["Result", 85]].map(([n, p]) => `<span class="vl-flag" style="left:${p}%">${n}</span>`).join("")}
+    </div>
+    <div class="vl-track">${vlClip("video", "Screen · Hook", 0, 62, true)}${vlClip("video", "B-roll", 64, 36, true)}</div>
+    <div class="vl-track">${vlClip("image", "Browser window", 0, 100)}</div>
+    <div class="vl-track">${vlClip("text", "Hook", 0, 9)}${vlClip("text", "Captions", 10, 90)}</div>
+    <div class="vl-track">${vlClip("camera", "Camera · front", 0, 100)}</div>
+    <div class="vl-track">${vlClip("audio", "Night Lines · CC BY 4.0", 0, 100, true)}</div>
+    <div class="vl-ph" style="left:25%"></div>
+  </div>
+</div>`;
+
+const vlVideoBody = () => `<div class="vl-head">
+  <span class="vl-back">${icon("left", 20)}</span>
+  <div class="vl-title"><div class="nm">Dead zones between nav links</div><div class="sub">Video · 0:48 · saved just now</div></div>
+  <span class="vl-hbtn">${icon("reload", 18)}</span>
+  <span class="vl-hbtn" style="transform:scaleX(-1)">${icon("reload", 18)}</span>
+  <div class="vl-actions">${button("Share", { icon: "send" })}${button("Export", { primary: true, icon: "download" })}</div>
+</div>
+<div class="vl-main">
+  <div class="vl-left">
+    <div class="vl-tabs">${[["image", "Media", true], ["doc", "Text"], ["square", "Shapes"], ["star", "Effects"], ["music", "Audio"]].map(([i, t, on]) => `<button class="vl-tab${on ? " on" : ""}">${icon(i, 19)}${t}</button>`).join("")}</div>
+    <div class="vl-leftbody">
+      <div class="vl-sec">Recent</div>
+      <div class="vl-libgrid">${vlLibrary.slice(0, 4).map(vlLibTile).join("")}<div class="vl-lib add">${icon("camera", 20)}Record screen</div></div>
+      <button class="vl-browse">${icon("grid", 16)}Browse library</button>
+    </div>
+  </div>
+  <div class="vl-centre">
+    <div class="vl-toolrow">
+      <span class="vl-tool on"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 8-6 1.6L10 19z"/></svg></span>
+      <span class="vl-tool">${icon("plus", 18)}</span>
+    </div>
+    <div class="vl-stagearea"><div class="vl-frame">${produced({ w: 208, scene: "code", code: "html", caption: true })}</div></div>
+    <div class="vl-transport">
+      <span style="flex:1"></span>
+      <span class="vl-tbtn">${icon("prev", 16)}</span>
+      <span class="vl-play">${icon("play", 20)}</span>
+      <span class="vl-tbtn">${icon("next", 16)}</span>
+      <span class="vl-time">0:12.0 / 0:48.0</span>
+      <span style="flex:1"></span>
+      <span class="vl-tbtn">${icon("apps", 15)}Fit</span>
+      <span class="vl-tbtn">${icon("search", 15)}100%</span>
+      <span class="vl-tbtn">${icon("square", 15)}</span>
+    </div>
+  </div>
+  <div class="vl-right">
+    <div class="vl-rightbody">
+      <div class="vl-insp-head"><span class="vl-name">Camera</span><span class="vl-sub">Layer · front</span></div>
+      <div class="vl-nrow"><span class="vl-nk">Name</span><span class="vl-v">Camera · front</span></div>
+      <div class="vl-sec">Position and size</div>
+      <div class="vl-pos">
+        ${[["x", "214"], ["y", "612"], ["w", "268"], ["h", "268"]].map(([k, v]) => `<span class="vl-f"><span class="vk">${k}</span>${v}</span>`).join("")}
+      </div>
+      <div class="vl-sec">Shape</div>
+      <div class="vl-shapes">
+        <button class="vl-shape on" aria-label="Circle"><span style="border-radius:50%"></span></button>
+        <button class="vl-shape" aria-label="Rounded"><span style="border-radius:5px"></span></button>
+        <button class="vl-shape" aria-label="Square"><span style="border-radius:1px"></span></button>
+      </div>
+      <div class="vl-row"><span class="vl-sec">Border</span>${toggle(true)}</div>
+      <div class="vl-sec">Animation</div>
+      <div class="vl-sels">
+        <div class="vl-sel"><span class="k">In</span><span class="v">Scale${icon("down", 15)}</span></div>
+        <div class="vl-sel"><span class="k">Out</span><span class="v">Fade${icon("down", 15)}</span></div>
+      </div>
+      <div class="vl-sec">Filters</div>
+      <div class="vl-filters">${["fluted-glass", "dunes-mist", "golden-waves", "cosmic-cliffs"].map((n, i) => `<span class="vl-filter${i === 0 ? " on" : ""}" style="background-image:url(../assets/wallpapers/${n}.jpg)"></span>`).join("")}</div>
+    </div>
+  </div>
+</div>
+${vlVideoTimeline}`;
+
 export default (tokensCss) => {
   const B = (file, title, body, note) => ({ ...boardFor(file, title, body, note, { tokensCss }) });
   const Bw = (file, title, body, note) => ({ ...boardFor(file, title, body, note, { tokensCss, w: 1440, h: 900 }) });
@@ -873,6 +1134,10 @@ export default (tokensCss) => {
         Bw("StudioRecording.dc.html", "Studio: recording, the beat and the stage all that matter", `${appWindow({ id: "studio", name: "Studio", color: palette.crimson, iconName: "camera", box: [0, 0, 1440, 848], body: studioBody({ recording: true }) })}${taskbar({ pinned: ["browser", "studio", "files", "settings"], running: ["studio"], on: "studio" })}`, "Recording dims everything but the stage, the current beat, the timer and Stop. The frame takes the 2 px crimson edge and the REC mark; the finished beats keep their real lengths, the current one carries a progress line, and the stage is the HTML beat's scene, Code + camera, the dark editor card taking the lower third with the plain markup and the face above it. That scene is the live one in the column; the column dims, and the recorder's options dim while the timer and the square Stop glyph on the crimson stay bright. No inspector: nothing is being adjusted while the take runs."),
         Bw("Editor.dc.html", "Editor: the take as text, split into beats", `${appWindow({ id: "editor", name: "Editor", color: palette.violet, iconName: "play", box: [0, 0, 1440, 848], body: editorBody() })}${taskbar({ pinned: ["browser", "editor", "files", "settings"], running: ["editor"], on: "editor" })}`, "The transcript is the edit: each beat's words under a small-caps heading and its time, filler words dotted-underlined, cut words struck and muted, and the word under the playhead on a raised block. Two quick actions above it remove filler and tighten pauses, as Screen Studio offers. Delete a word and the take cuts; the same text becomes the captions. The 9:16 preview is the produced Code + camera scene at the playhead, the caption pill clear of the camera. Below, the chunky timeline: a ruler, amber beat blocks carrying thumbnail strips and waveforms, a row of caption pills, the violet music bed, and an ink playhead with a round handle."),
         Bw("EditorExport.dc.html", "Export: the three frames side by side", `${appWindow({ id: "editor", name: "Editor", color: palette.violet, iconName: "play", box: [0, 0, 1440, 848], body: editorBody() })}${exportDialog}${taskbar({ pinned: ["browser", "editor", "files", "settings"], running: ["editor"], on: "editor" })}`, "The export reframes the one produced episode at one height: 9:16 whole with the caption, 1:1 cropped to the nav and code, 16:9 with the code card beside the browser window. Each frame keeps its platform safe area dimmed under a dashed edge, its resolution and size in tabular figures, and only the checked frames are made. The file name, folder and music credit are confirmed before Export 2 videos. Taken away: the old wireframe mini-scenes, replaced by the same produced helper at three sizes."),
+      ] },
+      { title: "Video and the media library", date: "Dec 14", note: "The media library is the phone's, not an app's: every image, video and sound the person keeps, identified by its hash, with a title, tags, a poster and a transcript, so Photos, Music, Video and everything else are views over one set of files. Video is Studio's project editor for video, in carlOS, with the library in its Insert panel and its project a folder in ~/Videos/Projects. The picker is the system's because every app asks the same way, media.pick({ kinds, multiple }), and gets back only what the person picked: no permission is asked, as people.pick asks none, because nothing but the picked items is ever shared.", boards: [
+        Bw("MediaPicker.dc.html", "The media picker: any app asks, the person picks", `${appWindow({ id: "editor", name: "Video", color: palette.violet, iconName: "play", box: [0, 0, 1440, 848], body: vlVideoBody() })}<div class="scrim"></div>${vlPickerSheet()}${taskbar({ pinned: ["browser", "editor", "files", "settings"], running: ["editor"], on: "editor" })}`, "The sheet is the system's, drawn over the dimmed app that asked: a square 980 × 640 dialog naming Video and the kinds it asked for. Places on the left (Recent, Photos, Videos, Music, Screen recordings, Imported, and Discover with Pexels, Giphy and Jamendo named small); one search over titles, tags and what was said; kinds as chips; and the library's real thumbnails, videos carrying their length bottom-right in tabular figures and audio its waveform. Three items are picked, each numbered in the theme's primary in the order they will arrive; the hovered video shows why a search for the words in it matched, a transcript line under the search. No permission is asked because only the picked items are shared, as people.pick does."),
+        Bw("VideoEditor.dc.html", "Video: Studio's editor in carlOS", `${appWindow({ id: "editor", name: "Video", color: palette.violet, iconName: "play", box: [0, 0, 1440, 848], body: vlVideoBody() })}${taskbar({ pinned: ["browser", "editor", "files", "settings"], running: ["editor"], on: "editor" })}`, "Studio's editor, redrawn as Video: the header is back, the project's title, undo and redo, and Share and Export; Insert holds the library the picker shows (Browse library opens the picker, Record screen is one tile); the canvas is the produced 9:16 frame under a select and an add tool, with the transport beneath it; the inspector is the selected camera layer's position, size, shape, border, animation and filters; the timeline is Screen Studio's and Tella's, a layers column with eyes, locks and glyphs beside a ruler with the beats flagged, chunky 44 px clips coloured by kind, and the playhead. Taken away: the spike's output-format chips and its separate Projects tab — the episode is 9:16, and Share and Export already sit where that decision is made."),
       ] }
     ],
   };
