@@ -1064,6 +1064,8 @@ export interface CaptureState {
 export interface Cameras {
   current: string;
   cameras: { id: string; label: string }[];
+}
+
 /** The file an audio transcode wrote, relative to the home. */
 export interface TranscodeResult {
   path: string;
@@ -1080,8 +1082,6 @@ export interface TranscodeProgress {
   state: "running" | "done" | "failed";
   /** Why it failed, in plain words, when it did. */
   reason?: string;
-}
-
 }
 
 /** A frame a scan reads: its place in the viewfinder's run and its JPEG, base64. */
