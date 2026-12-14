@@ -54,7 +54,7 @@ the app keeps its rows in the generated worker's memory stores. At level 6 the s
 | `test/photos.test.js` | The days, the route mapping and the batches |
 | `test/empty.browser.test.js` | The app in a tab, with no items in the library |
 | `test/library.browser.test.js` | The search, a tag edited, and a video's poster fallback in a tab, over the stand-in's library |
-| `app.json` | The catalogue record: kind `light`, `system`, `uses: ["photos:read", "photos:write", "library:all"]`, `api: 6`, `version: 1.3.1` |
+| `app.json` | The catalogue record: kind `light`, `system`, `uses: ["photos:read", "photos:write", "library:all"]`, `api: 6`, `version: 1.3.2` |
 | `@carlos/build` | `light build` writes `bundle/` and `files.json` |
 
 ## Build
