@@ -111,6 +111,12 @@ export interface Api {
   libraryResolve(hash: string): string | null;
   /** What an app may read from `/.carlos/media/`: its hashes, and "*" when it may read any item. */
   libraryGrants(app: string, hashes: string[]): boolean;
+  /** Queue a library item's sound for transcription; answers the job's id. */
+  transcribeItem(hash: string): { id: string };
+  /** Cancel a queued transcription job, or a running one at its next step. */
+  transcribeCancel(id: string): boolean;
+  /** The transcription queue: whether an engine is there, which, and each job's state. */
+  transcribeState(): TranscribeState;
   /** Which screen tools this machine has: a screenshot tool and a recording tool. */
   captureAvailable(): CaptureAvailable;
   /** Take a screenshot as a PNG, in Pictures/Screenshots by default; answers its path relative to the home. */
@@ -1172,6 +1178,30 @@ export interface LibraryUpdate {
 /** The transcript sidecar's shape: what a transcriber wrote. */
 export type LibraryTranscript = Record<string, unknown>;
 
+/** One queued or running transcription job. */
+export interface TranscribeJob {
+  id: string;
+  /** The library item's 24-character hash. */
+  hash: string;
+  state: "queued" | "running" | "done" | "failed";
+  /** How much of the sound has been transcribed, 0 to 100. */
+  pct: number;
+  /** Why it failed, in plain words. */
+  reason?: string;
+}
+
+/** The transcription queue: whether an engine is there and what each job is doing. */
+export interface TranscribeState {
+  available: boolean;
+  /** What is missing when no engine is available. */
+  reason?: string;
+  /** `parakeet` or `whisper`, when one is. */
+  engine?: string;
+  /** The model file's name, when one is. */
+  model?: string;
+  jobs: TranscribeJob[];
+}
+
 /** What a scan added, dropped or changed. */
 export interface LibraryChange {
   added: number;
@@ -1624,6 +1654,8 @@ export interface Events {
   activity: ActivityToday;
   /** A scan changed the library: how many items it added, dropped or changed. */
   libraryChanged: LibraryChange;
+  /** A transcription job's progress: queued, running, done or failed. */
+  transcribe: TranscribeJob;
   /** The Heart Rate sensors a scan has seen so far, and its final list. */
   heartDevices: HeartDevice[];
   /** One heart-rate notification from a sensor an app connected. */

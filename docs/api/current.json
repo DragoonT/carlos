@@ -251,6 +251,15 @@
       ],
       "level": 6
     },
+    "library.transcribe": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
     "live.action": {
       "kinds": [
         "shell",
@@ -996,6 +1005,26 @@
     },
     "library.thumbs": {
       "capability": "library:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
+    "library.transcribe": {
+      "capability": "library:write",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
+    "library.transcribeState": {
+      "capability": "library:write",
       "kinds": [
         "shell",
         "site",

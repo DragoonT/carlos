@@ -58,6 +58,8 @@ import type {
   Storage,
   Task,
   TerminalStatus,
+  TranscribeJob,
+  TranscribeState,
   Updates,
   WifiNetworks,
   WorkoutFigure,
@@ -1670,6 +1672,58 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     }
     return Promise.resolve(thumbs);
   });
+
+  // Speech to text: a fake job that finishes with a short transcript, for the demo video.
+  const demoTranscribeJobs: TranscribeJob[] = [];
+  let demoTranscribeSerial = 0;
+  const demoTranscribeState = (): TranscribeState => ({
+    available: true,
+    engine: "parakeet",
+    model: "ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
+    jobs: demoTranscribeJobs.map((job) => ({ ...job })),
+  });
+  const demoTranscribeJob = (id: string): TranscribeJob | undefined => demoTranscribeJobs.find((job) => job.id === id);
+  app.handle("transcribeItem", (args: unknown[]) => {
+    const hash = str(args, 0);
+    const item = libraryByHash.get(hash);
+    if (item === undefined) throw new Error("no such asset");
+    const existing = demoTranscribeJobs.find((job) => job.hash === hash && (job.state === "queued" || job.state === "running"));
+    if (existing !== undefined) return Promise.resolve({ id: existing.id });
+    demoTranscribeSerial += 1;
+    const id = "demo-transcribe-" + String(demoTranscribeSerial);
+    const job: TranscribeJob = { id, hash, state: "queued", pct: 0 };
+    demoTranscribeJobs.push(job);
+    app.emit("transcribe", { ...job });
+    setTimeout(() => {
+      job.state = "running";
+      job.pct = 15;
+      app.emit("transcribe", { ...job });
+      setTimeout(() => {
+        job.state = "done";
+        job.pct = 100;
+        libraryTranscripts.set(hash, {
+          language: "en",
+          engine: "parakeet",
+          model: "demo",
+          text: "This is a short demo transcript.",
+          words: [],
+          segments: [{ text: "This is a short demo transcript.", start: 0, end: 2400 }],
+        });
+        item.hasTranscript = true;
+        app.emit("transcribe", { ...job });
+      }, 800);
+    }, 300);
+    return Promise.resolve({ id });
+  });
+  app.handle("transcribeCancel", (args: unknown[]) => {
+    const job = demoTranscribeJob(str(args, 0));
+    if (job === undefined || job.state === "done" || job.state === "failed") return Promise.resolve(false);
+    job.state = "failed";
+    job.reason = "cancelled";
+    app.emit("transcribe", { ...job });
+    return Promise.resolve(true);
+  });
+  app.handle("transcribeState", () => Promise.resolve(demoTranscribeState()));
 
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.

@@ -93,6 +93,7 @@ const EVENTS = {
   "bluetooth.disconnected": { kinds: APP_KINDS, level: 5, value: "`{ device }`: a device an app was using dropped by itself." },
   "live.action": { kinds: APP_KINDS, level: 5, value: "`{ action }`: the person tapped the app's live action; the app's frame wakes to answer it." },
   "library.changed": { kinds: APP_KINDS, level: 6, value: "`{ added, removed, changed }`: a scan changed the library; to an app that holds `library:read` or `library:all`." },
+  "library.transcribe": { kinds: APP_KINDS, level: 6, value: "A transcription job `{ id, hash, state, pct, reason? }`: `state` is `queued`, `running`, `done` or `failed`; to an app that holds `library:read` or `library:all`." },
 };
 
 /** The values carlOS mirrors, and the level each was added at. */
@@ -280,6 +281,8 @@ const buildArguments = (api) => {
     "library.thumbs": "One object, `{ hashes }`: 1 to " + MAX_LIBRARY_THUMBS + " items' 24 lowercase hex hashes.",
     "library.update": "One object, `{ hash, title?, tags?, notes? }`: the item and at least one of a title of at most " + MAX_LIBRARY_TITLE + " characters, up to " + MAX_LIBRARY_TAGS + " tags of at most " + MAX_LIBRARY_TAG + " characters each, or notes of at most " + MAX_LIBRARY_NOTES + " characters.",
     "library.transcript": "One object, `{ hash }`, an item's 24 lowercase hex hash.",
+    "library.transcribe": "One object, `{ hash }`, an item's 24 lowercase hex hash.",
+    "library.transcribeState": "Takes no arguments.",
   };
 };
 
@@ -429,6 +432,8 @@ const ANSWERS = {
   "library.update": "The item after the edit, with a `url`.",
   "library.scan": "`{ added, removed, changed }`: how many items the scan added, dropped or changed.",
   "library.transcript": "The item's transcript JSON, or `null`.",
+  "library.transcribe": "`{ id }`: the queued transcription job's id. Refused with the reason when no speech engine or model is installed. The job's progress arrives as the relayed event `library.transcribe`.",
+  "library.transcribeState": "`{ available, reason?, engine?, model?, jobs }`: whether a speech engine is there and what is missing when not, the engine and model in use, and each job `{ id, hash, state, pct, reason? }`.",
 };
 
 const GROUPS = [

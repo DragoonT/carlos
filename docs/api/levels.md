@@ -12,8 +12,8 @@ The media library: the system's picker, and the library as rows for apps the per
 
 Added:
 
-- Methods: `capture.screenshot`, `capture.start`, `capture.state`, `capture.stop`, `files.read`, `files.stat`, `files.write`, `library.get`, `library.list`, `library.scan`, `library.search`, `library.thumbs`, `library.transcript`, `library.update`, `media.pick`.
-- Events: `capture.state`, `library.changed`.
+- Methods: `capture.screenshot`, `capture.start`, `capture.state`, `capture.stop`, `files.read`, `files.stat`, `files.write`, `library.get`, `library.list`, `library.scan`, `library.search`, `library.thumbs`, `library.transcribe`, `library.transcribeState`, `library.transcript`, `library.update`, `media.pick`.
+- Events: `capture.state`, `library.changed`, `library.transcribe`.
 - Mirrored values: none.
 - Models: none.
 - Capabilities: `files:downloads` (asked), `files:music` (asked), `files:pictures` (asked), `files:videos` (asked), `library:all` (install, privileged), `library:read` (asked), `library:write` (asked), `screen` (asked).

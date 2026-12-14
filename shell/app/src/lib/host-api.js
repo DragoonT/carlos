@@ -275,6 +275,8 @@ export const CAPABILITIES = Object.freeze({
   "library.update": "library:write",
   "library.scan": "library:all",
   "library.transcript": "library:all",
+  "library.transcribe": "library:write",
+  "library.transcribeState": "library:write",
 });
 
 /**
@@ -403,6 +405,8 @@ export const METHOD_LEVELS = Object.freeze({
   "library.update": 6,
   "library.scan": 6,
   "library.transcript": 6,
+  "library.transcribe": 6,
+  "library.transcribeState": 6,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -1641,6 +1645,18 @@ export const readLibraryTranscript = (args) => {
   return "error" in hash ? hash : { value: { hash: hash.value } };
 };
 
+/**
+ * One library item to transcribe, checked.
+ * @param {unknown[]} args
+ * @returns {{ value: { hash: string } } | { error: string }}
+ */
+export const readLibraryTranscribe = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "library.transcribe takes one object" };
+  const hash = readLibraryHash(/** @type {Record<string, unknown>} */ (args[0]).hash, "library.transcribe");
+  return "error" in hash ? hash : { value: { hash: hash.value } };
+};
+
 /** The effects `system.vibrate` plays. */
 export const VIBRATE_EFFECTS = Object.freeze(["tap", "drop", "win"]);
 
@@ -1930,6 +1946,11 @@ export const argumentError = (method, args) => {
     const read = readLibraryTranscript(args);
     return "error" in read ? read.error : null;
   }
+  if (method === "library.transcribe") {
+    const read = readLibraryTranscribe(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "library.transcribeState") return args.length === 0 ? null : "library.transcribeState takes no arguments";
   if (method === "notify") {
     const read = readNotify(args);
     return "error" in read ? read.error : null;

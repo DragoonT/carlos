@@ -34,6 +34,7 @@ export const BACKEND_EVENTS = [
   "workoutAnnounce",
   "activity",
   "libraryChanged",
+  "transcribe",
   "heartDevices",
   "heartRate",
   "bluetoothAppValue",

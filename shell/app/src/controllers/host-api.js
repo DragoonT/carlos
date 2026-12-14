@@ -53,6 +53,7 @@ import {
   readLibraryThumbs,
   readLibraryList,
   readLibrarySearch,
+  readLibraryTranscribe,
   readLibraryTranscript,
   readLibraryUpdate,
   readLive,
@@ -145,7 +146,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, captureState?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -349,6 +350,7 @@ class HostApi extends Controller {
     const bluetoothValue = backend().on("bluetoothAppValue", (value) => this._bluetoothValue(value));
     const bluetoothDisconnected = backend().on("bluetoothAppDisconnected", (value) => this._bluetoothDisconnected(value));
     const libraryChanged = backend().on("libraryChanged", (value) => this._libraryChanged(value));
+    const transcribe = backend().on("transcribe", (value) => this._transcribeChanged(value));
     const captureState = backend().on("capture", (value) => this._captureChanged(value));
     this.$own(workoutState);
     this.$own(workoutControl);
@@ -357,6 +359,7 @@ class HostApi extends Controller {
     this.$own(bluetoothValue);
     this.$own(bluetoothDisconnected);
     this.$own(libraryChanged);
+    this.$own(transcribe);
     this.$own(captureState);
     void backend()
       .call.workoutState()
@@ -531,9 +534,10 @@ class HostApi extends Controller {
     }
     if (record.kind !== "lockscreen" && record.kind !== "home" && record.kind !== "keyboard" && apiOf(record) >= 6) {
       const libraryChanged = /** @type {Emitter<unknown>} */ (event());
+      const transcribe = /** @type {Emitter<unknown>} */ (event());
       const captureState = /** @type {Emitter<unknown>} */ (event());
-      session.events = { ...(session.events ?? {}), libraryChanged, captureState };
-      session.stops.push(relay(port, { "library.changed": libraryChanged, "capture.state": captureState }));
+      session.events = { ...(session.events ?? {}), libraryChanged, transcribe, captureState };
+      session.stops.push(relay(port, { "library.changed": libraryChanged, "library.transcribe": transcribe, "capture.state": captureState }));
     }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
@@ -1354,7 +1358,15 @@ class HostApi extends Controller {
       }
       await this._syncLibraryGrants(session.record.id);
       value = await backend().call.libraryTranscript(read.value.hash);
-    } else if (method === "people.rows") value = this._peopleRowsValue();
+    } else if (method === "library.transcribe") {
+      const read = readLibraryTranscribe(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await backend().call.transcribeItem(read.value.hash);
+    } else if (method === "library.transcribeState") value = await backend().call.transcribeState();
+    else if (method === "people.rows") value = this._peopleRowsValue();
     else if (method === "people.pick") {
       const read = readPick(args);
       if ("error" in read) {
@@ -1844,6 +1856,18 @@ class HostApi extends Controller {
       if (apiOf(session.record) < 6) continue;
       const granted = apps.byId(session.record.id)?.granted ?? session.record.granted;
       if (granted.includes("library:read") || granted.includes("library:all")) session.events?.libraryChanged?.emit(value);
+    }
+  }
+
+  /**
+   * Pass a transcription job's progress to the apps that may read the library, and to no other.
+   * @param {unknown} value
+   */
+  _transcribeChanged(value) {
+    for (const session of this._sessions.values()) {
+      if (apiOf(session.record) < 6) continue;
+      const granted = apps.byId(session.record.id)?.granted ?? session.record.granted;
+      if (granted.includes("library:read") || granted.includes("library:all")) session.events?.transcribe?.emit(value);
     }
   }
 

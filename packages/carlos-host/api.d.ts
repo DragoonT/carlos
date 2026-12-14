@@ -122,6 +122,22 @@ export interface LibraryChange {
 
 export type LibraryTranscript = Record<string, unknown>;
 
+export interface TranscribeJob {
+  id: string;
+  hash: string;
+  state: "queued" | "running" | "done" | "failed";
+  pct: number;
+  reason?: string;
+}
+
+export interface TranscribeState {
+  available: boolean;
+  reason?: string;
+  engine?: string;
+  model?: string;
+  jobs: TranscribeJob[];
+}
+
 export interface Theme {
   id: string;
   name: string;
@@ -568,6 +584,8 @@ export interface CarlosRequest {
   "library.update": { args: [{ hash: string } & LibraryUpdate]; answer: LibraryItemDetail };
   "library.scan": { args: []; answer: LibraryChange };
   "library.transcript": { args: [{ hash: string }]; answer: LibraryTranscript | null };
+  "library.transcribe": { args: [{ hash: string }]; answer: { id: string } };
+  "library.transcribeState": { args: []; answer: TranscribeState };
 }
 
 export type CarlosMethod = keyof CarlosRequest;
@@ -590,6 +608,7 @@ export interface CarlosEvent {
   "bluetooth.disconnected": BluetoothAppDisconnected;
   "live.action": { action: { id: string; label: string } };
   "library.changed": LibraryChange;
+  "library.transcribe": TranscribeJob;
 }
 
 export type CarlosEventName = keyof CarlosEvent;

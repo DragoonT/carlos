@@ -18,6 +18,7 @@ import { Music } from "./src/music.ts";
 import { Library } from "./src/library.ts";
 import { Camera } from "./src/camera.ts";
 import { Capture } from "./src/capture.ts";
+import { Transcribe } from "./src/transcribe.ts";
 import { Settings } from "./src/settings.ts";
 import { Terminals } from "./src/terminal.ts";
 import { AiRelay } from "./src/ai-relay.ts";
@@ -174,6 +175,8 @@ setMediaLibrary(library);
 const files = new Files(home, stateDir, library);
 // The screen: screenshots and one recording at a time, told to the library and holding suspend.
 const capture = new Capture({ home, library, emit: (event, value) => route("capture", event, value) });
+// Speech to text: a library item's sound becomes its transcript sidecar, one job at a time.
+const transcribe = new Transcribe({ home, dir: stateDir, library, emit: (event, value) => route("transcribe", event, value) });
 // The system's Bluetooth: BlueZ over D-Bus, and one bluetoothctl for pairing and discovery.
 const bluetooth = new Bluetooth({
   emit: (event, value) => route("bluetooth", event, value),
@@ -283,6 +286,7 @@ host = new ServiceHost(
     photos,
     music,
     library,
+    transcribe,
     camera,
     capture,
     me,

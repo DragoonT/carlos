@@ -84,6 +84,8 @@ const METHODS = [
   "library.update",
   "library.scan",
   "library.transcript",
+  "library.transcribe",
+  "library.transcribeState",
 ];
 
 const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.workout", "lock.live", "lock.glance", "lock.theme"];
@@ -291,6 +293,8 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   ];
   const libraryItem = (/** @type {typeof libraryItems[number]} */ item) => ({ ...item, tags: [...item.tags] });
   const libraryDetail = (/** @type {typeof libraryItems[number]} */ item) => ({ ...libraryItem(item), paths: [item.name], missing: false });
+  /** @type {Array<{ id: string, hash: string, state: string, pct: number, reason?: string }>} */
+  const transcribeJobs = [];
   /** A request's one object argument, or {}. */
   // A method's one object, whether it arrives on its own or as the first of the arguments, as the
   // shell takes it: an app calls the stand-in exactly as it calls carlOS.
@@ -460,6 +464,22 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
       const item = libraryItems.find((entry) => entry.hash === hash);
       return item !== undefined && item.hasTranscript ? { text: "A field recording." } : null;
     },
+    "library.transcribe": (/** @type {unknown} */ payload) => {
+      const hash = String(objectOf(payload)["hash"] ?? "");
+      const item = libraryItems.find((entry) => entry.hash === hash);
+      if (item === undefined) throw new Error("no such asset");
+      const id = "dev-transcribe-" + String(transcribeJobs.length + 1);
+      const job = { id, hash, state: "done", pct: 100 };
+      transcribeJobs.push(job);
+      setTimeout(() => events["library.transcribe"].emit({ ...job }), 0);
+      return { id };
+    },
+    "library.transcribeState": () => ({
+      available: true,
+      engine: "parakeet",
+      model: "ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
+      jobs: transcribeJobs.map((job) => ({ ...job })),
+    }),
   };
 
   const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery", "system.theme", "system.window"];
@@ -500,7 +520,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   }
 
   /** @type {Record<string, import("@lightstart/light/signals").Emitter<unknown>>} */
-  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event() };
+  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event() };
   const channel = new MessageChannel();
   const served = channel.port1;
   const page = channel.port2;
