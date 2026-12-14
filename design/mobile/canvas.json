@@ -209,51 +209,44 @@
       "h": 844,
       "title": "The same notification, waiting in Quick settings"
     },
-    "TasksToday.dc.html": {
-      "x": 0,
-      "y": 9569,
-      "w": 390,
-      "h": 844,
-      "title": "Tasks: today"
-    },
     "TasksProjects.dc.html": {
-      "x": 510,
-      "y": 9569,
+      "x": 0,
+      "y": 9588,
       "w": 390,
       "h": 844,
       "title": "Tasks: projects"
     },
     "TasksProject.dc.html": {
-      "x": 1020,
-      "y": 9569,
+      "x": 510,
+      "y": 9588,
       "w": 390,
       "h": 844,
       "title": "A project"
     },
     "TasksProjectLock.dc.html": {
-      "x": 1530,
-      "y": 9569,
+      "x": 1020,
+      "y": 9588,
       "w": 390,
       "h": 844,
       "title": "What the lock screen shows of a project"
     },
     "TasksDuties.dc.html": {
-      "x": 2040,
-      "y": 9569,
+      "x": 1530,
+      "y": 9588,
       "w": 390,
       "h": 844,
       "title": "Tasks: duties"
     },
     "AddTask.dc.html": {
-      "x": 2550,
-      "y": 9569,
+      "x": 2040,
+      "y": 9588,
       "w": 390,
       "h": 844,
       "title": "Adding from search"
     },
     "Reminder.dc.html": {
-      "x": 3060,
-      "y": 9569,
+      "x": 2550,
+      "y": 9588,
       "w": 390,
       "h": 844,
       "title": "A duty reminds"
@@ -1094,7 +1087,6 @@
     "Accents.dc.html",
     "Notification.dc.html",
     "QuickSettingsMessages.dc.html",
-    "TasksToday.dc.html",
     "TasksProjects.dc.html",
     "TasksProject.dc.html",
     "TasksProjectLock.dc.html",
@@ -1473,7 +1465,7 @@
     "band-6": {
       "x": 0,
       "y": 9273,
-      "text": "Today · Nov 22",
+      "text": "Tasks · Nov 22, revised Dec 13",
       "kind": "title1",
       "maxW": 1600
     },
@@ -1481,47 +1473,41 @@
       "x": 0,
       "y": 9353,
       "w": 900,
-      "text": "carlOS keeps track of what the person is working on. Tasks (crimson) holds projects, which can be anything (carlOS, a trip, the taxes), each with its own colour and what the lock screen may show of it (titles, counts or nothing), and duties, the things that come back every day, some at a time that reminds. Start leads with Today: the person, the day and the weather, the next things to do with their boxes, how many are done; then the messages, then the projects as live tiles, then the sites. The lock screen is Start locked: Today becomes the time, the progress and what is next; each project shows what it allows."
-    },
-    "TasksToday": {
-      "x": 0,
-      "y": 10443,
-      "w": 390,
-      "text": "The day in one list: duties at their times, among the tasks planned for today, each task with its project's colour. A tap on the box ticks it, here and on Start; what is done moves under Done. Plan picks tasks from the projects for today."
+      "text": "carlOS keeps track of what the person is working on. Tasks (crimson) holds two places, projects and duties; what is due today is not a third place in Tasks but a card in Today (the feed band), finished there with Mark as done. Projects can be anything (carlOS, a trip, the taxes), which can be anything (carlOS, a trip, the taxes), each with its own colour and what the lock screen may show of it (titles, counts or nothing), and duties, the things that come back every day, some at a time that reminds. Start leads with Today: the person, the day and the weather, the next things to do with their boxes, how many are done; then the messages, then the projects as live tiles, then the sites. The lock screen is Start locked: Today becomes the time, the progress and what is next; each project shows what it allows."
     },
     "TasksProjects": {
-      "x": 510,
-      "y": 10443,
+      "x": 0,
+      "y": 10462,
       "w": 390,
       "text": "Every project, anything at all, in its colour with how many tasks are open and the next one."
     },
     "TasksProject": {
-      "x": 1020,
-      "y": 10443,
+      "x": 510,
+      "y": 10462,
       "w": 390,
       "text": "A project's page in its own colour: its open tasks, what is done, and what the lock screen may show of it."
     },
     "TasksProjectLock": {
-      "x": 1530,
-      "y": 10443,
+      "x": 1020,
+      "y": 10462,
       "w": 390,
       "text": "Three choices per project: titles, counts, or nothing. Today's tile on the lock screen follows the same rule for the next task."
     },
     "TasksDuties": {
-      "x": 2040,
-      "y": 10443,
+      "x": 1530,
+      "y": 10462,
       "w": 390,
       "text": "What comes back: every day or on some days, some at a time that reminds. Each morning they start unticked; the run of days in a row is kept."
     },
     "AddTask": {
-      "x": 2550,
-      "y": 10443,
+      "x": 2040,
+      "y": 10462,
       "w": 390,
       "text": "Anything typed into search can become a task: Add is the first row, with the day read from the words (tomorrow) and the project to put it in, Inbox unless one is picked."
     },
     "Reminder": {
-      "x": 3060,
-      "y": 10443,
+      "x": 2550,
+      "y": 10462,
       "w": 390,
       "text": "At its time a duty comes down as a banner over whatever is open, with Done and In 10 min; the same reminder waits in quick settings until it's done."
     },
@@ -2378,13 +2364,13 @@
       "x": 510,
       "y": 34071,
       "w": 390,
-      "text": "Accept moved the dentist and told the clinic; the card shrinks to what was done, with Undo, and the count above drops to 3. Send is a mail that cannot be taken back, so its first tap asks in the card itself. The rule is the phone's, from the tool's risk, and the same for every card."
+      "text": "Accept moved the dentist and told the clinic; the card shrinks to what was done, with Undo, and the count above drops to 4. Send is a mail that cannot be taken back, so its first tap asks in the card itself. The rule is the phone's, from the tool's risk, and the same for every card."
     },
     "TodayRest": {
       "x": 1020,
       "y": 34071,
       "w": 390,
-      "text": "Bruno's two calls come with his voice message written out, so Call back is a decision, not a chore. The building's 38 messages are read and summed up in one line that says there is nothing to do, with Got it. The list ends by saying so, and with what Carlos read overnight and when: on this phone, on the charger, nothing sent or changed without the person."
+      "text": "Bruno's two calls come with his voice message written out, so Call back is a decision, not a chore. The building's 38 messages are read and summed up in one line that says there is nothing to do, with Got it. What is due today in Tasks is a card here too, finished with Mark as done: Tasks has no today of its own. The list ends by saying so, and with what Carlos read overnight and when: on this phone, on the charger, nothing sent or changed without the person."
     },
     "TodayDone": {
       "x": 1530,

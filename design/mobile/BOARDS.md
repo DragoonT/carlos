@@ -61,11 +61,10 @@ Messages owns teal. Conversations are one place for now, kept as a pivot so it s
 - Notification: A message arrives over Files
 - QuickSettingsMessages: The same notification, waiting in Quick settings
 
-## Today · Nov 22
+## Tasks · Nov 22, revised Dec 13
 
-carlOS keeps track of what the person is working on. Tasks (crimson) holds projects, which can be anything (carlOS, a trip, the taxes), each with its own colour and what the lock screen may show of it (titles, counts or nothing), and duties, the things that come back every day, some at a time that reminds. Start leads with Today: the person, the day and the weather, the next things to do with their boxes, how many are done; then the messages, then the projects as live tiles, then the sites. The lock screen is Start locked: Today becomes the time, the progress and what is next; each project shows what it allows.
+carlOS keeps track of what the person is working on. Tasks (crimson) holds two places, projects and duties; what is due today is not a third place in Tasks but a card in Today (the feed band), finished there with Mark as done. Projects can be anything (carlOS, a trip, the taxes), which can be anything (carlOS, a trip, the taxes), each with its own colour and what the lock screen may show of it (titles, counts or nothing), and duties, the things that come back every day, some at a time that reminds. Start leads with Today: the person, the day and the weather, the next things to do with their boxes, how many are done; then the messages, then the projects as live tiles, then the sites. The lock screen is Start locked: Today becomes the time, the progress and what is next; each project shows what it allows.
 
-- TasksToday: Tasks: today
 - TasksProjects: Tasks: projects
 - TasksProject: A project
 - TasksProjectLock: What the lock screen shows of a project

@@ -2,7 +2,7 @@
 
 **Status: design, 2026-12-13, revised the same day.** Nothing of it is built. The phone's screens are
 drawn: `design/mobile`, the band "The feed: Today" (Today, TodayFinish, TodayRest, TodayDone,
-TodayNight, TodayLock, TodayHome); the desktop's are not yet.
+TodayNight, TodayLock, TodayHome), and Tasks without its today pivot; the desktop's are not yet.
 
 ## Contents
 
@@ -126,7 +126,8 @@ interface TodayCard {
 ## Where the work comes from
 
 The system's sources first, read by Carlos through the backend: mail (once carlOS has it), messages
-(SMS, RCS and the providers), calls and voicemail, the calendars, Tasks. Each source offers its
+(SMS, RCS and the providers), calls and voicemail, the calendars, and Tasks, whose today is a card
+here rather than a pivot of its own. Each source offers its
 tools (send, accept, move, call, mark read) through WebMCP or the backend, and Carlos's cards are
 built from those tools, so a card can only do what an app already allows.
 
@@ -169,11 +170,13 @@ A new level (6), for apps declaring the `today` use:
 - A card says what happened, why it is on top, what was prepared, and the taps that finish it.
 - What cannot be undone asks once more in the card; what was done keeps Undo.
 - What is going on now stays in the lock's and the home's glance.
+- One Today, by removing rather than adding: the page is Today; Tasks loses its "today" pivot
+  (what is due today is a card here, finished with Mark as done; Tasks keeps projects and duties);
+  Start's Today tile is the door to this page. The code drops Tasks' pivot in the same change that
+  ships the page, so nothing disappears before its replacement exists.
 
 ## Still open
 
-- The name. "Today" is also Tasks' first pivot and Start's tile, which already lead with the day;
-  folding Tasks' today into this page may be the right end.
 - How Carlos ranks, and how the "why" line stays honest.
 - How much work the phone's own model can do in a night on the SM7125, and what goes to the AI
   host.
