@@ -9,11 +9,13 @@ import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
+import { registerTools } from "@lightstart/webmcp";
 import { whenCarlos } from "@carlos/host";
 import call from "../models/call.js";
 import person from "../models/person.js";
 import record from "../models/record.js";
 import { groupRecents, matchingPeople, peopleWithNumbers, personRoute } from "../lib/phone.js";
+import { phoneTools } from "../lib/tools.js";
 
 /** @import { CallEntry, CallGroup, PersonEntry, PersonMatch, RecordEntry } from "../lib/phone.js" */
 /** @typedef {{ request: (method: string, args?: unknown[]) => Promise<unknown>, ready: Promise<unknown>, can: (name: string) => boolean }} Carlos */
@@ -58,6 +60,7 @@ class Phone extends Controller {
       this.width.value = snapshot.width;
     }));
     void this.refresh();
+    this.$own(registerTools(phoneTools(this)));
     return null;
   }
 

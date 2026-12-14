@@ -23,7 +23,8 @@
     "@lightstart/rpc": "link:../../../light/packages/rpc",
     "@carlos/host": "link:../../packages/carlos-host",
     "@carlos/models": "link:../../packages/carlos-models",
-    "@carlos/ui": "link:../../packages/carlos-ui"
+    "@carlos/ui": "link:../../packages/carlos-ui",
+    "@lightstart/webmcp": "link:../../../light/packages/webmcp"
   },
   "devDependencies": {
     "@iconify-json/lucide": "^1.2.157",

@@ -11,6 +11,7 @@ import { liveRows } from "@lightstart/light/model/binder";
 import { computed, effect, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
 import { t } from "@lightstart/i18n";
+import { registerTools } from "@lightstart/webmcp";
 import { whenCarlos } from "@carlos/host";
 import conversation from "../models/conversation.js";
 import message from "../models/message.js";
@@ -18,6 +19,7 @@ import person from "../models/person.js";
 import record from "../models/record.js";
 import { demo } from "../seed.js";
 import { conversationIdForHandle, digitsOf, draftOf, peopleIndex } from "../lib/messages.js";
+import { messagesTools } from "../lib/tools.js";
 
 /** @import { ConversationEntry, MessageEntry, PickedPerson } from "../lib/messages.js" */
 
@@ -125,6 +127,7 @@ class Messages extends Controller {
       this.draft.value = row.draft;
     });
     this.$own(() => applied.dispose());
+    this.$own(registerTools(messagesTools(this)));
     return null;
   }
 

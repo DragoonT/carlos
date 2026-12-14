@@ -9,11 +9,13 @@ import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
+import { registerTools } from "@lightstart/webmcp";
 import { whenCarlos } from "@carlos/host";
 import person from "../models/person.js";
 import record from "../models/record.js";
 import link from "../models/link.js";
 import { buildPersonCard, contactsOf, filterPeople, recordsOf, searchPeople, sortPeople, vcardOf } from "../lib/people.js";
+import { peopleTools } from "../lib/tools.js";
 
 /** @import { Person, PersonCard, RecordRow, LinkRow } from "../lib/people.js" */
 /** @typedef {{ request: (method: string, args?: unknown[]) => Promise<unknown>, ready: Promise<unknown> }} Carlos */
@@ -64,6 +66,7 @@ class People extends Controller {
   }
 
   connected() {
+    this.$own(registerTools(peopleTools(this)));
     this.$own(env.subscribe((snapshot) => {
       this.width.value = snapshot.width;
     }));
