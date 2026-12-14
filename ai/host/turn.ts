@@ -13,12 +13,8 @@ export interface TurnRequest {
   session?: string;
 }
 
-/** Parse a turn body, or say in one line why it is not one. */
-export const parseTurn = (body: Record<string, unknown>): TurnRequest | string => {
-  const agent = str(body["agent"]);
-  if (agent !== "claude" && agent !== "opencode") return 'agent must be "claude" or "opencode"';
-  if (typeof body["text"] !== "string") return "text must be a string";
-  const rawTools = body["tools"];
+/** The tools a turn or a `/v1/tools` body carries, or a line saying why they are not tools. */
+export const parseTools = (rawTools: unknown): TurnSpec["tools"] | string => {
   if (!Array.isArray(rawTools)) return "tools must be a list";
   const tools: TurnSpec["tools"] = [];
   for (const item of rawTools) {
@@ -30,6 +26,16 @@ export const parseTurn = (body: Record<string, unknown>): TurnRequest | string =
     const inputSchema = recordOf(tool["inputSchema"]);
     tools.push({ name, description, inputSchema: inputSchema ?? { type: "object", properties: {} } });
   }
+  return tools;
+};
+
+/** Parse a turn body, or say in one line why it is not one. */
+export const parseTurn = (body: Record<string, unknown>): TurnRequest | string => {
+  const agent = str(body["agent"]);
+  if (agent !== "claude" && agent !== "opencode") return 'agent must be "claude" or "opencode"';
+  if (typeof body["text"] !== "string") return "text must be a string";
+  const tools = parseTools(body["tools"]);
+  if (typeof tools === "string") return tools;
   const model = typeof body["model"] === "string" && body["model"].length > 0 ? body["model"] : undefined;
   const systemPrompt = typeof body["system"] === "string" && body["system"].length > 0 ? body["system"] : undefined;
   const session = typeof body["session"] === "string" && body["session"].length > 0 ? body["session"] : undefined;

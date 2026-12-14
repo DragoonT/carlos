@@ -215,6 +215,17 @@ After that, inside the session, `seal`/`open` are the session's Channels (phone'
 - `POST /v2/result` `{ session, m: seal(JSON { id, text, isError }) }` → `{ m: seal(JSON { ok: true }) }`
 - `POST /v2/cancel` `{ session, m: seal("cancel") }` → `{ m: seal(JSON { ok: true }) }`
 - `POST /v2/close` `{ session, m: seal("close") }` → `{ m: seal(JSON { ok: true }) }`
+
+Changing the tools while a turn runs, as a page registers or removes WebMCP tools (point 3 under
+"Proposal" in `docs/webmcp.md`):
+- `POST /v1/tools` `{ session, tools }` → `{ ok: true }`, with the token and from loopback as every
+  v1 request;
+- its sealed twin `POST /v2/tools` `{ session, m: seal(JSON { tools }) }` →
+  `{ m: seal(JSON { ok: true }) }`.
+The host replaces the session's tool list: on the running agent session when it has `updateTools`
+(Light's, which announces `notifications/tools/list_changed`), keeping the conversation; otherwise it
+updates the spec and the next turn starts a new process. An unknown session answers 404.
+
 A message that does not open (wrong key, replayed counter, tampered) answers 400 and changes nothing.
 A session idle for ten minutes is forgotten, and an unknown session answers 404; the phone then
 starts a new one, once, transparently.

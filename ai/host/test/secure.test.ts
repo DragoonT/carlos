@@ -146,6 +146,39 @@ test("a paired phone's turn streams the v1 events sealed, and a result releases 
   }
 });
 
+test("/v2/tools replaces the running session's tools, refuses a replay and an unknown session", async () => {
+  const state = await setup(true);
+  try {
+    const { channel, session } = await openSession(state);
+    const first = await post(state.host, "/v2/turn", {
+      session: channel.sessionId,
+      m: await sealJson(session, { agent: "claude", text: "no-call one", tools: TOOLS }),
+    });
+    assert.equal(first.status, 200);
+    const lines = new EventLines(first);
+    while ((await readEvent(lines, session)) !== null) {
+      // drain the turn
+    }
+
+    const more = [...TOOLS, { name: "vibrate", description: "Vibrate.", inputSchema: { type: "object", properties: {} } }];
+    const body = { session: channel.sessionId, m: await sealJson(session, { tools: more }) };
+    const updated = await post(state.host, "/v2/tools", body);
+    assert.equal(updated.status, 200);
+    const answer = (await updated.json()) as Record<string, unknown>;
+    assert.deepEqual(await openJson(session, String(answer["m"])), { ok: true });
+    assert.equal(state.fake.sessions.length, 1, "the running process took the new list");
+    assert.equal(state.fake.sessions[0]?.toolUpdates[0]?.length, 2);
+
+    const replayed = await post(state.host, "/v2/tools", body);
+    assert.equal(replayed.status, 400);
+
+    const unknown = await post(state.host, "/v2/tools", { session: "no-such", m: encodeBase64(new Uint8Array(48)) });
+    assert.equal(unknown.status, 404);
+  } finally {
+    await state.cleanup();
+  }
+});
+
 test("a replayed result body answers 400 and does not deliver twice", async () => {
   const state = await setup(true);
   try {

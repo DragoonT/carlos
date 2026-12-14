@@ -18,13 +18,22 @@ class FakeSession implements AgentSession {
   readonly request: AgentRequest;
   readonly prompts: string[] = [];
   readonly calls: RecordedCall[] = [];
+  readonly toolUpdates: AgentRequest["tools"][] = [];
   cancelled = false;
   closed = false;
   private release: (() => void) | null = null;
 
-  constructor(index: number, request: AgentRequest) {
+  constructor(index: number, request: AgentRequest, withUpdateTools: boolean) {
     this.index = index;
     this.request = request;
+    if (!withUpdateTools) {
+      (this as { updateTools?: unknown }).updateTools = undefined;
+    }
+  }
+
+  async updateTools(tools: AgentRequest["tools"]): Promise<void> {
+    this.toolUpdates.push(tools);
+    this.request.tools = tools;
   }
 
   async *prompt(text: string): AsyncIterable<AgentEvent> {
@@ -70,9 +79,14 @@ class FakeSession implements AgentSession {
 /** The scripted factory the protocol tests inject. */
 export class FakeAgents {
   readonly sessions: FakeSession[] = [];
+  private readonly withUpdateTools: boolean;
+
+  constructor(options: { updateTools?: boolean } = {}) {
+    this.withUpdateTools = options.updateTools !== false;
+  }
 
   readonly start: StartAgent = (request) => {
-    const session = new FakeSession(this.sessions.length, request);
+    const session = new FakeSession(this.sessions.length, request, this.withUpdateTools);
     this.sessions.push(session);
     return session;
   };

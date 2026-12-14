@@ -104,6 +104,7 @@ tab) may call the host across origins; it answers their preflight and names them
 | `GET /v1/health` | `{ ok: true, name: <host name>, agents: ["claude", "opencode"] }` |
 | `POST /v1/turn` | NDJSON, one event per line, until the turn ends |
 | `POST /v1/result` | `{ ok: true }`, or 404 when no such call waits |
+| `POST /v1/tools` | `{ ok: true }`, replaces the session's tool list, or 404 when no such session |
 | `POST /v1/cancel` | `{ ok: true }`, cancels the session's current turn |
 | `POST /v1/close` | `{ ok: true }`, closes the session's agent process |
 
@@ -158,6 +159,16 @@ One agent process per session id, kept across turns while the agent, its model, 
 (names and schemas) and the system prompt stay the same. A change starts a new process under the
 same id. One turn runs at a time per session; a second `POST /v1/turn` while one runs answers 409.
 A session idle for ten minutes is closed.
+
+### Changing the tools mid-turn
+
+A page on the phone registers and removes WebMCP tools while a turn runs, so the phone can replace
+the list without starting another turn: `POST /v1/tools` (or sealed `POST /v2/tools` with the
+paired phone) takes `{ session, tools }` and answers `{ ok: true }`; an unknown session answers 404.
+The host calls `updateTools` on the running agent session when it has it (`@lightstart/agents`), so
+the agent keeps the conversation and is told the list changed. Until Light has it, the fallback
+updates the session's spec and the next turn starts a new process with the new list; that fallback
+goes when Light has `updateTools`.
 
 ## Tests
 

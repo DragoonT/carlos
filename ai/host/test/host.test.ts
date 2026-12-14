@@ -19,9 +19,9 @@ const TOOLS = [
   },
 ];
 
-const makeHost = async (options?: { callTimeoutMs?: number; idleMs?: number }): Promise<{ host: Host; fake: FakeAgents }> => {
-  const fake = new FakeAgents();
-  const host = await createHost({ token: TOKEN, start: fake.start, port: 0, ...options });
+const makeHost = async (options?: { callTimeoutMs?: number; idleMs?: number; updateTools?: boolean }): Promise<{ host: Host; fake: FakeAgents }> => {
+  const fake = new FakeAgents({ updateTools: options?.updateTools });
+  const host = await createHost({ token: TOKEN, start: fake.start, port: 0, callTimeoutMs: options?.callTimeoutMs, idleMs: options?.idleMs });
   return { host, fake };
 };
 
@@ -139,6 +139,61 @@ test("a changed tool list starts a new process under the same id", async () => {
     assert.equal(secondEvents[0]?.["session"], session);
     assert.equal(fake.sessions.length, 2);
     assert.equal(fake.sessions[1]?.request.tools.length, 2);
+  } finally {
+    await host.close();
+  }
+});
+
+test("/v1/tools replaces the running session's tools without a new process", async () => {
+  const { host, fake } = await makeHost();
+  try {
+    const first = await openTurn(host, { agent: "claude", text: "no-call one", tools: TOOLS });
+    const session = String((await first.all())[0]?.["session"]);
+
+    const more = [...TOOLS, { name: "vibrate", description: "Vibrate.", inputSchema: { type: "object", properties: {} } }];
+    const updated = await post(host, "/v1/tools", { session, tools: more });
+    assert.equal(updated.status, 200);
+    assert.deepEqual(await updated.json(), { ok: true });
+
+    assert.equal(fake.sessions.length, 1, "the running process took the new list");
+    assert.equal(fake.sessions[0]?.toolUpdates.length, 1);
+    assert.equal(fake.sessions[0]?.toolUpdates[0]?.length, 2);
+
+    const second = await openTurn(host, { agent: "claude", text: "no-call two", tools: more, session });
+    await second.all();
+    assert.equal(fake.sessions.length, 1, "the next turn reused the updated process");
+    assert.deepEqual(fake.sessions[0]?.prompts, ["no-call one", "no-call two"]);
+  } finally {
+    await host.close();
+  }
+});
+
+test("/v1/tools without updateTools starts a new process on the next turn", async () => {
+  const { host, fake } = await makeHost({ updateTools: false });
+  try {
+    const first = await openTurn(host, { agent: "claude", text: "no-call one", tools: TOOLS });
+    const session = String((await first.all())[0]?.["session"]);
+
+    const more = [...TOOLS, { name: "vibrate", description: "Vibrate.", inputSchema: { type: "object", properties: {} } }];
+    const updated = await post(host, "/v1/tools", { session, tools: more });
+    assert.equal(updated.status, 200);
+    assert.equal(fake.sessions.length, 1, "no process starts until the next turn");
+
+    const second = await openTurn(host, { agent: "claude", text: "no-call two", tools: more, session });
+    const events = await second.all();
+    assert.equal(events[0]?.["session"], session);
+    assert.equal(fake.sessions.length, 2, "the next turn started a new process");
+    assert.equal(fake.sessions[1]?.request.tools.length, 2);
+  } finally {
+    await host.close();
+  }
+});
+
+test("/v1/tools for an unknown session answers 404", async () => {
+  const { host } = await makeHost();
+  try {
+    const answer = await post(host, "/v1/tools", { session: "no-such-session", tools: TOOLS });
+    assert.equal(answer.status, 404);
   } finally {
     await host.close();
   }

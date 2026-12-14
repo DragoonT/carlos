@@ -8,7 +8,7 @@ import { hostname } from "node:os";
 import { recordOf, str } from "@lightstart/lib/json.ts";
 import type { KeyPair } from "@carlos/pair";
 import { HostSessions, type StartAgent } from "./sessions.ts";
-import { parseTurn } from "./turn.ts";
+import { parseTools, parseTurn } from "./turn.ts";
 import { SecureSessions } from "./secure.ts";
 import type { PairingWindow, PhoneStore } from "./pairing.ts";
 
@@ -166,6 +166,11 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       send(res, reply.status, reply.body);
       return;
     }
+    if (path === "/v2/tools") {
+      const reply = await secure.tools(record);
+      send(res, reply.status, reply.body);
+      return;
+    }
     fail(res, 404, "not found");
   };
 
@@ -222,6 +227,19 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       }
       if (path === "/v1/result") {
         result(record, res);
+        return;
+      }
+      if (path === "/v1/tools") {
+        const tools = parseTools(record["tools"]);
+        if (typeof tools === "string") {
+          fail(res, 400, tools);
+          return;
+        }
+        if (!(await sessions.updateTools(str(record["session"]), tools))) {
+          fail(res, 404, "no such session");
+          return;
+        }
+        send(res, 200, { ok: true });
         return;
       }
       if (path === "/v1/cancel") {

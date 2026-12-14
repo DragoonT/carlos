@@ -17,7 +17,7 @@ import {
   type Session,
 } from "@carlos/pair";
 import { HttpChannel } from "./channel.ts";
-import { parseTurn } from "./turn.ts";
+import { parseTools, parseTurn } from "./turn.ts";
 import type { PhoneStore } from "./pairing.ts";
 import type { HostSessions } from "./sessions.ts";
 
@@ -248,6 +248,29 @@ export class SecureSessions {
     const isError = record["isError"] === true;
     if (!this.sessions.answer(active.id, str(record["id"]), text, isError)) {
       return { status: 404, body: { ok: false, message: "no such call is waiting" } };
+    }
+    this.touch(active);
+    return this.sealedReply(active, { ok: true });
+  }
+
+  /** Answer `/v2/tools`: open `{ tools }` and replace the session's tool list. */
+  async tools(body: Record<string, unknown>): Promise<SecureReply> {
+    const active = this.active.get(str(body["session"]));
+    if (active === undefined) return { status: 404, body: { ok: false, message: "no such session" } };
+    const plaintext = await this.openMessage(active, body);
+    if (typeof plaintext === "string") return { status: 400, body: { ok: false, message: plaintext } };
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(new TextDecoder().decode(plaintext));
+    } catch {
+      return { status: 400, body: { ok: false, message: "the tools are not JSON" } };
+    }
+    const record = recordOf(parsed);
+    if (record === null) return { status: 400, body: { ok: false, message: "the tools are not an object" } };
+    const tools = parseTools(record["tools"]);
+    if (typeof tools === "string") return { status: 400, body: { ok: false, message: tools } };
+    if (!(await this.sessions.updateTools(active.id, tools))) {
+      return { status: 404, body: { ok: false, message: "no such session" } };
     }
     this.touch(active);
     return this.sealedReply(active, { ok: true });
