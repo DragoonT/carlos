@@ -1,7 +1,7 @@
 // node-only
 /**
  * @file Runs Studio's variable-form browser test through `light test`, one file
- * at a time, so `light test @lightstart/studio` covers it beside the node tests.
+ * at a time, so `node --test` covers it beside the node tests.
  */
 
 import { spawnSync } from "node:child_process";

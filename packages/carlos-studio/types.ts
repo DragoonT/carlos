@@ -207,7 +207,7 @@ export interface Positioning {
 }
 
 /**
- * @lightstart/studio: public types
+ * @carlos/studio: public types
  */
 
 export type ClipType =
