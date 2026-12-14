@@ -32,6 +32,9 @@ export default {
     mute: "Silenciar",
     unmute: "Ativar som",
     stopRecording: "Parar gravação",
+    recording: "Gravando",
+    on: "Ligado",
+    off: "Desligado",
     using: "{who} está usando {permission}",
   },
   tray: {

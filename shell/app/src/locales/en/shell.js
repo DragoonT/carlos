@@ -32,6 +32,9 @@ export default {
     mute: "Mute",
     unmute: "Unmute",
     stopRecording: "Stop recording",
+    recording: "Recording",
+    on: "On",
+    off: "Off",
     using: "{who} is using the {permission}",
   },
   tray: {
