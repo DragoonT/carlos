@@ -21,6 +21,7 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 <!-- CATALOGUE:START -->
 | App | What it is | Kind | Layouts | Last tested on |
 |---|---|---|---|---|
+| [Carousel](carousel/) | Arrange a carousel: slides in order, crops, covers, alt text and a caption, exported as a numbered set. | light | phone, desktop | not tested yet |
 | [ChatGPT](chatgpt/) | ChatGPT: OpenAI's assistant for questions, writing and ideas. | site | phone, desktop | not tested yet |
 | [Claude](claude/) | Claude: Anthropic's assistant for writing, thinking and working through problems. | site | phone, desktop | not tested yet |
 | [DeepSeek](deepseek/) | DeepSeek: a chat assistant for questions, writing and code. | site | phone, desktop | not tested yet |
@@ -30,6 +31,7 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [GitHub](github/) | GitHub: browse and manage the repositories you work on, in the browser. | site | phone, desktop | not tested yet |
 | [Hacker News](hacker-news/) | Hacker News: what the technology world is talking about, ranked by the community. | site | phone, desktop | not tested yet |
 | [Mustache](home-mustache/) | The lock opened: what waits in a few lines, and the apps as words in blocks you swipe, on the lock's cobalt and cream. | home | phone | not tested yet |
+| [Image](image/) | Make one image: a photo retouched and cropped, or a designed card, exported as an image. | light | phone, desktop | not tested yet |
 | [Instagram](instagram/) | Instagram: photos, stories and reels from the people you follow. | site | phone, desktop | not tested yet |
 | [Português (ABNT2)](keyboard-abnt2/) | The Brazilian layout: ç on the home row and Portuguese's accents on a long press, drawn by carlOS's keyboard. | keyboard | phone | not tested yet |
 | [Lobsters](lobsters/) | Lobsters: a small, focused community's links on computing and technology. | site | phone, desktop | not tested yet |

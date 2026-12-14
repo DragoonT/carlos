@@ -2,6 +2,45 @@
   "base": "https://raw.githubusercontent.com/trycarlos/carlos/main/apps/",
   "apps": [
     {
+      "id": "carousel",
+      "kind": "light",
+      "name": "Carousel",
+      "description": "Arrange a carousel: slides in order, crops, covers, alt text and a caption, exported as a numbered set.",
+      "icon": {
+        "name": "layers",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#5b4ee8",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:pictures",
+        "library:read"
+      ],
+      "version": "0.1.0",
+      "filesHash": "3b9ffb12273a504fc6647f03a600a4a8c0ed3da2bf4c96d33fd4c78b69762e18",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6
+    },
+    {
       "id": "chatgpt",
       "kind": "site",
       "name": "ChatGPT",
@@ -337,6 +376,45 @@
       "source": "catalogue",
       "tested": [],
       "api": 5
+    },
+    {
+      "id": "image",
+      "kind": "light",
+      "name": "Image",
+      "description": "Make one image: a photo retouched and cropped, or a designed card, exported as an image.",
+      "icon": {
+        "name": "image",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#6a00ff",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:pictures",
+        "library:read"
+      ],
+      "version": "0.1.0",
+      "filesHash": "fc2e5cb7f8afc19377f2500618d3e52bdc3fbbe0793b9c344628660b980d0cc9",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6
     },
     {
       "id": "instagram",
@@ -759,7 +837,7 @@
         "media"
       ],
       "version": "0.1.0",
-      "filesHash": "4719f62eedbd780c896ca54e68e315b5d2ee0474e473d01057e1cb2a144b84ce",
+      "filesHash": "844a06c2f31b7e2077dd530a92240c2b1ed5cd27bb30b4c11ee010ac8ff15d0d",
       "lock": null,
       "home": null,
       "source": "catalogue",
