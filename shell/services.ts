@@ -16,6 +16,7 @@ import type { Music } from "./src/music.ts";
 import { musicService } from "./src/music.ts";
 import { Library, libraryService } from "./src/library.ts";
 import { Transcribe, transcribeService } from "./src/transcribe.ts";
+import { Importers, importersService } from "./src/importers.ts";
 import type { Camera } from "./src/camera.ts";
 import { cameraService } from "./src/camera.ts";
 import { Capture, captureService } from "./src/capture.ts";
@@ -69,6 +70,7 @@ export interface Parts {
   music: Music;
   library?: Library;
   transcribe?: Transcribe;
+  importers?: Importers;
   camera: Camera;
   capture?: Capture;
   me: Me;
@@ -100,6 +102,7 @@ export const composeServices = (parts: Parts): Service[] => {
   const activity = parts.activity ?? new Activity({ dir: stateDir, emit: (event, value) => parts.app.emit(event, value) });
   const library = parts.library ?? new Library({ home: parts.files.home, dir: stateDir, emit: (event, value) => parts.app.emit(event, value) });
   const transcribe = parts.transcribe ?? new Transcribe({ home: parts.files.home, dir: stateDir, library, emit: (event, value) => parts.app.emit(event, value) });
+  const importers = parts.importers ?? new Importers({ home: parts.files.home, passwords: parts.passwords, library });
   const capture = parts.capture ?? new Capture({ home: parts.files.home, library, emit: (event, value) => parts.app.emit(event, value) });
   const gatt = parts.gatt ?? new BluetoothGatt({ dir: stateDir, emit: (event, value) => parts.app.emit(event, value) });
   const heart = parts.heart ?? new Heart({ dir: stateDir, workout, gatt, emit: (event, value) => parts.app.emit(event, value) });
@@ -112,6 +115,7 @@ export const composeServices = (parts: Parts): Service[] => {
     musicService(parts.music),
     libraryService(library),
     transcribeService(transcribe),
+    importersService(importers),
     cameraService(parts.camera, parts.photos),
     captureService(capture),
     meService(parts.me),

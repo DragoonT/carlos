@@ -117,6 +117,10 @@ export interface Api {
   transcribeCancel(id: string): boolean;
   /** The transcription queue: whether an engine is there, which, and each job's state. */
   transcribeState(): TranscribeState;
+  /** Search one stock provider's catalogue: a page of items, or why it cannot answer (no key, offline). */
+  importSearch(provider: string, query: string, page: number): ImportSearchAnswer;
+  /** Download one item (a search result's id, or an https URL) into the kind's Imported folder. */
+  importItem(provider: string, idOrUrl: string): ImportResult;
   /** The speech model and the engine that reads it: what is there, what is downloading, what is missing. */
   speechModelState(): SpeechModelState;
   /** Download a speech model over HTTPS from Hugging Face; progress arrives as `speechModel` events. */
@@ -1772,4 +1776,73 @@ export interface TimeZoneEntry {
   zone: string;
   /** ISO 3166 alpha-2 codes. */
   countries: string[];
+}
+
+// The media importers (shell/src/importers.ts): a stock search and what an import wrote.
+/** The kind of file an item is, as the library and the picker see it. */
+export type ImportKind = "image" | "video" | "audio" | "gif";
+
+/** The providers. Pexels's photos and videos share a key but search different endpoints. */
+export type ImportProvider =
+  | "pexels-photos"
+  | "pexels-videos"
+  | "giphy"
+  | "tenor"
+  | "jamendo"
+  | "freesound"
+  | "youtube"
+  | "url";
+
+/** One result of a stock search, with the file's URL and the page it came from. */
+export interface ImportSearchItem {
+  /** The provider's own item id, prefixed by the provider, so importItem can find it again. */
+  id: string;
+  provider: ImportProvider;
+  kind: ImportKind;
+  title: string;
+  author: string;
+  licence: string;
+  /** The file itself. For YouTube this is the watch page; yt-dlp fetches the file. */
+  url: string;
+  /** A thumbnail or a still. */
+  preview: string;
+  /** The page a person would credit. */
+  page: string;
+  width?: number;
+  height?: number;
+  /** Milliseconds, as the library keeps it. */
+  duration?: number;
+}
+
+export interface ImportSearchResult {
+  items: ImportSearchItem[];
+  /** The next page number, when the provider says there is one. */
+  next?: number;
+}
+
+/** A provider that cannot answer: no key, no network, or no yt-dlp. */
+export interface ImportUnavailable {
+  unavailable: string;
+}
+
+export type ImportSearchAnswer = ImportSearchResult | ImportUnavailable;
+
+/** The facts kept beside an imported file, for the library's lineage. */
+export interface ImportFacts {
+  title: string;
+  provider: ImportProvider;
+  source: string;
+  author: string;
+  licence: string;
+  page: string;
+}
+
+export interface ImportResult {
+  /** The file's path relative to the home, with forward slashes. */
+  path: string;
+  mime: string;
+  kind: ImportKind;
+  size: number;
+  provider: ImportProvider;
+  facts: ImportFacts;
 }

@@ -52,73 +52,18 @@ import { parseJson, recordOf } from "../host/check.ts";
 import { run as defaultRun, type Runner } from "../host/run.ts";
 import { asyncMethod, defineService, type Service } from "../host/service.ts";
 
-/** The kind of file an item is, as the library and the picker see it. */
-export type ImportKind = "image" | "video" | "audio" | "gif";
+import type {
+  ImportFacts,
+  ImportKind,
+  ImportProvider,
+  ImportResult,
+  ImportSearchAnswer,
+  ImportSearchItem,
+  ImportSearchResult,
+  ImportUnavailable,
+} from "../contract.ts";
 
-/** The providers. Pexels's photos and videos share a key but search different endpoints. */
-export type ImportProvider =
-  | "pexels-photos"
-  | "pexels-videos"
-  | "giphy"
-  | "tenor"
-  | "jamendo"
-  | "freesound"
-  | "youtube"
-  | "url";
-
-/** One result of a stock search, with the file's URL and the page it came from. */
-export interface ImportSearchItem {
-  /** The provider's own item id, prefixed by the provider, so importItem can find it again. */
-  id: string;
-  provider: ImportProvider;
-  kind: ImportKind;
-  title: string;
-  author: string;
-  licence: string;
-  /** The file itself. For YouTube this is the watch page; yt-dlp fetches the file. */
-  url: string;
-  /** A thumbnail or a still. */
-  preview: string;
-  /** The page a person would credit. */
-  page: string;
-  width?: number;
-  height?: number;
-  /** Milliseconds, as the library keeps it. */
-  duration?: number;
-}
-
-export interface ImportSearchResult {
-  items: ImportSearchItem[];
-  /** The next page number, when the provider says there is one. */
-  next?: number;
-}
-
-/** A provider that cannot answer: no key, no network, or no yt-dlp. */
-export interface ImportUnavailable {
-  unavailable: string;
-}
-
-export type ImportSearchAnswer = ImportSearchResult | ImportUnavailable;
-
-/** The facts kept beside an imported file, for the library's lineage. */
-export interface ImportFacts {
-  title: string;
-  provider: ImportProvider;
-  source: string;
-  author: string;
-  licence: string;
-  page: string;
-}
-
-export interface ImportResult {
-  /** The file's path relative to the home, with forward slashes. */
-  path: string;
-  mime: string;
-  kind: ImportKind;
-  size: number;
-  provider: ImportProvider;
-  facts: ImportFacts;
-}
+export type { ImportFacts, ImportKind, ImportProvider, ImportResult, ImportSearchAnswer, ImportSearchItem, ImportSearchResult, ImportUnavailable };
 
 /** The part of carlOS's password store the importers read. */
 export interface SecretReader {
@@ -844,7 +789,7 @@ export class Importers {
     let received = 0;
     const fd = openSync(part, "w");
     try {
-      if (response.body !== null && typeof response.body.getReader === "function") {
+      if (response.body !== null) {
         const reader = response.body.getReader();
         for (;;) {
           const chunk = await reader.read();

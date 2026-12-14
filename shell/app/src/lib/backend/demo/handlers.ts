@@ -1741,6 +1741,9 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     return Promise.resolve(true);
   });
   app.handle("transcribeState", () => Promise.resolve(demoTranscribeState()));
+  // The importers: the demo has no keys and no network, so every stock provider says so plainly.
+  app.handle("importSearch", () => Promise.resolve({ unavailable: "needs a key" }));
+  app.handle("importItem", () => Promise.reject(new Error("the demo imports nothing")));
 
   // The speech model: Download runs to done in four steps, Cancel stops it, Remove makes it missing again.
   const demoSpeechProgress = (state: "downloading" | "done" | "cancelled" | "removed") =>
