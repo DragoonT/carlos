@@ -1,0 +1,33 @@
+{
+  "kind": "light",
+  "id": "audio",
+  "name": "Audio",
+  "description": "Record and cut sound: a voice-over, an episode, a music bed; edited by its transcript, levels and noise reduction, exported as audio or handed to Video.",
+  "icon": {
+    "name": "mic"
+  },
+  "color": "#a0522d",
+  "categories": [
+    "Make"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1440,
+    "height": 900,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "files:music",
+    "library:read",
+    "library:write",
+    "microphone"
+  ],
+  "api": 6,
+  "version": "0.1.0",
+  "tested": []
+}

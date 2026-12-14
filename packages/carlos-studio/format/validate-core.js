@@ -27,7 +27,8 @@ const KF_PROPS = new Set([
   "dx", "dy", "textReveal",
 ]);
 const MASK_TYPES = new Set(["alpha", "luma", "shape"]);
-const PROJECT_KINDS = new Set(["video", "image", "carousel"]);
+const PROJECT_KINDS = new Set(["video", "image", "carousel", "audio"]);
+const AUDIO_EXTENSION = "carlos:audio";
 
 /** @param {unknown} v @returns {v is number} */
 const num = (v) => typeof v === "number" && Number.isFinite(v);
@@ -126,8 +127,33 @@ export const createValidator = (facts) => {
 
     const meta = scene.meta;
     if (!meta || !isObj(meta)) { err(`${label}: missing meta`); return out; }
-    for (const k of ["width", "height", "fps", "duration"])
-      if (!num(meta[k]) || meta[k] <= 0) err(`${label}: meta.${k} must be a positive number`);
+    const extensions = isObj(scene.extensions) ? scene.extensions : {};
+    const audio = isObj(extensions[AUDIO_EXTENSION]) ? /** @type {Record<string, unknown>} */ (extensions[AUDIO_EXTENSION]) : null;
+    const isAudio = audio !== null || meta.sampleRate !== undefined;
+    if (!num(meta.duration) || meta.duration <= 0) err(`${label}: meta.duration must be a positive number`);
+    if (!isAudio)
+      for (const k of ["width", "height", "fps"])
+        if (!num(meta[k]) || meta[k] <= 0) err(`${label}: meta.${k} must be a positive number`);
+    if (meta.sampleRate !== undefined && (!num(meta.sampleRate) || meta.sampleRate <= 0))
+      err(`${label}: meta.sampleRate must be a positive number`);
+    if (audio !== null) {
+      const cuts = audio.cuts;
+      if (cuts !== undefined)
+        if (!isArr(cuts)) err(`${label}: ${AUDIO_EXTENSION}.cuts must be an array`);
+        else cuts.forEach((/** @type {unknown} */ value, /** @type {number} */ ci) => {
+          const cut = isObj(value) ? value : null;
+          if (!cut || !num(cut.start) || !num(cut.end) || cut.start < 0 || cut.end <= cut.start)
+            err(`${label}: ${AUDIO_EXTENSION}.cuts[${ci}] needs numbers with 0 <= start < end (ms)`);
+        });
+      const noise = audio.noise;
+      if (noise !== undefined)
+        if (!isObj(noise)) err(`${label}: ${AUDIO_EXTENSION}.noise must be an object`);
+        else {
+          if (noise.on !== undefined && typeof noise.on !== "boolean") err(`${label}: ${AUDIO_EXTENSION}.noise.on must be true or false`);
+          if (noise.strength !== undefined && (!num(noise.strength) || noise.strength < 0 || noise.strength > 1))
+            err(`${label}: ${AUDIO_EXTENSION}.noise.strength must be 0 to 1`);
+        }
+    }
     validateMarkup(scene, label, err);
     if (meta.bind !== undefined || meta.when !== undefined) validateMarkup({ bind: meta.bind, when: meta.when }, `${label}.meta`, err);
     const pageRepeat = scene.repeat;
@@ -193,7 +219,14 @@ export const createValidator = (facts) => {
         const boundSrc = isObj(l.bind) && !isArr(l.bind) && l.bind.src !== undefined && !l.src;
         if (!boundSrc && (!l.src || !MEDIA_URI.test(String(l.src)))) err(`${where}: audio needs a ${facts.MEDIA_URI_PREFIX}... src`);
         if (!num(l.start) || l.start < 0) err(`${where}: start must be >= 0`);
-        if ((Number(l.out ?? 0) - Number(l.in ?? 0)) <= 0) err(`${where}: out - in must be > 0`);
+        const hasSpan = l.out !== undefined || l.in !== undefined;
+        if (hasSpan) {
+          if ((Number(l.out ?? 0) - Number(l.in ?? 0)) <= 0) err(`${where}: out - in must be > 0`);
+        } else if (!num(l.duration) || l.duration <= 0) err(`${where}: audio needs duration > 0 (or out > in)`);
+        if (l.trimStart !== undefined && (!num(l.trimStart) || l.trimStart < 0)) err(`${where}: trimStart must be a number >= 0`);
+        if (l.gain !== undefined && !num(l.gain)) err(`${where}: gain must be a number`);
+        for (const key of ["fadeIn", "fadeOut"])
+          if (l[key] !== undefined && (!num(l[key]) || l[key] < 0)) err(`${where}: ${key} must be a number >= 0`);
       }
 
       if (l.type === "text") {

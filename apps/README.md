@@ -21,6 +21,7 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 <!-- CATALOGUE:START -->
 | App | What it is | Kind | Layouts | Last tested on |
 |---|---|---|---|---|
+| [Audio](audio/) | Record and cut sound: a voice-over, an episode, a music bed; edited by its transcript, levels and noise reduction, exported as audio or handed to Video. | light | phone, desktop | not tested yet |
 | [Carousel](carousel/) | Arrange a carousel: slides in order, crops, covers, alt text and a caption, exported as a numbered set. | light | phone, desktop | not tested yet |
 | [ChatGPT](chatgpt/) | ChatGPT: OpenAI's assistant for questions, writing and ideas. | site | phone, desktop | not tested yet |
 | [Claude](claude/) | Claude: Anthropic's assistant for writing, thinking and working through problems. | site | phone, desktop | not tested yet |
@@ -39,6 +40,7 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [Mustache](lock-mustache/) | The time stacked large on the boot splash's cobalt, what waits in a few lines, and a mustache to slide into the lock. | lockscreen | phone, desktop | not tested yet |
 | [Minesweeper](minesweeper/) | Clear every safe square, flag the mines and keep the clock down. | light | phone, desktop | not tested yet |
 | [Notes](notes/) | Keep short notes: write, edit and delete them on your phone or desktop. | light | phone, desktop | not tested yet |
+| [Posts](posts/) | Plan and publish: ideas and hooks, the calendar, a post and its variants, series that recur, and results. | light | phone, desktop | not tested yet |
 | [Proton Mail](proton-mail/) | Proton Mail: encrypted email that keeps your messages private. | site | phone, desktop | not tested yet |
 | [Solitaire](solitaire/) | Klondike solitaire: draw one or three and bring every card home. | light | phone, desktop | not tested yet |
 | [Telegram](telegram/) | Telegram: fast messaging, groups and channels on the web. | site | phone, desktop | not tested yet |

@@ -1,0 +1,540 @@
+@import "../.light/components.css";
+
+/* Audio: the waveform and its transcript, in carlOS's Night theme with the app's teal kept for
+   its mark, the playhead and the selected words. */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas-background, #0c0e15);
+  color: var(--text-color, #eef0f4);
+  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(audio-root) {
+  display: block;
+  height: 100%;
+  --aud-accent: #a0522d;
+  --aud-accent-soft: #62d9d5;
+  --carlos-audio-wave: #7fe6df;
+  --carlos-audio-cut: rgba(12, 14, 21, 0.55);
+  --carlos-audio-cut-line: rgba(238, 240, 244, 0.32);
+  --carlos-audio-grid: rgba(238, 240, 244, 0.12);
+}
+
+:where(audio-root) .aud-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--canvas-background, #0c0e15);
+  color: var(--text-color, #eef0f4);
+}
+
+:where(audio-root) .aud-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex: none;
+  padding: 12px var(--layout-margin, 20px) 8px;
+  border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+}
+
+:where(audio-root) .aud-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-color, #eef0f4);
+  text-decoration: none;
+}
+
+:where(audio-root) .aud-bar-name {
+  max-width: 46vw;
+  overflow: hidden;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(audio-root) .aud-spacer {
+  flex: 1;
+}
+
+:where(audio-root) .aud-link {
+  color: var(--text-secondary, #9ca3af);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+:where(audio-root) .aud-link:hover {
+  color: var(--text-color, #eef0f4);
+}
+
+:where(audio-root) .aud-hint {
+  color: var(--text-muted, #6b7280);
+  font-size: 13px;
+}
+
+:where(audio-root) .aud-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:where(audio-root) .aud-place {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+:where(audio-root) .aud-place.detail {
+  position: relative;
+}
+
+:where(audio-root) .aud-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px var(--layout-margin, 20px) 28px;
+}
+
+:where(audio-root) .aud-section {
+  margin-bottom: 24px;
+}
+
+:where(audio-root) .aud-section-head,
+:where(audio-root) .aud-transcript-head,
+:where(audio-root) .aud-control-head,
+:where(audio-root) .aud-export-actions,
+:where(audio-root) .aud-transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+:where(audio-root) .aud-section-head,
+:where(audio-root) .aud-transcript-head {
+  margin-bottom: 10px;
+}
+
+:where(audio-root) .aud-section-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+:where(audio-root) .aud-label {
+  margin: 0;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+:where(audio-root) .aud-action {
+  padding: 7px 12px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.14));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-color, #eef0f4);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+:where(audio-root) .aud-action:hover {
+  border-color: var(--aud-accent-soft);
+}
+
+:where(audio-root) .aud-action.primary {
+  border-color: transparent;
+  background: var(--aud-accent);
+  color: var(--color-on-primary, #ffffff);
+  font-weight: 600;
+}
+
+:where(audio-root) .aud-action.record {
+  border-color: var(--aud-accent);
+  color: var(--aud-accent-soft);
+}
+
+:where(audio-root) .aud-action.record.on {
+  background: var(--color-danger, #f0938e);
+  border-color: transparent;
+  color: var(--color-on-primary, #ffffff);
+}
+
+:where(audio-root) .aud-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:where(audio-root) .aud-quiet {
+  margin: 0;
+  padding: 18px 0;
+  color: var(--text-muted, #6b7280);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+:where(audio-root) .aud-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+:where(audio-root) .aud-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.07));
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(audio-root) .aud-row:hover {
+  background: var(--color-hover, rgba(255, 255, 255, 0.03));
+}
+
+:where(audio-root) .aud-row-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--aud-accent);
+  color: var(--color-on-primary, #ffffff);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:where(audio-root) .aud-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+:where(audio-root) .aud-row-name {
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(audio-root) .aud-row-meta {
+  color: var(--text-muted, #6b7280);
+  font-size: 13px;
+}
+
+:where(audio-root) .aud-row-chevron {
+  margin-left: auto;
+  color: var(--text-muted, #6b7280);
+  font-size: 22px;
+}
+
+:where(audio-root) .aud-hint-line {
+  margin: 12px 0 0;
+  color: var(--text-muted, #6b7280);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+:where(audio-root) .aud-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+:where(audio-root) .aud-wave-wrap {
+  position: relative;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-radius: 14px;
+  background: var(--color-surface, #1b1e26);
+  overflow: hidden;
+}
+
+:where(audio-root) .aud-wave {
+  display: block;
+  width: 100%;
+  height: 190px;
+  cursor: crosshair;
+}
+
+:where(audio-root) .aud-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--aud-accent);
+  box-shadow: 0 0 0 1px var(--color-surface, #1b1e26);
+  pointer-events: none;
+}
+
+:where(audio-root) .aud-play {
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--aud-accent);
+  color: var(--color-on-primary, #ffffff);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(audio-root) .aud-play:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:where(audio-root) .aud-time {
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(audio-root) .aud-level {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-field, rgba(255, 255, 255, 0.08));
+  overflow: hidden;
+}
+
+:where(audio-root) .aud-level-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--aud-accent);
+  transition: width 60ms linear;
+}
+
+:where(audio-root) .aud-error {
+  margin: 0;
+  color: var(--color-danger, #f0938e);
+  font-size: 13px;
+}
+
+:where(audio-root) .aud-transcript,
+:where(audio-root) .aud-controls,
+:where(audio-root) .aud-export {
+  margin-bottom: 24px;
+}
+
+:where(audio-root) .aud-progress {
+  color: var(--aud-accent-soft);
+  font-size: 13px;
+}
+
+:where(audio-root) .aud-words {
+  margin: 0;
+  color: var(--text-color, #eef0f4);
+  font-size: 20px;
+  line-height: 1.7;
+}
+
+:where(audio-root) .aud-word {
+  display: inline;
+  margin: 0 0.22em 0 0;
+  padding: 2px 1px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+:where(audio-root) .aud-word:hover {
+  color: var(--aud-accent-soft);
+}
+
+:where(audio-root) .aud-word.selected {
+  background: var(--aud-accent);
+  color: var(--color-on-primary, #ffffff);
+}
+
+:where(audio-root) .aud-word.cut {
+  opacity: 0.5;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+:where(audio-root) .aud-word.filler:not(.cut) {
+  text-decoration: underline dotted var(--aud-accent-soft);
+  text-underline-offset: 5px;
+}
+
+:where(audio-root) .aud-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 28px;
+}
+
+:where(audio-root) .aud-control {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+:where(audio-root) .aud-value {
+  margin-left: auto;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(audio-root) .aud-hint {
+  color: var(--text-muted, #6b7280);
+  font-size: 12px;
+}
+
+:where(audio-root) .aud-export {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+:where(audio-root) .aud-export-button {
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--aud-accent);
+  color: var(--color-on-primary, #ffffff);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(audio-root) .aud-export-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+:where(audio-root) .aud-export-list {
+  margin: 0;
+  color: var(--text-secondary, #9ca3af);
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+:where(audio-root) .aud-note {
+  margin: 0;
+  padding: 10px var(--layout-margin, 20px);
+  border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  background: var(--color-primary-soft, rgba(0, 171, 169, 0.14));
+  color: var(--text-color, #eef0f4);
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+:where(audio-root) .aud-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: min(420px, 78vw);
+}
+
+:where(audio-root) .aud-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+:where(audio-root) .aud-sheet-cancel,
+:where(audio-root) .aud-sheet-save {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+:where(audio-root) .aud-sheet-cancel {
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
+  background: transparent;
+  color: var(--text-color, #eef0f4);
+}
+
+:where(audio-root) .aud-sheet-save {
+  border: 0;
+  background: var(--aud-accent);
+  color: var(--color-on-primary, #ffffff);
+}
+
+@media (max-width: 700px) {
+  :where(audio-root) .aud-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  :where(audio-root) .aud-bar {
+    padding: 10px 16px 8px;
+  }
+
+  :where(audio-root) .aud-scroll {
+    padding: 12px 16px 24px;
+  }
+
+  :where(audio-root) .aud-wave {
+    height: 118px;
+  }
+
+  :where(audio-root) .aud-words {
+    font-size: 17px;
+    line-height: 1.85;
+  }
+
+  :where(audio-root) .aud-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  :where(audio-root) .aud-section-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  :where(audio-root) .aud-section-actions .aud-action {
+    flex: 1;
+  }
+
+  :where(audio-root) .aud-transport {
+    flex-wrap: wrap;
+  }
+
+  :where(audio-root) .aud-play {
+    padding: 9px 18px;
+  }
+
+  :where(audio-root) .aud-row-mark {
+    width: 36px;
+    height: 36px;
+    font-size: 9px;
+  }
+}

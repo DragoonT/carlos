@@ -43,7 +43,7 @@ media/<slug>/
   "version": "studio/0.1",
   "slug": "spring-launch",          // stable id == folder name
   "name": "Spring Launch",
-  "kind": "video" | "image" | "carousel",
+  "kind": "video" | "image" | "carousel" | "audio",
   "caption": "",                    // optional
   "templateId": "carousels/tips",   // optional provenance
   "templateInputs": {},             // optional
@@ -99,6 +99,59 @@ a page, including other `extensions`, is preserved on read and write.
 The first Carousel (0.1.0) wrote `shape` under `extensions["carlos:carousel"]`
 and each page's `source`, `crop`, `alt` and `cover` under the same extension;
 readers accept that form, and writers emit the top-level fields.
+
+## 2b. Audio fields (`kind: "audio"`)
+
+An audio project keeps its sound in `timeline.json`, not `scene.json`: a scene whose
+`meta` has a `duration` in ms and, when it is known, a `sampleRate`, and whose layers are
+all `audio` clips. It has no canvas, so `meta.width`, `meta.height` and `meta.fps` are
+absent (and the validator accepts that for an audio timeline).
+
+```jsonc
+// project.json
+{
+  "version": "studio/0.1",
+  "slug": "voice-over",
+  "name": "Voice over",
+  "kind": "audio",
+  "createdAt": "ISO",
+  "updatedAt": "ISO"
+}
+```
+
+```jsonc
+// timeline.json
+{
+  "format": "studio/0.1",
+  "meta": { "duration": 6000, "sampleRate": 48000 },
+  "layers": [
+    {
+      "id": "clip-1",
+      "type": "audio",
+      "src": "file:///Music/Projects/voice-over/recording.webm",
+      "start": 0,
+      "duration": 6000,
+      "trimStart": 0,
+      "gain": 1,
+      "fadeIn": 0,
+      "fadeOut": 0
+    }
+  ],
+  "extensions": {
+    "carlos:audio": {
+      "cuts": [{ "start": 1200, "end": 1600 }],
+      "noise": { "on": false, "strength": 0.5 }
+    }
+  }
+}
+```
+
+`cuts` are the ranges of the timeline removed, in ms and half-open (`start <= t < end`);
+overlapping or touching cuts are merged before use. `noise` is the reduction switch and
+its strength, 0 to 1. Both live under `extensions["carlos:audio"]` because they are an
+app's additive fields, not a change to the core scene shape (the Carousel's own fields
+are top-level only because §2b of its shape says so). A reader preserves anything else
+the project or timeline carries.
 
 ## 3. Scene document: `scene.json`
 

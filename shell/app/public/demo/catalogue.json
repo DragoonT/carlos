@@ -2,6 +2,47 @@
   "base": "https://raw.githubusercontent.com/trycarlos/carlos/main/apps/",
   "apps": [
     {
+      "id": "audio",
+      "kind": "light",
+      "name": "Audio",
+      "description": "Record and cut sound: a voice-over, an episode, a music bed; edited by its transcript, levels and noise reduction, exported as audio or handed to Video.",
+      "icon": {
+        "name": "mic",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#a0522d",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:music",
+        "library:read",
+        "library:write",
+        "microphone"
+      ],
+      "version": "0.1.0",
+      "filesHash": "48f0b365a3c206ee5466d4dfef3ab47820c458b90c62888b8496aab29216bb0e",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6
+    },
+    {
       "id": "carousel",
       "kind": "light",
       "name": "Carousel",
@@ -678,6 +719,45 @@
       "source": "catalogue",
       "tested": [],
       "api": 2
+    },
+    {
+      "id": "posts",
+      "kind": "light",
+      "name": "Posts",
+      "description": "Plan and publish: ideas and hooks, the calendar, a post and its variants, series that recur, and results.",
+      "icon": {
+        "name": "send",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#d80073",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "library:read",
+        "media"
+      ],
+      "version": "0.1.0",
+      "filesHash": "5fa66952503f2d851b413070cc2f7ce06510b8a09a0176743467e0e25a1e0c2b",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6
     },
     {
       "id": "proton-mail",

@@ -1,0 +1,46 @@
+{
+  "name": "audio",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "light serve --watch",
+    "build": "light build",
+    "test": "light test test/*.test.*",
+    "check": "light check",
+    "lint": "light lint",
+    "typecheck": "light typecheck"
+  },
+  "dependencies": {
+    "@lightstart/light": "link:../../../light/packages/light",
+    "@lightstart/components": "link:../../../light/packages/components",
+    "@lightstart/i18n": "link:../../../light/packages/i18n",
+    "@lightstart/app": "link:../../../light/packages/app",
+    "@carlos/studio": "link:../../packages/carlos-studio",
+    "@carlos/host": "link:../../packages/carlos-host",
+    "@carlos/ui": "link:../../packages/carlos-ui",
+    "@lightstart/router": "link:../../../light/packages/router",
+    "@lightstart/rpc": "link:../../../light/packages/rpc"
+  },
+  "devDependencies": {
+    "@iconify-json/lucide": "1.2.161",
+    "@types/node": "^26.6.5",
+    "playwright": "^1.58.2",
+    "typescript": "^6.0.3",
+    "@lightstart/cli": "link:../../../light/packages/cli",
+    "@lightstart/create": "link:../../../light/packages/create",
+    "@lightstart/dev": "link:../../../light/packages/dev",
+    "@lightstart/build": "link:../../../light/packages/build",
+    "@lightstart/server": "link:../../../light/packages/server",
+    "@carlos/build": "link:../../packages/carlos-build"
+  },
+  "light": {
+    "packages": [
+      "@carlos/build"
+    ],
+    "check": {
+      "ignore": [
+        "bundle/"
+      ]
+    }
+  }
+}
