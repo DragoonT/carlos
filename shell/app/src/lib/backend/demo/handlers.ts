@@ -34,6 +34,11 @@ import type {
   HeartOwnedDevice,
   HeartResult,
   Installed,
+  LibraryChange,
+  LibraryItem,
+  LibraryItemDetail,
+  LibraryList,
+  LibraryTranscript,
   Listing,
   LoginOffer,
   Message,
@@ -1383,6 +1388,120 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("musicStream", (args: unknown[]) => Promise.resolve(musicTracks.get(str(args, 0)) ?? ""));
   // The demo's tracks load from their own URLs (musicStream); only the installed app needs bytes.
   app.handle("musicTrack", () => Promise.resolve({ type: "", data: "" }));
+
+  // The library: a dozen made-up assets by a 24-hex hash, one video transcribed.
+  const libraryItems: LibraryItem[] = [
+    { hash: "1a2b3c4d5e6f708192a3b4c5", kind: "image", mime: "image/jpeg", size: 2400000, path: "Pictures/beach.jpg", name: "beach.jpg", title: "Beach at noon", tags: ["travel", "sea"], width: 4032, height: 3024, added: minutesAgo(60), hasTranscript: false },
+    { hash: "2a2b3c4d5e6f708192a3b4c5", kind: "image", mime: "image/png", size: 1800000, path: "Pictures/market.png", name: "market.png", title: "Market stalls", tags: ["city"], width: 3264, height: 2448, added: minutesAgo(180), hasTranscript: false },
+    { hash: "3a2b3c4d5e6f708192a3b4c5", kind: "image", mime: "image/jpeg", size: 2100000, path: "Pictures/portrait.jpg", name: "portrait.jpg", title: "Portrait", tags: ["people"], width: 3024, height: 4032, added: minutesAgo(1440), hasTranscript: false },
+    { hash: "4a2b3c4d5e6f708192a3b4c5", kind: "image", mime: "image/jpeg", size: 1950000, path: "Pictures/sunset.jpg", name: "sunset.jpg", title: "Sunset over the bay", tags: ["travel"], width: 4032, height: 3024, added: minutesAgo(2880), hasTranscript: false },
+    { hash: "5a2b3c4d5e6f708192a3b4c5", kind: "image", mime: "image/webp", size: 620000, path: "Pictures/alley.webp", name: "alley.webp", title: "Alley", tags: ["city"], width: 1600, height: 1200, added: minutesAgo(4320), hasTranscript: false },
+    { hash: "6a2b3c4d5e6f708192a3b4c5", kind: "image", mime: "image/gif", size: 480000, path: "Pictures/garden.gif", name: "garden.gif", title: "Garden", tags: ["nature"], width: 800, height: 600, added: minutesAgo(5760), hasTranscript: false },
+    { hash: "7a2b3c4d5e6f708192a3b4c5", kind: "image", mime: "image/svg+xml", size: 12000, path: "Pictures/poster.svg", name: "poster.svg", title: "Poster", tags: ["design"], added: minutesAgo(7200), hasTranscript: false },
+    { hash: "8a2b3c4d5e6f708192a3b4c5", kind: "image", mime: "image/jpeg", size: 1300000, path: "Pictures/food.jpg", name: "food.jpg", title: "Lunch", tags: ["food"], width: 3024, height: 3024, added: minutesAgo(8640), hasTranscript: false },
+    { hash: "9a2b3c4d5e6f708192a3b4c5", kind: "video", mime: "video/mp4", size: 18400000, path: "Videos/clip.mp4", name: "clip.mp4", title: "Rooftop at dusk", tags: ["travel", "city"], width: 1920, height: 1080, duration: 8400, added: minutesAgo(120), hasTranscript: true },
+    { hash: "aa2b3c4d5e6f708192a3b4c5", kind: "video", mime: "video/webm", size: 9200000, path: "Videos/promo.webm", name: "promo.webm", title: "Promo", tags: ["work"], width: 1280, height: 720, duration: 4200, added: minutesAgo(3600), hasTranscript: false },
+    { hash: "ba2b3c4d5e6f708192a3b4c5", kind: "audio", mime: "audio/mpeg", size: 3400000, path: "Music/voice.mp3", name: "voice.mp3", title: "Voice note", tags: ["notes"], duration: 64000, added: minutesAgo(240), hasTranscript: false },
+    { hash: "ca2b3c4d5e6f708192a3b4c5", kind: "audio", mime: "audio/flac", size: 22000000, path: "Music/theme.flac", name: "theme.flac", title: "Theme", tags: ["music"], duration: 180000, added: minutesAgo(10080), hasTranscript: false },
+  ];
+  const libraryByHash = new Map<string, LibraryItem>();
+  for (const item of libraryItems) libraryByHash.set(item.hash, item);
+  const libraryNotes = new Map<string, string>();
+  const libraryTranscripts = new Map<string, LibraryTranscript>();
+  libraryTranscripts.set("9a2b3c4d5e6f708192a3b4c5", {
+    language: "en",
+    modelId: "demo",
+    createdAt: new Date(now()).toISOString(),
+    text: "The rooftops catch the last light.",
+    words: [],
+    segments: [],
+  });
+  const libraryDetail = (item: LibraryItem): LibraryItemDetail => ({ ...item, paths: [item.path], notes: libraryNotes.get(item.hash) ?? "", missing: false });
+  const libraryWords = (item: LibraryItem): string => {
+    const transcript = libraryTranscripts.get(item.hash);
+    return transcript !== undefined && typeof transcript["text"] === "string" ? String(transcript["text"]).toLowerCase() : "";
+  };
+  const libraryRank = (item: LibraryItem, tokens: string[]): number => {
+    if (tokens.length === 0) return 0;
+    const title = (item.title + " " + item.tags.join(" ")).toLowerCase();
+    const name = item.name.toLowerCase();
+    const words = libraryWords(item);
+    let allTitle = true;
+    let allName = true;
+    let allWords = true;
+    for (const token of tokens) {
+      const inTitle = title.includes(token);
+      const inName = name.includes(token);
+      const inWords = words.includes(token);
+      if (!inTitle && !inName && !inWords) return -1;
+      if (!inTitle) allTitle = false;
+      if (!inName) allName = false;
+      if (!inWords) allWords = false;
+    }
+    return allTitle ? 0 : allName ? 1 : allWords ? 2 : 3;
+  };
+  const libraryTokens = (query: string): string[] => query.toLowerCase().split(/\s+/).filter((token) => token.length > 0);
+  app.handle("libraryList", (args: unknown[]) => {
+    const options = recordOf(args[0]);
+    const kind = typeof options["kind"] === "string" ? options["kind"] : "";
+    const query = typeof options["query"] === "string" ? options["query"] : "";
+    const tag = typeof options["tag"] === "string" ? options["tag"].toLowerCase() : "";
+    const sort = options["sort"] === "name" ? "name" : "recent";
+    const rawOffset = options["offset"];
+    const rawLimit = options["limit"];
+    const offset = typeof rawOffset === "number" && rawOffset > 0 ? Math.floor(rawOffset) : 0;
+    let limit = typeof rawLimit === "number" && rawLimit > 0 ? Math.floor(rawLimit) : 100;
+    if (limit > 200) limit = 200;
+    const tokens = libraryTokens(query);
+    const matched: LibraryItem[] = [];
+    for (const item of libraryItems) {
+      if (kind.length > 0 && item.kind !== kind) continue;
+      if (tag.length > 0 && !item.tags.some((value) => value.toLowerCase() === tag)) continue;
+      if (tokens.length > 0 && libraryRank(item, tokens) < 0) continue;
+      matched.push(item);
+    }
+    if (sort === "name") matched.sort((a: LibraryItem, b: LibraryItem): number => a.title.localeCompare(b.title));
+    else matched.sort((a: LibraryItem, b: LibraryItem): number => b.added - a.added);
+    const answer: LibraryList = { items: matched.slice(offset, offset + limit), total: matched.length };
+    return Promise.resolve(answer);
+  });
+  app.handle("libraryGet", (args: unknown[]) => {
+    const item = libraryByHash.get(str(args, 0));
+    return Promise.resolve(item === undefined ? null : libraryDetail(item));
+  });
+  app.handle("librarySearch", (args: unknown[]) => {
+    const tokens = libraryTokens(str(args, 0));
+    const rawLimit = args[1];
+    let limit = typeof rawLimit === "number" && rawLimit > 0 ? Math.floor(rawLimit) : 50;
+    if (limit > 200) limit = 200;
+    const scored: Array<{ item: LibraryItem; rank: number }> = [];
+    for (const item of libraryItems) {
+      const rank = libraryRank(item, tokens);
+      if (rank >= 0) scored.push({ item, rank });
+    }
+    scored.sort((a, b) => a.rank - b.rank || b.item.added - a.item.added);
+    return Promise.resolve(scored.slice(0, limit).map((entry) => entry.item));
+  });
+  app.handle("libraryUpdate", (args: unknown[]) => {
+    const item = libraryByHash.get(str(args, 0));
+    if (item === undefined) return Promise.reject(new Error("no such asset"));
+    const fields = recordOf(args[1]);
+    if (typeof fields["title"] === "string") item.title = fields["title"];
+    if (Array.isArray(fields["tags"])) item.tags = fields["tags"].filter((value): value is string => typeof value === "string");
+    if (typeof fields["notes"] === "string") libraryNotes.set(item.hash, fields["notes"]);
+    return Promise.resolve(libraryDetail(item));
+  });
+  app.handle("libraryTranscript", (args: unknown[]) => Promise.resolve(libraryTranscripts.get(str(args, 0)) ?? null));
+  app.handle("librarySetTranscript", (args: unknown[]) => {
+    libraryTranscripts.set(str(args, 0), recordOf(args[1]));
+    return Promise.resolve(true);
+  });
+  app.handle("libraryScan", () => Promise.resolve({ added: 0, removed: 0, changed: 0 } satisfies LibraryChange));
+  app.handle("libraryResolve", (args: unknown[]) => {
+    const item = libraryByHash.get(str(args, 0));
+    return Promise.resolve(item === undefined ? null : "/home/demo/" + item.path);
+  });
+
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.
   let screenSettings: { screenOffSeconds: number, lockOn: "screen-off" | "power-key", mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, lockOn: "power-key", mode: "auto" };

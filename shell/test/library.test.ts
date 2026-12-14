@@ -1,0 +1,307 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { describe, it } from "node:test";
+import { Library } from "../src/library.ts";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const withLibrary = async (run: (home: string, dir: string, root: string) => Promise<void>): Promise<void> => {
+  const root = mkdtempSync(join(tmpdir(), "os-library-"));
+  const home = join(root, "home");
+  const dir = join(root, "state");
+  mkdirSync(home, { recursive: true });
+  mkdirSync(dir, { recursive: true });
+  try {
+    await run(home, dir, root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+};
+
+const put = (home: string, path: string, data: string | Uint8Array): string => {
+  const full = join(home, path);
+  mkdirSync(dirname(full), { recursive: true });
+  writeFileSync(full, data);
+  return full;
+};
+
+const sha = (path: string): string => {
+  const hash = createHash("sha256");
+  hash.update(readFileSync(path));
+  return hash.digest("hex").slice(0, 24);
+};
+
+const sidecar = (dir: string, hash: string): string => join(dir, "library", hash + ".md");
+
+const writeSidecar = (dir: string, hash: string, frontmatter: string, body = ""): void => {
+  const file = sidecar(dir, hash);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, "---\n" + frontmatter + "\n---\n\n" + body);
+};
+
+describe("the library's hashing", () => {
+  it("names a file with 24 hex characters and never rehashes an unchanged one", async () => {
+    await withLibrary(async (home, dir) => {
+      let reads = 0;
+      let now = 1_700_000_000_000;
+      put(home, "Pictures/a.jpg", "first");
+      const library = new Library({
+        home,
+        dir,
+        now: () => now,
+        hash: (path) => {
+          reads += 1;
+          return sha(path);
+        },
+      });
+      const first = await library.scan();
+      assert.equal(first.added, 1);
+      assert.equal(reads, 1);
+      const listed = library.list({ kind: "image" });
+      assert.equal(listed.total, 1);
+      const item = listed.items[0];
+      assert.ok(item !== undefined);
+      assert.match(item.hash, /^[0-9a-f]{24}$/);
+      assert.equal(item.hash, sha(join(home, "Pictures/a.jpg")));
+
+      await library.scan();
+      assert.equal(reads, 1, "an unchanged file is not hashed again");
+
+      put(home, "Pictures/a.jpg", "second, with more bytes");
+      now += 1000;
+      await library.scan();
+      assert.equal(reads, 2, "a changed file is hashed again");
+    });
+  });
+});
+
+describe("the library's identity", () => {
+  it("keeps a renamed file's hash, sidecar and tags", async () => {
+    await withLibrary(async (home, dir) => {
+      const now = 1_700_000_000_000;
+      put(home, "Pictures/a.jpg", "kept");
+      const library = new Library({ home, dir, now: () => now });
+      await library.scan();
+      const item = library.list({ kind: "image" }).items[0];
+      assert.ok(item !== undefined);
+      const hash = item.hash;
+      library.update(hash, { tags: ["keep"], notes: "hello" });
+
+      renameSync(join(home, "Pictures/a.jpg"), join(home, "Pictures/b.jpg"));
+      const change = await library.scan();
+      assert.equal(change.added, 0);
+      assert.equal(change.removed, 0);
+      assert.ok(change.changed >= 1);
+
+      const moved = library.get(hash);
+      assert.ok(moved !== null);
+      assert.deepEqual(moved.paths, ["Pictures/b.jpg"]);
+      assert.deepEqual(moved.tags, ["keep"]);
+      assert.equal(moved.notes, "hello");
+      assert.equal(moved.name, "b.jpg");
+    });
+  });
+
+  it("holds one item for the same content at two paths", async () => {
+    await withLibrary(async (home, dir) => {
+      put(home, "Pictures/a.jpg", "same bytes");
+      put(home, "Pictures/sub/b.jpg", "same bytes");
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000 });
+      await library.scan();
+      const listed = library.list({});
+      assert.equal(listed.total, 1);
+      const item = listed.items[0];
+      assert.ok(item !== undefined);
+      const detail = library.get(item.hash);
+      assert.ok(detail !== null);
+      assert.deepEqual(detail.paths, ["Pictures/a.jpg", "Pictures/sub/b.jpg"]);
+    });
+  });
+
+  it("marks a deleted file missing and drops it after 30 days", async () => {
+    await withLibrary(async (home, dir) => {
+      let now = 1_700_000_000_000;
+      put(home, "Pictures/a.jpg", "gone soon");
+      const library = new Library({ home, dir, now: () => now });
+      await library.scan();
+      const item = library.list({}).items[0];
+      assert.ok(item !== undefined);
+      const hash = item.hash;
+      library.update(hash, { tags: ["kept"] });
+      assert.equal(existsSync(sidecar(dir, hash)), true);
+
+      rmSync(join(home, "Pictures/a.jpg"));
+      const missing = await library.scan();
+      assert.equal(missing.changed, 1);
+      const marked = library.get(hash);
+      assert.ok(marked !== null);
+      assert.equal(marked.missing, true);
+
+      now += 29 * DAY;
+      const kept = await library.scan();
+      assert.equal(kept.removed, 0);
+      assert.ok(library.get(hash) !== null);
+
+      now += 2 * DAY;
+      const dropped = await library.scan();
+      assert.equal(dropped.removed, 1);
+      assert.equal(library.get(hash), null);
+      assert.equal(existsSync(sidecar(dir, hash)), false, "its sidecar goes with it");
+    });
+  });
+});
+
+describe("the library's sidecars", () => {
+  it("reads a sidecar written the way @lightstart/library writes one", async () => {
+    await withLibrary(async (home, dir) => {
+      put(home, "Pictures/golden.jpg", "picture");
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000 });
+      await library.scan();
+      const item = library.list({}).items[0];
+      assert.ok(item !== undefined);
+      const hash = item.hash;
+      writeSidecar(
+        dir,
+        hash,
+        [
+          "type: library-asset",
+          "id: " + hash,
+          "hash: " + hash,
+          "ext: jpg",
+          "mimeType: image/jpeg",
+          "kind: image",
+          "size: 7",
+          'title: "Golden Hour"',
+          'tags: ["travel","sunset"]',
+          'derivedFrom: ["abcdef"]',
+          'createdAt: "2026-01-01T00:00:00.000Z"',
+          'updatedAt: "2026-01-01T00:00:00.000Z"',
+        ].join("\n"),
+        "A note body\n",
+      );
+      const read = library.get(hash);
+      assert.ok(read !== null);
+      assert.equal(read.title, "Golden Hour");
+      assert.deepEqual(read.tags, ["travel", "sunset"]);
+      assert.equal(read.notes, "A note body\n");
+
+      library.update(hash, { title: "New name" });
+      const text = readFileSync(sidecar(dir, hash), "utf8");
+      assert.match(text, /title: New name/);
+      assert.match(text, /tags: \["travel","sunset"\]/);
+      assert.match(text, /derivedFrom: \["abcdef"\]/, "the lineage fields are kept");
+      const again = library.get(hash);
+      assert.ok(again !== null);
+      assert.equal(again.title, "New name");
+      assert.deepEqual(again.tags, ["travel", "sunset"]);
+      assert.equal(again.notes, "A note body\n");
+    });
+  });
+});
+
+describe("the library's search", () => {
+  it("ranks a title and tags before the file name, and the name before a transcript", async () => {
+    await withLibrary(async (home, dir) => {
+      put(home, "Pictures/title.jpg", "title");
+      put(home, "Pictures/golden-path.jpg", "name");
+      put(home, "Pictures/trans.jpg", "transcript");
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000 });
+      await library.scan();
+      const byName = new Map<string, string>();
+      for (const item of library.list({}).items) byName.set(item.name, item.hash);
+
+      const titleHash = byName.get("title.jpg");
+      const nameHash = byName.get("golden-path.jpg");
+      const transHash = byName.get("trans.jpg");
+      assert.ok(titleHash !== undefined && nameHash !== undefined && transHash !== undefined);
+
+      writeSidecar(dir, titleHash, 'title: "Golden Hour"\ntags: ["travel"]');
+      writeSidecar(dir, nameHash, 'title: "Seaside"');
+      writeSidecar(dir, transHash, 'title: "Mountain"');
+      library.setTranscript(transHash, {
+        language: "en",
+        modelId: "test",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        text: "a golden field at dawn",
+        words: [],
+        segments: [],
+      });
+
+      const found = library.search("golden", 10);
+      assert.deepEqual(
+        found.map((item) => item.hash),
+        [titleHash, nameHash, transHash],
+      );
+      assert.deepEqual(library.search("GOLDEN", 10).map((item) => item.hash), [titleHash, nameHash, transHash]);
+      assert.deepEqual(library.search("goldén", 10).map((item) => item.hash), [titleHash, nameHash, transHash], "accents are ignored");
+    });
+  });
+});
+
+describe("the library's list", () => {
+  it("filters by kind and tag, sorts and pages with a capped limit", async () => {
+    await withLibrary(async (home, dir) => {
+      for (let i = 0; i < 5; i += 1) put(home, "Pictures/img" + String(i) + ".jpg", "image " + String(i));
+      put(home, "Videos/clip.mp4", "video");
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000 });
+      await library.scan();
+
+      assert.equal(library.list({}).total, 6);
+      assert.equal(library.list({ kind: "image" }).total, 5);
+      assert.equal(library.list({ kind: "video" }).total, 1);
+
+      const page = library.list({ kind: "image", limit: 2, offset: 2 });
+      assert.equal(page.total, 5);
+      assert.equal(page.items.length, 2);
+
+      const capped = library.list({ limit: 9999 });
+      assert.equal(capped.items.length, 6, "a page is never longer than what there is");
+
+      const item = library.list({ kind: "video" }).items[0];
+      assert.ok(item !== undefined);
+      library.update(item.hash, { tags: ["work"] });
+      assert.equal(library.list({ tag: "work" }).total, 1);
+      assert.equal(library.list({ tag: "none" }).total, 0);
+      assert.equal(library.list({ query: "img 3" }).total, 1);
+    });
+  });
+});
+
+describe("the library's roots", () => {
+  it("skips hidden files and anything under a hidden folder", async () => {
+    await withLibrary(async (home, dir) => {
+      put(home, "Pictures/visible.jpg", "seen");
+      put(home, "Pictures/.secret.jpg", "hidden file");
+      put(home, "Pictures/.hidden/secret.jpg", "hidden folder");
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000 });
+      await library.scan();
+      const listed = library.list({});
+      assert.equal(listed.total, 1);
+      assert.equal(listed.items[0]?.name, "visible.jpg");
+    });
+  });
+
+  it("refuses a symlink that leads outside the home", async () => {
+    await withLibrary(async (home, dir, root) => {
+      const outside = join(root, "outside.jpg");
+      writeFileSync(outside, "not in the home");
+      put(home, "Pictures/inside.jpg", "in the home");
+      symlinkSync(outside, join(home, "Pictures/link.jpg"));
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000 });
+      await library.scan();
+
+      const listed = library.list({});
+      assert.equal(listed.total, 1);
+      const item = listed.items[0];
+      assert.ok(item !== undefined);
+      assert.equal(item.name, "inside.jpg");
+
+      rmSync(join(home, "Pictures/inside.jpg"));
+      symlinkSync(outside, join(home, "Pictures/inside.jpg"));
+      assert.equal(library.resolve(item.hash), null, "a path whose link leaves the home is refused");
+    });
+  });
+});

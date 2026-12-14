@@ -83,6 +83,22 @@ export interface Api {
    * from an http: address, the loopback's included. Empty data when it is not there.
    */
   musicTrack(trackId: string): MusicTrackData;
+  /** The library's items under Pictures, Videos and Music, filtered, sorted and paged. */
+  libraryList(options: LibraryListOptions): LibraryList;
+  /** One library item with every path and its notes, or null. */
+  libraryGet(hash: string): LibraryItemDetail | null;
+  /** The library ranked by where the words matched: title and tags, then the name, then a transcript. */
+  librarySearch(query: string, limit: number): LibraryItem[];
+  /** Set an item's title, tags or notes, writing its sidecar; answers the item. */
+  libraryUpdate(hash: string, fields: LibraryUpdate): LibraryItemDetail;
+  /** An item's transcript JSON, or null. */
+  libraryTranscript(hash: string): LibraryTranscript | null;
+  /** Keep a transcriber's words beside an item, `<hash>.transcript.json`. */
+  librarySetTranscript(hash: string, transcript: LibraryTranscript): boolean;
+  /** Scan the library now; answers how many items were added, removed or changed. */
+  libraryScan(): LibraryChange;
+  /** The item's current absolute path, or null when it is gone or leaves the home. */
+  libraryResolve(hash: string): string | null;
   /** The phone's cameras and the one in use. */
   cameras(): Cameras;
   /** Use another camera; the viewfinder comes back on it. */
@@ -1013,6 +1029,76 @@ export interface MusicCover {
   data: string;
 }
 
+/** What a library asset is. */
+export type LibraryKind = "image" | "video" | "audio";
+
+/** One image, video or sound the person keeps, identified by its content. */
+export interface LibraryItem {
+  /** SHA-256 hex cut to 24 characters, the name the old library uses. */
+  hash: string;
+  kind: LibraryKind;
+  mime: string;
+  size: number;
+  /** The first existing absolute path, or "" when the file is gone. */
+  path: string;
+  /** The file's name. */
+  name: string;
+  /** The sidecar's title, else the name without its extension. */
+  title: string;
+  tags: string[];
+  width?: number;
+  height?: number;
+  /** Milliseconds, when a probe knew it. */
+  duration?: number;
+  /** When the library first saw it, ms since 1970. */
+  added: number;
+  hasTranscript: boolean;
+}
+
+/** One item with every place it lives and its notes. */
+export interface LibraryItemDetail extends LibraryItem {
+  /** Every path, relative to the home. */
+  paths: string[];
+  notes: string;
+  /** Whether every known path is gone (kept in the index for 30 days). */
+  missing: boolean;
+}
+
+/** How a list of the library is filtered, sorted and paged. */
+export interface LibraryListOptions {
+  kind?: LibraryKind;
+  /** Words matched the way `librarySearch` matches them. */
+  query?: string;
+  tag?: string;
+  sort?: "recent" | "name";
+  offset?: number;
+  /** At most 200. */
+  limit?: number;
+}
+
+export interface LibraryList {
+  items: LibraryItem[];
+  /** How many items the filters matched, before the page. */
+  total: number;
+}
+
+/** A sidecar's editable fields. */
+export interface LibraryUpdate {
+  title?: string;
+  tags?: string[];
+  notes?: string;
+}
+
+/** The transcript sidecar's shape: what a transcriber wrote. */
+export type LibraryTranscript = Record<string, unknown>;
+
+/** What a scan added, dropped or changed. */
+export interface LibraryChange {
+  added: number;
+  removed: number;
+  changed: number;
+}
+
 /** The lock's answer to a PIN: whether it was right, and how long every try is refused for. */
 export interface Unlock {
   ok: boolean;
@@ -1454,6 +1540,8 @@ export interface Events {
   workoutAnnounce: WorkoutAnnounceEvent;
   /** Today's steps changed. */
   activity: ActivityToday;
+  /** A scan changed the library: how many items it added, dropped or changed. */
+  libraryChanged: LibraryChange;
   /** The Heart Rate sensors a scan has seen so far, and its final list. */
   heartDevices: HeartDevice[];
   /** One heart-rate notification from a sensor an app connected. */

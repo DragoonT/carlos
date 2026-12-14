@@ -150,6 +150,15 @@ never reaches it: only the page's own context at the page's origin may post on i
   `/usr/share/carlos/music`, where `carlos-sample-music` installs), one album per folder with
   its cover beside; the person's albums come first, and every stream is held inside the folder its
   track was found in.
+- **The media library** (`shell/src/library.ts`, [docs/creator-apps.md](docs/creator-apps.md)):
+  every image, video and sound under `~/Pictures`, `~/Videos` and `~/Music` is identified in place
+  by its content hash (SHA-256, the first 24 hex characters, streamed), so a file keeps its title,
+  tags, notes and transcript when it moves. The index and a per-path cache (so an unchanged file is
+  never hashed again) live in `<state>/library/`, with a `<hash>.md` sidecar and a
+  `<hash>.transcript.json` in `@lightstart/library`'s formats; a file gone from every path is
+  kept 30 days as missing, then dropped. The first scan runs in the background, a few files at a
+  time; listing, search over titles, tags, names and transcripts, and edits are the service's
+  `library*` methods. The carlOS API and the system's picker over it come next.
 - **Fitness** ([docs/fitness.md](docs/fitness.md), the carlOS API's level 5): `workout.ts` runs the
   one workout on the phone for the app that started it: a logind sleep inhibitor from start to end
   (`suspend.ts`, through `elogind-inhibit` or `systemd-inhibit`; the session's auto-suspend loop

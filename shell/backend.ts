@@ -15,6 +15,7 @@ import { Files } from "./src/files.ts";
 import { Photos } from "./src/photos.ts";
 import { keyLines } from "./src/keys.ts";
 import { Music } from "./src/music.ts";
+import { Library } from "./src/library.ts";
 import { Camera } from "./src/camera.ts";
 import { Settings } from "./src/settings.ts";
 import { Terminals } from "./src/terminal.ts";
@@ -162,6 +163,12 @@ const activity = new Activity({
   dir: stateDir,
   emit: (event, value) => route("activity", event, value),
 });
+// The media library: the images, videos and sounds under Pictures, Videos and Music by content hash.
+const library = new Library({
+  home,
+  dir: stateDir,
+  emit: (event, value) => route("library", event, value),
+});
 // The system's Bluetooth: BlueZ over D-Bus, and one bluetoothctl for pairing and discovery.
 const bluetooth = new Bluetooth({
   emit: (event, value) => route("bluetooth", event, value),
@@ -270,6 +277,7 @@ host = new ServiceHost(
     files,
     photos,
     music,
+    library,
     camera,
     me,
     auth,
@@ -471,6 +479,7 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
     void opened("messages", messages.open()).then(() => messages.start());
     void opened("photos", photos.open());
     void opened("music", music.open());
+    void opened("library", library.open());
     void opened("settings", settings.open());
     void opened("installed apps", store.open()).then(() =>
       store.installDefaults().catch((error: Error) => process.stderr.write("carlos-shell: the default apps could not be installed: " + error.message + "\n")),
