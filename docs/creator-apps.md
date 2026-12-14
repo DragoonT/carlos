@@ -52,6 +52,12 @@ until this map is agreed.
   `people.pick` answers no person's id and level 4 is frozen, so Deals keeps a contact by name
   (a picker answering ids belongs to the next level); Instagram as Posts' provider (OAuth and
   tokens need the backend); a model's critique in Coach (Carlos, later).
+- **2026-12-14, step 8**: the creator apps' actions as WebMCP tools for Carlos (9918c852); the
+  importers as a backend module, tested, not yet wired into the services (a8f41e3b), because
+  `shell/contract.ts` carried another session's uncommitted work; Generate's background removal
+  (MODNet, Apache-2.0, never the non-commercial RMBG) and erasing (LaMa) in Image, local. Not
+  yet: the importers' wiring, the picker's Discover tab over them, their hosts in
+  `docs/privacy.md` once they can reach the network.
 - **The Video spike** (`apps/video`, 995b8102), below, is now the app.
 
 ## What exists
