@@ -1,0 +1,646 @@
+:where(.delivery-home, delivery-home) {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--color-surface-dark);
+
+  .dl-page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px 28px 48px;
+  }
+
+  .dl-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .dl-main {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .dl-dim {
+    color: var(--text-muted);
+    font-size: 12.5px;
+  }
+
+  .dl-last-body {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 22px;
+    align-items: center;
+  }
+
+  .dl-poster {
+    position: relative;
+    height: 170px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
+    background:
+      radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--color-primary) 22%, transparent), transparent 60%),
+      var(--color-surface-darker, var(--color-surface-dark));
+  }
+
+  .dl-play {
+    position: absolute;
+    inset: auto 12px 12px auto;
+  }
+
+  .dl-last-info {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .dl-last-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .dl-title {
+    all: unset;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-color);
+  }
+
+  .dl-title:hover { text-decoration: underline; }
+
+  .dl-wave {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 40px;
+  }
+
+  .dl-wave i {
+    flex: 1;
+    min-width: 2px;
+    height: calc(var(--peak, 0.1) * 100%);
+    border-radius: 2px;
+    background: var(--color-primary);
+    opacity: 0.8;
+  }
+
+  .dl-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .dl-tf {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .dl-transcript {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--text-color);
+  }
+
+  .dl-hook {
+    background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+
+  .dl-filler {
+    color: var(--color-danger, var(--color-error));
+  }
+
+  .dl-feedback {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dl-feedback-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dl-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .dl-feedback-text {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  .dl-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .dl-drills[padding] {
+    --lc-card-header-padding: var(--lc-card-md-padding, 1.3rem);
+  }
+
+  .dl-drills [part~=lc-card-body] {
+    padding-top: 10px;
+  }
+
+  .dl-drills .lc-list-row + .lc-list-row {
+    border-top: 1px solid var(--color-surface-darker, var(--color-border, rgba(0, 0, 0, 0.08)));
+  }
+
+  @media (max-width: 900px) {
+    .dl-page { padding: 16px; }
+    .dl-grid,
+    .dl-tf,
+    .dl-last-body { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+/* The other delivery pages (drill, take review, progress, scripts, the lab)
+   share these names; home.css is loaded with the unit. */
+:where(.dl-place) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--color-surface-dark, transparent);
+}
+
+:where(.dl-place) .dl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px 28px 48px;
+}
+
+:where(.dl-place) .dl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+:where(.dl-place) .dl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+:where(.dl-place) .dl-row.wrap {
+  flex-wrap: wrap;
+}
+
+:where(.dl-place) .dl-h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text-color);
+}
+
+:where(.dl-place) .dl-quiet {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+:where(.dl-place) .dl-muted {
+  color: var(--text-muted);
+}
+
+:where(.dl-place) .dl-strong {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+:where(.dl-place) .dl-amber {
+  color: var(--color-warning, #d19a26);
+  font-weight: 600;
+}
+
+:where(.dl-place) .dl-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+:where(.dl-place) .dl-hero,
+:where(.dl-place) .dl-panel,
+:where(.dl-place) .dl-recorder {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: var(--color-surface, rgba(255, 255, 255, 0.02));
+}
+
+:where(.dl-place) .dl-hero-head,
+:where(.dl-place) .dl-review-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:where(.dl-place) .dl-hero-head > div,
+:where(.dl-place) .dl-review-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+:where(.dl-place) .dl-script {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--text-color);
+  white-space: pre-wrap;
+}
+
+:where(.dl-place) .dl-tips {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+
+:where(.dl-place) .dl-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+:where(.dl-place) .dl-action:hover {
+  border-color: var(--color-primary);
+}
+
+:where(.dl-place) .dl-action.primary {
+  border-color: transparent;
+  background: var(--color-primary);
+  color: var(--color-on-primary, #ffffff);
+  font-weight: 600;
+}
+
+:where(.dl-place) .dl-action.danger {
+  color: var(--color-danger, var(--color-error));
+}
+
+:where(.dl-place) .dl-action.file {
+  position: relative;
+  overflow: hidden;
+}
+
+:where(.dl-place) .dl-hidden {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+:where(.dl-place) .dl-record {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: 1px solid var(--color-primary);
+  border-radius: 9px;
+  background: var(--color-primary);
+  color: var(--color-on-primary, #ffffff);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(.dl-place) .dl-record.on {
+  background: var(--color-danger, var(--color-error));
+  border-color: transparent;
+}
+
+:where(.dl-place) .dl-record:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:where(.dl-place) .dl-clock {
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(.dl-place) .dl-clock.over {
+  color: var(--color-warning, #d19a26);
+}
+
+:where(.dl-place) .dl-meter {
+  height: 7px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--color-field, rgba(255, 255, 255, 0.08));
+}
+
+:where(.dl-place) .dl-meter span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 60ms linear;
+}
+
+:where(.dl-place) .dl-wave-wrap {
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+  background: var(--color-surface-2, rgba(255, 255, 255, 0.03));
+  overflow: hidden;
+}
+
+:where(.dl-place) .dl-wave-canvas {
+  display: block;
+  width: 100%;
+  height: 96px;
+}
+
+:where(.dl-place) .dl-audio {
+  width: 100%;
+}
+
+:where(.dl-place) .dl-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+:where(.dl-place) .dl-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-radius: 9px;
+  background: var(--color-surface-2, rgba(255, 255, 255, 0.03));
+}
+
+:where(.dl-place) .dl-metric-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+:where(.dl-place) .dl-metric-value {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+:where(.dl-place) .dl-metric-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(.dl-place) .dl-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+:where(.dl-place) .dl-word {
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+:where(.dl-place) .dl-word:hover {
+  color: var(--color-primary);
+}
+
+:where(.dl-place) .dl-word.filler {
+  background: color-mix(in srgb, var(--color-error, #e05353) 14%, transparent);
+  color: var(--color-error, #e05353);
+}
+
+:where(.dl-place) .dl-word.sub {
+  background: color-mix(in srgb, var(--color-warning, #d19a26) 18%, transparent);
+  color: var(--color-warning, #d19a26);
+  border-bottom: 1px solid var(--color-warning, #d19a26);
+}
+
+:where(.dl-place) .dl-word.low {
+  border-bottom: 1px dotted var(--color-warning, #d19a26);
+}
+
+:where(.dl-place) .dl-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:where(.dl-place) .dl-diff-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(.dl-place) .dl-score {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+:where(.dl-place) .dl-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-color);
+  font-size: 13.5px;
+}
+
+:where(.dl-place) .dl-list.good li {
+  color: var(--color-success, #3f9b62);
+}
+
+:where(.dl-place) .dl-note,
+:where(.dl-place) .dl-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+:where(.dl-place) .dl-note {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--text-color);
+}
+
+:where(.dl-place) .dl-error {
+  background: color-mix(in srgb, var(--color-error, #e05353) 14%, transparent);
+  color: var(--color-error, #e05353);
+}
+
+:where(.dl-place) .dl-charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+:where(.dl-place) .dl-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-radius: 10px;
+  background: var(--color-surface-2, rgba(255, 255, 255, 0.03));
+  color: var(--color-primary);
+}
+
+:where(.dl-place) .dl-chart-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+:where(.dl-place) .dl-chart-value {
+  margin-left: auto;
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:where(.dl-place) .dl-spark {
+  width: 100%;
+  height: 40px;
+}
+
+:where(.dl-place) .dl-best,
+:where(.dl-place) .dl-script-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(.dl-place) .dl-best:hover,
+:where(.dl-place) .dl-script-row:hover {
+  border-color: var(--color-primary);
+}
+
+:where(.dl-place) .dl-script-row {
+  flex-wrap: wrap;
+}
+
+:where(.dl-place) .dl-chevron {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 20px;
+}
+
+:where(.dl-place) .dl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+:where(.dl-place) .dl-input,
+:where(.dl-place) .dl-textarea {
+  padding: 9px 11px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.16));
+  border-radius: 8px;
+  background: var(--color-surface-2, rgba(255, 255, 255, 0.03));
+  color: var(--text-color);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+:where(.dl-place) .dl-input.narrow {
+  width: 100px;
+}
+
+:where(.dl-place) .dl-textarea {
+  min-height: 220px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+@media (max-width: 720px) {
+  :where(.dl-place) .dl-scroll {
+    padding: 16px 16px 32px;
+  }
+
+  :where(.dl-place) .dl-metrics,
+  :where(.dl-place) .dl-charts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  :where(.dl-place) .dl-hero-head,
+  :where(.dl-place) .dl-review-head {
+    flex-direction: column;
+  }
+}

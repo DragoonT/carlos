@@ -41,6 +41,71 @@
     ],
     "loads": []
   },
+  "delivery-drill": {
+    "module": "units/delivery/views/drill.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "delivery-home": {
+    "module": "units/delivery/views/home.js",
+    "style": "units/delivery/views/home.css",
+    "extends": null,
+    "uses": [
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-icon",
+      "lc-list-row",
+      "lc-stat"
+    ],
+    "loads": []
+  },
+  "delivery-lab": {
+    "module": "units/delivery/views/lab.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "delivery-progress": {
+    "module": "units/delivery/views/progress.js",
+    "style": null,
+    "extends": null,
+    "uses": [],
+    "loads": []
+  },
+  "delivery-script-editor": {
+    "module": "units/delivery/views/script-editor.js",
+    "style": null,
+    "extends": null,
+    "uses": [],
+    "loads": []
+  },
+  "delivery-scripts": {
+    "module": "units/delivery/views/scripts.js",
+    "style": null,
+    "extends": null,
+    "uses": [],
+    "loads": []
+  },
+  "delivery-take-review": {
+    "module": "units/delivery/views/take-review.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-card",
+      "lc-icon"
+    ],
+    "loads": []
+  },
   "insights-goals-view": {
     "module": "units/insights/views/goals-view.js",
     "style": null,

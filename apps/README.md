@@ -25,6 +25,7 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [Carousel](carousel/) | Arrange a carousel: slides in order, crops, covers, alt text and a caption, exported as a numbered set. | light | phone, desktop | not tested yet |
 | [ChatGPT](chatgpt/) | ChatGPT: OpenAI's assistant for questions, writing and ideas. | site | phone, desktop | not tested yet |
 | [Claude](claude/) | Claude: Anthropic's assistant for writing, thinking and working through problems. | site | phone, desktop | not tested yet |
+| [Coach](coach/) | Speaking practice: drills, a take recorded and reviewed with its waveform and transcript, scripts, and progress. | light | phone, desktop | not tested yet |
 | [Deals](deals/) | Brand partnerships: a deal's stages, its brief, and the media kit as a page to send. | light | phone, desktop | not tested yet |
 | [DeepSeek](deepseek/) | DeepSeek: a chat assistant for questions, writing and code. | site | phone, desktop | not tested yet |
 | [Element](element/) | Element: Matrix chat for secure conversations and rooms. | site | phone, desktop | not tested yet |

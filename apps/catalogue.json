@@ -144,6 +144,48 @@
       "tested": []
     },
     {
+      "id": "coach",
+      "kind": "light",
+      "name": "Coach",
+      "description": "Speaking practice: drills, a take recorded and reviewed with its waveform and transcript, scripts, and progress.",
+      "icon": {
+        "name": "os-mic",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#0e7c66",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:documents",
+        "files:music",
+        "library:read",
+        "library:write",
+        "microphone"
+      ],
+      "version": "0.1.0",
+      "filesHash": "2193ce73ecea44693a0dd8163882ce6b5f7f0cb26b3dbf545911b102710d633c",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6
+    },
+    {
       "id": "deals",
       "kind": "light",
       "name": "Deals",
@@ -177,7 +219,7 @@
         "library:read"
       ],
       "version": "0.1.0",
-      "filesHash": "b0b40732a4a72cfdc4801818371d0547e119760443fb42a4c10a8acbe6d3149e",
+      "filesHash": "e1d471bf8f7662130386c803bed3037457153e14e45d88a3cda0e2dadcceeeb1",
       "lock": null,
       "home": null,
       "source": "catalogue",
