@@ -1,4 +1,46 @@
 {
+  "crm-deal-editor": {
+    "module": "units/crm/views/deal-editor.js",
+    "style": "units/crm/views/deal-editor.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-form",
+      "lc-input"
+    ],
+    "loads": []
+  },
+  "crm-deals-view": {
+    "module": "units/crm/views/deals-view.js",
+    "style": "units/crm/views/deals-view.css",
+    "extends": null,
+    "uses": [
+      "lc-avatar",
+      "lc-button",
+      "lc-card",
+      "lc-stat"
+    ],
+    "loads": []
+  },
+  "crm-mediakit-view": {
+    "module": "units/crm/views/mediakit-view.js",
+    "style": "units/crm/views/mediakit-view.css",
+    "extends": null,
+    "uses": [
+      "lc-avatar",
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-form",
+      "lc-list-row",
+      "lc-stat",
+      "lc-tag",
+      "lc-tile"
+    ],
+    "loads": []
+  },
   "insights-goals-view": {
     "module": "units/insights/views/goals-view.js",
     "style": null,

@@ -1,0 +1,85 @@
+:where(.crm-deal-editor, crm-deal-editor) {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--color-surface-dark);
+
+  .crm-editor-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .crm-editor-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .crm-editor-spacer {
+    flex: 1;
+  }
+
+  .crm-editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 800px) {
+    .crm-editor-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .crm-editor-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .crm-editor-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .crm-editor-touch {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: var(--text-sm);
+  }
+
+  .crm-editor-muted {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+}
+
+:where(.crm-deal-editor, crm-deal-editor) {
+  .crm-contact-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .crm-contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .crm-muted {
+    margin: 8px 0 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "kind": "light",
+  "id": "deals",
+  "name": "Deals",
+  "description": "Brand partnerships: a deal's stages, its brief, and the media kit as a page to send.",
+  "icon": {
+    "name": "os-doc"
+  },
+  "color": "#b07d2b",
+  "categories": [
+    "Make"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1440,
+    "height": 900,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "files:documents",
+    "people:read",
+    "people:write",
+    "library:read"
+  ],
+  "api": 6,
+  "version": "0.1.0",
+  "tested": []
+}
