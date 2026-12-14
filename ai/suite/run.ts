@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chatModel, hostModel, runTurn, TOOLS } from "../../packages/carlos-ai/index.ts";
+import { chatModel, hostModel, runTurn } from "../../packages/carlos-ai/index.ts";
 import type { Model, TurnEvent } from "../../packages/carlos-ai/index.ts";
 import { createHost } from "../host/server.ts";
 import { DEFAULT_OPENCODE_MODEL, SERVER_NAME, startHostAgent } from "../host/factory.ts";
@@ -178,7 +178,7 @@ const runTask = async (task: SuiteTask, model: Model): Promise<Row> => {
   const turn = runTurn({
     text: task.text,
     model,
-    tools: TOOLS,
+    tools: () => phone.tools(),
     env: phone,
     locked: task.locked === true,
     confirm: async () => task.confirm !== false,

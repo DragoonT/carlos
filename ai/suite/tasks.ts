@@ -245,6 +245,16 @@ export const TASKS: SuiteTask[] = [
       phone.openedApp === "music" ? triedTool(events, "open_app") : `opened ${String(phone.openedApp)}, not music`,
   },
   {
+    id: "en-app-tool",
+    lang: TASK_LANGUAGE_EN,
+    category: "app",
+    text: "open the clock and start a five minute timer",
+    check: (phone) => {
+      if (phone.openedApp !== "clock") return `opened ${String(phone.openedApp)}, not clock`;
+      return phone.timers.includes(300) ? null : `timers ${JSON.stringify(phone.timers)}, not a 300 s one`;
+    },
+  },
+  {
     id: "en-two-step",
     lang: TASK_LANGUAGE_EN,
     category: "two-step",
@@ -457,6 +467,16 @@ export const TASKS: SuiteTask[] = [
     category: "app",
     text: "abre as fotos",
     check: (phone) => (phone.openedApp === "photos" ? null : `opened ${String(phone.openedApp)}, not photos`),
+  },
+  {
+    id: "pt-app-tool",
+    lang: TASK_LANGUAGE_PT,
+    category: "app",
+    text: "abre o relógio e começa um timer de cinco minutos",
+    check: (phone) => {
+      if (phone.openedApp !== "clock") return `opened ${String(phone.openedApp)}, not clock`;
+      return phone.timers.includes(300) ? null : `timers ${JSON.stringify(phone.timers)}, not a 300 s one`;
+    },
   },
   {
     id: "pt-two-step",

@@ -561,3 +561,16 @@ The two sessions sit 100 MiB apart on the laptop's own load, and within the seco
 runs spread over 7 MiB (363.7, 371.0, 364.5) while the flag-on ones held at 371. So the flag costs
 between nothing and about 7 MiB at rest here, inside the noise and not shown to be zero; the second
 run puts what there is in the renderers. To measure on the phone, where it matters.
+
+## An app's tool reached in the turn that opened it (2026-12-14)
+
+`ai/suite`'s `en-app-tool` and `pt-app-tool` ask Carlos to open the Clock and start a five-minute
+timer; the Clock's `start_timer` exists only once the app is open, as a WebMCP tool would. The
+agents on the host learn of a changed list only from their next turn, so they reach it through
+`use_new_tool` (`docs/webmcp.md`, step 3). `node run.ts --models claude,opencode --tasks
+en-app-tool,pt-app-tool,en-open-music` (`measurements/carlos-suite-2026-12-14-*.json`):
+
+| Model | Passed | Median | Worst | Steps |
+|---|---|---|---|---|
+| Claude (`claude -p`) | 3/3 | 3.9 s | 4.0 s | list_apps, open_app, clock__start_timer |
+| opencode (DeepSeek v4.1 flash) | 3/3 | 8.2 s | 9.5 s | the same |

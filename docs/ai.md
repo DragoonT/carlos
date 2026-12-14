@@ -224,7 +224,9 @@ Changing the tools while a turn runs, as a page registers or removes WebMCP tool
   `{ m: seal(JSON { ok: true }) }`.
 The host replaces the session's tool list: on the running agent session when it has `updateTools`
 (Light's, which announces `notifications/tools/list_changed`), keeping the conversation; otherwise it
-updates the spec and the next turn starts a new process. An unknown session answers 404.
+updates the spec and the next turn starts a new process. An unknown session answers 404. An agent
+uses a changed list only from its next turn, so the phone's loop also offers `use_new_tool`, through
+which the agent calls a tool the result of an earlier call announced (`docs/webmcp.md`, step 3).
 
 A message that does not open (wrong key, replayed counter, tampered) answers 400 and changes nothing.
 A session idle for ten minutes is forgotten, and an unknown session answers 404; the phone then

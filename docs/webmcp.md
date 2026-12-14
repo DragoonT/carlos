@@ -242,9 +242,23 @@ Steps 1 and 2, on 2026-12-13.
   tells the page that a frame's tools changed: the loop asks after each call, which is enough for a
   turn; the AI host's mid-turn update (step 3) is where such an event would be wanted.
 
+Step 3, the same day: the host models post the new list when a call changed it (`/v1/tools`, the
+sealed `/v2/tools`, `docs/ai.md`), and the host hands it to the running agent through Light's
+`updateTools`, whose MCP server announces `notifications/tools/list_changed` (Light 1fa4bea). Tried
+live, Claude (`claude -p`) and opencode take the notification but use the new tools only from
+their next turn, never in the one under way, which is the turn that opened the app. So the loop
+also offers `use_new_tool(name, input)` whenever its list can change (`packages/carlos-ai/loop.ts`),
+and the result of a call that changed the list names each new tool with its input schema, and the
+tools gone. The called tool passes the same gate as any other (the lock, the confirmation); the
+chat path sees the new tools directly as well. The suite's `en-app-tool` and `pt-app-tool` ask for
+a timer from a Clock whose tool appears only once it is open.
+
+Step 4, carlOS's own apps: People, Phone and Messages register their tools through Light's
+`@lightstart/webmcp` (written in step 6, Light 307ac3c, the one place that knows `document.modelContext`
+and `window.toolManager`). Carlos's built-in `find_contact`, `read_messages` and `send_message`
+stay until step 5 lets him open an app for its tools; then the duplicates go.
+
 Where the rest attaches:
-- step 3: the AI host's paths (`hostModel`, `pairedHostModel`) still take the list at the turn's
-  start; the host needs the new list mid-turn and `notifications/tools/list_changed`;
 - step 4: an app's frame is already recognised by its `<id>.apps.localhost` origin, and
   `frameTools`'s `trusted` hook takes its record's `system` flag;
 - step 5: independent of the table;

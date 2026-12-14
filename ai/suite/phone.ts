@@ -3,7 +3,8 @@
  * task, conversation, sent message and opened app is a field a test can inspect; `act` implements
  * exactly the actions Carlos's tools call, and anything else throws.
  */
-import type { Environment } from "../../packages/carlos-ai/index.ts";
+import { frameTools, mergeTools, TOOLS } from "../../packages/carlos-ai/index.ts";
+import type { Environment, Tool, WebMcpTool } from "../../packages/carlos-ai/index.ts";
 
 /** A person in the phone's contacts. */
 export interface Contact {
@@ -107,7 +108,11 @@ export class SimulatedPhone implements Environment {
     { id: "settings", name: "Settings" },
     { id: "solitaire", name: "Solitaire" },
     { id: "notes", name: "Notes" },
+    { id: "clock", name: "Clock" },
   ];
+
+  /** The timers the Clock app's WebMCP tool started, in seconds. */
+  readonly timers: number[] = [];
 
   readonly sentMessages: SentMessage[] = [];
 
@@ -221,6 +226,30 @@ export class SimulatedPhone implements Environment {
   async openApp(id: string): Promise<void> {
     if (!this.appList.some((app) => app.id === id)) throw new Error(`No app "${id}" is installed.`);
     this.openedApp = id;
+  }
+
+  /**
+   * Carlos's tools as the shell offers them: the built-ins, plus the Clock's `start_timer` while the
+   * Clock is open, the way an app's page registers it with WebMCP once it loads.
+   */
+  tools(): Tool[] {
+    if (this.openedApp !== "clock") return TOOLS;
+    const listed: WebMcpTool = {
+      frame: "clock-frame",
+      owner: { kind: "app", id: "clock", origin: "http://clock.apps.localhost:8471" },
+      name: "start_timer",
+      title: "Start a timer",
+      description: "Start a countdown timer",
+      inputSchema: { type: "object", properties: { minutes: { type: "number", minimum: 0 } }, required: ["minutes"] },
+      outputSchema: null,
+      annotations: { readOnly: false, consequential: false, untrustedContent: false },
+    };
+    const call = async (_frame: string, _name: string, inputJson: string): Promise<{ status: "completed"; output: string; error: string }> => {
+      const minutes = Number((JSON.parse(inputJson) as { minutes: number }).minutes);
+      this.timers.push(Math.round(minutes * 60));
+      return { status: "completed", output: JSON.stringify({ started: true, seconds: Math.round(minutes * 60) }), error: "" };
+    };
+    return mergeTools(TOOLS, frameTools([listed], { call, trusted: () => true }).tools);
   }
 
   /** Carlos's `Environment.readings`. */

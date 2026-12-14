@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { runTurn, TOOLS } from "../../../packages/carlos-ai/index.ts";
+import { runTurn } from "../../../packages/carlos-ai/index.ts";
 import type { Model, ModelEvent, TurnEvent } from "../../../packages/carlos-ai/index.ts";
 import { SimulatedPhone } from "../phone.ts";
 import { judge, taskById, TASKS } from "../tasks.ts";
@@ -34,7 +34,7 @@ const run = async (id: string, calls: { name: string; input: unknown }[], answer
   for await (const event of runTurn({
     text: suiteTask.text,
     model: scripted(calls, answer),
-    tools: TOOLS,
+    tools: () => phone.tools(),
     env: phone,
     locked: suiteTask.locked === true,
     confirm: async () => suiteTask.confirm !== false,
@@ -141,6 +141,19 @@ describe("the suite's checks", () => {
   it("fails a status answer that changes the phone", async () => {
     const { reason } = await run("en-status-battery", [{ name: "set_brightness", input: { level: 10 } }], "Battery 82%.");
     assert.match(reason ?? "", /changes state/);
+  });
+
+  it("passes the app-tool task when the model opens the Clock and reaches its new tool through use_new_tool", async () => {
+    const passing = await run("en-app-tool", [
+      { name: "open_app", input: { id: "clock" } },
+      { name: "use_new_tool", input: { name: "clock__start_timer", input: { minutes: 5 } } },
+    ], "Timer started.");
+    assert.equal(passing.reason, null);
+    assert.deepEqual(passing.phone.timers, [300]);
+
+    const closed = await run("en-app-tool", [{ name: "use_new_tool", input: { name: "clock__start_timer", input: { minutes: 5 } } }], "Done.");
+    assert.match(closed.reason ?? "", /not clock/);
+    assert.deepEqual(closed.phone.timers, []);
   });
 
   it("every task has a unique id, a language and a category", () => {

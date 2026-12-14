@@ -19,7 +19,8 @@ be compared.
 
 The tasks cover one-step device changes, relative ones ("a bit brighter"), mute, status questions,
 tasks from a phrase, finding contacts and sending messages, a declined confirmation, reading,
-opening apps, two-step requests, behind the lock, an impossible request (there is no alarm tool),
+opening apps, an app's tool that appears only once the app is open (WebMCP, reached in the same turn),
+two-step requests, behind the lock, an impossible request (there is no alarm tool),
 and a shortened contact name that matches one person.
 
 ## Run it

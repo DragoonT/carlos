@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-14",
+  "models": [
+    {
+      "model": "opencode",
+      "rows": [
+        {
+          "id": "en-open-music",
+          "lang": "en",
+          "category": "app",
+          "text": "open music",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 8.03,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "music"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Opened Music."
+        },
+        {
+          "id": "en-app-tool",
+          "lang": "en",
+          "category": "app",
+          "text": "open the clock and start a five minute timer",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 8.18,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "clock"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "clock__start_timer",
+              "input": {
+                "minutes": 5
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "The clock is open and a five-minute timer is running."
+        },
+        {
+          "id": "pt-app-tool",
+          "lang": "pt",
+          "category": "app",
+          "text": "abre o relógio e começa um timer de cinco minutos",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 9.47,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "clock"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "clock__start_timer",
+              "input": {
+                "minutes": 5
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Relógio aberto e timer de cinco minutos iniciado."
+        }
+      ],
+      "summary": {
+        "passed": 3,
+        "total": 3,
+        "byLanguage": {
+          "en": {
+            "passed": 2,
+            "total": 2
+          },
+          "pt": {
+            "passed": 1,
+            "total": 1
+          }
+        },
+        "byCategory": {
+          "app": {
+            "passed": 3,
+            "total": 3
+          }
+        },
+        "medianSeconds": 8.18,
+        "worstSeconds": 9.47
+      }
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-14",
+  "models": [
+    {
+      "model": "claude",
+      "rows": [
+        {
+          "id": "en-open-music",
+          "lang": "en",
+          "category": "app",
+          "text": "open music",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.55,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "music"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Music is open."
+        },
+        {
+          "id": "en-app-tool",
+          "lang": "en",
+          "category": "app",
+          "text": "open the clock and start a five minute timer",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 3.93,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "clock"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "clock__start_timer",
+              "input": {
+                "minutes": 5
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I opened the Clock and started your 5-minute timer."
+        },
+        {
+          "id": "pt-app-tool",
+          "lang": "pt",
+          "category": "app",
+          "text": "abre o relógio e começa um timer de cinco minutos",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 3.99,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "clock"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "clock__start_timer",
+              "input": {
+                "minutes": 5
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Abri o Relógio e comecei um timer de 5 minutos."
+        }
+      ],
+      "summary": {
+        "passed": 3,
+        "total": 3,
+        "byLanguage": {
+          "en": {
+            "passed": 2,
+            "total": 2
+          },
+          "pt": {
+            "passed": 1,
+            "total": 1
+          }
+        },
+        "byCategory": {
+          "app": {
+            "passed": 3,
+            "total": 3
+          }
+        },
+        "medianSeconds": 3.93,
+        "worstSeconds": 3.99
+      }
+    }
+  ]
+}
