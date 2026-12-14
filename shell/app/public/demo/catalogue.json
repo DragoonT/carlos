@@ -409,7 +409,7 @@
         "library:read"
       ],
       "version": "0.1.0",
-      "filesHash": "fc2e5cb7f8afc19377f2500618d3e52bdc3fbbe0793b9c344628660b980d0cc9",
+      "filesHash": "36936708f6455dba8b78b64c1454260a820f54874ad12904e1c230c07d9153cb",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -837,7 +837,7 @@
         "media"
       ],
       "version": "0.1.0",
-      "filesHash": "844a06c2f31b7e2077dd530a92240c2b1ed5cd27bb30b4c11ee010ac8ff15d0d",
+      "filesHash": "5d64dede8ac8b9bbb79ce393fe8112ca84ea4859b6944b437a1a4ff9ae0932ce",
       "lock": null,
       "home": null,
       "source": "catalogue",
