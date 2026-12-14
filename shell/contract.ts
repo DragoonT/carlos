@@ -93,6 +93,8 @@ export interface Api {
   libraryList(options: LibraryListOptions): LibraryList;
   /** One library item with every path and its notes, or null. */
   libraryGet(hash: string): LibraryItemDetail | null;
+  /** The item a file under the home is, by its path relative to the home, or null. */
+  libraryLookup(path: string): LibraryItemDetail | null;
   /** The library ranked by where the words matched: title and tags, then the name, then a transcript. */
   librarySearch(query: string, limit: number): LibraryItem[];
   /** Set an item's title, tags or notes, writing its sidecar; answers the item. */

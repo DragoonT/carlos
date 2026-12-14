@@ -80,6 +80,7 @@ const METHODS = [
   "library.list",
   "library.search",
   "library.get",
+  "library.thumbs",
   "library.update",
   "library.scan",
   "library.transcript",
@@ -291,7 +292,12 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   const libraryItem = (/** @type {typeof libraryItems[number]} */ item) => ({ ...item, tags: [...item.tags] });
   const libraryDetail = (/** @type {typeof libraryItems[number]} */ item) => ({ ...libraryItem(item), paths: [item.name], missing: false });
   /** A request's one object argument, or {}. */
-  const objectOf = (/** @type {unknown} */ payload) => (typeof payload === "object" && payload !== null && !Array.isArray(payload) ? /** @type {Record<string, unknown>} */ (payload) : {});
+  // A method's one object, whether it arrives on its own or as the first of the arguments, as the
+  // shell takes it: an app calls the stand-in exactly as it calls carlOS.
+  const objectOf = (/** @type {unknown} */ payload) => {
+    const value = Array.isArray(payload) ? payload[0] : payload;
+    return typeof value === "object" && value !== null && !Array.isArray(value) ? /** @type {Record<string, unknown>} */ (value) : {};
+  };
 
   /** The files the stand-in keeps, by path; the demo project is under Videos/Projects/demo. */
   /** @type {Map<string, Uint8Array>} */
@@ -433,10 +439,12 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
       return libraryItems.filter((item) => item.title.toLowerCase().includes(query) || item.name.toLowerCase().includes(query)).map(libraryItem);
     },
     "library.get": (/** @type {unknown} */ payload) => {
-      const hash = String(objectOf(payload)["hash"] ?? "");
-      const item = libraryItems.find((entry) => entry.hash === hash);
+      const record = objectOf(payload);
+      const path = typeof record["path"] === "string" ? record["path"].split("/").pop() ?? "" : "";
+      const item = path.length > 0 ? libraryItems.find((entry) => entry.name === path) : libraryItems.find((entry) => entry.hash === String(record["hash"] ?? ""));
       return item === undefined ? null : libraryDetail(item);
     },
+    "library.thumbs": () => ({ thumbs: [] }),
     "library.update": (/** @type {unknown} */ payload) => {
       const record = objectOf(payload);
       const item = libraryItems.find((entry) => entry.hash === String(record["hash"] ?? ""));

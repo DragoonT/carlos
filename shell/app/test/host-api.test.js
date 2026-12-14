@@ -279,7 +279,7 @@ describe("the host API's methods and capabilities", () => {
       assert.equal(capabilityOf(method), "bluetooth", method);
     assert.equal(capabilityOf("live.set"), "live");
     assert.equal(capabilityOf("media.pick"), null);
-    for (const method of ["library.list", "library.search", "library.get"]) assert.equal(capabilityOf(method), "library:read", method);
+    for (const method of ["library.list", "library.search", "library.get", "library.thumbs"]) assert.equal(capabilityOf(method), "library:read", method);
     assert.equal(capabilityOf("library.update"), "library:write");
     for (const method of ["library.scan", "library.transcript"]) assert.equal(capabilityOf(method), "library:all", method);
     assert.equal(scopeOf("files:all"), "");
@@ -391,7 +391,7 @@ describe("the host API's methods and capabilities", () => {
       "home.live",
       "home.live.action",
     ]);
-    const level6 = new Set(["media.pick", "library.list", "library.search", "library.get", "library.update", "library.scan", "library.transcript", "files.read", "files.write", "files.stat"]);
+    const level6 = new Set(["media.pick", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "files.read", "files.write", "files.stat"]);
     assert.equal(API_LEVEL, 6);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
@@ -968,6 +968,10 @@ describe("the host API's methods and capabilities", () => {
     const hash = "0123456789abcdef01234567";
     assert.deepEqual(readLibraryGet([{ hash }]), { value: { hash } });
     assert.equal(argumentError("library.get", [{ hash: "nope" }]), "library.get needs a hash of 24 lowercase hex characters");
+    assert.equal(argumentError("library.get", [{ path: "Pictures/beach.jpg" }]), null);
+    assert.equal(argumentError("library.get", [{ path: "" }]), "library.get's path is 1 to 4096 characters, relative to the home, with no NUL");
+    assert.equal(argumentError("library.thumbs", [{ hashes: [] }]), "library.thumbs needs 1 to 60 hashes");
+    assert.equal(argumentError("library.thumbs", [{ hashes: ["0123456789abcdef01234567"] }]), null);
     assert.deepEqual(readLibraryTranscript([{ hash }]), { value: { hash } });
     assert.equal(argumentError("library.transcript", [{ hash: "ABC" }]), "library.transcript needs a hash of 24 lowercase hex characters");
     assert.deepEqual(readLibraryUpdate([{ hash, title: "Dunes" }]), { value: { hash, fields: { title: "Dunes" } } });

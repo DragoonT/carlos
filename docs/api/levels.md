@@ -12,7 +12,7 @@ The media library: the system's picker, and the library as rows for apps the per
 
 Added:
 
-- Methods: `files.read`, `files.stat`, `files.write`, `library.get`, `library.list`, `library.scan`, `library.search`, `library.transcript`, `library.update`, `media.pick`.
+- Methods: `files.read`, `files.stat`, `files.write`, `library.get`, `library.list`, `library.scan`, `library.search`, `library.thumbs`, `library.transcript`, `library.update`, `media.pick`.
 - Events: `library.changed`.
 - Mirrored values: none.
 - Models: none.

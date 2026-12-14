@@ -48,6 +48,7 @@ import {
   readBluetoothRead,
   readBluetoothWrite,
   readLibraryGet,
+  readLibraryThumbs,
   readLibraryList,
   readLibrarySearch,
   readLibraryTranscript,
@@ -972,6 +973,8 @@ class HostApi extends Controller {
     // A files method asks for the folder its path is in, or for the whole home with `files:all`.
     let scope = "";
     let capability = method === "people.save" && granted.includes("people:provide") ? "people:provide" : capabilityOf(method);
+    // `library:all` (a system app's) holds what `library:read` and `library:write` hold.
+    if ((capability === "library:read" || capability === "library:write") && granted.includes("library:all")) capability = "library:all";
     if (SCOPED_FILES.has(method)) {
       scope = await this._filesScope(session, scopedFilePath(method, args), granted);
       capability = null;
@@ -1298,9 +1301,17 @@ class HostApi extends Controller {
         throw new Error(read.error);
       }
       await this._syncLibraryGrants(session.record.id);
-      const item = await backend().call.libraryGet(read.value.hash);
+      const item = "path" in read.value ? await backend().call.libraryLookup(read.value.path) : await backend().call.libraryGet(read.value.hash);
       const origin = await this._appOrigin(session.record.id);
       value = item === null ? null : this._libraryItem(/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (item)), origin);
+    } else if (method === "library.thumbs") {
+      const read = readLibraryThumbs(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const thumbs = await backend().call.libraryThumbs(read.value.hashes);
+      value = { thumbs: thumbs.map((thumb) => ({ hash: thumb.name, data: thumb.data })) };
     } else if (method === "library.update") {
       const read = readLibraryUpdate(args);
       if ("error" in read) {

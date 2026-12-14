@@ -563,7 +563,8 @@ export interface CarlosRequest {
   "media.pick": { args: [input?: MediaPick]; answer: { items: MediaItem[] } };
   "library.list": { args: [options?: LibraryListOptions]; answer: LibraryList };
   "library.search": { args: [{ query: string; limit?: number }]; answer: LibraryItem[] };
-  "library.get": { args: [{ hash: string }]; answer: LibraryItemDetail | null };
+  "library.get": { args: [{ hash: string } | { path: string }]; answer: LibraryItemDetail | null };
+  "library.thumbs": { args: [{ hashes: string[] }]; answer: { thumbs: { hash: string; data: string }[] } };
   "library.update": { args: [{ hash: string } & LibraryUpdate]; answer: LibraryItemDetail };
   "library.scan": { args: []; answer: LibraryChange };
   "library.transcript": { args: [{ hash: string }]; answer: LibraryTranscript | null };

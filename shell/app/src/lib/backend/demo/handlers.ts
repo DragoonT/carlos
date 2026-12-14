@@ -1548,6 +1548,11 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     const answer: LibraryList = { items: matched.slice(offset, offset + limit), total: matched.length };
     return Promise.resolve(answer);
   });
+  app.handle("libraryLookup", (args: unknown[]) => {
+    const path = str(args, 0).replace(/^\/+/, "");
+    const item = [...libraryByHash.values()].find((entry) => entry.path === path);
+    return Promise.resolve(item === undefined ? null : libraryDetail(item));
+  });
   app.handle("libraryGet", (args: unknown[]) => {
     const item = libraryByHash.get(str(args, 0));
     return Promise.resolve(item === undefined ? null : libraryDetail(item));

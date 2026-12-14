@@ -692,6 +692,12 @@ export class Library {
   }
 
   /** One item with every path and its notes, or null. */
+  /** The item a file under the home is, by its path relative to the home, or null when it is not in the library. */
+  lookup(path: string): LibraryItemDetail | null {
+    const entry = this.cache.get(path.replace(/^\/+/, ""));
+    return entry === undefined ? null : this.get(entry.hash);
+  }
+
   get(hash: string): LibraryItemDetail | null {
     const entry = this.items.get(hash);
     if (entry === undefined) return null;
@@ -1549,6 +1555,7 @@ export const libraryService = (library: Library): Service =>
     methods: [
       method("libraryList", ["value"], (args) => library.list(args.value(0))),
       method("libraryGet", ["string"], (args) => library.get(args.str(0))),
+      method("libraryLookup", ["string"], (args) => library.lookup(args.str(0))),
       method("librarySearch", ["string", "number"], (args) => library.search(args.str(0), args.num(1))),
       method("libraryUpdate", ["string", "value"], (args) => library.update(args.str(0), args.value(1))),
       method("libraryTranscript", ["string"], (args) => library.transcript(args.str(0))),

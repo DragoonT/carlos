@@ -940,6 +940,16 @@
       ],
       "level": 6
     },
+    "library.thumbs": {
+      "capability": "library:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
     "library.transcript": {
       "capability": "library:all",
       "kinds": [

@@ -67,6 +67,7 @@ export const MAX_LIBRARY_TITLE = 200;
 export const MAX_LIBRARY_TAG = 40;
 export const MAX_LIBRARY_TAGS = 32;
 export const MAX_LIBRARY_NOTES = 10000;
+export const MAX_LIBRARY_THUMBS = 60;
 
 /** The kinds of asset the media picker and the library hold. */
 export const MEDIA_KINDS = Object.freeze(["image", "video", "audio"]);
@@ -263,6 +264,7 @@ export const CAPABILITIES = Object.freeze({
   "library.list": "library:read",
   "library.search": "library:read",
   "library.get": "library:read",
+  "library.thumbs": "library:read",
   "library.update": "library:write",
   "library.scan": "library:all",
   "library.transcript": "library:all",
@@ -386,6 +388,7 @@ export const METHOD_LEVELS = Object.freeze({
   "library.list": 6,
   "library.search": 6,
   "library.get": 6,
+  "library.thumbs": 6,
   "library.update": 6,
   "library.scan": 6,
   "library.transcript": 6,
@@ -1497,13 +1500,40 @@ export const readLibrarySearch = (args) => {
 /**
  * One library item to read, checked.
  * @param {unknown[]} args
- * @returns {{ value: { hash: string } } | { error: string }}
+ * @returns {{ value: { hash: string } | { path: string } } | { error: string }}
  */
 export const readLibraryGet = (args) => {
   if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
     return { error: "library.get takes one object" };
-  const hash = readLibraryHash(/** @type {Record<string, unknown>} */ (args[0]).hash, "library.get");
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  // An item by its hash, or by the path of a file under the home (what an app that lists files has).
+  if (record.hash === undefined && record.path !== undefined) {
+    if (!isFilePath(record.path)) return { error: "library.get's path is 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL" };
+    return { value: { path: /** @type {string} */ (record.path) } };
+  }
+  const hash = readLibraryHash(record.hash, "library.get");
   return "error" in hash ? hash : { value: { hash: hash.value } };
+};
+
+/**
+ * The items whose thumbnails an app asks for, checked: 1 to 60 hashes.
+ * @param {unknown[]} args
+ * @returns {{ value: { hashes: string[] } } | { error: string }}
+ */
+export const readLibraryThumbs = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "library.thumbs takes one object" };
+  const hashes = /** @type {Record<string, unknown>} */ (args[0]).hashes;
+  if (!Array.isArray(hashes) || hashes.length === 0 || hashes.length > MAX_LIBRARY_THUMBS)
+    return { error: "library.thumbs needs 1 to " + String(MAX_LIBRARY_THUMBS) + " hashes" };
+  /** @type {string[]} */
+  const checked = [];
+  for (const value of hashes) {
+    const hash = readLibraryHash(value, "library.thumbs");
+    if ("error" in hash) return hash;
+    checked.push(hash.value);
+  }
+  return { value: { hashes: checked } };
 };
 
 /**
@@ -1833,6 +1863,10 @@ export const argumentError = (method, args) => {
   }
   if (method === "library.get") {
     const read = readLibraryGet(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "library.thumbs") {
+    const read = readLibraryThumbs(args);
     return "error" in read ? read.error : null;
   }
   if (method === "library.update") {
