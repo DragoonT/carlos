@@ -4,6 +4,10 @@
  */
 import { files } from "../host/index.js";
 import { root } from "./fs.js";
+import { MEDIA_ROOT_NAME } from "../lib/paths.js";
+
+/** Studio's own records sit beside the projects, so nothing of Studio's lies loose in the root. */
+const folder = () => `${root()}/${MEDIA_ROOT_NAME}/_studio`;
 
 /**
  * A small JSON store under the root for the records the old workbench kept
@@ -13,7 +17,7 @@ export const configProvider = {
   /** @param {string} name */
   async read(name) {
     if (root() === "") return null;
-    const source = await files.read(`${root()}/_studio/${name}`).catch(() => null);
+    const source = await files.read(`${folder()}/${name}`).catch(() => null);
     if (source === null) return null;
     try {
       return /** @type {unknown} */ (JSON.parse(source));
@@ -24,7 +28,7 @@ export const configProvider = {
   /** @param {string} name @param {unknown} value */
   async write(name, value) {
     if (root() === "") return;
-    await files.write(`${root()}/_studio/${name}`, JSON.stringify(value, null, 2));
+    await files.write(`${folder()}/${name}`, JSON.stringify(value, null, 2));
   },
   async flush() {},
   /** @param {string} _name @param {() => void} _listener */

@@ -58,7 +58,7 @@ describe("the image editor in a tab", () => {
 
       const where = await exportImageToRenders({ format: "png", scale: 1 });
       assert.ok(where, "the export answers a path");
-      assert.match(where, /^Pictures\/Projects\/media\/demo\/renders\/[^/]+\/output\.png$/);
+      assert.match(where, /^Pictures\/Projects\/demo\/renders\/[^/]+\/output\.png$/);
 
       const backend = currentBackend();
       assert.ok(backend, "the editor has a files backend");

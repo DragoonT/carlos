@@ -8,7 +8,7 @@
 import studioDoc from "@carlos/studio/controllers/doc.js";
 import studio from "@carlos/studio/controllers/studio.js";
 import { dialogs } from "@carlos/studio/host/index.js";
-import { ROOT } from "./seams.js";
+import { MEDIA, ROOT } from "./seams.js";
 
 const WRAPPED = Symbol("image.export");
 
@@ -27,7 +27,7 @@ const runExport = async (call, opts) => {
   const made = renders.find((render) => !before.has(render.id)) ?? renders[0];
   if (!made) return null;
   const ext = made.kind === "jpg" ? "jpg" : made.kind || "png";
-  return `${ROOT}/media/${slug}/renders/${made.id}/output.${ext}`;
+  return `${ROOT}/${MEDIA}/${slug}/renders/${made.id}/output.${ext}`;
 };
 
 /**

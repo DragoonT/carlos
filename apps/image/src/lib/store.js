@@ -25,7 +25,7 @@ const readBlob = async (url) => {
 };
 
 /**
- * Copy the demo project's files into `backend` under `<root>/media/<slug>/`.
+ * Copy the demo project's files into `backend` under `<root>/Projects/<slug>/`.
  * @param {MemoryFilesBackend} backend
  * @param {string} root
  * @param {string} [slug]
@@ -35,7 +35,7 @@ export const seedDemo = async (backend, root, slug = "demo") => {
   const base = new URL(`../seed/${slug}/`, import.meta.url);
   for (const name of SEED) {
     const url = new URL(name, base).href;
-    await backend.write(`${root}/media/${slug}/${name}`, BINARY.test(name) ? await readBlob(url) : await readText(url));
+    await backend.write(`${root}/Projects/${slug}/${name}`, BINARY.test(name) ? await readBlob(url) : await readText(url));
   }
 };
 

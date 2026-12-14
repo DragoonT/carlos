@@ -143,7 +143,8 @@ const userSnippets = (root) => ({
 
 /** @param {string} root */
 const wire = (root) => {
-  configurePaths({ media: "media", library: "media/_library", social: "media/_social", snippets: "media/_snippets" });
+  const media = typeof toolConfig("studio").media === "string" ? String(toolConfig("studio").media) : "media";
+  configurePaths({ media, library: media + "/_library", social: media + "/_social", snippets: media + "/_snippets" });
   configureRender({ brandKit: () => brandKitOf(root) });
   configureAssetUsage({ libraryHashFromUri });
   configureTemplateLibrary({

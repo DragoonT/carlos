@@ -16,7 +16,9 @@ import { MemoryFilesBackend, MemoryLibrary } from "@carlos/studio/host/memory.js
 import { guessMime, kindForExt } from "@carlos/studio/host/assets.js";
 import { seedDemo } from "./store.js";
 
-export const ROOT = "Videos/Projects";
+/** Studio's root is the person's Videos folder; its projects are in `Videos/Projects/<slug>`. */
+export const ROOT = "Videos";
+export const MEDIA = "Projects";
 const LEVEL = 6;
 
 /** @typedef {{ can: (name: string) => boolean, ready: Promise<unknown>, request: (method: string, args?: unknown[]) => Promise<unknown> }} Carlos */
@@ -256,7 +258,7 @@ const libraryFor = (carlos, live, backend) => {
 const connect = async () => {
   const memory = new MemoryFilesBackend();
   const seed = libraryFor(null, false, memory);
-  configureHost({ files: memory, root: ROOT, config: { title: "Video", folders: [ROOT] }, library: seed.library });
+  configureHost({ files: memory, root: ROOT, media: MEDIA, config: { title: "Video", folders: [ROOT] }, library: seed.library });
   await seedDemo(memory, ROOT);
 
   const carlos = /** @type {Carlos | null} */ (/** @type {unknown} */ (await whenCarlos()));
@@ -264,7 +266,7 @@ const connect = async () => {
   if ((await served(carlos)) < LEVEL || !can(carlos, "files:videos")) return;
   const backend = carlosFiles(carlos);
   const live = libraryFor(carlos, true, backend);
-  configureHost({ files: backend, root: ROOT, config: { title: "Video", folders: [ROOT] }, library: live.library });
+  configureHost({ files: backend, root: ROOT, media: MEDIA, config: { title: "Video", folders: [ROOT] }, library: live.library });
   if (state !== null) state.pick = live.pick;
 };
 

@@ -133,11 +133,14 @@ let socialBackend = null;
 export const getSocial = () => socialBackend;
 
 /**
- * The options `configureHost` takes: a files backend, Studio's root, the page
- * config, and optionally the library and social controller.
+ * The options `configureHost` takes: a files backend, Studio's root, the folder
+ * under it that holds the projects (`media` by default, `Projects` on carlOS, so
+ * a project is `Videos/Projects/<slug>`), the page config, and optionally the
+ * library and social controller.
  * @typedef {{
  *   files?: FilesBackend,
  *   root?: string,
+ *   media?: string,
  *   config?: Partial<AdminPageConfig>,
  *   library?: StudioLibrary | null,
  *   social?: unknown,
@@ -151,7 +154,8 @@ export const configureHost = (/** @type {HostOptions} */ options) => {
   if (options.social !== undefined) socialBackend = options.social;
   const root = typeof options.root === "string" ? options.root : "";
   const given = options.config ?? {};
-  const tools = { ...(given.tools ?? {}), ...(root === "" ? {} : { studio: { ...(given.tools?.studio ?? {}), root } }) };
+  const media = typeof options.media === "string" && options.media.length > 0 ? { media: options.media } : {};
+  const tools = { ...(given.tools ?? {}), ...(root === "" ? {} : { studio: { ...(given.tools?.studio ?? {}), root, ...media } }) };
   const folders = given.folders ?? (root === "" ? [] : [root]);
   const title = given.title ?? adminTitle.value;
   adminConfig.value = { title, folders, tools, serverTools: given.serverTools ?? [] };
