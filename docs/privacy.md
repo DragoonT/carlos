@@ -39,8 +39,9 @@ own requests as any browser page does.
   sent anywhere.
 - carlOS fetches its app catalogue and app files from GitHub, the weather from Open-Meteo, and
   package updates from carlOS's and Alpine's repositories. It sends a web search to the engine the
-  person chose (DuckDuckGo unless they picked Google or Kagi). Those requests carry the phone's IP
-  address, but no carlOS account or ID.
+  person chose (DuckDuckGo unless they picked Google or Kagi), and downloads a speech model from
+  Hugging Face when the person asks for one in Settings › Speech. Those requests carry the phone's
+  IP address, but no carlOS account or ID.
 - There is no analytics, telemetry or remote logging in carlOS's code.
 
 ## Where carlOS keeps things
@@ -195,6 +196,17 @@ dismissing the ask, turns the weather off and shows "Set a place for the weather
 Weather; it does not ask again by itself. Refused, or taken back in Settings, no position is read —
 no earlier position is used. No reverse lookup is done. When no fix comes, the last rounded
 position is kept.
+
+### The speech model
+
+carlOS's transcription runs on the phone, and needs a model file. Settings › Speech › Download
+fetches it over HTTPS from Hugging Face: `ggml-parakeet-tdt-0.6b-v3-q4_0.bin` from
+`huggingface.co/ggml-org/parakeet-GGUF` (about 356 MB, checked against its SHA-256), or
+`ggml-base.bin` from `huggingface.co/ggerganov/whisper.cpp` (about 148 MB, also checked). The
+request carries the phone's IP address and the user agent `carlos-shell`, not an account or device
+ID. It happens only when the person taps Download, and the file is kept under
+`~/.local/share/carlos/models/`. Remove deletes it. The sound being transcribed never leaves the
+phone.
 
 ### Package updates
 

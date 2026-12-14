@@ -4,8 +4,10 @@
  * `transcribeState`, the `transcribe` event). The engine is found at start: Parakeet TDT 0.6B v3
  * through whisper.cpp's `parakeet-cli` (the choice measured on the phone) with a ggml model under
  * `<state>/models/parakeet`, else `whisper-cli` with a multilingual ggml model under
- * `<state>/models/whisper`, else nothing is available and the reason names what is missing. No
- * model is downloaded here.
+ * `<state>/models/whisper`, else nothing is available and the reason names what is missing. Settings
+ * may download the model over HTTPS from Hugging Face (`speechModelState`, `speechModelDownload`,
+ * `speechModelCancel`, `speechModelRemove`, the `speechModel` event), and the engine is found again
+ * without a restart.
  *
  * One job runs at a time; the others wait. The item's sound is extracted to 16 kHz mono WAV with
  * GStreamer, split into chunks the engine handles, each chunk is run, its words and segments are
@@ -13,10 +15,11 @@
  * `library.setTranscript`. The engine runs at low priority (`nice`), and suspend is held while a
  * job runs, as a workout or a screen recording holds it.
  */
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readSync, renameSync, rmSync, statfsSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { basename, join } from "node:path";
 import { tmpdir } from "node:os";
-import type { TranscribeJob, TranscribeState } from "../contract.ts";
+import type { SpeechModelKind, SpeechModelProgress, SpeechModelState, TranscribeJob, TranscribeState } from "../contract.ts";
 import { numberOf, recordOf, textOf } from "../host/check.ts";
 import { run as defaultRun, type Runner } from "../host/run.ts";
 import { defineService, method, type Service } from "../host/service.ts";
@@ -57,6 +60,12 @@ export interface TranscribeOptions {
   commands?: { parakeet?: string; whisper?: string; gst?: string; nice?: string };
   /** The ggml CPU backend to name, overriding the one found under `/usr/lib`. */
   backendPath?: string;
+  /** The model files and their addresses, when a test or another build needs others. */
+  models?: { parakeet?: SpeechModelSpec; whisper?: SpeechModelSpec };
+  /** The HTTP client the download uses; the global `fetch` on carlOS. */
+  fetch?: typeof fetch;
+  /** The free space under the state folder, in bytes; null when it cannot be read. */
+  freeSpace?: () => number | null;
   /** How long each chunk is, in seconds; the engine handles about this much well. */
   chunkSeconds?: number;
   /** Run the engine through `nice`; a test turns it off. */
@@ -116,6 +125,96 @@ const DEFAULT_COMMANDS = {
   gst: "gst-launch-1.0",
   nice: "nice",
 };
+
+/** A model Settings can download: where it comes from, how big it is and the hash that proves it. */
+export interface SpeechModelSpec {
+  engine: SpeechModelKind;
+  /** The file's name under `<state>/models/<engine>/`. */
+  file: string;
+  size: number;
+  /** The file's SHA-256, lowercase hex; "" when it is not checked. */
+  sha256: string;
+  /** The fixed HTTPS address the file is downloaded from. */
+  url: string;
+  /** The package that carries the CLI, named in Settings when it is missing. */
+  package: string;
+  /** The model's licence, named beside the address. */
+  licence: string;
+}
+
+/**
+ * The two models carlOS downloads. Parakeet TDT 0.6B v3 (q4_0), ggml-org's GGUF conversion of
+ * NVIDIA's `nvidia/parakeet-tdt-0.6b-v3`, at huggingface.co/ggml-org/parakeet-GGUF, licence
+ * CC-BY-4.0. Whisper base, the multilingual ggml model at huggingface.co/ggerganov/whisper.cpp,
+ * licence MIT. The hashes are the files' own SHA-256, from the repositories' metadata.
+ */
+export const SPEECH_MODELS: Record<SpeechModelKind, SpeechModelSpec> = {
+  parakeet: {
+    engine: "parakeet",
+    file: "ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
+    size: 355615679,
+    sha256: "aa7fe2f5fb47d863ca23e8b1d490632d63a2599f515268b6d6bd656158dad45e",
+    url: "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/main/ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
+    package: "whisper.cpp",
+    licence: "CC-BY-4.0",
+  },
+  whisper: {
+    engine: "whisper",
+    file: "ggml-base.bin",
+    size: 147951465,
+    sha256: "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+    url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
+    package: "whisper.cpp",
+    licence: "MIT",
+  },
+};
+
+/** How much room beyond the model the download is allowed to want. */
+const MODEL_SPACE_MARGIN = 200 * 1024 * 1024;
+
+/** A path's size, or 0 when it is not there. */
+const sizeOfFile = (path: string): number => {
+  try {
+    return statSync(path).size;
+  } catch {
+    return 0;
+  }
+};
+
+/** A file's SHA-256, lowercase hex, read in chunks so a model never sits whole in memory. */
+const fileSha256 = (path: string): string => {
+  const hash = createHash("sha256");
+  const buffer = Buffer.alloc(1024 * 1024);
+  const fd = openSync(path, "r");
+  try {
+    for (;;) {
+      const read = readSync(fd, buffer, 0, buffer.length, null);
+      if (read <= 0) break;
+      hash.update(buffer.subarray(0, read));
+    }
+  } finally {
+    closeSync(fd);
+  }
+  return hash.digest("hex");
+};
+
+/** The space this folder's filesystem has free, or null when it cannot be read. */
+const freeSpaceAt = (dir: string): number | null => {
+  try {
+    const info = statfsSync(dir);
+    return info.bsize * info.bavail;
+  } catch {
+    return null;
+  }
+};
+
+/** One download in flight. */
+interface Download {
+  kind: SpeechModelKind;
+  pct: number;
+  cancelled: boolean;
+  controller: AbortController;
+}
 
 /** A command on the path, or a path that is there. */
 const isThere = (command: string, exists: (path: string) => boolean): boolean => {
@@ -448,10 +547,22 @@ export class Transcribe {
   private makeTemp: () => string;
   private hold: (why: string) => SuspendHold;
   private log: (text: string) => void;
-  private engine: Engine | null;
-  private reason: string;
+  private engine: Engine | null = null;
+  private reason = "";
   private jobs: Job[];
   private running: boolean;
+  private parakeetCommand = false;
+  private whisperCommand = false;
+  private parakeetModel = false;
+  private whisperModel = false;
+  private parakeetBytes = 0;
+  private whisperBytes = 0;
+  private backendPath: string;
+  private models: Record<SpeechModelKind, SpeechModelSpec>;
+  private modelsDir: string;
+  private fetcher: typeof fetch;
+  private freeSpace: () => number | null;
+  private active: Download | null;
 
   constructor(options: TranscribeOptions) {
     this.dir = options.dir;
@@ -473,19 +584,44 @@ export class Transcribe {
     this.log = options.log ?? ((text: string) => process.stderr.write("carlos-shell: " + text + "\n"));
     this.jobs = [];
     this.running = false;
-    const modelDir = join(this.dir, "models");
-    const parakeetCommand = isThere(this.commands.parakeet, this.exists);
-    const whisperCommand = isThere(this.commands.whisper, this.exists);
+    this.models = {
+      parakeet: options.models?.parakeet ?? SPEECH_MODELS.parakeet,
+      whisper: options.models?.whisper ?? SPEECH_MODELS.whisper,
+    };
+    this.modelsDir = join(this.dir, "models");
+    this.fetcher = options.fetch ?? fetch;
+    this.freeSpace = options.freeSpace ?? (() => freeSpaceAt(this.dir));
+    this.active = null;
+    this.backendPath = options.backendPath ?? "";
+    this.detect();
+  }
+
+  /**
+   * Find the engine again: the first of Parakeet and Whisper whose CLI and model are both there.
+   * Called at start and after a model is downloaded or removed, so transcription works without a restart.
+   */
+  redetect(): void {
+    this.detect();
+  }
+
+  private detect(): void {
+    const modelDir = this.modelsDir;
+    this.parakeetCommand = isThere(this.commands.parakeet, this.exists);
+    this.whisperCommand = isThere(this.commands.whisper, this.exists);
     const parakeetModel = findModel(this.exists, [join(modelDir, "parakeet"), modelDir], PARAKEET_MODELS);
     const whisperModel = findModel(this.exists, [join(modelDir, "whisper"), modelDir], WHISPER_MODELS);
-    const backend = options.backendPath ?? findBackendPath(BACKEND_DIRS);
+    this.parakeetModel = parakeetModel.length > 0;
+    this.whisperModel = whisperModel.length > 0;
+    this.parakeetBytes = parakeetModel.length > 0 ? sizeOfFile(parakeetModel) : 0;
+    this.whisperBytes = whisperModel.length > 0 ? sizeOfFile(whisperModel) : 0;
+    const backend = this.backendPath.length > 0 ? this.backendPath : findBackendPath(BACKEND_DIRS);
     this.engine = null;
-    if (parakeetCommand && parakeetModel.length > 0) {
+    if (this.parakeetCommand && this.parakeetModel) {
       this.engine = { kind: "parakeet", command: this.commands.parakeet, model: parakeetModel, modelName: basename(parakeetModel), backendPath: backend };
-    } else if (whisperCommand && whisperModel.length > 0) {
+    } else if (this.whisperCommand && this.whisperModel) {
       this.engine = { kind: "whisper", command: this.commands.whisper, model: whisperModel, modelName: basename(whisperModel), backendPath: backend };
     }
-    this.reason = this.engine === null ? engineReason(parakeetCommand, whisperCommand, parakeetModel.length > 0, whisperModel.length > 0, modelDir) : "";
+    this.reason = this.engine === null ? engineReason(this.parakeetCommand, this.whisperCommand, this.parakeetModel, this.whisperModel, modelDir) : "";
   }
 
   /** Whether a speech engine and its model are there, and what is missing when not. */
@@ -505,6 +641,177 @@ export class Transcribe {
       value.model = this.engine.modelName;
     }
     return value;
+  }
+
+  /** The engine and its model's file: what is present, what is downloading, and what is missing. */
+  modelState(): SpeechModelState {
+    let kind: SpeechModelKind = "parakeet";
+    if (this.engine !== null) kind = this.engine.kind;
+    else if (this.parakeetCommand) kind = "parakeet";
+    else if (this.whisperCommand) kind = "whisper";
+    const spec = this.models[kind];
+    const present = kind === "parakeet" ? this.parakeetModel : this.whisperModel;
+    const bytes = kind === "parakeet" ? this.parakeetBytes : this.whisperBytes;
+    const binary = kind === "parakeet" ? this.parakeetCommand : this.whisperCommand;
+    const engine = this.engine !== null || this.parakeetCommand || this.whisperCommand ? kind : null;
+    const downloading = this.active === null ? null : { pct: this.active.pct };
+    return {
+      engine,
+      binary,
+      model: { present, bytes: present ? bytes : 0, size: spec.size },
+      downloading,
+      reason: this.engine === null ? this.reason : "",
+    };
+  }
+
+  /** Start downloading a model over HTTPS; answers false when one is already downloading. */
+  downloadModel(which: string): boolean {
+    if (which !== "parakeet" && which !== "whisper") throw new Error("the speech model is parakeet or whisper");
+    if (this.active !== null) return false;
+    const spec = this.models[which];
+    const free = this.freeSpace();
+    if (free !== null && free < spec.size + MODEL_SPACE_MARGIN) {
+      throw new Error("not enough space to download the speech model: its " + String(Math.round(spec.size / (1024 * 1024))) + " MB needs about 200 MB more free");
+    }
+    const active: Download = { kind: which, pct: 0, cancelled: false, controller: new AbortController() };
+    this.active = active;
+    void this.runDownload(active, spec);
+    return true;
+  }
+
+  /** Stop the running download; its part stays so the next one resumes. */
+  cancelDownload(): boolean {
+    if (this.active === null) return false;
+    this.active.cancelled = true;
+    try {
+      this.active.controller.abort();
+    } catch {
+      // The request is being dropped anyway.
+    }
+    return true;
+  }
+
+  /** Remove the described engine's model, so transcription waits for a new download. */
+  removeModel(): boolean {
+    const state = this.modelState();
+    const kind: SpeechModelKind = state.engine ?? "parakeet";
+    if (this.active !== null && this.active.kind === kind) this.cancelDownload();
+    const dir = join(this.modelsDir, kind);
+    const names = kind === "parakeet" ? PARAKEET_MODELS : WHISPER_MODELS;
+    let removed = false;
+    for (const name of names) {
+      for (const path of [join(dir, name), join(dir, name + ".part")]) {
+        if (!this.exists(path)) continue;
+        try {
+          rmSync(path, { force: true });
+          removed = true;
+        } catch (error) {
+          this.log("could not remove " + path + ": " + (error instanceof Error ? error.message : String(error)));
+        }
+      }
+    }
+    this.detect();
+    const spec = this.models[kind];
+    this.emitModel(0, spec.size, "removed");
+    return removed;
+  }
+
+  /** One download: resume its part, stream to disk, check its hash and rename it into place. */
+  private async runDownload(active: Download, spec: SpeechModelSpec): Promise<void> {
+    const dir = join(this.modelsDir, spec.engine);
+    const target = join(dir, spec.file);
+    const part = target + ".part";
+    let received = 0;
+    try {
+      mkdirSync(dir, { recursive: true });
+      let start = sizeOfFile(part);
+      if (start > spec.size) {
+        rmSync(part, { force: true });
+        start = 0;
+      }
+      if (start === spec.size && spec.size > 0) {
+        this.finishDownload(spec, part, target);
+        return;
+      }
+      const headers: Record<string, string> = { "user-agent": "carlos-shell" };
+      if (start > 0) headers["range"] = "bytes=" + String(start) + "-";
+      const response = await this.fetcher(spec.url, { headers, signal: active.controller.signal });
+      if (!response.ok) throw new Error("the download answered HTTP " + String(response.status));
+      const append = start > 0 && response.status === 206;
+      if (!append) start = 0;
+      if (response.body === null) throw new Error("the download sent no body");
+      const fd = openSync(part, append ? "a" : "w");
+      received = start;
+      try {
+        const reader = response.body.getReader();
+        for (;;) {
+          if (active.cancelled) {
+            try {
+              await reader.cancel();
+            } catch {
+              // The stream is being dropped anyway.
+            }
+            break;
+          }
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          const value = chunk.value;
+          if (value === undefined) continue;
+          writeSync(fd, Buffer.from(value));
+          received += value.length;
+          if (received > spec.size) throw new Error("the download is larger than the model");
+          const pct = this.pctOf(received, spec.size);
+          if (pct !== active.pct) {
+            active.pct = pct;
+            this.emitModel(received, spec.size, "downloading");
+          }
+        }
+      } finally {
+        closeSync(fd);
+      }
+      if (active.cancelled) {
+        this.emitModel(received, spec.size, "cancelled");
+        return;
+      }
+      if (received !== spec.size) throw new Error("the download stopped before the model was complete");
+      this.finishDownload(spec, part, target);
+    } catch (error) {
+      if (active.cancelled) {
+        this.emitModel(received, spec.size, "cancelled");
+        return;
+      }
+      try {
+        rmSync(part, { force: true });
+      } catch {
+        // The part is being dropped anyway.
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      this.emitModel(received, spec.size, "failed", message);
+    } finally {
+      if (this.active === active) this.active = null;
+    }
+  }
+
+  /** Check the completed part's hash, move it into place, re-detect the engine and say it is done. */
+  private finishDownload(spec: SpeechModelSpec, part: string, target: string): void {
+    if (spec.sha256.length > 0) {
+      const actual = fileSha256(part);
+      if (actual !== spec.sha256) throw new Error("the download did not match its SHA-256");
+    }
+    renameSync(part, target);
+    this.detect();
+    this.emitModel(spec.size, spec.size, "done");
+  }
+
+  private pctOf(bytes: number, size: number): number {
+    return size > 0 ? Math.min(99, Math.floor((bytes / size) * 100)) : 0;
+  }
+
+  private emitModel(bytes: number, size: number, state: SpeechModelProgress["state"], error?: string): void {
+    const pct = state === "done" ? 100 : this.pctOf(bytes, size);
+    const value: SpeechModelProgress = { pct, bytes, size, state };
+    if (error !== undefined) value.error = error;
+    this.emit("speechModel", value);
   }
 
   /** Queue a library item for transcription; answers the job's id. */
@@ -546,7 +853,7 @@ export class Transcribe {
   /** Wait until the queue is empty; a test uses it. */
   async idle(): Promise<void> {
     for (;;) {
-      if (!this.running && this.nextQueued() === null) return;
+      if (!this.running && this.nextQueued() === null && this.active === null) return;
       await new Promise<void>((settle) => {
         setTimeout(settle, 5);
       });
@@ -725,6 +1032,10 @@ export const transcribeService = (transcribe: Transcribe): Service =>
       method("transcribeItem", ["string"], (args) => transcribe.start(args.str(0))),
       method("transcribeCancel", ["string"], (args) => transcribe.cancel(args.str(0))),
       method("transcribeState", [], () => transcribe.state()),
+      method("speechModelState", [], () => transcribe.modelState()),
+      method("speechModelDownload", ["string"], (args) => transcribe.downloadModel(args.str(0))),
+      method("speechModelCancel", [], () => transcribe.cancelDownload()),
+      method("speechModelRemove", [], () => transcribe.removeModel()),
     ],
-    events: ["transcribe"],
+    events: ["transcribe", "speechModel"],
   });

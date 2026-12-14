@@ -1001,3 +1001,50 @@
 :where(carlos-settings-updates, carlos-settings-updates *).settings-btn {
   white-space: nowrap;
 }
+
+/* Speech: the engine, and its model with a bar while it downloads from Hugging Face. */
+:where(carlos-settings-speech, carlos-settings-speech *).settings-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-settings-speech, carlos-settings-speech *).settings-speech-intro {
+  margin-bottom: 18px;
+}
+:where(carlos-settings-speech, carlos-settings-speech *).settings-speech-note {
+  margin-top: 18px;
+}
+:where(carlos-settings-speech, carlos-settings-speech *).settings-error {
+  margin: 6px 20px 0;
+  color: var(--color-danger);
+  font: var(--font-caption);
+  overflow-wrap: anywhere;
+}
+:where(carlos-settings-speech, carlos-settings-speech *).settings-speech-download {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+:where(carlos-settings-speech, carlos-settings-speech *).settings-speech-progress {
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-hover);
+}
+:where(carlos-settings-speech, carlos-settings-speech *).settings-speech-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition: width var(--motion-state) var(--motion-ease);
+}
+:where(carlos-settings-speech, carlos-settings-speech *).settings-speech-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+:where(carlos-settings-speech, carlos-settings-speech *) lc-setting-row [part~=lc-setting-row-control]:has(.settings-speech-download) {
+  flex: 0 1 58%;
+}

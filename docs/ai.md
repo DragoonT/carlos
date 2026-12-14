@@ -330,6 +330,12 @@ others are (`design/GUIDELINES.md`), with the interactions as canvases that can 
   it leaves.
 - Carlos in the shell's page, in the demo: the hold on the mustache, the face, the confirmation
   naming the contact, Undo; tried live through the host and Claude.
+- Settings › Speech and the model download (2026-12-14): the backend fetches Parakeet TDT 0.6B v3
+  (q4_0) or Whisper base from Hugging Face over HTTPS, resumes a part with a Range request, checks
+  the file's SHA-256, refuses a download the disk cannot hold with 200 MB to spare, and re-detects
+  the engine without a restart; the page offers Download with its progress, Cancel and Remove. The
+  CLI (`parakeet-cli`/`whisper-cli`) still comes from the `whisper.cpp` package, which the backend
+  cannot install.
 
 **Measured** (`measurements.md`, "Speech to text on the phone" and "Carlos's task suite"):
 - Speech on the phone: Parakeet TDT 0.6B v3 (q4_0, whisper.cpp 1.9's `parakeet-cli`) turns a

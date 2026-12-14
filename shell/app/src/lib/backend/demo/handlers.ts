@@ -56,6 +56,7 @@ import type {
   SavedLogin,
   SecurityState,
   Storage,
+  SpeechModelState,
   Task,
   TerminalStatus,
   TranscribeJob,
@@ -1673,15 +1674,31 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     return Promise.resolve(thumbs);
   });
 
-  // Speech to text: a fake job that finishes with a short transcript, for the demo video.
+  // Speech to text: a fake job that finishes with a short transcript, for the demo video, and a
+  // speech model that starts missing so Settings can be tried: Download advances, Remove resets it.
+  const DEMO_SPEECH_SIZE = 355615679;
+  let demoSpeechPresent = false;
+  let demoSpeechBytes = 0;
+  let demoSpeechPct = 0;
+  let demoSpeechTimer: ReturnType<typeof setTimeout> | null = null;
+  const demoSpeechModelState = (): SpeechModelState => ({
+    engine: "parakeet",
+    binary: true,
+    model: { present: demoSpeechPresent, bytes: demoSpeechBytes, size: DEMO_SPEECH_SIZE },
+    downloading: demoSpeechTimer === null ? null : { pct: demoSpeechPct },
+    reason: demoSpeechPresent ? "" : "no Parakeet model is in ~/.local/share/carlos/models/parakeet",
+  });
   const demoTranscribeJobs: TranscribeJob[] = [];
   let demoTranscribeSerial = 0;
-  const demoTranscribeState = (): TranscribeState => ({
-    available: true,
-    engine: "parakeet",
-    model: "ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
-    jobs: demoTranscribeJobs.map((job) => ({ ...job })),
-  });
+  const demoTranscribeState = (): TranscribeState => {
+    if (!demoSpeechPresent) return { available: false, reason: "the speech model is not downloaded", jobs: demoTranscribeJobs.map((job) => ({ ...job })) };
+    return {
+      available: true,
+      engine: "parakeet",
+      model: "ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
+      jobs: demoTranscribeJobs.map((job) => ({ ...job })),
+    };
+  };
   const demoTranscribeJob = (id: string): TranscribeJob | undefined => demoTranscribeJobs.find((job) => job.id === id);
   app.handle("transcribeItem", (args: unknown[]) => {
     const hash = str(args, 0);
@@ -1724,6 +1741,54 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     return Promise.resolve(true);
   });
   app.handle("transcribeState", () => Promise.resolve(demoTranscribeState()));
+
+  // The speech model: Download runs to done in four steps, Cancel stops it, Remove makes it missing again.
+  const demoSpeechProgress = (state: "downloading" | "done" | "cancelled" | "removed") =>
+    app.emit("speechModel", { pct: demoSpeechPct, bytes: demoSpeechBytes, size: DEMO_SPEECH_SIZE, state });
+  app.handle("speechModelState", () => Promise.resolve(demoSpeechModelState()));
+  app.handle("speechModelDownload", (args: unknown[]) => {
+    const which = str(args, 0);
+    if (which !== "parakeet" && which !== "whisper") throw new Error("the speech model is parakeet or whisper");
+    if (demoSpeechPresent || demoSpeechTimer !== null) return Promise.resolve(false);
+    demoSpeechPct = 0;
+    demoSpeechBytes = 0;
+    const step = () => {
+      demoSpeechPct = Math.min(100, demoSpeechPct + 25);
+      demoSpeechBytes = Math.round((DEMO_SPEECH_SIZE * demoSpeechPct) / 100);
+      if (demoSpeechPct >= 100) {
+        demoSpeechTimer = null;
+        demoSpeechPresent = true;
+        demoSpeechBytes = DEMO_SPEECH_SIZE;
+        demoSpeechProgress("done");
+      } else {
+        demoSpeechTimer = setTimeout(step, 80);
+        demoSpeechProgress("downloading");
+      }
+    };
+    demoSpeechTimer = setTimeout(step, 80);
+    demoSpeechProgress("downloading");
+    return Promise.resolve(true);
+  });
+  app.handle("speechModelCancel", () => {
+    if (demoSpeechTimer === null) return Promise.resolve(false);
+    clearTimeout(demoSpeechTimer);
+    demoSpeechTimer = null;
+    demoSpeechPct = 0;
+    demoSpeechBytes = 0;
+    demoSpeechProgress("cancelled");
+    return Promise.resolve(true);
+  });
+  app.handle("speechModelRemove", () => {
+    if (demoSpeechTimer !== null) {
+      clearTimeout(demoSpeechTimer);
+      demoSpeechTimer = null;
+    }
+    demoSpeechPresent = false;
+    demoSpeechPct = 0;
+    demoSpeechBytes = 0;
+    demoSpeechProgress("removed");
+    return Promise.resolve(true);
+  });
 
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.

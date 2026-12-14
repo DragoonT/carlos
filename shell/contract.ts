@@ -117,6 +117,14 @@ export interface Api {
   transcribeCancel(id: string): boolean;
   /** The transcription queue: whether an engine is there, which, and each job's state. */
   transcribeState(): TranscribeState;
+  /** The speech model and the engine that reads it: what is there, what is downloading, what is missing. */
+  speechModelState(): SpeechModelState;
+  /** Download a speech model over HTTPS from Hugging Face; progress arrives as `speechModel` events. */
+  speechModelDownload(which: SpeechModelKind): boolean;
+  /** Stop the running speech model download; the part is kept to resume. */
+  speechModelCancel(): boolean;
+  /** Remove the downloaded speech model, so the engine is unavailable until it is downloaded again. */
+  speechModelRemove(): boolean;
   /** Which screen tools this machine has: a screenshot tool and a recording tool. */
   captureAvailable(): CaptureAvailable;
   /** Take a screenshot as a PNG, in Pictures/Screenshots by default; answers its path relative to the home. */
@@ -1202,6 +1210,39 @@ export interface TranscribeState {
   jobs: TranscribeJob[];
 }
 
+/** The two speech engines carlOS can run: Parakeet through `parakeet-cli`, or Whisper through `whisper-cli`. */
+export type SpeechModelKind = "parakeet" | "whisper";
+
+/** A speech model file on disk: whether it is there, how much of it is, and how big it is. */
+export interface SpeechModelFileState {
+  present: boolean;
+  bytes: number;
+  size: number;
+}
+
+/** The speech model and the engine that reads it. */
+export interface SpeechModelState {
+  /** The engine described here, or null when neither CLI is installed. */
+  engine: SpeechModelKind | null;
+  /** Whether that engine's CLI is on this machine. */
+  binary: boolean;
+  model: SpeechModelFileState;
+  /** The download running now, or null. */
+  downloading: { pct: number } | null;
+  /** What is missing, in plain words; "" when the engine can run. */
+  reason: string;
+}
+
+/** A speech model download's progress, or how it ended. */
+export interface SpeechModelProgress {
+  pct: number;
+  bytes: number;
+  size: number;
+  state: "downloading" | "done" | "cancelled" | "failed" | "removed";
+  /** Why it failed, when it did. */
+  error?: string;
+}
+
 /** What a scan added, dropped or changed. */
 export interface LibraryChange {
   added: number;
@@ -1656,6 +1697,8 @@ export interface Events {
   libraryChanged: LibraryChange;
   /** A transcription job's progress: queued, running, done or failed. */
   transcribe: TranscribeJob;
+  /** A speech model download's progress, or its end. */
+  speechModel: SpeechModelProgress;
   /** The Heart Rate sensors a scan has seen so far, and its final list. */
   heartDevices: HeartDevice[];
   /** One heart-rate notification from a sensor an app connected. */

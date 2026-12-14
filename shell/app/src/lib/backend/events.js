@@ -35,6 +35,7 @@ export const BACKEND_EVENTS = [
   "activity",
   "libraryChanged",
   "transcribe",
+  "speechModel",
   "heartDevices",
   "heartRate",
   "bluetoothAppValue",
