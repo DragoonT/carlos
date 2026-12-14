@@ -9,6 +9,10 @@ export default {
     command: {
       refresh: "Refresh",
     },
+    search: {
+      placeholder: "Search titles, tags and transcripts",
+      empty: "No sounds in your library match.",
+    },
     empty: {
       loading: "Looking in Music…",
       none: "No music yet. Put albums in the Music folder.",

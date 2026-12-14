@@ -12,8 +12,13 @@ import music from "../controllers/music.js";
 import musicState from "../controllers/music-state.js";
 import { timeText, yearText } from "../lib/music.js";
 
-/** @import { MediaNow } from "../lib/music.js" */
-/** @import { Album } from "../lib/music.js" */
+/** @import { Album, LibraryItem, MediaNow } from "../lib/music.js" */
+
+/** @param {Event} event @returns {string} */
+const inputValue = (event) => {
+  const target = event.target;
+  return target instanceof HTMLInputElement ? target.value : "";
+};
 
 const MusicCollectionBase = View.createClass("music-collection", {
   mixins: [withPullToRefresh({ enabled: "pullable", scroller: ".music-scroll" })],
@@ -43,6 +48,34 @@ class MusicCollection extends MusicCollectionBase {
 
   _commands() {
     return [{ id: "refresh", icon: "os-reload", short: t("music.command.refresh"), long: t("music.command.refresh") }];
+  }
+
+  _search() {
+    if (!music.libraryMode.value) return nothing;
+    return html`<input class="music-search" type="search" spellcheck="false" autocomplete="off"
+      placeholder=${t("music.search.placeholder")} aria-label=${t("music.search.placeholder")}
+      .value=${music.query.value} @input=${(/** @type {Event} */ event) => music.setQuery(inputValue(event))}>`;
+  }
+
+  /** @param {LibraryItem[]} items */
+  _results(items) {
+    return html`<div class="music-results">
+      ${items.map((item) => key(item.hash, html`<button type="button" class="music-result" data-hash=${item.hash} @click=${() => music.playLibraryItem(item.hash)}>
+        <span class="music-result-title">${item.title || item.name}</span>
+        <span class="music-result-hint">${timeText(typeof item.duration === "number" ? item.duration / 1000 : 0)}</span>
+      </button>`))}
+    </div>`;
+  }
+
+  _searching() {
+    return music.libraryMode.value && music.query.value.trim().length > 0;
+  }
+
+  /** @param {LibraryItem[] | null} results */
+  _searchBody(results) {
+    if (results === null) return nothing;
+    if (results.length === 0) return html`<lc-empty-state description=${t("music.search.empty")}></lc-empty-state>`;
+    return this._results(results);
   }
 
   firstUpdated() {
@@ -164,16 +197,24 @@ class MusicCollection extends MusicCollectionBase {
     const covers = music.covers.value;
     const now = music.now.value;
     const compact = music.compact.value;
+    const searching = this._searching();
+    const body = searching
+      ? this._searchBody(music.searchResults.value)
+      : albums.length === 0
+        ? html`<lc-empty-state description=${music.loading.value ? t("music.empty.loading") : t("music.empty.none")}></lc-empty-state>`
+        : this._grid(albums, covers);
     if (!compact)
       return html`<div class="music-app">
         <div class="music-main">
+          <div class="music-head">
+            <div class="music-eyebrow">${t("music.eyebrow")}</div>
+            ${this._search()}
+          </div>
           <div class="music-scroll" @scroll=${(/** @type {Event} */ event) => this._onScroll(event)}>
             ${this._indicator()}
-            ${now === null ? nothing : this._hero(now)}
-            <div class="music-section-title">${t("music.home.recentlyAdded")}</div>
-            ${albums.length === 0
-              ? html`<lc-empty-state description=${music.loading.value ? t("music.empty.loading") : t("music.empty.none")}></lc-empty-state>`
-              : this._grid(albums, covers)}
+            ${searching ? nothing : now === null ? nothing : this._hero(now)}
+            ${searching ? nothing : html`<div class="music-section-title">${t("music.home.recentlyAdded")}</div>`}
+            ${body}
           </div>
           ${now === null ? nothing : this._player(now)}
           <carlos-command-bar .items=${this._commands()} @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => {
@@ -185,13 +226,12 @@ class MusicCollection extends MusicCollectionBase {
       <div class="music-main">
         <div class="music-head">
           <div class="music-eyebrow">${t("music.eyebrow")}</div>
+          ${this._search()}
         </div>
         <div class="music-scroll" @scroll=${(/** @type {Event} */ event) => this._onScroll(event)}>
           ${this._indicator()}
-          ${albums.length === 0
-            ? html`<lc-empty-state description=${music.loading.value ? t("music.empty.loading") : t("music.empty.none")}></lc-empty-state>`
-            : this._grid(albums, covers)}
-          ${now === null ? nothing : this._mini(now)}
+          ${body}
+          ${searching || now === null ? nothing : this._mini(now)}
         </div>
         <carlos-command-bar .items=${this._commands()} @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => {
           if (event.detail.id === "refresh") this._refresh();

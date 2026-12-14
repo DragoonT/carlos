@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { albumIdFromParam, albumRoute, batchIds, MAX_COVER_BATCH, shownPosition, timeText, tracksOf, yearText } from "../src/lib/music.js";
+import { albumIdFromParam, albumRoute, audioItems, batchIds, fold, MAX_COVER_BATCH, musicPathOf, shownPosition, stem, timeText, trackForItem, tracksOf, yearText } from "../src/lib/music.js";
 
 /** @typedef {import("../src/models/track.js").TrackRow} TrackRow */
 
@@ -106,5 +106,34 @@ describe("cover batches", () => {
     const ids = Array.from({ length: 70 }, (_, index) => String(index));
     assert.deepEqual(batchIds(ids, 100).map((batch) => batch.length), [60, 10]);
     assert.deepEqual(batchIds([]), []);
+  });
+});
+
+describe("the library's sounds", () => {
+  /** @param {string} hash @param {string} title @param {string} name @param {string} [kind] @returns {import("../src/lib/music.js").LibraryItem} */
+  const item = (hash, title, name, kind = "audio") => ({ hash, kind: /** @type {"audio"} */ (kind), name, title, tags: [], size: 1000, added: 1, url: "/.carlos/media/" + hash });
+
+  it("keeps the sounds and leaves out images and videos", () => {
+    const items = [item("a", "Song", "song.mp3"), item("b", "Photo", "photo.jpg", "image"), item("c", "Clip", "clip.mp4", "video")];
+    assert.deepEqual(audioItems(items).map((entry) => entry.hash), ["a"]);
+    assert.deepEqual(audioItems(null), []);
+  });
+
+  it("folds a word for matching: no accents, case or punctuation", () => {
+    assert.equal(fold("Águas de-Março!"), "aguas de marco");
+    assert.equal(fold(undefined), "");
+    assert.equal(stem("Music/Álbum/field-recording.mp3"), "field-recording");
+  });
+
+  it("asks for a sound under Music by its path", () => {
+    assert.equal(musicPathOf({ ...item("a", "Song", "song.mp3"), path: "/home/alan/Music/Album/song.mp3" }), "Music/Album/song.mp3");
+    assert.equal(musicPathOf(item("a", "Song", "song.mp3")), "Music/song.mp3");
+  });
+
+  it("matches a sound to a track by its title or file name", () => {
+    const tracks = [track("t1", "a1", 1, "Field recording"), track("t2", "a1", 2, "Other")];
+    assert.equal(trackForItem(item("a", "Field recording", "field-recording.mp3"), tracks)?.id, "t1");
+    assert.equal(trackForItem(item("b", "Someone else", "field recording.mp3"), tracks)?.id, "t1");
+    assert.equal(trackForItem(item("c", "Nowhere", "not-here.mp3"), tracks), null);
   });
 });

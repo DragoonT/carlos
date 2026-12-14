@@ -4,8 +4,8 @@
  * transcripts, and an item's title and tags. The grid still draws Photos' own cells and the viewer
  * still opens a photo's route; a level 5 carlOS keeps today's app, with no search, tags or videos.
  * `photos.scan` keeps the rows in step with Pictures; `photos.thumbs`, `photos.view` and
- * `photos.delete` are the app's other calls, and `library.scan`, `library.list`, `library.search`
- * and `library.update` are the library's.
+ * `photos.delete` are the app's other calls, and `library.scan`, `library.list`, `library.get`,
+ * `library.search`, `library.thumbs` and `library.update` are the library's.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
@@ -13,7 +13,7 @@ import { computed, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
 import { whenCarlos } from "@carlos/host";
 import photo from "../models/photo.js";
-import { batchNames, gridEntries, THUMB_BATCH } from "../lib/photos.js";
+import { batchNames, gridEntries, picturePath, posterMap, THUMB_BATCH } from "../lib/photos.js";
 
 /** @import { PhotoEntry } from "../lib/photos.js" */
 /** @typedef {{ request: (method: string, args?: unknown) => Promise<unknown>, ready: Promise<unknown>, can: (name: string) => boolean }} Carlos */
@@ -32,6 +32,8 @@ class Photos extends Controller {
   rows = /** @type {import("@lightstart/light/model/binder").LiveRows<PhotoEntry>} */ (/** @type {unknown} */ (liveRows(this, photo, () => ({ order: [{ field: "takenAt", direction: "desc" }, { field: "name", direction: "asc" }] }))));
   /** @type {import("@lightstart/light/signals").Signal<Map<string, string>>} */
   thumbs = signal(/** @type {Map<string, string>} */ (new Map()));
+  /** @type {import("@lightstart/light/signals").Signal<Map<string, string>>} */
+  posters = signal(/** @type {Map<string, string>} */ (new Map()));
   /** @type {import("@lightstart/light/signals").Signal<Map<string, string>>} */
   views = signal(/** @type {Map<string, string>} */ (new Map()));
   /** @type {import("@lightstart/light/signals").Signal<LibraryItem[]>} */
@@ -58,10 +60,18 @@ class Photos extends Controller {
   _queuedThumbs = new Set();
   /** @type {Set<string>} */
   _loadingThumbs = new Set();
+  /** @type {string[]} */
+  _posterQueue = [];
+  /** @type {Set<string>} */
+  _queuedPosters = new Set();
+  /** @type {Set<string>} */
+  _loadingPosters = new Set();
   /** @type {Map<string, Promise<string>>} */
   _viewPromises = new Map();
   /** @type {ReturnType<typeof setTimeout> | null} */
   _flushTimer = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _posterTimer = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _searchTimer = null;
 
@@ -77,6 +87,8 @@ class Photos extends Controller {
     this.$own(() => {
       if (this._flushTimer !== null) clearTimeout(this._flushTimer);
       this._flushTimer = null;
+      if (this._posterTimer !== null) clearTimeout(this._posterTimer);
+      this._posterTimer = null;
       if (this._searchTimer !== null) clearTimeout(this._searchTimer);
       this._searchTimer = null;
     });
@@ -100,7 +112,7 @@ class Photos extends Controller {
    */
   _libraryServed(carlos) {
     const dev = typeof globalThis !== "undefined" && Reflect.get(globalThis, "__dev") !== undefined;
-    return dev || carlos.can("library:all") || carlos.can("library:read");
+    return dev || carlos.can("library:all");
   }
 
   async refresh() {
@@ -114,7 +126,7 @@ class Photos extends Controller {
           await carlos.request("library.scan", []);
         } catch {}
         try {
-          const answer = await carlos.request("library.list", this._libraryArgs({ limit: 200 }));
+          const answer = await carlos.request("library.list", [{ limit: 200 }]);
           const record = answer !== null && typeof answer === "object" ? /** @type {{ items?: unknown }} */ (answer) : {};
           const items = Array.isArray(record.items) ? record.items.filter(isItem) : [];
           this.libraryItems.value = items;
@@ -131,17 +143,6 @@ class Photos extends Controller {
   }
 
   /**
-   * A library call's arguments: the shell reads them as a list, while the dev stand-in in a tab
-   * reads the one object directly.
-   * @param {unknown} payload
-   * @returns {unknown[] | unknown}
-   */
-  _libraryArgs(payload) {
-    const dev = typeof globalThis !== "undefined" && Reflect.get(globalThis, "__dev") !== undefined;
-    return dev ? payload : [payload];
-  }
-
-  /**
    * The library item whose hash `hash` names, in the grid's current items.
    * @param {string} hash
    * @returns {LibraryItem | null}
@@ -152,14 +153,29 @@ class Photos extends Controller {
   }
 
   /**
-   * The library's match for a photo's file name: the API has no lookup by path, so it is found in
-   * the list the app already holds (a gap to close when the library can be asked by path).
+   * The library's one item for a file under the home, asked by its path.
+   * @param {string} path
+   * @returns {Promise<LibraryItem | null>}
+   */
+  async itemForPath(path) {
+    if (path.length === 0) return null;
+    const carlos = await this.host();
+    if (carlos === null) return null;
+    try {
+      const answer = await carlos.request("library.get", [{ path }]);
+      return isItem(answer) ? answer : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The library's item for a photo's file name, asked by its path under Pictures.
    * @param {string} name
-   * @returns {LibraryItem | null}
+   * @returns {Promise<LibraryItem | null>}
    */
   itemForName(name) {
-    const source = this.searchResults.value ?? this.libraryItems.value;
-    return source.find((item) => item.name === name) ?? null;
+    return this.itemForPath(picturePath(name));
   }
 
   /** Search the library over titles, tags and transcripts after a short pause in typing. @param {string} value */
@@ -183,7 +199,7 @@ class Photos extends Controller {
     const carlos = await this.host();
     if (carlos === null) return;
     try {
-      const answer = await carlos.request("library.search", this._libraryArgs({ query: text, limit: 200 }));
+      const answer = await carlos.request("library.search", [{ query: text, limit: 200 }]);
       if (this.query.value.trim() !== text) return;
       this.searchResults.value = Array.isArray(answer) ? answer.filter(isItem) : [];
     } catch {
@@ -199,7 +215,7 @@ class Photos extends Controller {
   async updateItem(hash, fields) {
     const carlos = await this.host();
     if (carlos === null) throw new Error("no carlOS");
-    const answer = await carlos.request("library.update", this._libraryArgs({ hash, ...fields }));
+    const answer = await carlos.request("library.update", [{ hash, ...fields }]);
     if (isItem(answer)) this._replaceItem(answer);
     return answer;
   }
@@ -351,17 +367,64 @@ class Photos extends Controller {
   }
 
   /**
-   * Ask for a thumbnail; the queue is flushed as one or more calls of at most `THUMB_BATCH`.
+   * Ask for a thumbnail, or for a video's poster: the queue is flushed as one or more calls of at
+   * most `THUMB_BATCH`.
    * @param {string} name
    */
   requestThumb(name) {
     if (typeof name !== "string" || name.length === 0) return;
     const entry = this.entryFor(name);
-    if (entry !== null && entry.kind === "video") return;
+    if (entry !== null && entry.kind === "video") {
+      const hash = typeof entry.hash === "string" ? entry.hash : "";
+      if (hash.length > 0) this._requestPoster(hash);
+      return;
+    }
     if (this.thumbs.value.has(name) || this._queuedThumbs.has(name) || this._loadingThumbs.has(name)) return;
     if (this._thumbQueue.length === 0) this._scheduleFlush();
     this._thumbQueue.push(name);
     this._queuedThumbs.add(name);
+  }
+
+  /** @param {string} hash */
+  _requestPoster(hash) {
+    if (this.posters.value.has(hash) || this._queuedPosters.has(hash) || this._loadingPosters.has(hash)) return;
+    if (this._posterQueue.length === 0) this._schedulePosterFlush();
+    this._posterQueue.push(hash);
+    this._queuedPosters.add(hash);
+  }
+
+  _schedulePosterFlush() {
+    if (this._posterTimer !== null) return;
+    this._posterTimer = setTimeout(() => {
+      this._posterTimer = null;
+      void this._flushPosters();
+    }, 60);
+  }
+
+  async _flushPosters() {
+    if (this._posterQueue.length === 0) return;
+    const [hashes = []] = batchNames(this._posterQueue, THUMB_BATCH);
+    this._posterQueue = this._posterQueue.slice(hashes.length);
+    for (const hash of hashes) this._queuedPosters.delete(hash);
+    const wanted = hashes.filter((hash) => !this.posters.value.has(hash));
+    for (const hash of wanted) this._loadingPosters.add(hash);
+    if (wanted.length > 0)
+      try {
+        const carlos = await this.host();
+        if (carlos !== null) {
+          const answer = await carlos.request("library.thumbs", [{ hashes: wanted }]);
+          const found = posterMap(answer);
+          if (found.size > 0) {
+            const next = new Map(this.posters.value);
+            for (const [hash, data] of found) next.set(hash, data);
+            this.posters.value = next;
+          }
+        }
+      } catch {
+      } finally {
+        for (const hash of wanted) this._loadingPosters.delete(hash);
+      }
+    if (this._posterQueue.length > 0) this._schedulePosterFlush();
   }
 
   _scheduleFlush() {
@@ -408,6 +471,8 @@ class Photos extends Controller {
    * @returns {Promise<number>}
    */
   async remove(name) {
+    const entry = this.entryFor(name);
+    const hash = entry !== null && typeof entry.hash === "string" ? entry.hash : "";
     const carlos = await this.host();
     if (carlos !== null)
       try {
@@ -424,6 +489,11 @@ class Photos extends Controller {
     const views = new Map(this.views.value);
     views.delete(name);
     this.views.value = views;
+    if (hash.length > 0) {
+      const posters = new Map(this.posters.value);
+      posters.delete(hash);
+      this.posters.value = posters;
+    }
     return this.entries.value.length;
   }
 }

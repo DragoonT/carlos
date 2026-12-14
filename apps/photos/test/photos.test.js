@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { batchNames, dayLabel, durationLabel, gridEntries, groupByDay, nameFromParam, photoRoute, THUMB_BATCH } from "../src/lib/photos.js";
+import { batchNames, dayLabel, durationLabel, gridEntries, groupByDay, nameFromParam, photoRoute, picturePath, posterMap, THUMB_BATCH } from "../src/lib/photos.js";
 
 /** @param {number} day @param {number} hour @returns {number} */
 const at = (day, hour) => new Date(2026, 11, day, hour, 0, 0).getTime();
@@ -107,5 +107,30 @@ describe("the grid's library entries", () => {
     assert.equal(durationLabel(0), "0:00");
     assert.equal(durationLabel(84000), "1:24");
     assert.equal(durationLabel(3723000), "1:02:03");
+  });
+});
+
+describe("a video's poster", () => {
+  it("reads the hashes and data a library.thumbs answer gives", () => {
+    const posters = posterMap({
+      thumbs: [
+        { hash: "89abcdef0123456789abcdef", data: "data:image/jpeg;base64,AAAA" },
+        { hash: "", data: "data:image/jpeg;base64,BBBB" },
+        { hash: "abcdef0123456789abcdef01", data: 12 },
+        "nope",
+      ],
+    });
+    assert.deepEqual([...posters.keys()], ["89abcdef0123456789abcdef"]);
+    assert.equal(posters.get("89abcdef0123456789abcdef"), "data:image/jpeg;base64,AAAA");
+  });
+
+  it("has no posters for an empty or malformed answer", () => {
+    assert.equal(posterMap({ thumbs: [] }).size, 0);
+    assert.equal(posterMap(null).size, 0);
+    assert.equal(posterMap({ thumbs: "nope" }).size, 0);
+  });
+
+  it("asks the library for a Pictures file by its path under the home", () => {
+    assert.equal(picturePath("IMG_1.jpg"), "Pictures/IMG_1.jpg");
   });
 });

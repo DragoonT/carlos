@@ -30,6 +30,45 @@ const typeInto = (input, value) => {
 };
 
 describe("Photos over the library", () => {
+  it("shows a library video's poster when one comes, and the video element when none does", async () => {
+    const page = await openPage(manifest, { path: "/" });
+    const carlos = photos._carlos;
+    const original = carlos === null ? null : carlos.request;
+    let thumbsCalls = 0;
+    try {
+      await page.find(".photos-search");
+      if (carlos !== null)
+        carlos.request = async (method, args) => {
+          if (method === "library.thumbs") thumbsCalls += 1;
+          return original === null ? null : original(method, args);
+        };
+      photos.libraryItems.value = [{
+        hash: "fedcba9876543210fedcba98",
+        kind: "video",
+        name: "clip.mp4",
+        title: "Golden clip",
+        tags: [],
+        size: 1000,
+        added: Date.now(),
+        duration: 125000,
+        url: "data:video/mp4;base64,",
+      }];
+      photos.searchResults.value = null;
+      await page.find('.photos-cell[data-name="clip.mp4"]');
+      photos.requestThumb("clip.mp4");
+      await until(() => thumbsCalls >= 1);
+      await page.find('.photos-cell[data-name="clip.mp4"] .photos-video');
+      assert.equal(photos.posters.value.size, 0, "the stand-in gives no poster");
+      assert.equal((await page.find('.photos-cell[data-name="clip.mp4"]')).getAttribute("style"), "", "the cell falls back to the video element");
+    } finally {
+      if (carlos !== null && original !== null) carlos.request = original;
+      photos.libraryItems.value = [];
+      photos.searchResults.value = null;
+      photos.posters.value = new Map();
+      await page.stop();
+    }
+  });
+
   it("searches for an item and edits its tags in the viewer", async () => {
     const page = await openPage(manifest, { path: "/" });
     try {

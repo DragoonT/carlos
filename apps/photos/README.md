@@ -6,16 +6,18 @@ its Info and deletes it. It replaces, in a later step, the Photos drawn inside t
 
 On carlOS API level 6 it is also a view over the media library: the search field asks
 `library.search` over titles, tags and transcripts, the grid shows the library's images and the
-videos in `~/Videos` (with their duration), and the viewer edits an item's title and tags through
-`library.update`, found by its hash. A level 5 carlOS keeps today's app, with no search, tags or
-videos.
+videos in `~/Videos` (with their duration and a poster from `library.thumbs`), and the viewer edits
+an item's title and tags through `library.update`, found by its hash. A file's one item is asked by
+its path under the home with `library.get`, not found in the list. A level 5 carlOS keeps today's
+app, with no search, tags or videos.
 
-It asks carlOS for `photos:read` and `photos:write`, and, as a system app, `library:all` (with
-`library:read` and `library:write`, which the host API asks for `library.list` and `library.update`).
+It asks carlOS for `photos:read` and `photos:write`, and, as a system app, `library:all`.
 `photos.scan` indexes Pictures into the `photo` model, `photos.thumbs` answers up to 60 names per
 call, `photos.view` gives a photo at screen size, and `photos.delete` removes it from Pictures and
-the rows. The rows themselves come over the host API's channel as Light's own stores
-(`@carlos/host/stores`), so `liveRows` and the `photo` model work exactly as they do in the shell.
+the rows. `library.list`, `library.get`, `library.search`, `library.thumbs`, `library.update` and
+`library.scan` are the library's. The rows themselves come over the host API's channel as Light's
+own stores (`@carlos/host/stores`), so `liveRows` and the `photo` model work exactly as they do in
+the shell.
 
 ## Routes
 
@@ -46,13 +48,13 @@ the app keeps its rows in the generated worker's memory stores. At level 6 the s
 | `src/controllers/photos-state.js` | The scroll and the sheet, bound to `resume` |
 | `src/views/photos-grid.js` | The heading, the days, the cells and the empty state |
 | `src/views/photos-viewer.js` | The photo on black, its band, its sheet, swipe and zoom |
-| `src/lib/photos.js` | The days, the labels, the route mapping, the library items as grid entries, the durations and the thumbnail batches |
+| `src/lib/photos.js` | The days, the labels, the route mapping, the library items as grid entries, the durations, the thumbnail batches, the poster map and a Pictures file's path |
 | `src/locales/en.js`, `src/locales/pt.js` | The app's words, English and Portuguese |
 | `check/sleep.json` | Scrolls the grid, opens a photo, for `apps/check --sleep` |
 | `test/photos.test.js` | The days, the route mapping and the batches |
 | `test/empty.browser.test.js` | The app in a tab, with no items in the library |
-| `test/library.browser.test.js` | The search and a tag edited in a tab, over the stand-in's library |
-| `app.json` | The catalogue record: kind `light`, `system`, `uses: ["photos:read", "photos:write", "library:all", "library:read", "library:write"]`, `api: 6` |
+| `test/library.browser.test.js` | The search, a tag edited, and a video's poster fallback in a tab, over the stand-in's library |
+| `app.json` | The catalogue record: kind `light`, `system`, `uses: ["photos:read", "photos:write", "library:all"]`, `api: 6`, `version: 1.3.1` |
 | `@carlos/build` | `light build` writes `bundle/` and `files.json` |
 
 ## Build

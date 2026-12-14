@@ -9,6 +9,10 @@ export default {
     command: {
       refresh: "Atualizar",
     },
+    search: {
+      placeholder: "Buscar títulos, tags e transcrições",
+      empty: "Nenhum som da sua biblioteca corresponde.",
+    },
     empty: {
       loading: "Procurando em Música…",
       none: "Nenhuma música ainda. Coloque álbuns na pasta Música.",

@@ -14,12 +14,12 @@ import { follow, whenCarlos } from "@carlos/host";
 import { navigate } from "@lightstart/app/web";
 import albumModel from "../models/album.js";
 import trackModel from "../models/track.js";
-import { albumRoute, batchIds, clamp, shownPosition, tracksOf } from "../lib/music.js";
+import { albumRoute, audioItems, batchIds, clamp, musicPathOf, shownPosition, trackForItem, tracksOf } from "../lib/music.js";
 
-/** @import { Album, MediaNow } from "../lib/music.js" */
+/** @import { Album, LibraryItem, MediaNow } from "../lib/music.js" */
 /** @import { AlbumRow } from "../models/album.js" */
 /** @import { TrackRow } from "../models/track.js" */
-/** @typedef {{ request: (method: string, args?: unknown[]) => Promise<unknown> }} Remote */
+/** @typedef {{ request: (method: string, args?: unknown[]) => Promise<unknown>, ready: Promise<unknown>, can: (name: string) => boolean }} Remote */
 
 /**
  * @param {unknown} value
@@ -51,6 +51,12 @@ class Music extends Controller {
   covers = signal(/** @type {Map<string, string>} */ (new Map()));
   /** @type {import("@lightstart/light/signals").Signal<MediaNow | null>} */
   now = signal(/** @type {MediaNow | null} */ (null));
+  /** @type {import("@lightstart/light/signals").Signal<LibraryItem[] | null>} */
+  searchResults = signal(/** @type {LibraryItem[] | null} */ (null));
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  query = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<boolean>} */
+  libraryMode = signal(false);
   clock = signal(Date.now());
   loading = signal(true);
   /** @type {import("@lightstart/light/signals").Signal<number>} */
@@ -74,6 +80,8 @@ class Music extends Controller {
 
   /** @type {Remote | null} */
   _carlos = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _searchTimer = null;
 
   constructor() {
     super("music");
@@ -87,18 +95,28 @@ class Music extends Controller {
     const tick = setInterval(() => {
       if (this.now.value?.playing === true) this.clock.value = Date.now();
     }, 1000);
-    this.$own(() => clearInterval(tick));
+    this.$own(() => {
+      clearInterval(tick);
+      if (this._searchTimer !== null) clearTimeout(this._searchTimer);
+      this._searchTimer = null;
+    });
     return this._start();
   }
 
   async _start() {
     const carlos = await this.host();
-    if (carlos !== null)
+    if (carlos !== null) {
+      try {
+        await carlos.ready;
+      } catch {}
+      const dev = typeof globalThis !== "undefined" && Reflect.get(globalThis, "__dev") !== undefined;
+      this.libraryMode.value = dev || carlos.can("library:all");
       try {
         this.$own(follow("media.now", this.now, isMediaNow));
       } catch (error) {
         console.warn("[music] could not follow media.now", error);
       }
+    }
     await this.refresh();
   }
 
@@ -197,6 +215,61 @@ class Music extends Controller {
     const ids = album.tracks.map((track) => track.id);
     void this.call("media.play", [ids, index]);
     navigate("/now");
+  }
+
+  /** Search the library over titles, tags and transcripts after a short pause in typing. @param {string} value */
+  setQuery(value) {
+    this.query.value = value;
+    if (this._searchTimer !== null) clearTimeout(this._searchTimer);
+    this._searchTimer = null;
+    const text = value.trim();
+    if (text.length === 0 || !this.libraryMode.value) {
+      this.searchResults.value = null;
+      return;
+    }
+    this._searchTimer = setTimeout(() => {
+      this._searchTimer = null;
+      void this._search(text);
+    }, 180);
+  }
+
+  /** @param {string} text */
+  async _search(text) {
+    const answer = await this.call("library.search", [{ query: text, limit: 200 }]);
+    if (this.query.value.trim() !== text) return;
+    this.searchResults.value = audioItems(answer);
+  }
+
+  /**
+   * Play a library sound through the player, as the Music track it is. A sound the tracks do not
+   * name cannot play: the track rows carry no path to match it by (the gap).
+   * @param {string} hash
+   * @returns {Promise<boolean>}
+   */
+  async playLibraryItem(hash) {
+    const item = (this.searchResults.value ?? []).find((entry) => entry.hash === hash);
+    if (item === undefined) return false;
+    const track = await this._trackFor(item);
+    if (track === null) return false;
+    await this.call("media.play", [[track.id], 0]);
+    navigate("/now");
+    return true;
+  }
+
+  /**
+   * The track a library sound is: matched in the rows, or after asking the library for the item by
+   * its path.
+   * @param {LibraryItem} item
+   * @returns {Promise<TrackRow | null>}
+   */
+  async _trackFor(item) {
+    const found = trackForItem(item, this.trackRows.value);
+    if (found !== null) return found;
+    const path = musicPathOf(item);
+    if (path === null) return null;
+    const answer = await this.call("library.get", [{ path }]);
+    if (answer === null || typeof answer !== "object") return null;
+    return trackForItem(/** @type {LibraryItem} */ (answer), this.trackRows.value);
   }
 
   toggle() {

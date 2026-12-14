@@ -9,8 +9,34 @@
 
 /** @typedef {PhotoRow & { name: string, takenAt: number, width: number, height: number, camera: string, bytes: number, title?: string, kind?: "image" | "video", duration?: number, hash?: string, url?: string, tags?: string[], inLibrary?: boolean }} PhotoEntry */
 
-/** The most names one `photos.thumbs` call may carry. */
+/** The most names one `photos.thumbs` call may carry, and the most hashes one `library.thumbs`. */
 export const THUMB_BATCH = 60;
+
+/**
+ * The poster a `library.thumbs` answer gives each hash, keyed by hash, skipping anything malformed.
+ * @param {unknown} answer
+ * @returns {Map<string, string>}
+ */
+export const posterMap = (answer) => {
+  const posters = new Map();
+  if (answer === null || typeof answer !== "object") return posters;
+  const list = /** @type {{ thumbs?: unknown }} */ (answer).thumbs;
+  if (!Array.isArray(list)) return posters;
+  for (const entry of list) {
+    if (entry === null || typeof entry !== "object") continue;
+    const record = /** @type {{ hash?: unknown, data?: unknown }} */ (entry);
+    if (typeof record.hash === "string" && record.hash.length > 0 && typeof record.data === "string" && record.data.length > 0)
+      posters.set(record.hash, record.data);
+  }
+  return posters;
+};
+
+/**
+ * The path, relative to the home, of a file in Pictures, as `library.get` finds it.
+ * @param {string} name
+ * @returns {string}
+ */
+export const picturePath = (name) => "Pictures/" + name;
 
 /** @param {number} value */
 const pad = (value) => String(value).padStart(2, "0");

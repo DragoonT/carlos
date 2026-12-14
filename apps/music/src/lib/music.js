@@ -34,6 +34,12 @@
  * @typedef {{ id: string, name: string, artist: string, year: number, tracks: TrackRow[] }} Album
  */
 
+/**
+ * One of the media library's items, as `library.search` answers it. `path` is the file's first
+ * existing absolute path.
+ * @typedef {{ hash: string, kind: "image" | "video" | "audio", name: string, title: string, tags: string[], duration?: number, added: number, size: number, url: string, path?: string }} LibraryItem
+ */
+
 /** The most album ids one `music.covers` call may carry. */
 export const MAX_COVER_BATCH = 60;
 
@@ -126,4 +132,67 @@ export const albumIdFromParam = (param) => {
   } catch {
     return param;
   }
+};
+
+/**
+ * A word for matching: lower case, no accents, and every run of punctuation and space as one space.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export const fold = (value) => {
+  const text = typeof value === "string" ? value : "";
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+};
+
+/**
+ * A file name without its folder or extension, folded for matching.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export const stem = (value) => {
+  const text = typeof value === "string" ? value : "";
+  return text.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "");
+};
+
+/**
+ * The sounds in a `library.search` answer, leaving out images and videos.
+ * @param {unknown} items
+ * @returns {LibraryItem[]}
+ */
+export const audioItems = (items) => {
+  if (!Array.isArray(items)) return [];
+  return items.filter((item) => item !== null && typeof item === "object" && Reflect.get(item, "kind") === "audio");
+};
+
+/**
+ * The path under the home to ask `library.get({ path })` for a sound, or null when the item has
+ * neither a home path nor a name.
+ * @param {LibraryItem} item
+ * @returns {string | null}
+ */
+export const musicPathOf = (item) => {
+  const path = typeof item.path === "string" ? item.path : "";
+  const at = path.indexOf("Music/");
+  if (at >= 0) return path.slice(at);
+  return item.name.length > 0 ? "Music/" + item.name : null;
+};
+
+/**
+ * The track a library sound is. Music's `track` rows carry no path, so a sound is matched by the
+ * title or file name its tags give it against a track's title; a full path match needs a path on
+ * the track row (a gap).
+ * @param {LibraryItem} item
+ * @param {TrackRow[]} tracks
+ * @returns {TrackRow | null}
+ */
+export const trackForItem = (item, tracks) => {
+  const names = new Set([fold(item.title), fold(stem(item.name))].filter((name) => name.length > 0));
+  if (names.size === 0) return null;
+  for (const track of tracks) if (names.has(fold(track.title))) return track;
+  return null;
 };

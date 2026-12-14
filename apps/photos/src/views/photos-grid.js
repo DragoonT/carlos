@@ -113,6 +113,7 @@ class PhotosGrid extends PhotosGridBase {
   render() {
     const rows = photos.entries.value;
     const thumbs = photos.thumbs.value;
+    const posters = photos.posters.value;
     const searching = photos.libraryMode.value && photos.query.value.trim().length > 0;
     let start = 0;
     return html`<div class="photos-app">
@@ -136,15 +137,16 @@ class PhotosGrid extends PhotosGridBase {
                 <div class="photos-day photos-eyebrow">${group.label}</div>
                 <div class="photos-grid">
                   ${group.photos.map((photo, index) => {
-                    const data = thumbs.get(photo.name);
                     const video = photo.kind === "video";
+                    const poster = video ? posters.get(photo.hash ?? "") : undefined;
+                    const data = poster ?? (video ? undefined : thumbs.get(photo.name));
                     return html`<button type="button"
                       class=${"photos-cell" + (video ? " video" : "") + (!video && data === undefined ? " loading" : "")}
-                      style=${video || data === undefined ? "" : 'background-image:url("' + data + '")'}
+                      style=${data === undefined ? "" : 'background-image:url("' + data + '")'}
                       data-name=${photo.name} data-index=${offset + index} aria-label=${photo.title || photo.name}
                       @click=${() => this._open(photo.name)}>
                       ${video
-                        ? html`<video class="photos-video" muted playsinline preload="metadata" src=${photo.url}></video>
+                        ? html`${poster === undefined ? html`<video class="photos-video" muted playsinline preload="metadata" src=${photo.url}></video>` : nothing}
                             <span class="photos-duration">${durationLabel(photo.duration)}</span>`
                         : nothing}
                     </button>`;
