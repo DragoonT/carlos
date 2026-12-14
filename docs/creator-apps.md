@@ -45,6 +45,13 @@ until this map is agreed.
 - **The apps' colours**: Video takes Tasks' crimson and Image Notes' violet; Fitness red, Carousel
   indigo, Audio sienna and Posts pink are their own. The palette has no free named colour left;
   which app gives way is still open.
+- **2026-12-14, steps 5 to 7**: Posts 0.1.0 with Social, Series, Planning and Insights (35211cfe),
+  records in `Documents/Posts` (`files:documents`, 9877d7df); Deals 0.1.0 from CRM, its contacts
+  in People (bb772657); `tasks.contribute`, apps' tasks in Tasks and Today (db8f6172); Coach
+  0.1.0 from Delivery (13553af5), transcripts readable with `library:read`. Not yet:
+  `people.pick` answers no person's id and level 4 is frozen, so Deals keeps a contact by name
+  (a picker answering ids belongs to the next level); Instagram as Posts' provider (OAuth and
+  tokens need the backend); a model's critique in Coach (Carlos, later).
 - **The Video spike** (`apps/video`, 995b8102), below, is now the app.
 
 ## What exists
