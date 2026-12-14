@@ -1,4 +1,7 @@
 @import "../.light/components.css";
+/* The nav pane's stylesheet holds the pivots' look every app shares; Light loads a component's
+   CSS only when it sees its tag used, and on a phone no app draws the nav pane, so it comes here. */
+@import "../node_modules/@carlos/ui/nav-pane/nav-pane.css";
 @import "./styles/fonts.css";
 @import "./styles/tokens.css";
 @import "./styles/boot.css";
