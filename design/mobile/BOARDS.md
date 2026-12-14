@@ -251,15 +251,14 @@ Bluetooth as the person meets it: one switch in Settings and Quick settings, the
 - BluetoothDevice: One device: connect, disconnect, forget
 - BluetoothAppPicker: An app asks through Web Bluetooth: the system's picker
 
-## The feed · Dec 13
+## The feed: Today · Dec 13, revised
 
-The feed is one list of what happened on the phone, what is going on and what comes next (docs/feed.md). It is the home's glance grown into a page and drawn in the same grammar: the label column says where an item comes from, or that it is going on; the line says what it is; its actions are the workout's flat blocks, the one it asks for filled with the accent. An item is a span of time: one that started and has not ended is Now and changes in place, one that ended is Earlier with its last figures, one that waits for the person is Needs you. Actions run in the card without opening the app, and what cannot be undone takes a second tap. The lock and the home draw a slice of the same list. Drawn in Cobalt, the Mustache look.
+Today is not a list of what happened: it is the work Carlos got ready while the phone charged overnight, and the person starts the day by finishing it (docs/feed.md). Each card is one piece of prepared work: what happened in a line, why it is on top, what Carlos prepared (a reply drafted, a clash with its fix, a voice message written out, a long chat read), and the one or two taps that finish it. Nothing is sent or changed until the person taps; what cannot be undone asks once more in the card, and what was done keeps Undo. No prompt and nothing to set up. What is going on now (a run, a song) stays in the lock's and the home's glance, not here. Drawn in Cobalt, the Mustache look, in the glance's grammar.
 
-- Feed: The feed: needs you, then now
-- FeedConfirm: Send asks once more, in the card
-- FeedReply: A reply typed in the card, without opening Messages
-- FeedEarlier: Next, then earlier
-- FeedEmpty: The first day: what will gather here
-- LockFeed: The lock draws its slice of the feed
-- HomeFeed: The home's glance is the top of the feed
-- FeedBanner: A notification is the feed's interruption
+- Today: Morning: what Carlos got ready
+- TodayFinish: Finishing: one tap, a second one for what cannot be undone
+- TodayRest: The rest of the morning, and the end of the list
+- TodayDone: Done: the morning finished
+- TodayNight: Overnight: the lock while Carlos works
+- TodayLock: Morning: the lock says what is ready
+- TodayHome: The home: what is ready, one tap away

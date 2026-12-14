@@ -743,9 +743,9 @@ ${themeClasses()}
 .fd .mu-glance dd.fd-item { white-space: normal; overflow: visible; min-width: 0; }
 .fd-sec { margin: 24px 0 12px; font: 300 24px/1.1 var(--font); letter-spacing: -0.005em; }
 .fd-sec small { margin-left: 8px; font: 400 14px/1 var(--font); color: var(--text2); font-feature-settings: "tnum"; }
-.fd-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-t { white-space: normal; }
 .fd-t small { font-size: 14px; color: var(--text2); }
-.fd-x { margin-top: 4px; font: 400 15px/1.4 var(--font); color: var(--text2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fd-x { margin-top: 4px; font: 400 15px/1.4 var(--font); color: var(--text2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .fd-draft { margin-top: 8px; padding: 1px 0 1px 12px; border-left: 2px solid var(--text2); font: 400 15px/1.45 var(--font); }
 .fd-acts { display: flex; gap: 8px; margin-top: 10px; }
 /* Blocks a step darker than the ground, never lighter: the cream text keeps 6:1 on Cobalt's field
@@ -759,6 +759,12 @@ ${themeClasses()}
 .fd-play .pp { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -11px -10px -11px 0; }
 .fd-note { margin-top: 18px; font: 400 16px/1.5 var(--font); color: var(--text2); max-width: 32ch; }
 .fd-empty { color: var(--text2); }
+.fd-lede { margin-top: 8px; font: 400 17px/1.4 var(--font); color: var(--text2); }
+.fd-lede b { font-weight: 500; color: var(--text); }
+.fd lc-segmented.pivots, [data-size=compact] .fd lc-segmented.pivots { --lc-segmented-font-size: 24px; font-size: 24px; gap: 14px; }
+.fd .pivots + .mu-glance, .fd .mh-face > .mu-glance:first-child { margin-top: 20px; }
+.fd-why { margin-top: 4px; font: 400 14px/1.4 var(--font); color: var(--text2); }
+.fd-end { margin-top: 26px; font: 300 22px/1.2 var(--font); }
 .fd .field { margin-top: 10px; }
 .fd .banner { background: color-mix(in srgb, #000 12%, var(--mu-ground)); }
 .fd .banner .fd-acts span { background: color-mix(in srgb, #000 24%, var(--mu-ground)); }
@@ -1402,38 +1408,37 @@ const editorTimeline = `<div class="ex-tl"><div class="ex-caps"><span class="ex-
 const editorScreen = (overlay = "") => `<div class="screen">${statusBar()}<div class="head"><div class="eyebrow">Editor</div><div class="st-title">editor</div></div>${editorPreview}${editorTransport}${editorTimeline}<div class="grow"></div>${commandBar([{ icon: "x", text: "Cut" }, { icon: "notes", text: "Caption" }, { icon: "music", text: "Music" }, { icon: "send", text: "Export", primary: true }], { touch: true })}${overlay}${navbar()}</div>`;
 const editorExportSheet = `<div class="scrim"></div><div class="sheet" style="padding:0 20px calc(var(--navbar-clear) + 14px)"><div class="grip"></div><div class="title">Export</div><div class="caption" style="margin:6px 0 12px">The cut, with captions and music.</div><div class="ex-ratios"><span class="ex-ratio on"><i class="r916"></i>9:16<small>Shorts</small></span><span class="ex-ratio"><i class="r11"></i>1:1<small>Post</small></span><span class="ex-ratio"><i class="r169"></i>16:9<small>Landscape</small></span></div><div class="ex-size"><div class="grow"><div>1080p</div><div class="caption">1080 × 1920 · 0:53</div></div>${icon("chevron", 18)}</div><div class="row" style="gap:8px;margin-top:16px">${button("Cancel", { touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}${button("Export", { primary: true, touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}</div></div>`;
 
-// The feed (Dec 13, docs/feed.md): one list of what happened, what is going on and what is next,
-// the home's glance grown into a page. An item is a span of time: one that has started and not
-// ended is Now and changes in place (the run, the song); one that ended is Earlier, the same item
-// with its last figures; one that waits for the person is Needs you. Actions run in the card,
-// without the app; what cannot be undone takes a second tap. Drawn in Cobalt, the Mustache look.
+// The feed (Dec 13, docs/feed.md): Today, the work Carlos got ready while the phone charged. Each
+// card is a piece of work already prepared (a reply drafted, a clash with its fix, a call with its
+// voice message written out, a long chat read for you) that the person finishes in a tap or two;
+// nothing leaves the phone or changes until they do. What is going on now (a run, a song) stays in
+// the lock's and the home's glance; what was finished is Done. Drawn in Cobalt, the Mustache look.
 const fdActs = (acts) => `<div class="fd-acts">${acts.map(([label, kind = "", ic = ""]) => `<span class="${kind}">${ic ? icon(ic, 18) : ""}${label}</span>`).join("")}</div>`;
-const fdList = (items) => `<dl class="mu-glance">${items.map(([key, value]) => key === "" ? value : `<dt>${key}</dt><dd class="fd-item">${value}</dd>`).join("")}</dl>`;
-const fdSec = (name, count = "") => `<div class="fd-sec">${name}${count ? `<small>${count}</small>` : ""}</div>`;
-const fdDraftText = "Hi Ana, yes, Thursday at 10 works. I’ll bring the signed contract and both sets of keys.";
-const fdDraft = (acts = fdActs([["Send", "p", "send"], ["Edit"], ["Discard"]])) => `<div class="fd-t">Reply to Ana drafted <small>· Mail · 14:05</small></div><div class="fd-x">Ana asked whether Thursday still works for handing over the flat.</div><div class="fd-draft">${fdDraftText}</div>${acts}`;
-const fdMissed = `<div class="fd-t">Bruno <small>· missed call · 14:10</small></div>${fdActs([["Call back", "", "phone"], ["Message"]])}`;
-const fdMae = (acts = fdActs([["Reply", "", "message"], ["Read"]])) => `<div class="fd-t">Mãe <small>· 3 new · 13:58</small></div><div class="fd-x">Don’t forget Sunday lunch. Can you bring the cake from the bakery on Rua Farme?</div>${acts}`;
-const fdPlaying = `<div class="fd-play"><div class="fd-t">Águas de Março <small>· Elis &amp; Tom</small></div><span class="pp" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="display:block"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span></div>`;
-const fdHead = `${mhDate}<div class="mh-hi">feed</div>`;
-const fdScreen = (inner, { keys = false } = {}) => themed("cobalt", `<div class="screen mu mh fd">${statusBar()}<div class="mh-face">${inner}</div>${keys ? `${keyboard}${navbar({ keyboard: true })}` : navbar()}</div>`);
-const fdTop = (needs) => `${fdHead}${fdSec("needs you", "3")}${fdList(needs)}${fdSec("now")}`;
-const fdFeed = fdScreen(fdTop([["Carlos", fdDraft()], ["Phone", fdMissed], ["Messages", fdMae()]]));
-const fdConfirm = fdScreen(fdTop([["Carlos", fdDraft(`<div class="fd-ask">Send this to Ana now?</div>${fdActs([["Cancel"], ["Send", "p", "send"]])}`)], ["Phone", fdMissed], ["Messages", fdMae()]]));
-const fdEarlier = fdScreen(`${fdSec("now")}${fdList([["Running", muWorkout()], ["Playing", fdPlaying]])}${fdSec("next")}${fdList([["Tasks", `<div class="fd-t">Book the flat <small>· 14:00 · 3 of 7 done</small></div>`], ["Calendar", `<div class="fd-t">Dentist <small>· tomorrow · 09:30</small></div>`]])}${fdSec("earlier")}${fdList([
-  ["Messages", `<div class="fd-t">Ana <small>· 4 messages · 13:20</small></div><div class="fd-x">Perfect, see you Thursday then. The agent wants the meter readings too.</div>`],
-  ["Carlos", `<div class="fd-t">Reminder: water the plants</div><div class="fd-x">Set for Thursday at 19:00</div>${fdActs([["Undo", "q"]])}`],
-  ["Updates", `<div class="fd-t">carlOS 0.6.0 installed <small>· 09:02</small></div>`],
-  ["Fitness", `<div class="fd-t">Morning run <small>· 07:40 · 5.20 km</small></div><div class="fd-x">28:12 · 5:25 /km · 148 bpm average</div>`],
+const fdList = (items) => `<dl class="mu-glance">${items.map(([key, value]) => `<dt>${key}</dt><dd class="fd-item">${value}</dd>`).join("")}</dl>`;
+const fdDate = `<div class="mu-date">Thursday · 3 December</div>`;
+const fdHead = (lede, on = 0) => `${fdDate}<div class="mh-hi">Good morning, Alan</div><div class="fd-lede">${lede}</div>${pivots(["all", "messages", "calendar", "done"], on, 'style="margin-top:14px"')}`;
+const fdAna = (acts = fdActs([["Send", "p", "send"], ["Edit"]])) => `<div class="fd-t">Ana asks if Thursday still works <small>· 22:41</small></div><div class="fd-why">She has been waiting on you since last night.</div><div class="fd-draft">Hi Ana, yes, 09:00 works. I’ll bring the signed contract and both sets of keys.</div>${acts}`;
+const fdClash = (acts = fdActs([["Accept", "", "check"], ["Other times"]])) => `<div class="fd-t">The handover clashes with the dentist</div><div class="fd-x">Flat handover 09:00–10:00, Dr. Lima 09:30. Dr. Lima has Friday 09:30 free.</div><div class="fd-draft">Move the dentist to Friday 09:30 and let the clinic know.</div>${acts}`;
+const fdBruno = `<div class="fd-t">Bruno called twice <small>· 22:10</small></div><div class="fd-draft">“Call me when you’re up, it’s about the car on Saturday.”</div>${fdActs([["Call back", "", "phone"], ["Message"]])}`;
+const fdCondo = `<div class="fd-t">Condomínio <small>· 38 messages</small></div><div class="fd-x">The water is off today from 9 to 12 for the pump. Nothing for you to do.</div>${fdActs([["Got it", "q"]])}`;
+const fdDone = (text, when) => `<div class="fd-t">${text} <small>· ${when}</small></div>`;
+const fdScreen = (inner, { time = "07:12", keys = false } = {}) => themed("cobalt", `<div class="screen mu mh fd">${statusBar({ time })}<div class="mh-face">${inner}</div>${keys ? `${keyboard}${navbar({ keyboard: true })}` : navbar()}</div>`);
+const fdToday = fdScreen(`${fdHead("Carlos got <b>4 things</b> ready while the phone charged.")}${fdList([["Mail", fdAna()], ["Calendar", fdClash()], ["Phone", fdBruno]])}`);
+const fdFinish = fdScreen(`${fdHead("<b>3 things</b> left.")}${fdList([
+  ["Calendar", `<div class="fd-t">Dentist moved to Friday 09:30</div><div class="fd-x">The clinic was told.</div>${fdActs([["Undo", "q"]])}`],
+  ["Mail", fdAna(`<div class="fd-ask">Send this to Ana now?</div>${fdActs([["Cancel"], ["Send", "p", "send"]])}`)],
 ])}`);
-const fdReply = fdScreen(`${fdList([["Phone", fdMissed], ["Messages", fdMae(`${field({ icon: "", value: "Yes! I’ll bring the cake", touch: true, extra: `style="display:flex;margin-top:10px"` })}${fdActs([["Cancel"], ["Send", "p", "send"]])}`)]])}`, { keys: true });
-const fdEmpty = fdScreen(`${fdHead}<div class="fd-note">What happens on this phone gathers here: messages and calls, what you are doing now, what comes next, and what Carlos did for you. You can act on each one from here.</div>${fdSec("needs you")}<div class="fd-empty">Nothing waits for you.</div>${fdSec("next")}${fdList([["Tasks", `<div class="fd-t">Set up the phone <small>· 2 of 5 done</small></div>`]])}<div style="flex:1"></div><div style="padding:0 0 16px">${button("Choose what shows here", { touch: true }).replace("<lc-button", '<lc-button style="width:100%;justify-content:center"')}</div>`);
-const fdLockRows = [["Running", muWorkout()], ["Playing", fdPlaying], ["Needs you", "3 <small>· a draft · a missed call · messages</small>"], ["Next", "Book the flat <small>· 14:00</small>"]];
-const fdLock = themed("cobalt", muScreen({ rows: fdLockRows }).replace('<dd>' + fdPlaying, '<dd class="mu-music">' + fdPlaying));
-const fdHomeLines = [["Running", muWorkout()], ["Needs you", `<span class="mu-count-line">Reply to Ana drafted <small>· Carlos</small></span><span class="mu-count-add">Send</span>`], ["Next", "Book the flat <small>· 14:00 · 3 of 7 done</small>"]];
-const fdHome = themed("cobalt", mhHome("square", "", false, fdHomeLines));
-const fdBanner = `<div class="banner">${messagesIcon(40)}<div class="grow" style="min-width:0"><div class="eyebrow">Messages</div><div class="title" style="margin-top:2px">Ana</div><div class="caption clip">Could you send me the contract tonight?</div>${fdActs([["Reply", "p", "message"], ["Later"]])}</div></div>`;
-const fdBannerHome = themed("cobalt", mhHome("square", "fd", false, fdHomeLines).replace(`${navbar()}</div>`, `${fdBanner}${navbar()}</div>`));
+const fdRest = fdScreen(`${fdList([["Phone", fdBruno], ["Messages", fdCondo]])}<div class="fd-end">That’s everything for now.</div><div class="fd-why" style="margin-top:8px;font-size:15px">Overnight Carlos read 41 mails, 6 chats and 2 calendars on this phone, from 23:40 to 06:10 while it charged. Nothing was sent or changed without you.</div>`);
+const fdDoneList = fdScreen(`${fdHead("You’re done for now. Carlos keeps an eye out.", 3)}${fdList([
+  ["Mail", fdDone("Replied to Ana", "07:14")],
+  ["Calendar", `${fdDone("Dentist moved to Friday 09:30", "07:13")}${fdActs([["Undo", "q"]])}`],
+  ["Phone", fdDone("Called Bruno back · 4 min", "07:20")],
+  ["Messages", fdDone("Condomínio read", "07:21")],
+])}<div class="fd-x" style="margin-top:22px">Done keeps today’s finished work, yours and Carlos’s, with Undo while it can still be undone.</div>`);
+const fdNight = themed("cobalt", muScreen({ rows: [["Charging", "92% <small>· full by 02:40</small>"], ["Carlos", "Reading mail <small>· 23 of 41</small>"], ["Alarm", "07:00"]], cls: "fd-night" }).replace(/<div class="mu-clock"><span>14<\/span><span>32<\/span><\/div>/, '<div class="mu-clock"><span>02</span><span>14</span></div>').replace("Wednesday · 2 December", "Thursday · 3 December"));
+const fdLock = themed("cobalt", muScreen({ rows: [["Ready", "4 things <small>· mail, calendar, a call</small>"], ["Next", "Flat handover <small>· 09:00</small>"], ["Weather", "24° clear <small>· Rio</small>"]] }).replace(/<div class="mu-clock"><span>14<\/span><span>32<\/span><\/div>/, '<div class="mu-clock"><span>07</span><span>12</span></div>').replace("Wednesday · 2 December", "Thursday · 3 December"));
+const fdHomeLines = [["Ready", `<span class="mu-count-line">Carlos got 4 things ready</span><span class="mu-count-add">Open</span>`], ["Next", "Flat handover <small>· 09:00</small>"], ["Weather", "24° clear <small>· Rio</small>"]];
+const fdHome = themed("cobalt", mhHome("square", "", false, fdHomeLines).replace("Wednesday · 2 December", "Thursday · 3 December").replace("Good afternoon, Alan", "Good morning, Alan"));
 
 export default (tokensCss) => {
   const B = (file, title, body, note, wall = false) => ({ file, title, w: W, h: H, note, html: board({ title, tokensCss, body, css, bodyClass: wall ? "wall" : "" }) });
@@ -1626,15 +1631,14 @@ export default (tokensCss) => {
         B("BluetoothDevice.dc.html", "One device: connect, disconnect, forget", themed("cobalt", btSettings(btDeviceSheet)), "Tapping Sony WH-1000XM4 in My devices opens its sheet: its name, its kind, that it is connected and its battery. Disconnect is the primary action; Forget says what it does, that the headset will need to be paired again to connect, so it is never a surprise."),
         B("BluetoothAppPicker.dc.html", "An app asks through Web Bluetooth: the system's picker", themed("cobalt", btScaleScreen(btPickerSheet)), "Kitchen Scale, an app made in the Workshop, asks for a Bluetooth device. The system, not the app, raises the picker over it and lists what is nearby, with the signal; tapping one answers Chromium with that device, and Cancel (or closing the sheet) rejects the request. Only the device picked is shared with the app, and only the app's use it declares."),
       ] },
-      { title: "The feed", date: "Dec 13", note: "The feed is one list of what happened on the phone, what is going on and what comes next (docs/feed.md). It is the home's glance grown into a page and drawn in the same grammar: the label column says where an item comes from, or that it is going on; the line says what it is; its actions are the workout's flat blocks, the one it asks for filled with the accent. An item is a span of time: one that started and has not ended is Now and changes in place, one that ended is Earlier with its last figures, one that waits for the person is Needs you. Actions run in the card without opening the app, and what cannot be undone takes a second tap. The lock and the home draw a slice of the same list. Drawn in Cobalt, the Mustache look.", boards: [
-        B("Feed.dc.html", "The feed: needs you, then now", fdFeed, "Needs you leads with its count: Carlos drafted a reply to Ana's mail, its draft quoted under the line with Send filled (the one action the page asks for), Bruno's missed call with Call back, and Mãe's three messages with Reply. Now starts below. The page sits to the left of the home, one swipe away, so the home stays the apps."),
-        B("FeedConfirm.dc.html", "Send asks once more, in the card", fdConfirm, "Sending a mail cannot be undone, so the first tap on Send asks in the card itself: Send this to Ana now, with Cancel and Send. The rule is the phone's, taken from the tool's risk, and holds whoever wrote the item, Carlos or an app; a reply the person typed asks the same way. Nothing covers the page and the rest of the list stays where it was."),
-        B("FeedReply.dc.html", "A reply typed in the card, without opening Messages", fdReply, "Reply opens a field in Mãe's card, the keyboard comes up and the list scrolls to keep the card above it; Send goes through Messages' send tool in the background, the app's window never opens, and the card moves to Earlier once it is sent. Tapping the card's line itself, not an action, opens the conversation in Messages."),
-        B("FeedEarlier.dc.html", "Next, then earlier", fdEarlier, "Scrolled: Now holds what is going on, the run with the same block the lock and the home draw and the song as one line with its pause; Next lists what starts later today and tomorrow; Earlier what ended, newest first. Ana's four messages fold into one line with the last one under it; the morning run is the same item that was Now while it ran, ended, with its last figures. What Carlos did by itself stays visible with Undo while the tool allows it."),
-        B("FeedEmpty.dc.html", "The first day: what will gather here", fdEmpty, "On the first day the page says in one sentence what gathers here and that it can be acted on from here. Needs you says plainly that nothing waits; a section with nothing in it otherwise disappears. Choose what shows here opens the apps that may post to the feed."),
-        B("LockFeed.dc.html", "The lock draws its slice of the feed", fdLock, "The lock shows what is going on first, the run and the song with their controls (safe behind the lock), then Needs you as a count and its kinds under the lock's privacy choice, no names or text, then the next thing. The same list as the feed, filtered: Messages, Running and Playing are no longer separate lines the lock asks for one by one."),
-        B("HomeFeed.dc.html", "The home's glance is the top of the feed", fdHome, "The home draws the top of the same list above the apps: the run, then the first item that needs the person with its main action at the line's end (Send, which still asks once more), then the next thing. Tapping a line opens the feed at that item."),
-        B("FeedBanner.dc.html", "A notification is the feed's interruption", fdBannerHome, "A notification is an item that also asks to interrupt: Ana's message comes down over the home with Reply and Later. It goes after a few seconds or when answered, and the item stays in Needs you either way; Later only takes the banner away. There is no notification list apart from the feed."),
+      { title: "The feed: Today", date: "Dec 13, revised", note: "Today is not a list of what happened: it is the work Carlos got ready while the phone charged overnight, and the person starts the day by finishing it (docs/feed.md). Each card is one piece of prepared work: what happened in a line, why it is on top, what Carlos prepared (a reply drafted, a clash with its fix, a voice message written out, a long chat read), and the one or two taps that finish it. Nothing is sent or changed until the person taps; what cannot be undone asks once more in the card, and what was done keeps Undo. No prompt and nothing to set up. What is going on now (a run, a song) stays in the lock's and the home's glance, not here. Drawn in Cobalt, the Mustache look, in the glance's grammar.", boards: [
+        B("Today.dc.html", "Morning: what Carlos got ready", fdToday, "The greeting says how much is ready and when it was done; the pivots filter it (all, messages, calendar) and keep what was finished (done). Ana's question is on top because she has been waiting since last night, which the card says in one line, with the reply drafted under it and Send filled, the one action the page asks for. The clash between the handover and the dentist comes with its fix already found, Accept to apply it."),
+        B("TodayFinish.dc.html", "Finishing: one tap, a second one for what cannot be undone", fdFinish, "Accept moved the dentist and told the clinic; the card shrinks to what was done, with Undo, and the count above drops to 3. Send is a mail that cannot be taken back, so its first tap asks in the card itself. The rule is the phone's, from the tool's risk, and the same for every card."),
+        B("TodayRest.dc.html", "The rest of the morning, and the end of the list", fdRest, "Bruno's two calls come with his voice message written out, so Call back is a decision, not a chore. The building's 38 messages are read and summed up in one line that says there is nothing to do, with Got it. The list ends by saying so, and with what Carlos read overnight and when: on this phone, on the charger, nothing sent or changed without the person."),
+        B("TodayDone.dc.html", "Done: the morning finished", fdDoneList, "When every card is finished the greeting says so and Done holds today's finished work, the person's and Carlos's, newest first, each with Undo while the tool still allows it. This is the feed's empty state: not a blank page, but the work that was done."),
+        B("TodayNight.dc.html", "Overnight: the lock while Carlos works", fdNight, "Carlos works while the phone is on the charger, the screen off and the person asleep, on the phone's own model or the paired AI host. The lock says so quietly in one line, how far it got, beside the charge and the alarm; nothing lights up and nothing makes a sound."),
+        B("TodayLock.dc.html", "Morning: the lock says what is ready", fdLock, "In the morning the lock's first line is what is ready, as a count and its kinds, never names or text behind the lock. The first unlock of the morning opens Today, not the home."),
+        B("TodayHome.dc.html", "The home: what is ready, one tap away", fdHome, "Later in the day the home's glance keeps the line while anything is ready, with Open at its end; it goes when the list is finished. The run and the song keep their lines here when they are going."),
       ] },
     ],
   };

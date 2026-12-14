@@ -1014,61 +1014,54 @@
       "h": 844,
       "title": "An app asks through Web Bluetooth: the system's picker"
     },
-    "Feed.dc.html": {
+    "Today.dc.html": {
       "x": 0,
       "y": 33197,
       "w": 390,
       "h": 844,
-      "title": "The feed: needs you, then now"
+      "title": "Morning: what Carlos got ready"
     },
-    "FeedConfirm.dc.html": {
+    "TodayFinish.dc.html": {
       "x": 510,
       "y": 33197,
       "w": 390,
       "h": 844,
-      "title": "Send asks once more, in the card"
+      "title": "Finishing: one tap, a second one for what cannot be undone"
     },
-    "FeedReply.dc.html": {
+    "TodayRest.dc.html": {
       "x": 1020,
       "y": 33197,
       "w": 390,
       "h": 844,
-      "title": "A reply typed in the card, without opening Messages"
+      "title": "The rest of the morning, and the end of the list"
     },
-    "FeedEarlier.dc.html": {
+    "TodayDone.dc.html": {
       "x": 1530,
       "y": 33197,
       "w": 390,
       "h": 844,
-      "title": "Next, then earlier"
+      "title": "Done: the morning finished"
     },
-    "FeedEmpty.dc.html": {
+    "TodayNight.dc.html": {
       "x": 2040,
       "y": 33197,
       "w": 390,
       "h": 844,
-      "title": "The first day: what will gather here"
+      "title": "Overnight: the lock while Carlos works"
     },
-    "LockFeed.dc.html": {
+    "TodayLock.dc.html": {
       "x": 2550,
       "y": 33197,
       "w": 390,
       "h": 844,
-      "title": "The lock draws its slice of the feed"
+      "title": "Morning: the lock says what is ready"
     },
-    "HomeFeed.dc.html": {
+    "TodayHome.dc.html": {
       "x": 3060,
       "y": 33197,
       "w": 390,
       "h": 844,
-      "title": "The home's glance is the top of the feed"
-    },
-    "FeedBanner.dc.html": {
-      "x": 3570,
-      "y": 33197,
-      "w": 390,
-      "h": 844,
-      "title": "A notification is the feed's interruption"
+      "title": "The home: what is ready, one tap away"
     }
   },
   "order": [
@@ -1216,14 +1209,13 @@
     "BluetoothPin.dc.html",
     "BluetoothDevice.dc.html",
     "BluetoothAppPicker.dc.html",
-    "Feed.dc.html",
-    "FeedConfirm.dc.html",
-    "FeedReply.dc.html",
-    "FeedEarlier.dc.html",
-    "FeedEmpty.dc.html",
-    "LockFeed.dc.html",
-    "HomeFeed.dc.html",
-    "FeedBanner.dc.html"
+    "Today.dc.html",
+    "TodayFinish.dc.html",
+    "TodayRest.dc.html",
+    "TodayDone.dc.html",
+    "TodayNight.dc.html",
+    "TodayLock.dc.html",
+    "TodayHome.dc.html"
   ],
   "notes": {
     "band-0": {
@@ -2366,7 +2358,7 @@
     "band-21": {
       "x": 0,
       "y": 32901,
-      "text": "The feed · Dec 13",
+      "text": "The feed: Today · Dec 13, revised",
       "kind": "title1",
       "maxW": 1600
     },
@@ -2374,55 +2366,49 @@
       "x": 0,
       "y": 32981,
       "w": 900,
-      "text": "The feed is one list of what happened on the phone, what is going on and what comes next (docs/feed.md). It is the home's glance grown into a page and drawn in the same grammar: the label column says where an item comes from, or that it is going on; the line says what it is; its actions are the workout's flat blocks, the one it asks for filled with the accent. An item is a span of time: one that started and has not ended is Now and changes in place, one that ended is Earlier with its last figures, one that waits for the person is Needs you. Actions run in the card without opening the app, and what cannot be undone takes a second tap. The lock and the home draw a slice of the same list. Drawn in Cobalt, the Mustache look."
+      "text": "Today is not a list of what happened: it is the work Carlos got ready while the phone charged overnight, and the person starts the day by finishing it (docs/feed.md). Each card is one piece of prepared work: what happened in a line, why it is on top, what Carlos prepared (a reply drafted, a clash with its fix, a voice message written out, a long chat read), and the one or two taps that finish it. Nothing is sent or changed until the person taps; what cannot be undone asks once more in the card, and what was done keeps Undo. No prompt and nothing to set up. What is going on now (a run, a song) stays in the lock's and the home's glance, not here. Drawn in Cobalt, the Mustache look, in the glance's grammar."
     },
-    "Feed": {
+    "Today": {
       "x": 0,
       "y": 34071,
       "w": 390,
-      "text": "Needs you leads with its count: Carlos drafted a reply to Ana's mail, its draft quoted under the line with Send filled (the one action the page asks for), Bruno's missed call with Call back, and Mãe's three messages with Reply. Now starts below. The page sits to the left of the home, one swipe away, so the home stays the apps."
+      "text": "The greeting says how much is ready and when it was done; the pivots filter it (all, messages, calendar) and keep what was finished (done). Ana's question is on top because she has been waiting since last night, which the card says in one line, with the reply drafted under it and Send filled, the one action the page asks for. The clash between the handover and the dentist comes with its fix already found, Accept to apply it."
     },
-    "FeedConfirm": {
+    "TodayFinish": {
       "x": 510,
       "y": 34071,
       "w": 390,
-      "text": "Sending a mail cannot be undone, so the first tap on Send asks in the card itself: Send this to Ana now, with Cancel and Send. The rule is the phone's, taken from the tool's risk, and holds whoever wrote the item, Carlos or an app; a reply the person typed asks the same way. Nothing covers the page and the rest of the list stays where it was."
+      "text": "Accept moved the dentist and told the clinic; the card shrinks to what was done, with Undo, and the count above drops to 3. Send is a mail that cannot be taken back, so its first tap asks in the card itself. The rule is the phone's, from the tool's risk, and the same for every card."
     },
-    "FeedReply": {
+    "TodayRest": {
       "x": 1020,
       "y": 34071,
       "w": 390,
-      "text": "Reply opens a field in Mãe's card, the keyboard comes up and the list scrolls to keep the card above it; Send goes through Messages' send tool in the background, the app's window never opens, and the card moves to Earlier once it is sent. Tapping the card's line itself, not an action, opens the conversation in Messages."
+      "text": "Bruno's two calls come with his voice message written out, so Call back is a decision, not a chore. The building's 38 messages are read and summed up in one line that says there is nothing to do, with Got it. The list ends by saying so, and with what Carlos read overnight and when: on this phone, on the charger, nothing sent or changed without the person."
     },
-    "FeedEarlier": {
+    "TodayDone": {
       "x": 1530,
       "y": 34071,
       "w": 390,
-      "text": "Scrolled: Now holds what is going on, the run with the same block the lock and the home draw and the song as one line with its pause; Next lists what starts later today and tomorrow; Earlier what ended, newest first. Ana's four messages fold into one line with the last one under it; the morning run is the same item that was Now while it ran, ended, with its last figures. What Carlos did by itself stays visible with Undo while the tool allows it."
+      "text": "When every card is finished the greeting says so and Done holds today's finished work, the person's and Carlos's, newest first, each with Undo while the tool still allows it. This is the feed's empty state: not a blank page, but the work that was done."
     },
-    "FeedEmpty": {
+    "TodayNight": {
       "x": 2040,
       "y": 34071,
       "w": 390,
-      "text": "On the first day the page says in one sentence what gathers here and that it can be acted on from here. Needs you says plainly that nothing waits; a section with nothing in it otherwise disappears. Choose what shows here opens the apps that may post to the feed."
+      "text": "Carlos works while the phone is on the charger, the screen off and the person asleep, on the phone's own model or the paired AI host. The lock says so quietly in one line, how far it got, beside the charge and the alarm; nothing lights up and nothing makes a sound."
     },
-    "LockFeed": {
+    "TodayLock": {
       "x": 2550,
       "y": 34071,
       "w": 390,
-      "text": "The lock shows what is going on first, the run and the song with their controls (safe behind the lock), then Needs you as a count and its kinds under the lock's privacy choice, no names or text, then the next thing. The same list as the feed, filtered: Messages, Running and Playing are no longer separate lines the lock asks for one by one."
+      "text": "In the morning the lock's first line is what is ready, as a count and its kinds, never names or text behind the lock. The first unlock of the morning opens Today, not the home."
     },
-    "HomeFeed": {
+    "TodayHome": {
       "x": 3060,
       "y": 34071,
       "w": 390,
-      "text": "The home draws the top of the same list above the apps: the run, then the first item that needs the person with its main action at the line's end (Send, which still asks once more), then the next thing. Tapping a line opens the feed at that item."
-    },
-    "FeedBanner": {
-      "x": 3570,
-      "y": 34071,
-      "w": 390,
-      "text": "A notification is an item that also asks to interrupt: Ana's message comes down over the home with Reply and Later. It goes after a few seconds or when answered, and the item stays in Needs you either way; Later only takes the banner away. There is no notification list apart from the feed."
+      "text": "Later in the day the home's glance keeps the line while anything is ready, with Open at its end; it goes when the list is finished. The run and the song keep their lines here when they are going."
     }
   },
   "designSystems": []
