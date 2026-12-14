@@ -1,0 +1,32 @@
+{
+  "kind": "light",
+  "id": "posts",
+  "name": "Posts",
+  "description": "Plan and publish: ideas and hooks, the calendar, a post and its variants, series that recur, and results.",
+  "icon": {
+    "name": "send"
+  },
+  "color": "#f472d0",
+  "categories": [
+    "Make"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1440,
+    "height": 900,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "library:read",
+    "media",
+    "files:documents"
+  ],
+  "api": 6,
+  "version": "0.1.0",
+  "tested": []
+}

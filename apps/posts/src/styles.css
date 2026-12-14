@@ -1,0 +1,201 @@
+@import "../.light/components.css";
+
+:root {
+  color-scheme: dark;
+  --font-family-base: "Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+  --font-mono: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--canvas-background, #101014);
+  color: var(--text-color, #f2f2f5);
+  font-family: var(--font-family-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(body) {
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --radius-box: var(--radius-selector, 0px);
+}
+
+app-root {
+  display: block;
+  height: 100%;
+}
+
+.posts-app {
+  display: grid;
+  grid-template-columns: 216px 1fr;
+  grid-template-rows: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.posts-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 12px;
+  border-right: 1px solid var(--border-color, #26262c);
+  background: var(--color-surface, #17171c);
+  min-height: 0;
+}
+
+.posts-brand {
+  font-size: 20px;
+  font-weight: 650;
+  padding: 4px 10px 10px;
+}
+
+.posts-places {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.posts-place {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary, #a4a4ae);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.posts-place:hover,
+.posts-place.on {
+  background: color-mix(in srgb, var(--accent, #d80073) 16%, transparent);
+  color: var(--text-color, #f2f2f5);
+}
+
+.posts-bar,
+.posts-tabs {
+  display: none;
+}
+
+.posts-body {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.posts-page {
+  min-height: 100%;
+}
+
+/* Studio's Social and unit views fill their page; give them the surface. */
+.posts-page > * {
+  display: block;
+  min-height: 100%;
+}
+
+/* Phone: the nav pane becomes a bar of pivots at the bottom. */
+@media (max-width: 699px) {
+  .posts-app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .posts-nav {
+    display: none;
+  }
+
+  .posts-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border-color, #26262c);
+    background: var(--color-surface, #17171c);
+  }
+
+  .posts-title {
+    font: inherit;
+    font-weight: 650;
+    color: var(--text-color, #f2f2f5);
+    background: none;
+    border: 0;
+  }
+
+  .posts-spacer {
+    flex: 1;
+  }
+
+  .posts-link {
+    color: var(--text-secondary, #a4a4ae);
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 12px;
+  }
+
+  .posts-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    border-top: 1px solid var(--border-color, #26262c);
+    background: var(--color-surface, #17171c);
+  }
+
+  .posts-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 7px 2px;
+    border: 0;
+    background: none;
+    color: var(--text-secondary, #a4a4ae);
+    font: inherit;
+    font-size: 9px;
+  }
+
+  .posts-tab.on {
+    color: var(--accent, #d80073);
+  }
+
+  /* The editor and the units' two-column pages fold to one column. */
+  .social-cal-main,
+  .series-list-page,
+  .ideas-board,
+  .rv-inner {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    grid-template-columns: 1fr !important;
+  }
+
+  .social-cal-mini,
+  .series-list-detail,
+  .rv-posts {
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  .social-cal-day,
+  .social-cal-body {
+    min-width: 0 !important;
+  }
+
+  .posts-page {
+    padding: 0 !important;
+  }
+}
+
+/* The editor's preview is a media card inside a device frame; let it fill the screen. */
+.posts-page lc-device lc-media-card {
+  width: 100%;
+  align-self: stretch;
+}

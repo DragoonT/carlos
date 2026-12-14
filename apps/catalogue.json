@@ -449,8 +449,8 @@
         "files:pictures",
         "library:read"
       ],
-      "version": "0.1.0",
-      "filesHash": "b102b795c4b97a455e79e8a307c0cf487ce836906c16f7fa525932c718340fd2",
+      "version": "0.1.1",
+      "filesHash": "b72c98363fcab25aec8dab2033e42a93266418623b844606c8a8ab1cda7dcae7",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -732,7 +732,7 @@
         "text": "",
         "ink": false
       },
-      "color": "#d80073",
+      "color": "#f472d0",
       "categories": [
         "Make"
       ],
@@ -749,10 +749,11 @@
       "adapter": null,
       "uses": [
         "library:read",
-        "media"
+        "media",
+        "files:documents"
       ],
       "version": "0.1.0",
-      "filesHash": "5fa66952503f2d851b413070cc2f7ce06510b8a09a0176743467e0e25a1e0c2b",
+      "filesHash": "c090763be07b18d52c573faa12c8f71282a01ffd1c0b4371a2c5de0ee5bd7ef4",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -917,8 +918,8 @@
         "media",
         "screen"
       ],
-      "version": "0.2.0",
-      "filesHash": "3bcefc7c641a8ccd50779019b7a18677190de861806c9fb92c06f2011ee1d508",
+      "version": "0.2.1",
+      "filesHash": "62bb38e93ff0285616ac473584e96e795e5ba3fd4c9903065d6645b4675e0c35",
       "lock": null,
       "home": null,
       "source": "catalogue",
