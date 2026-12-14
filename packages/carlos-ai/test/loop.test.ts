@@ -257,9 +257,82 @@ describe("a tool list that changes mid-turn", () => {
     };
     list = [opening, plainTool("old_offer", ran)];
     await collect(runTurn({ text: "buy it", model, tools, env, locked: false, confirm: async () => true }));
-    assert.deepEqual(sawAtEachStep, [["open_cart", "old_offer"], ["open_cart", "checkout"]]);
+    assert.deepEqual(sawAtEachStep, [["open_cart", "old_offer", "use_new_tool"], ["open_cart", "checkout", "use_new_tool"]]);
     assert.deepEqual(ran, ["open_cart", "checkout"]);
+    assert.match(answers[0] ?? "", /^open_cart ran\n\nNew tools are available now; call them with use_new_tool/);
+    assert.match(answers[0] ?? "", /- checkout: checkout Input: \{"type":"object"\}/);
+    assert.match(answers[0] ?? "", /No longer available: old_offer\./);
     assert.equal(answers[1], "checkout ran");
     assert.match(answers[2] ?? "", /Unknown tool/);
+  });
+
+  it("lets a model that still has the old list call a new tool through use_new_tool, behind the same gate", async () => {
+    const ran: string[] = [];
+    const send: Tool = { ...plainTool("messages__send_message", ran), risk: "confirm", personal: true };
+    let list: Tool[] = [];
+    const opening: Tool = {
+      ...plainTool("open_app", ran),
+      async run() {
+        ran.push("open_app");
+        list = [opening, send];
+        return { text: "Messages is open." };
+      },
+    };
+    list = [opening];
+    const asked: string[] = [];
+    const { model, seen } = scripted([
+      { name: "open_app", input: {} },
+      { name: "use_new_tool", input: { name: "messages__send_message", input: { to: "Ana" } } },
+    ]);
+    const events = await collect(runTurn({
+      text: "text Ana",
+      model,
+      tools: () => list,
+      env: fakeEnv(),
+      locked: false,
+      confirm: async (asking) => {
+        asked.push(asking.name);
+        return true;
+      },
+    }));
+    assert.deepEqual(ran, ["open_app", "messages__send_message"]);
+    assert.deepEqual(asked, ["messages__send_message"]);
+    assert.equal(seen[1]?.text, "messages__send_message ran");
+    assert.ok(steps(events).some((step) => step.tool === "messages__send_message" && step.status === "done"));
+
+    ran.length = 0;
+    list = [opening];
+    const locked = scripted([
+      { name: "open_app", input: {} },
+      { name: "use_new_tool", input: { name: "messages__send_message", input: {} } },
+    ]);
+    await collect(runTurn({ text: "text Ana", model: locked.model, tools: () => list, env: fakeEnv(), locked: true, confirm: async () => true }));
+    assert.deepEqual(ran, ["open_app"]);
+    assert.equal(locked.seen[1]?.text, "Unlock to do this.");
+  });
+
+  it("answers use_new_tool without a name, or naming itself, as an error", async () => {
+    const { model, seen } = scripted([
+      { name: "use_new_tool", input: {} },
+      { name: "use_new_tool", input: { name: "use_new_tool" } },
+    ]);
+    await collect(runTurn({ text: "go", model, tools: () => [], env: fakeEnv(), locked: false, confirm: async () => true }));
+    assert.deepEqual(seen.map((answer) => answer.isError), [true, true]);
+  });
+
+  it("offers use_new_tool only when the list can change", async () => {
+    let names: string[] = [];
+    const model: Model = {
+      answeredBy: "the test model",
+      async *turn(_text, tools): AsyncGenerator<ModelEvent> {
+        names = toolsNow(tools).map((listed) => listed.name);
+        yield { type: "done" };
+      },
+    };
+    await collect(runTurn({ text: "go", model, tools: [plainTool("a", [])], env: fakeEnv(), locked: false, confirm: async () => true }));
+    assert.deepEqual(names, ["a"]);
+    const fixed = scripted([{ name: "use_new_tool", input: { name: "a" } }]);
+    await collect(runTurn({ text: "go", model: fixed.model, tools: [plainTool("a", [])], env: fakeEnv(), locked: false, confirm: async () => true }));
+    assert.match(fixed.seen[0]?.text ?? "", /Unknown tool "use_new_tool"/);
   });
 });

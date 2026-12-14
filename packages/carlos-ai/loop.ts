@@ -17,6 +17,43 @@ export type TurnEvent =
   | { type: "done"; answeredBy: string; undo?: { tool: string; input: unknown } }
   | { type: "error"; message: string };
 
+/**
+ * The tool through which a model calls a tool that appeared during the turn. An agent on the host
+ * (Claude, opencode) learns of a changed list only from its next turn, so a tool an app registers
+ * after `open_app` would be out of its reach until then; this one is always in its list, and the
+ * result that announces new tools names them. The called tool passes the same gate as any other.
+ */
+export const USE_NEW_TOOL = "use_new_tool";
+
+const useNewTool: Tool = {
+  name: USE_NEW_TOOL,
+  description: "Call a tool that became available during this request and is not in your tool list yet. A tool's result names the new tools and their input when they appear.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      name: { type: "string", description: "The new tool's name, as the result that announced it gave it." },
+      input: { type: "object", description: "The new tool's input." },
+    },
+    required: ["name"],
+  },
+  risk: "none",
+  personal: false,
+  run: () => Promise.resolve({ text: `${USE_NEW_TOOL} runs only inside a turn.`, isError: true }),
+};
+
+/** What the model reads after a tool call that changed the list: what appeared, with its input, and what went. */
+const changeNote = (before: Map<string, Tool>, after: Map<string, Tool>): string => {
+  const added = [...after.values()].filter((tool) => !before.has(tool.name));
+  const removed = [...before.keys()].filter((name) => !after.has(name));
+  const lines: string[] = [];
+  if (added.length > 0) {
+    lines.push(`New tools are available now; call them with ${USE_NEW_TOOL} if they are not in your list:`);
+    for (const tool of added) lines.push(`- ${tool.name}: ${tool.description} Input: ${JSON.stringify(tool.inputSchema)}`);
+  }
+  if (removed.length > 0) lines.push(`No longer available: ${removed.join(", ")}.`);
+  return lines.join("\n");
+};
+
 /** What a turn needs. */
 export interface RunTurnOptions {
   /** What the person said. */
@@ -24,7 +61,8 @@ export interface RunTurnOptions {
   model: Model;
   /**
    * The tools, or where to read them: a function is read again after every tool call, so a tool a
-   * page registers or removes mid-turn (WebMCP) reaches the model on its next step.
+   * page registers or removes mid-turn (WebMCP) reaches the model on its next step; with a function
+   * the model also gets `use_new_tool`, and a result that changed the list names what changed.
    */
   tools: Tool[] | (() => Tool[] | Promise<Tool[]>);
   env: Environment;
@@ -74,12 +112,22 @@ export const runTurn = async function* (options: RunTurnOptions): AsyncGenerator
   let current: Tool[] = [];
   let byName = new Map<string, Tool>();
   const refresh = async (): Promise<void> => {
-    current = typeof options.tools === "function" ? await options.tools() : options.tools;
+    current = typeof options.tools === "function" ? [...(await options.tools()), useNewTool] : options.tools;
     byName = new Map(current.map((tool) => [tool.name, tool]));
   };
   let lastUndo: { tool: string; input: unknown } | undefined;
 
   const runTool: RunTool = async (name, input): Promise<ToolOutcome> => {
+    if (name === USE_NEW_TOOL && byName.has(USE_NEW_TOOL)) {
+      const call = typeof input === "object" && input !== null ? (input as Record<string, unknown>) : {};
+      const inner = typeof call["name"] === "string" ? call["name"] : "";
+      if (inner === USE_NEW_TOOL || inner === "") {
+        const outcome = { text: `${USE_NEW_TOOL} needs the name of another tool.`, isError: true };
+        queue.push({ type: "step", tool: name, input, status: "failed", text: outcome.text });
+        return outcome;
+      }
+      return runTool(inner, call["input"] ?? {});
+    }
     const tool = byName.get(name);
     if (tool === undefined) {
       const outcome = { text: `Unknown tool "${name}".`, isError: true };
@@ -122,10 +170,12 @@ export const runTurn = async function* (options: RunTurnOptions): AsyncGenerator
     }
     queue.push({ type: "step", tool: name, input, status: "running", text: "" });
     const outcome = await executeTool(tool, options.env, input);
+    const before = byName;
     if (typeof options.tools === "function") await refresh();
     queue.push({ type: "step", tool: name, input, status: outcome.isError === true ? "failed" : "done", text: outcome.text });
     if (outcome.undo !== undefined) lastUndo = outcome.undo;
-    return outcome;
+    const note = changeNote(before, byName);
+    return note === "" ? outcome : { ...outcome, text: `${outcome.text}\n\n${note}` };
   };
 
   queue.push({ type: "heard", text: options.text });
