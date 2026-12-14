@@ -1057,7 +1057,7 @@
       "level": 6
     },
     "library.transcript": {
-      "capability": "library:all",
+      "capability": "library:read",
       "kinds": [
         "shell",
         "site",

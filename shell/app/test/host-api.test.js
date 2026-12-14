@@ -284,7 +284,9 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("media.pick"), null);
     for (const method of ["library.list", "library.search", "library.get", "library.thumbs"]) assert.equal(capabilityOf(method), "library:read", method);
     assert.equal(capabilityOf("library.update"), "library:write");
-    for (const method of ["library.scan", "library.transcript"]) assert.equal(capabilityOf(method), "library:all", method);
+    assert.equal(capabilityOf("library.scan"), "library:all");
+    // An app that may read the library may read what was said in it.
+    assert.equal(capabilityOf("library.transcript"), "library:read");
     for (const method of ["library.transcribe", "library.transcribeState"]) assert.equal(capabilityOf(method), "library:write", method);
     for (const method of ["tasks.contribute", "tasks.contributed"]) assert.equal(capabilityOf(method), "tasks:contribute", method);
     assert.equal(scopeOf("files:all"), "");

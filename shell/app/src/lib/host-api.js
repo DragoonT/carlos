@@ -279,7 +279,7 @@ export const CAPABILITIES = Object.freeze({
   "library.thumbs": "library:read",
   "library.update": "library:write",
   "library.scan": "library:all",
-  "library.transcript": "library:all",
+  "library.transcript": "library:read",
   "library.transcribe": "library:write",
   "library.transcribeState": "library:write",
   "tasks.contribute": "tasks:contribute",
