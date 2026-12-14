@@ -143,6 +143,31 @@ Each app provides, through its own seams file as `seams.js` does today:
 - **The tool server**: the backend services above.
 - **`devOnly`**: gone; these are installed apps.
 
+## The spike (2026-12-13)
+
+Studio's project editor runs as a carlOS app in `apps/video` (a spike: its record is
+`app.spike.json`, so it is not in the catalogue), in carlOS's dark theme: the project list, the
+canvas, the insert browser, the inspector, the transport and the timeline, with no console error.
+It took about 470 lines: `@lightstart/admin`'s own `files`, `history` and `dialogs` modules reused
+over an in-memory files backend (`configureFiles`), `adminConfig` and `toolConfig("studio").root`
+filled by hand, then Studio's `connectStudio()` unchanged.
+
+What it showed a real port needs:
+
+- **A host adapter.** More than twenty of Studio's controllers and views import `@lightstart/admin`
+  directly (`files`, `history`, `dialogs`, `toolConfig`, `adminConfig`), not only `seams.js`; the
+  core package takes one module of its own that those imports point at, which carlOS fills.
+- **A files backend over the carlOS API** with persistence and change events; the API has no
+  `files.read`/`files.write` of a file's contents yet, so this is new API (`files:videos` scoped).
+- **Dialogs**: `confirm` and `prompt` wait on a renderer the admin shell draws; carlOS draws them
+  with its own sheets.
+- **Addresses**: `uri.js` hardcodes `/studio/...` routes; they become the app's own.
+- **The phone**: the 300 px insert browser and the 340 px inspector overflow 390 px; the editor
+  needs a phone layout (both panels as sheets, the timeline below the canvas).
+- **Fonts**: the views fall back to a serif in a tab; the app takes carlOS's faces.
+- **Stubs to replace**: making a project from a template (`configureTemplateStudio`) and screen
+  recording (`configureCapture`) answer "not available" in Studio's own seams.
+
 ## Moving them into the open
 
 - The packages are MIT (`studio/package.json`). Before they are published: the templates' default

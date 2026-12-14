@@ -1,0 +1,84 @@
+@import "../.light/components.css";
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--c-ground, #101014);
+}
+
+app-root {
+  display: block;
+  height: 100%;
+}
+
+.video-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.video-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  height: 48px;
+  flex: none;
+  border-bottom: 1px solid var(--c-line, #26262c);
+  background: var(--c-surface, #17171c);
+}
+
+.video-title {
+  font: inherit;
+  font-weight: 600;
+  color: var(--c-ink, #f2f2f5);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.video-spacer {
+  flex: 1;
+}
+
+.video-link {
+  color: var(--c-muted, #a4a4ae);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.video-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+app-container,
+video-project-page,
+video-projects-page,
+.video-page {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.video-page {
+  overflow: auto;
+}
+
+.video-page.editor {
+  overflow: hidden;
+}
+
+studio-projects-view,
+studio-project-view {
+  display: block;
+  height: 100%;
+}

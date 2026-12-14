@@ -1,0 +1,37 @@
+{
+  "name": "video",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "light serve --watch",
+    "build": "light build",
+    "test": "light test test/*.test.*",
+    "check": "light check",
+    "lint": "light lint",
+    "typecheck": "light typecheck"
+  },
+  "dependencies": {
+    "@lightstart/light": "link:../../../light/packages/light",
+    "@lightstart/components": "link:../../../light/packages/components",
+    "@lightstart/app": "link:../../../light/packages/app",
+    "@lightstart/admin": "link:../../../light/packages/admin",
+    "@lightstart/anim": "link:../../../light/packages/anim",
+    "@lightstart/form": "link:../../../light/packages/form",
+    "@lightstart/router": "link:../../../light/packages/router",
+    "@lightstart/rpc": "link:../../../light/packages/rpc",
+    "@lightstart/library": "link:../../../light-private/library",
+    "@lightstart/studio": "link:../../../light-private/studio",
+    "@lightstart/ai": "link:../../../light-private/ai",
+    "@lightstart/instagram": "link:../../../light-private/instagram",
+    "@carlos/host": "link:../../packages/carlos-host",
+    "@carlos/ui": "link:../../packages/carlos-ui"
+  },
+  "devDependencies": {
+    "@lightstart/cli": "link:../../../light/packages/cli",
+    "@lightstart/create": "link:../../../light/packages/create",
+    "@lightstart/dev": "link:../../../light/packages/dev",
+    "@lightstart/build": "link:../../../light/packages/build",
+    "@lightstart/server": "link:../../../light/packages/server",
+    "@iconify-json/lucide": "1.2.161"
+  }
+}
