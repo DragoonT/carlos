@@ -7,13 +7,16 @@
 /index.html
   Cache-Control: no-cache
 
-/accordion-QKU6HPIU.js
+/accordion-BPUJY4BL.js
   Cache-Control: public, max-age=31536000, immutable
 
-/checkbox-O77O73JO.js
+/checkbox-ECZYCOTH.js
   Cache-Control: public, max-age=31536000, immutable
 
-/chunk-7K6GLFES.js
+/chunk-D5ZJ32HK.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/chunk-GDAUAXOP.js
   Cache-Control: public, max-age=31536000, immutable
 
 /chunk-HWQGQL4F.js
@@ -22,13 +25,10 @@
 /chunk-HYY52EYC.js
   Cache-Control: public, max-age=31536000, immutable
 
-/chunk-K2RMCXVZ.js
+/chunk-J6ZLZQOT.js
   Cache-Control: public, max-age=31536000, immutable
 
-/chunk-RKI2ZN2M.js
-  Cache-Control: public, max-age=31536000, immutable
-
-/color-picker-KKNHV575.js
+/color-picker-SX7OHTLG.js
   Cache-Control: public, max-age=31536000, immutable
 
 /daisy-TXHTI5SQ.js
@@ -37,7 +37,7 @@
 /default-LDBT72XO.js
   Cache-Control: public, max-age=31536000, immutable
 
-/file-upload-FKIVEI3J.js
+/file-upload-2TEDBP3L.js
   Cache-Control: public, max-age=31536000, immutable
 
 /gruvbox-dark-KQETGJI4.js
@@ -49,20 +49,20 @@
 /indexeddb-GSOPJFP3.js
   Cache-Control: public, max-age=31536000, immutable
 
-/module-0-2SBBKH4D.js
+/module-0-GASZDBGC.js
   Cache-Control: public, max-age=31536000, immutable
 
 /neobrutalist-NH7X4JL6.js
   Cache-Control: public, max-age=31536000, immutable
 
-/select-SJXRORMR.js
+/select-YE7V2KEL.js
   Cache-Control: public, max-age=31536000, immutable
 
 /style-0-U2JEXRLF.css
   Cache-Control: public, max-age=31536000, immutable
 
-/textarea-3UAD2OAV.js
+/textarea-DX6UXIFB.js
   Cache-Control: public, max-age=31536000, immutable
 
-/week-hours-DEP6WLMB.js
+/week-hours-EYPEJORW.js
   Cache-Control: public, max-age=31536000, immutable

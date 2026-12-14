@@ -8,6 +8,7 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
+import { registerTools } from "@lightstart/webmcp";
 import {
   cutsFromSelection,
   effectiveDuration,
@@ -23,6 +24,7 @@ import {
 } from "../lib/audio.js";
 import { renderToWav } from "../lib/render.js";
 import { connectHost, hearTranscribe, itemByPath, pickMedia, transcribe, transcriptOf, wordsOf } from "../lib/host.js";
+import { audioTools } from "../lib/tools.js";
 
 /** @import { Audio, Cut, Word } from "@carlos/studio/format/audio.js" */
 /** @import { Repo } from "../lib/repo.js" */
@@ -79,6 +81,7 @@ class AudioController extends Controller {
   }
 
   connected() {
+    this.$own(registerTools(audioTools(this)));
     this.$own(env.subscribe((snapshot) => {
       this.width.value = snapshot.width;
     }));

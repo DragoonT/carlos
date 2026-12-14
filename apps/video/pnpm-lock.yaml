@@ -32,6 +32,9 @@ importers:
       '@lightstart/rpc':
         specifier: link:../../../light/packages/rpc
         version: link:../../../light/packages/rpc
+      '@lightstart/webmcp':
+        specifier: link:../../../light/packages/webmcp
+        version: link:../../../light/packages/webmcp
     devDependencies:
       '@carlos/build':
         specifier: link:../../packages/carlos-build

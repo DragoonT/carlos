@@ -18,6 +18,7 @@
     "@lightstart/i18n": "link:../../../light/packages/i18n",
     "@lightstart/router": "link:../../../light/packages/router",
     "@lightstart/rpc": "link:../../../light/packages/rpc",
+    "@lightstart/webmcp": "link:../../../light/packages/webmcp",
     "@carlos/studio": "link:../../packages/carlos-studio",
     "@carlos/host": "link:../../packages/carlos-host",
     "@carlos/ui": "link:../../packages/carlos-ui"

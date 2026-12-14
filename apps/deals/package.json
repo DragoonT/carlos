@@ -18,7 +18,8 @@
     "@carlos/host": "link:../../packages/carlos-host",
     "@carlos/ui": "link:../../packages/carlos-ui",
     "@lightstart/router": "link:../../../light/packages/router",
-    "@lightstart/rpc": "link:../../../light/packages/rpc"
+    "@lightstart/rpc": "link:../../../light/packages/rpc",
+    "@lightstart/webmcp": "link:../../../light/packages/webmcp"
   },
   "devDependencies": {
     "@iconify-json/lucide": "1.2.161",

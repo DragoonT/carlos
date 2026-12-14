@@ -8,6 +8,7 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
+import { registerTools } from "@lightstart/webmcp";
 import listicle from "@carlos/studio/data/templates/listicle.js";
 import polaroid from "@carlos/studio/data/templates/polaroid.js";
 import { makeProjectsFromTemplate } from "@carlos/studio/templates/make-projects.js";
@@ -28,6 +29,7 @@ import {
   uniqueSlug,
 } from "../lib/carousels.js";
 import { connectHost, openImage, pickMedia, templateFiles } from "../lib/host.js";
+import { carouselTools } from "../lib/tools.js";
 
 /** @import { Carousel, LibrarySource, Shape, Slide, SlideSource } from "../lib/carousels.js" */
 /** @import { Repo } from "../lib/repo.js" */
@@ -68,6 +70,7 @@ class CarouselController extends Controller {
   }
 
   connected() {
+    this.$own(registerTools(carouselTools(this)));
     this.$own(env.subscribe((snapshot) => {
       this.width.value = snapshot.width;
     }));
