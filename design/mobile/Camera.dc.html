@@ -5157,6 +5157,65 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
 .r169 { width: 46px; height: 26px; }
 .ex-size { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 8px; padding: 0 14px; background: var(--raised); }
 .ex-size svg { color: var(--text2); }
+/* Quick settings, proposals (Dec 14): the panel is glass, what was open blurred under it, and its
+   groups are panes on the glass, the glass showing between them. */
+.qx { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; padding-bottom: var(--navbar-clear); color: var(--qx-text); --qx-text: #f3ead8; --qx-dim: rgba(243, 234, 216, 0.8); --qx-glass: rgba(14, 20, 44, 0.42); --qx-pane: rgba(42, 35, 32, 0.6); --qx-on: #f3ead8; --qx-on-text: #2a2320; background: var(--qx-glass); backdrop-filter: blur(14px) saturate(1.3); }
+.qx.light { --qx-text: #2a2320; --qx-dim: rgba(42, 35, 32, 0.8); --qx-glass: rgba(251, 247, 239, 0.3); --qx-pane: rgba(251, 247, 239, 0.62); --qx-on: #2a2320; --qx-on-text: #fbf7ef; }
+.qx .navbar .nb, .qx .status { color: var(--qx-text); }
+.qx-in { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 0 12px; min-height: 0; }
+.qx-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 6px 4px 10px; }
+.qx-top .mu-date { color: var(--qx-dim); }
+.qx-clock { margin: 8px 0 0 -2px; font: 300 56px/0.9 var(--font); letter-spacing: -0.03em; font-feature-settings: "tnum"; }
+.qx-acts { display: flex; gap: 8px; }
+.qx-act { display: grid; place-items: center; width: 44px; height: 44px; background: var(--qx-pane); }
+.qx-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qx-tile { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 14px; background: var(--qx-pane); }
+.qx-tile.on { background: var(--qx-on); color: var(--qx-on-text); }
+.qx-tile svg { flex: none; }
+.qx-tile div { min-width: 0; display: flex; flex-direction: column; }
+.qx-tile b, .qx-note b { font: 400 15px/1.25 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qx-tile small { font: 400 13px/1.25 var(--font); opacity: 0.72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qx-track { position: relative; height: 52px; background: var(--qx-pane); }
+.qx-track i { position: absolute; inset: 0 auto 0 0; background: var(--qx-on); }
+.qx-track svg { position: absolute; left: 16px; top: 16px; color: var(--qx-on-text); }
+.qx-track span { position: absolute; right: 16px; top: 0; font: 400 14px/52px var(--font); color: var(--qx-dim); }
+.qx-row { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 4px 2px; }
+.qx-row .mu-date { color: var(--qx-dim); }
+.qx-row span:last-child { font: 400 14px/1 var(--font); }
+.qx-note { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--qx-pane); }
+.qx-note .sq { display: grid; place-items: center; flex: none; width: 36px; height: 36px; color: #fff; }
+.qx-note > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.qx-note small { font: 400 14px/1.3 var(--font); color: var(--qx-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qx-note time { align-self: flex-start; font: 400 12px/1.6 var(--font); color: var(--qx-dim); }
+/* The lines: the Mustache home's glance as the panel, each group a slab of glass. */
+.qx.lines { --qx-glass: rgba(18, 40, 110, 0.36); --qx-pane: rgba(10, 18, 52, 0.34); }
+.qx.lines .qx-in { gap: 10px; padding: 0 12px; }
+.qx-head { padding: 10px 12px 8px; }
+.qx-head .mu-date { color: var(--qx-dim); }
+.qx-head .qx-clock { font-size: 64px; }
+.qx-head .qx-clock small { margin-left: 10px; font: 400 14px/1 var(--font); letter-spacing: 0; color: var(--qx-dim); }
+.qx-slab { padding: 14px 12px; background: var(--qx-pane); }
+.qx-dl { display: grid; grid-template-columns: 92px 1fr 14px; gap: 14px 10px; margin: 0; align-items: baseline; }
+.qx-dl dt { font: 600 11px/1.5 var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--qx-dim); }
+.qx-dl dd { margin: 0; font: 400 16px/1.4 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qx-dl dd small { font-size: 14px; color: var(--qx-dim); }
+.qx-dl dd.off { color: var(--qx-dim); }
+.qx-dl .sw { width: 10px; height: 10px; align-self: center; background: var(--qx-on); }
+.qx-dl .sw.off { background: rgba(243, 234, 216, 0.22); }
+.qx-dl .thin { position: relative; display: block; height: 4px; margin-top: 8px; background: rgba(243, 234, 216, 0.22); }
+.qx-dl .thin i { position: absolute; inset: 0 auto 0 0; background: var(--qx-on); }
+.qx-words { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.qx-words span { padding-bottom: 4px; font: 300 22px/1.3 var(--font); color: var(--qx-dim); }
+.qx-words span.on { color: var(--qx-text); box-shadow: inset 0 -3px 0 var(--qx-on); }
+.qx-foot { display: flex; gap: 22px; padding: 6px 12px 0; font: 400 15px/1 var(--font); }
+.qx-foot span { display: flex; align-items: center; gap: 8px; }
+/* The first rest: the panel stops under its first pane, its edge over the page with a shadow. */
+.qx.half { bottom: auto; padding-bottom: 12px; --qx-glass: rgba(20, 18, 26, 0.7); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
+.qx-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.qx-icons span { display: grid; place-items: center; height: 52px; background: var(--qx-pane); }
+.qx-icons span.on { background: var(--qx-on); color: var(--qx-on-text); }
+.qx-more { padding: 2px 4px 0; font: 400 14px/1.4 var(--font); }
+.qx-grip { width: 36px; height: 4px; margin: 4px auto 0; background: var(--qx-dim); }
 
 
 </style>
@@ -5668,6 +5727,9 @@ carlos-app-mark .store-glyph-text {
 }
 [data-size=compact] :where(carlos-status-bar) .using.location {
   background: var(--color-primary);
+}
+[data-size=compact] :where(carlos-status-bar) .using.screen {
+  background: var(--color-danger);
 }
 [data-size=compact] :where(carlos-status-bar) .using.other {
   background: var(--text-secondary);
@@ -6579,33 +6641,6 @@ carlos-app-mark .store-glyph-text {
 :where(carlos-nav-pane) .nav .item lc-icon {
   width: 17px;
   height: 17px;
-}
-lc-segmented.pivots {
-  --lc-segmented-track-background: transparent;
-  --lc-segmented-track-padding: 0;
-  --lc-segmented-border-radius: 0;
-  --lc-segmented-gap: 24px;
-  --lc-segmented-option-flex: none;
-  --lc-segmented-option-padding: 0;
-  --lc-segmented-option-min-height: auto;
-  --lc-segmented-font-size: 42px;
-  --lc-segmented-font-weight: 300;
-  --lc-segmented-line-height: 1.1;
-  --lc-segmented-letter-spacing: var(--font-headline-tracking, var(--track-headline));
-  --lc-segmented-text-transform: lowercase;
-  --lc-segmented-color: var(--text-muted);
-  --lc-segmented-hover-color: var(--text-muted);
-  --lc-segmented-hover-background: transparent;
-  --lc-segmented-selected-color: var(--text-color);
-  --lc-segmented-selected-background: transparent;
-  --lc-segmented-selected-font-weight: 300;
-}
-lc-segmented.pivots .segmented-option:focus-visible {
-  outline: var(--layout-focus-ring, 2px) solid var(--color-primary);
-  outline-offset: 2px;
-}
-[data-size=compact] lc-segmented.pivots {
-  --lc-segmented-font-size: 34px;
 }
 
 /* ../light/packages/light/theme/theme.css */
@@ -8647,6 +8682,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[name="globe"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 2a14.5 14.5 0 0 0 0 20a14.5 14.5 0 0 0 0-20M2 12h20'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="keyboard"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10m-9-4h.01'/%3E%3Crect width='20' height='16' x='2' y='4' rx='2'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="lock"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
+:where(.lc-icon,lc-icon)[name="mic"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Cpath d='M12 19v3m7-12v2a7 7 0 0 1-14 0v-2'/%3E%3Crect width='6' height='13' x='9' y='2' rx='3'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-browser"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E %3Cpath d='M3.5 12h17M12 3.5c2.3 2.5 3.4 5.3 3.4 8.5s-1.1 6-3.4 8.5c-2.3-2.5-3.4-5.3-3.4-8.5s1.1-6 3.4-8.5z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-camera"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4z'/%3E %3Ccircle cx='12' cy='13.2' r='3.4'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
 :where(.lc-icon,lc-icon)[name="os-app-chatgpt"]{--lc-icon-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z'/%3E %3Cpath d='M12 8l3.5 2v4L12 16l-3.5-2v-4z'/%3E%3C/g%3E%3C/svg%3E");--lc-icon-paint:currentColor}
@@ -8768,6 +8804,7 @@ lc-button {
 :where(.lc-icon,lc-icon)[size="20"]{--lc-icon-size:20px}
 :where(.lc-icon,lc-icon)[size="24"]{--lc-icon-size:24px}
 :where(.lc-icon,lc-icon)[size="28"]{--lc-icon-size:28px}
+:where(.lc-icon,lc-icon)[size="32"]{--lc-icon-size:32px}
 
 :root {
   --name: carlos-night;

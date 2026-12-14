@@ -16,6 +16,15 @@ The phone's home is Start: over the wallpaper, the person's own tiles in four co
 - Search: Search: typed, with the keyboard up
 - QuickSettings: Quick settings and notifications, pulled down
 
+## Quick settings, redrawn · Dec 14
+
+Chosen: A, the panes (in the shell since Dec 14; B and C stay here as the ways not taken). Three ways to make quick settings feel like Android's but still look like Mustache. In all three the panel is glass: what was open stays under it, blurred and tinted, and the panel's groups are panes on the glass, with the glass showing in the gaps between them. That breaks the rule that the system draws only solid surfaces (Principles 3), so GUIDELINES.md has a narrow exception: quick settings may be glass, and nothing else. On the phone the blur is a backdrop-filter over the live page; if that costs too much on the Redmi, the fallback is a blurred snapshot taken when the pull starts. The panel still uncovers from the top and rests at the same places.
+
+- QuickPanes: A · Panes: Android's layout, square, in Mustache's type
+- QuickLines: B · Lines: the Mustache home's glance, as the panel
+- QuickFirstPull: C · The first pull, over a white site
+- QuickPanesPalette: A in Palette: the glass on a light theme
+
 ## Browser · Nov 21
 
 On a phone the address sits at the bottom, under the thumb, with the blocked count, the tab counter and More. Tabs are a page of cards behind the counter; a site's request and the downloads come up as sheets from the bottom, the desktop's flyouts at this size.

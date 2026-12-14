@@ -69,989 +69,1017 @@
       "h": 844,
       "title": "Quick settings and notifications, pulled down"
     },
+    "QuickPanes.dc.html": {
+      "x": 0,
+      "y": 2326,
+      "w": 390,
+      "h": 844,
+      "title": "A · Panes: Android's layout, square, in Mustache's type"
+    },
+    "QuickLines.dc.html": {
+      "x": 510,
+      "y": 2326,
+      "w": 390,
+      "h": 844,
+      "title": "B · Lines: the Mustache home's glance, as the panel"
+    },
+    "QuickFirstPull.dc.html": {
+      "x": 1020,
+      "y": 2326,
+      "w": 390,
+      "h": 844,
+      "title": "C · The first pull, over a white site"
+    },
+    "QuickPanesPalette.dc.html": {
+      "x": 1530,
+      "y": 2326,
+      "w": 390,
+      "h": 844,
+      "title": "A in Palette: the glass on a light theme"
+    },
     "Browser.dc.html": {
       "x": 0,
-      "y": 2250,
+      "y": 3862,
       "w": 390,
       "h": 844,
       "title": "A page; the address at the bottom"
     },
     "Tabs.dc.html": {
       "x": 510,
-      "y": 2250,
+      "y": 3862,
       "w": 390,
       "h": 844,
       "title": "Tabs: a page of cards"
     },
     "BrowserAsk.dc.html": {
       "x": 1020,
-      "y": 2250,
+      "y": 3862,
       "w": 390,
       "h": 844,
       "title": "A site asks: a sheet from the bottom"
     },
     "Downloads.dc.html": {
       "x": 1530,
-      "y": 2250,
+      "y": 3862,
       "w": 390,
       "h": 844,
       "title": "Downloads: the next pivot after the tabs"
     },
     "Files.dc.html": {
       "x": 0,
-      "y": 3653,
+      "y": 5265,
       "w": 390,
       "h": 844,
       "title": "Files: Downloads"
     },
     "FilesSelected.dc.html": {
       "x": 510,
-      "y": 3653,
+      "y": 5265,
       "w": 390,
       "h": 844,
       "title": "A file selected: the commands change"
     },
     "FilesDelete.dc.html": {
       "x": 1020,
-      "y": 3653,
+      "y": 5265,
       "w": 390,
       "h": 844,
       "title": "Delete asks first, at the bottom"
     },
     "Music.dc.html": {
       "x": 0,
-      "y": 5056,
+      "y": 6668,
       "w": 390,
       "h": 844,
       "title": "Now playing"
     },
     "Collection.dc.html": {
       "x": 510,
-      "y": 5056,
+      "y": 6668,
       "w": 390,
       "h": 844,
       "title": "The collection"
     },
     "Settings.dc.html": {
       "x": 0,
-      "y": 6440,
+      "y": 8052,
       "w": 390,
       "h": 844,
       "title": "Settings: the pages as words"
     },
     "SettingsPrivacy.dc.html": {
       "x": 510,
-      "y": 6440,
+      "y": 8052,
       "w": 390,
       "h": 844,
       "title": "Privacy"
     },
     "SettingsWifi.dc.html": {
       "x": 1020,
-      "y": 6440,
+      "y": 8052,
       "w": 390,
       "h": 844,
       "title": "Wi-Fi networks"
     },
     "SettingsWifiJoin.dc.html": {
       "x": 1530,
-      "y": 6440,
+      "y": 8052,
       "w": 390,
       "h": 844,
       "title": "Joining a network"
     },
     "Messages.dc.html": {
       "x": 0,
-      "y": 7957,
+      "y": 9569,
       "w": 390,
       "h": 844,
       "title": "Messages: the conversations"
     },
     "Conversation.dc.html": {
       "x": 510,
-      "y": 7957,
+      "y": 9569,
       "w": 390,
       "h": 844,
       "title": "A conversation, with the keyboard up"
     },
     "NewMessage.dc.html": {
       "x": 1020,
-      "y": 7957,
+      "y": 9569,
       "w": 390,
       "h": 844,
       "title": "New message: to a person"
     },
     "Typing.dc.html": {
       "x": 1530,
-      "y": 7957,
+      "y": 9569,
       "w": 390,
       "h": 844,
       "title": "Typing: the key under the finger"
     },
     "Accents.dc.html": {
       "x": 2040,
-      "y": 7957,
+      "y": 9569,
       "w": 390,
       "h": 844,
       "title": "Accents: a long press on a letter"
     },
     "Notification.dc.html": {
       "x": 2550,
-      "y": 7957,
+      "y": 9569,
       "w": 390,
       "h": 844,
       "title": "A message arrives over Files"
     },
     "QuickSettingsMessages.dc.html": {
       "x": 3060,
-      "y": 7957,
+      "y": 9569,
       "w": 390,
       "h": 844,
       "title": "The same notification, waiting in Quick settings"
     },
     "TasksProjects.dc.html": {
       "x": 0,
-      "y": 9588,
+      "y": 11200,
       "w": 390,
       "h": 844,
       "title": "Tasks: projects"
     },
     "TasksProject.dc.html": {
       "x": 510,
-      "y": 9588,
+      "y": 11200,
       "w": 390,
       "h": 844,
       "title": "A project"
     },
     "TasksProjectLock.dc.html": {
       "x": 1020,
-      "y": 9588,
+      "y": 11200,
       "w": 390,
       "h": 844,
       "title": "What the lock screen shows of a project"
     },
     "TasksDuties.dc.html": {
       "x": 1530,
-      "y": 9588,
+      "y": 11200,
       "w": 390,
       "h": 844,
       "title": "Tasks: duties"
     },
     "AddTask.dc.html": {
       "x": 2040,
-      "y": 9588,
+      "y": 11200,
       "w": 390,
       "h": 844,
       "title": "Adding from search"
     },
     "Reminder.dc.html": {
       "x": 2550,
-      "y": 9588,
+      "y": 11200,
       "w": 390,
       "h": 844,
       "title": "A duty reminds"
     },
     "Camera.dc.html": {
       "x": 0,
-      "y": 11048,
+      "y": 12660,
       "w": 390,
       "h": 844,
       "title": "Camera: the viewfinder"
     },
     "CameraShot.dc.html": {
       "x": 510,
-      "y": 11048,
+      "y": 12660,
       "w": 390,
       "h": 844,
       "title": "A photo taken"
     },
     "Phone.dc.html": {
       "x": 0,
-      "y": 12508,
+      "y": 14120,
       "w": 390,
       "h": 844,
       "title": "Phone: recents"
     },
     "PhoneKeypad.dc.html": {
       "x": 510,
-      "y": 12508,
+      "y": 14120,
       "w": 390,
       "h": 844,
       "title": "Phone: the keypad"
     },
     "PhonePeople.dc.html": {
       "x": 1020,
-      "y": 12508,
+      "y": 14120,
       "w": 390,
       "h": 844,
       "title": "Phone: people"
     },
     "Contact.dc.html": {
       "x": 1530,
-      "y": 12508,
+      "y": 14120,
       "w": 390,
       "h": 844,
       "title": "A person"
     },
     "IncomingCall.dc.html": {
       "x": 2040,
-      "y": 12508,
+      "y": 14120,
       "w": 390,
       "h": 844,
       "title": "A call comes in"
     },
     "InCall.dc.html": {
       "x": 2550,
-      "y": 12508,
+      "y": 14120,
       "w": 390,
       "h": 844,
       "title": "On a call"
     },
     "Photos.dc.html": {
       "x": 0,
-      "y": 13949,
+      "y": 15561,
       "w": 390,
       "h": 844,
       "title": "Photos: every photo by day"
     },
     "PhotoViewer.dc.html": {
       "x": 510,
-      "y": 13949,
+      "y": 15561,
       "w": 390,
       "h": 844,
       "title": "One photo"
     },
     "PhotoDelete.dc.html": {
       "x": 1020,
-      "y": 13949,
+      "y": 15561,
       "w": 390,
       "h": 844,
       "title": "Delete asks first"
     },
     "Studio.dc.html": {
       "x": 0,
-      "y": 15428,
+      "y": 17040,
       "w": 390,
       "h": 844,
       "title": "Studio: the stage in your pocket"
     },
     "StudioRecording.dc.html": {
       "x": 510,
-      "y": 15428,
+      "y": 17040,
       "w": 390,
       "h": 844,
       "title": "Studio: recording, with the stage live"
     },
     "Webcam.dc.html": {
       "x": 1020,
-      "y": 15428,
+      "y": 17040,
       "w": 390,
       "h": 844,
       "title": "Webcam: video, not just a photo"
     },
     "WebcamRecording.dc.html": {
       "x": 1530,
-      "y": 15428,
+      "y": 17040,
       "w": 390,
       "h": 844,
       "title": "Webcam: recording a clip"
     },
     "Editor.dc.html": {
       "x": 2040,
-      "y": 15428,
+      "y": 17040,
       "w": 390,
       "h": 844,
       "title": "Editor: trim, caption and export on the phone"
     },
     "EditorExport.dc.html": {
       "x": 2550,
-      "y": 15428,
+      "y": 17040,
       "w": 390,
       "h": 844,
       "title": "Export: the system sheet"
     },
     "Store.dc.html": {
       "x": 0,
-      "y": 17040,
+      "y": 18652,
       "w": 390,
       "h": 844,
       "title": "Store: discover"
     },
     "StoreApp.dc.html": {
       "x": 510,
-      "y": 17040,
+      "y": 18652,
       "w": 390,
       "h": 844,
       "title": "An app's page"
     },
     "StoreInstall.dc.html": {
       "x": 1020,
-      "y": 17040,
+      "y": 18652,
       "w": 390,
       "h": 844,
       "title": "Install: what it gets, then Install"
     },
     "StoreInstalled.dc.html": {
       "x": 1530,
-      "y": 17040,
+      "y": 18652,
       "w": 390,
       "h": 844,
       "title": "Installed"
     },
     "SearchStore.dc.html": {
       "x": 2040,
-      "y": 17040,
+      "y": 18652,
       "w": 390,
       "h": 844,
       "title": "Search finds it in the store"
     },
     "MakeAsk.dc.html": {
       "x": 0,
-      "y": 18614,
+      "y": 20226,
       "w": 390,
       "h": 844,
       "title": "Make: a request in the field, the plan shown whole"
     },
     "Suggested.dc.html": {
       "x": 510,
-      "y": 18614,
+      "y": 20226,
       "w": 390,
       "h": 844,
       "title": "Suggested: an app the system offers to make"
     },
     "StartMaking.dc.html": {
       "x": 1020,
-      "y": 18614,
+      "y": 20226,
       "w": 390,
       "h": 844,
       "title": "The tile appears at once, and says so"
     },
     "Runs.dc.html": {
       "x": 1530,
-      "y": 18614,
+      "y": 20226,
       "w": 390,
       "h": 844,
       "title": "Runs: the app, with Ask in its command bar"
     },
     "RunsAsk.dc.html": {
       "x": 2040,
-      "y": 18614,
+      "y": 20226,
       "w": 390,
       "h": 844,
       "title": "Ask: say what should change, point at this"
     },
     "RunsChanged.dc.html": {
       "x": 2550,
-      "y": 18614,
+      "y": 20226,
       "w": 390,
       "h": 844,
       "title": "The change lands, with Undo"
     },
     "Workshop.dc.html": {
       "x": 3060,
-      "y": 18614,
+      "y": 20226,
       "w": 390,
       "h": 844,
       "title": "Workshop: the apps you made"
     },
     "WorkshopApp.dc.html": {
       "x": 3570,
-      "y": 18614,
+      "y": 20226,
       "w": 390,
       "h": 844,
       "title": "An app's page: its changes, who has it"
     },
     "SendApp.dc.html": {
       "x": 4080,
-      "y": 18614,
+      "y": 20226,
       "w": 390,
       "h": 844,
       "title": "Launch: send it to a person"
     },
     "EdgeSettings.dc.html": {
       "x": 0,
-      "y": 20188,
+      "y": 21800,
       "w": 390,
       "h": 844,
       "title": "Settings, its list going on behind the bar"
     },
     "EdgeFiles.dc.html": {
       "x": 510,
-      "y": 20188,
+      "y": 21800,
       "w": 390,
       "h": 844,
       "title": "Files: the command bar sits above the bar"
     },
     "EdgeMusic.dc.html": {
       "x": 1020,
-      "y": 20188,
+      "y": 21800,
       "w": 390,
       "h": 844,
       "title": "Music: the player above the bar"
     },
     "EdgeSite.dc.html": {
       "x": 1530,
-      "y": 20188,
+      "y": 21800,
       "w": 390,
       "h": 844,
       "title": "A site, above a dark band"
     },
     "ThemeMustachePalette.dc.html": {
       "x": 0,
-      "y": 21838,
+      "y": 23450,
       "w": 390,
       "h": 844,
       "title": "Mustache in Palette: the home"
     },
     "ThemeMustachePaletteLock.dc.html": {
       "x": 510,
-      "y": 21838,
+      "y": 23450,
       "w": 390,
       "h": 844,
       "title": "Mustache in Palette: the lock"
     },
     "ThemeSettingsPalette.dc.html": {
       "x": 1020,
-      "y": 21838,
+      "y": 23450,
       "w": 390,
       "h": 844,
       "title": "Settings in Palette"
     },
     "ThemeMustacheDay.dc.html": {
       "x": 1530,
-      "y": 21838,
+      "y": 23450,
       "w": 390,
       "h": 844,
       "title": "Mustache in Day: the home"
     },
     "ThemeSettingsCobalt.dc.html": {
       "x": 2040,
-      "y": 21838,
+      "y": 23450,
       "w": 390,
       "h": 844,
       "title": "Settings in Cobalt"
     },
     "ThemeMetroCobalt.dc.html": {
       "x": 2550,
-      "y": 21838,
+      "y": 23450,
       "w": 390,
       "h": 844,
       "title": "Metro in Cobalt: the tiles on the theme's ground"
     },
     "ThemeMetroPalette.dc.html": {
       "x": 3060,
-      "y": 21838,
+      "y": 23450,
       "w": 390,
       "h": 844,
       "title": "Metro in Palette"
     },
     "ThemeMetroNight.dc.html": {
       "x": 3570,
-      "y": 21838,
+      "y": 23450,
       "w": 390,
       "h": 844,
       "title": "Metro in Night"
     },
     "SettingsLook.dc.html": {
       "x": 4080,
-      "y": 21838,
+      "y": 23450,
       "w": 390,
       "h": 844,
       "title": "Settings › Look: the layout, the theme, the layout's own settings"
     },
     "OnboardingLook.dc.html": {
       "x": 4590,
-      "y": 21838,
+      "y": 23450,
       "w": 390,
       "h": 844,
       "title": "The first run: a layout and a theme"
     },
     "WebsiteControls.dc.html": {
       "x": 5100,
-      "y": 21838,
+      "y": 23450,
       "w": 1100,
       "h": 900,
       "title": "The website: the phone and its controls"
     },
     "StartSecurityTile.dc.html": {
       "x": 0,
-      "y": 23469,
+      "y": 25081,
       "w": 390,
       "h": 844,
       "title": "Start: the Security tile among the usual tiles"
     },
     "Security.dc.html": {
       "x": 510,
-      "y": 23469,
+      "y": 25081,
       "w": 390,
       "h": 844,
       "title": "Security: the overview, a dashboard"
     },
     "SecurityNetwork.dc.html": {
       "x": 1020,
-      "y": 23469,
+      "y": 25081,
       "w": 390,
       "h": 844,
       "title": "Security: network, every app and site"
     },
     "SecurityRequest.dc.html": {
       "x": 1530,
-      "y": 23469,
+      "y": 25081,
       "w": 390,
       "h": 844,
       "title": "One app's hosts, and a host's rule"
     },
     "SecurityHotspot.dc.html": {
       "x": 2040,
-      "y": 23469,
+      "y": 25081,
       "w": 390,
       "h": 844,
       "title": "Security: the hotspot"
     },
     "SecurityServers.dc.html": {
       "x": 2550,
-      "y": 23469,
+      "y": 25081,
       "w": 390,
       "h": 844,
       "title": "Security: the servers"
     },
     "SecurityServer.dc.html": {
       "x": 3060,
-      "y": 23469,
+      "y": 25081,
       "w": 390,
       "h": 844,
       "title": "One server: jails, last bans, health"
     },
     "SecurityRadios.dc.html": {
       "x": 3570,
-      "y": 23469,
+      "y": 25081,
       "w": 390,
       "h": 844,
       "title": "Security: the radios"
     },
     "Profiles.dc.html": {
       "x": 4080,
-      "y": 23469,
+      "y": 25081,
       "w": 390,
       "h": 844,
       "title": "Settings › Profile: a set of apps, a Start, a theme"
     },
     "WebsiteProfiles.dc.html": {
       "x": 4590,
-      "y": 23469,
+      "y": 25081,
       "w": 1100,
       "h": 900,
       "title": "The website: a third control, Profile"
     },
     "HomeMustache.dc.html": {
       "x": 0,
-      "y": 25080,
+      "y": 26692,
       "w": 390,
       "h": 844,
       "title": "The lock, opened: the lines as doors, the apps as words"
     },
     "HomeMustacheNext.dc.html": {
       "x": 510,
-      "y": 25080,
+      "y": 26692,
       "w": 390,
       "h": 844,
       "title": "Swiped: the next block of apps"
     },
     "HomeMustacheMusic.dc.html": {
       "x": 1020,
-      "y": 25080,
+      "y": 26692,
       "w": 390,
       "h": 844,
       "title": "Playing: the song, how far it is, and its controls"
     },
     "HomeMustacheSecurity.dc.html": {
       "x": 1530,
-      "y": 25080,
+      "y": 26692,
       "w": 390,
       "h": 844,
       "title": "Security: its line, grown while something needs the person"
     },
     "HomeMustacheGlyphs.dc.html": {
       "x": 2040,
-      "y": 25080,
+      "y": 26692,
       "w": 390,
       "h": 844,
       "title": "Marks: the glyph in the ink"
     },
     "HomeMustachePlain.dc.html": {
       "x": 2550,
-      "y": 25080,
+      "y": 26692,
       "w": 390,
       "h": 844,
       "title": "Marks: the word alone"
     },
     "HomeMustacheOpen.dc.html": {
       "x": 3060,
-      "y": 25080,
+      "y": 26692,
       "w": 390,
       "h": 844,
       "title": "The unlock mid-way: nothing replaced"
     },
     "HomeMustacheWords.dc.html": {
       "x": 3570,
-      "y": 25080,
+      "y": 26692,
       "w": 390,
       "h": 844,
       "title": "Not taken: poster words"
     },
     "HomeMustacheTiles.dc.html": {
       "x": 4080,
-      "y": 25080,
+      "y": 26692,
       "w": 390,
       "h": 844,
       "title": "Not taken: tiles recoloured"
     },
     "LockMustacheBoot.dc.html": {
       "x": 0,
-      "y": 26787,
+      "y": 28399,
       "w": 390,
       "h": 844,
       "title": "The boot splash, and the lock's first frame"
     },
     "LockMustache.dc.html": {
       "x": 510,
-      "y": 26787,
+      "y": 28399,
       "w": 390,
       "h": 844,
       "title": "Locked: the time, what waits, the mustache to slide"
     },
     "LockMustacheSlide.dc.html": {
       "x": 1020,
-      "y": 26787,
+      "y": 28399,
       "w": 390,
       "h": 844,
       "title": "Sliding: the mustache follows the finger to the lock"
     },
     "LockMustacheOpen.dc.html": {
       "x": 1530,
-      "y": 26787,
+      "y": 28399,
       "w": 390,
       "h": 844,
       "title": "Open: the mustache in the lock, the face lifting away"
     },
     "LockMustachePin.dc.html": {
       "x": 2040,
-      "y": 26787,
+      "y": 28399,
       "w": 390,
       "h": 844,
       "title": "With a PIN: the mustache waits at the top"
     },
     "LockMustachePrivate.dc.html": {
       "x": 2550,
-      "y": 26787,
+      "y": 28399,
       "w": 390,
       "h": 844,
       "title": "What it may show: counts only"
     },
     "LockMustacheMusic.dc.html": {
       "x": 3060,
-      "y": 26787,
+      "y": 28399,
       "w": 390,
       "h": 844,
       "title": "Playing: the song, how far it is, and its controls"
     },
     "SettingsLock.dc.html": {
       "x": 3570,
-      "y": 26787,
+      "y": 28399,
       "w": 390,
       "h": 844,
       "title": "Settings: the lock screen's look, and what it shows"
     },
     "People.dc.html": {
       "x": 0,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "People: the hub, Me first, then everyone under their letter"
     },
     "PeopleJump.dc.html": {
       "x": 510,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "People: the jump list, every letter"
     },
     "Person.dc.html": {
       "x": 1020,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "A person: every handle, and the history across providers"
     },
     "PersonSources.dc.html": {
       "x": 1530,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "A person's linked records, and how to unlink one"
     },
     "PersonEdit.dc.html": {
       "x": 2040,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "Editing a person"
     },
     "PeopleAccounts.dc.html": {
       "x": 2550,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "People's accounts, imports and exports"
     },
     "PhoneRecents.dc.html": {
       "x": 3060,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "Phone: recents grouped by person, with the provider"
     },
     "PhoneKeypadMatch.dc.html": {
       "x": 3570,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "Phone: the keypad finds people as you type"
     },
     "MessagesProviders.dc.html": {
       "x": 4080,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "Messages: SMS and WhatsApp in one list, each marked"
     },
     "PickPerson.dc.html": {
       "x": 4590,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "The people picker, a system sheet over Files"
     },
     "ComposeSheet.dc.html": {
       "x": 5100,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "The system composer, from another app"
     },
     "DialConfirm.dc.html": {
       "x": 5610,
-      "y": 28418,
+      "y": 30030,
       "w": 390,
       "h": 844,
       "title": "A site's tel: link asks before it calls"
     },
     "HomeMustacheFitness.dc.html": {
       "x": 0,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "HomeMustache, with Fitness's line among the others"
     },
     "HomeMustacheWorkout.dc.html": {
       "x": 510,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "Running: the line grows last, Weather gives way"
     },
     "LockMustacheWorkout.dc.html": {
       "x": 1020,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "Locked, mid-run: Pause and Lap without unlocking"
     },
     "Fitness.dc.html": {
       "x": 1530,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "Fitness: today"
     },
     "FitnessStart.dc.html": {
       "x": 2040,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "Start: what to start, and what it needs"
     },
     "FitnessRun.dc.html": {
       "x": 2550,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "A run in progress, full screen"
     },
     "FitnessRunPaused.dc.html": {
       "x": 3060,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "The same run, paused"
     },
     "FitnessRunDone.dc.html": {
       "x": 3570,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "The run's summary: splits and zones"
     },
     "FitnessStrength.dc.html": {
       "x": 4080,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "A strength session: the set, and the next"
     },
     "FitnessRest.dc.html": {
       "x": 4590,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "Resting between sets"
     },
     "FitnessHistory.dc.html": {
       "x": 5100,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "History: this week, then sessions by week"
     },
     "FitnessHeartPair.dc.html": {
       "x": 5610,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "The system's Bluetooth picker: a heart-rate sensor"
     },
     "FitnessAccessAsk.dc.html": {
       "x": 6120,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "Runs asks for the shared record"
     },
     "SettingsFitness.dc.html": {
       "x": 6630,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "Settings › Privacy › Fitness"
     },
     "FitnessCounts.dc.html": {
       "x": 7140,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "Fitness: the day's counts, and one just added"
     },
     "HomeMustacheCount.dc.html": {
       "x": 7650,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "HomeMustache, with a count that adds from the line"
     },
     "SearchCount.dc.html": {
       "x": 8160,
-      "y": 29992,
+      "y": 31604,
       "w": 390,
       "h": 844,
       "title": "Search: 20 push-ups, added from the first suggestion"
     },
     "SettingsBluetooth.dc.html": {
       "x": 0,
-      "y": 31623,
+      "y": 33235,
       "w": 390,
       "h": 844,
       "title": "Settings › Bluetooth: the switch, the name, My devices"
     },
     "BluetoothAdd.dc.html": {
       "x": 510,
-      "y": 31623,
+      "y": 33235,
       "w": 390,
       "h": 844,
       "title": "Add a device: the scan finds what is nearby"
     },
     "BluetoothPair.dc.html": {
       "x": 1020,
-      "y": 31623,
+      "y": 33235,
       "w": 390,
       "h": 844,
       "title": "Pairing: the passkey to compare"
     },
     "BluetoothPin.dc.html": {
       "x": 1530,
-      "y": 31623,
+      "y": 33235,
       "w": 390,
       "h": 844,
       "title": "Pairing an older device: the PIN to type"
     },
     "BluetoothDevice.dc.html": {
       "x": 2040,
-      "y": 31623,
+      "y": 33235,
       "w": 390,
       "h": 844,
       "title": "One device: connect, disconnect, forget"
     },
     "BluetoothAppPicker.dc.html": {
       "x": 2550,
-      "y": 31623,
+      "y": 33235,
       "w": 390,
       "h": 844,
       "title": "An app asks through Web Bluetooth: the system's picker"
     },
     "Today.dc.html": {
       "x": 0,
-      "y": 33197,
+      "y": 34809,
       "w": 390,
       "h": 844,
       "title": "Morning: what Carlos got ready"
     },
     "TodayFinish.dc.html": {
       "x": 510,
-      "y": 33197,
+      "y": 34809,
       "w": 390,
       "h": 844,
       "title": "Finishing: one tap, a second one for what cannot be undone"
     },
     "TodayRest.dc.html": {
       "x": 1020,
-      "y": 33197,
+      "y": 34809,
       "w": 390,
       "h": 844,
       "title": "The rest of the morning, and the end of the list"
     },
     "TodayDone.dc.html": {
       "x": 1530,
-      "y": 33197,
+      "y": 34809,
       "w": 390,
       "h": 844,
       "title": "Done: the morning finished"
     },
     "TodayNight.dc.html": {
       "x": 2040,
-      "y": 33197,
+      "y": 34809,
       "w": 390,
       "h": 844,
       "title": "Overnight: the lock while Carlos works"
     },
     "TodayLock.dc.html": {
       "x": 2550,
-      "y": 33197,
+      "y": 34809,
       "w": 390,
       "h": 844,
       "title": "Morning: the lock says what is ready"
     },
     "TodayHome.dc.html": {
       "x": 3060,
-      "y": 33197,
+      "y": 34809,
       "w": 390,
       "h": 844,
       "title": "The home: what is ready, one tap away"
@@ -1067,6 +1095,10 @@
     "Power.dc.html",
     "Search.dc.html",
     "QuickSettings.dc.html",
+    "QuickPanes.dc.html",
+    "QuickLines.dc.html",
+    "QuickFirstPull.dc.html",
+    "QuickPanesPalette.dc.html",
     "Browser.dc.html",
     "Tabs.dc.html",
     "BrowserAsk.dc.html",
@@ -1275,12 +1307,12 @@
       "x": 4080,
       "y": 1189,
       "w": 390,
-      "text": "The desktop's tray flyout at the phone's size: Wi-Fi, mobile data and airplane mode first when the phone has them, then the other toggles, the same sliders, the same notifications."
+      "text": "Replaced on Dec 14 by the glass panes (the band Quick settings, redrawn). The desktop's tray flyout at the phone's size: Wi-Fi, mobile data and airplane mode first when the phone has them, then the other toggles, the same sliders, the same notifications."
     },
     "band-1": {
       "x": 0,
       "y": 2011,
-      "text": "Browser · Nov 21",
+      "text": "Quick settings, redrawn · Dec 14",
       "kind": "title1",
       "maxW": 1600
     },
@@ -1288,184 +1320,166 @@
       "x": 0,
       "y": 2091,
       "w": 900,
-      "text": "On a phone the address sits at the bottom, under the thumb, with the blocked count, the tab counter and More. Tabs are a page of cards behind the counter; a site's request and the downloads come up as sheets from the bottom, the desktop's flyouts at this size."
+      "text": "Chosen: A, the panes (in the shell since Dec 14; B and C stay here as the ways not taken). Three ways to make quick settings feel like Android's but still look like Mustache. In all three the panel is glass: what was open stays under it, blurred and tinted, and the panel's groups are panes on the glass, with the glass showing in the gaps between them. That breaks the rule that the system draws only solid surfaces (Principles 3), so GUIDELINES.md has a narrow exception: quick settings may be glass, and nothing else. On the phone the blur is a backdrop-filter over the live page; if that costs too much on the Redmi, the fallback is a blurred snapshot taken when the pull starts. The panel still uncovers from the top and rests at the same places."
     },
-    "Browser": {
+    "QuickPanes": {
       "x": 0,
-      "y": 3124,
+      "y": 3200,
       "w": 390,
-      "text": "The page takes everything but the status bar and the address bar. Scrolling down hides the address bar; scrolling up brings it back."
+      "text": "Android's order: the clock and date on the glass, Settings and Power beside them; six wide tiles in two columns, each showing its state (the network, the device, the count); brightness and volume as thick tracks you drag anywhere; then every notification as its own pane. A tile that is on turns cream. Everything is square, and the panes are the Calm espresso at 60%, so the cobalt home shows through as colour, not as detail."
     },
-    "Tabs": {
+    "QuickLines": {
       "x": 510,
-      "y": 3124,
+      "y": 3200,
       "w": 390,
-      "text": "The desktop's tab strip as cards: the same tabs in the same order, the active one framed in the accent. Downloads is the next pivot."
+      "text": "The most Mustache of the three: no tiles. Each group is a slab of cobalt glass holding the glance's lines, with a small-caps key and the words beside it. A line's square on the right shows on or off: tap the line to switch it, hold it to open its page. The other toggles are words, the ones that are on in full ink and underlined. The sliders are thin lines with their numbers, and the notifications are lines too. Denser, quieter, all type."
     },
-    "BrowserAsk": {
+    "QuickFirstPull": {
       "x": 1020,
-      "y": 3124,
+      "y": 3200,
       "w": 390,
-      "text": "The desktop's prompt as a sheet: the same words, the same two buttons, side by side and equally large."
+      "text": "Android's two stages on carlOS's existing rests. A short pull stops under the first pane: six icon toggles, brightness, the two newest notifications. The page under it stays sharp below the edge, which casts a shadow. Pulling again opens it fully, as in A. Over a white page the glass is tinted darker so the cream still reads; this board tests the hardest case, which the cobalt home hides."
     },
-    "Downloads": {
+    "QuickPanesPalette": {
       "x": 1530,
-      "y": 3124,
+      "y": 3200,
       "w": 390,
-      "text": "The same rows as the desktop's downloads flyout."
+      "text": "The same panes on a light ground: Calm's warm paper at 62% over the blurred teal, espresso type, and tiles that are on turn espresso. This checks that the glass isn't a dark-theme-only trick."
     },
     "band-2": {
       "x": 0,
-      "y": 3433,
-      "text": "Files · Nov 21",
+      "y": 3623,
+      "text": "Browser · Nov 21",
       "kind": "title1",
       "maxW": 1600
     },
     "band-2-note": {
       "x": 0,
-      "y": 3513,
+      "y": 3703,
       "w": 900,
-      "text": "Files on a phone: the places as pivots (the desktop's nav pane), the same rows rich, the commands at the bottom. With nothing selected the bar offers New folder, Search, Sort and Select; a selection swaps it for what acts on the file."
+      "text": "On a phone the address sits at the bottom, under the thumb, with the blocked count, the tab counter and More. Tabs are a page of cards behind the counter; a site's request and the downloads come up as sheets from the bottom, the desktop's flyouts at this size."
     },
-    "Files": {
+    "Browser": {
       "x": 0,
-      "y": 4527,
+      "y": 4736,
       "w": 390,
-      "text": "The same ten downloads the desktop shows, in the same order."
+      "text": "The page takes everything but the status bar and the address bar. Scrolling down hides the address bar; scrolling up brings it back."
     },
-    "FilesSelected": {
+    "Tabs": {
       "x": 510,
-      "y": 4527,
+      "y": 4736,
       "w": 390,
-      "text": "Long-press selects; the bar's commands are the desktop's (Open, Rename, Move, Delete), More holds the rest."
+      "text": "The desktop's tab strip as cards: the same tabs in the same order, the active one framed in the accent. Downloads is the next pivot."
     },
-    "FilesDelete": {
+    "BrowserAsk": {
       "x": 1020,
-      "y": 4527,
+      "y": 4736,
       "w": 390,
-      "text": "The desktop's dialog, full width at the bottom where the thumb is."
+      "text": "The desktop's prompt as a sheet: the same words, the same two buttons, side by side and equally large."
+    },
+    "Downloads": {
+      "x": 1530,
+      "y": 4736,
+      "w": 390,
+      "text": "The same rows as the desktop's downloads flyout."
     },
     "band-3": {
       "x": 0,
-      "y": 4836,
-      "text": "Music · Nov 21",
+      "y": 5045,
+      "text": "Files · Nov 21",
       "kind": "title1",
       "maxW": 1600
     },
     "band-3-note": {
       "x": 0,
-      "y": 4916,
+      "y": 5125,
       "w": 900,
-      "text": "Music's two places are pivots: now playing, the whole screen for the album playing, and the collection. Magenta, the app's colour, is its accent."
+      "text": "Files on a phone: the places as pivots (the desktop's nav pane), the same rows rich, the commands at the bottom. With nothing selected the bar offers New folder, Search, Sort and Select; a selection swaps it for what acts on the file."
     },
-    "Music": {
+    "Files": {
       "x": 0,
-      "y": 5930,
+      "y": 6139,
       "w": 390,
-      "text": "The desktop's player bar becomes the whole screen; the play button takes the app's colour."
+      "text": "The same ten downloads the desktop shows, in the same order."
     },
-    "Collection": {
+    "FilesSelected": {
       "x": 510,
-      "y": 5930,
+      "y": 6139,
       "w": 390,
-      "text": "The player shrinks to a strip at the foot while browsing; tapping it goes back to now playing."
+      "text": "Long-press selects; the bar's commands are the desktop's (Open, Rename, Move, Delete), More holds the rest."
+    },
+    "FilesDelete": {
+      "x": 1020,
+      "y": 6139,
+      "w": 390,
+      "text": "The desktop's dialog, full width at the bottom where the thumb is."
     },
     "band-4": {
       "x": 0,
-      "y": 6220,
-      "text": "Settings · Nov 21",
+      "y": 6448,
+      "text": "Music · Nov 21",
       "kind": "title1",
       "maxW": 1600
     },
     "band-4-note": {
       "x": 0,
-      "y": 6300,
+      "y": 6528,
       "w": 900,
-      "text": "Settings' pages are the desktop's nav pane, here a list of words with a line under each; a page opens full screen with the same rows."
+      "text": "Music's two places are pivots: now playing, the whole screen for the album playing, and the collection. Magenta, the app's colour, is its accent."
     },
-    "Settings": {
+    "Music": {
       "x": 0,
-      "y": 7314,
+      "y": 7542,
       "w": 390,
-      "text": "The same pages, in the same order, as the desktop's Settings window."
+      "text": "The desktop's player bar becomes the whole screen; the play button takes the app's colour."
     },
-    "SettingsPrivacy": {
+    "Collection": {
       "x": 510,
-      "y": 7314,
+      "y": 7542,
       "w": 390,
-      "text": "The desktop's Privacy page, row for row."
-    },
-    "SettingsWifi": {
-      "x": 1020,
-      "y": 7314,
-      "w": 390,
-      "text": "The switch first, the connected network with a check, then the networks in reach: 56 px rows with the signal's three arcs and a lock when secured. Names here are made up; a real phone shows the person's own and they are never logged."
-    },
-    "SettingsWifiJoin": {
-      "x": 1530,
-      "y": 7314,
-      "w": 390,
-      "text": "A sheet from the bottom above the keyboard: the network's name, the password (with Show), Cancel and Join. The password goes to nmcli on its stdin, never on a command line."
+      "text": "The player shrinks to a strip at the foot while browsing; tapping it goes back to now playing."
     },
     "band-5": {
       "x": 0,
-      "y": 7661,
-      "text": "Messages · Nov 22",
+      "y": 7832,
+      "text": "Settings · Nov 21",
       "kind": "title1",
       "maxW": 1600
     },
     "band-5-note": {
       "x": 0,
-      "y": 7741,
+      "y": 7912,
       "w": 900,
-      "text": "Messages owns teal. Conversations are one place for now, kept as a pivot so it sits where the other apps' places do; each conversation is a rich row with a square avatar cut from the name, and the unread count is a small square in the app's colour. A conversation is bubbles with square corners: theirs on the raised surface, mine in teal, the time a caption under each group. New message and Search sit in the command bar. Until the phone has contacts, a conversation, its tile on Start and its notification show the number where these boards show a name. A notification arriving is a banner from the top, and the same notification later waits in Quick settings."
+      "text": "Settings' pages are the desktop's nav pane, here a list of words with a line under each; a page opens full screen with the same rows."
     },
-    "Messages": {
+    "Settings": {
       "x": 0,
-      "y": 8831,
+      "y": 8926,
       "w": 390,
-      "text": "One place for now, so the pivot reads “conversations” and the app still names its places the way every app does. Avatars are square tiles cut from the name's letters, not photographs."
+      "text": "The same pages, in the same order, as the desktop's Settings window."
     },
-    "Conversation": {
+    "SettingsPrivacy": {
       "x": 510,
-      "y": 8831,
+      "y": 8926,
       "w": 390,
-      "text": "The name is the title; Back in the navigation bar returns to the conversations. Bubbles have square corners, and the time is a caption under each group rather than on every bubble. With the keyboard up, Back is a chevron down and closes it."
+      "text": "The desktop's Privacy page, row for row."
     },
-    "NewMessage": {
+    "SettingsWifi": {
       "x": 1020,
-      "y": 8831,
+      "y": 8926,
       "w": 390,
-      "text": "A name or a number goes in the To field; the people the person writes to most are the suggestions under it, as the same rich rows. The compose field waits at the bottom, where the keyboard will meet it."
+      "text": "The switch first, the connected network with a check, then the networks in reach: 56 px rows with the signal's three arcs and a lock when secured. Names here are made up; a real phone shows the person's own and they are never logged."
     },
-    "Typing": {
+    "SettingsWifiJoin": {
       "x": 1530,
-      "y": 8831,
+      "y": 8926,
       "w": 390,
-      "text": "Above the keys, three words for the one being typed (Portuguese and English, and the person's own words as they type them), the likeliest in the middle; a tap types it whole. A pressed letter shows above the finger, larger, in the accent, and types when the finger lifts; sliding to the next key moves it there first. Every touch goes to the nearest key, the margins beside a and l and the gaps between keys included, and a second thumb coming down types the first letter at once."
-    },
-    "Accents": {
-      "x": 2040,
-      "y": 8831,
-      "w": 390,
-      "text": "Held, a letter shows its accents above it; sliding picks one and letting go types it. A sentence starts with a capital, and two spaces end it with a full stop."
-    },
-    "Notification": {
-      "x": 2550,
-      "y": 8831,
-      "w": 390,
-      "text": "The banner slides from under the status bar, full width minus the margins, on the raised surface with the level 3 shadow. It leaves on its own after a few seconds; a tap opens the conversation, a swipe up dismisses it."
-    },
-    "QuickSettingsMessages": {
-      "x": 3060,
-      "y": 8831,
-      "w": 390,
-      "text": "The banner that went away is not lost: the same message waits as a notification row in Quick settings, with the Messages icon on teal, the app's colour."
+      "text": "A sheet from the bottom above the keyboard: the network's name, the password (with Show), Cancel and Join. The password goes to nmcli on its stdin, never on a command line."
     },
     "band-6": {
       "x": 0,
       "y": 9273,
-      "text": "Tasks · Nov 22, revised Dec 13",
+      "text": "Messages · Nov 22",
       "kind": "title1",
       "maxW": 1600
     },
@@ -1473,926 +1487,981 @@
       "x": 0,
       "y": 9353,
       "w": 900,
-      "text": "carlOS keeps track of what the person is working on. Tasks (crimson) holds two places, projects and duties; what is due today is not a third place in Tasks but a card in Today (the feed band), finished there with Mark as done. Projects can be anything (carlOS, a trip, the taxes), which can be anything (carlOS, a trip, the taxes), each with its own colour and what the lock screen may show of it (titles, counts or nothing), and duties, the things that come back every day, some at a time that reminds. Start leads with Today: the person, the day and the weather, the next things to do with their boxes, how many are done; then the messages, then the projects as live tiles, then the sites. The lock screen is Start locked: Today becomes the time, the progress and what is next; each project shows what it allows."
+      "text": "Messages owns teal. Conversations are one place for now, kept as a pivot so it sits where the other apps' places do; each conversation is a rich row with a square avatar cut from the name, and the unread count is a small square in the app's colour. A conversation is bubbles with square corners: theirs on the raised surface, mine in teal, the time a caption under each group. New message and Search sit in the command bar. Until the phone has contacts, a conversation, its tile on Start and its notification show the number where these boards show a name. A notification arriving is a banner from the top, and the same notification later waits in Quick settings."
     },
-    "TasksProjects": {
+    "Messages": {
       "x": 0,
-      "y": 10462,
+      "y": 10443,
       "w": 390,
-      "text": "Every project, anything at all, in its colour with how many tasks are open and the next one."
+      "text": "One place for now, so the pivot reads “conversations” and the app still names its places the way every app does. Avatars are square tiles cut from the name's letters, not photographs."
     },
-    "TasksProject": {
+    "Conversation": {
       "x": 510,
-      "y": 10462,
+      "y": 10443,
       "w": 390,
-      "text": "A project's page in its own colour: its open tasks, what is done, and what the lock screen may show of it."
+      "text": "The name is the title; Back in the navigation bar returns to the conversations. Bubbles have square corners, and the time is a caption under each group rather than on every bubble. With the keyboard up, Back is a chevron down and closes it."
     },
-    "TasksProjectLock": {
+    "NewMessage": {
       "x": 1020,
-      "y": 10462,
+      "y": 10443,
       "w": 390,
-      "text": "Three choices per project: titles, counts, or nothing. Today's tile on the lock screen follows the same rule for the next task."
+      "text": "A name or a number goes in the To field; the people the person writes to most are the suggestions under it, as the same rich rows. The compose field waits at the bottom, where the keyboard will meet it."
     },
-    "TasksDuties": {
+    "Typing": {
       "x": 1530,
-      "y": 10462,
+      "y": 10443,
       "w": 390,
-      "text": "What comes back: every day or on some days, some at a time that reminds. Each morning they start unticked; the run of days in a row is kept."
+      "text": "Above the keys, three words for the one being typed (Portuguese and English, and the person's own words as they type them), the likeliest in the middle; a tap types it whole. A pressed letter shows above the finger, larger, in the accent, and types when the finger lifts; sliding to the next key moves it there first. Every touch goes to the nearest key, the margins beside a and l and the gaps between keys included, and a second thumb coming down types the first letter at once."
     },
-    "AddTask": {
+    "Accents": {
       "x": 2040,
-      "y": 10462,
+      "y": 10443,
       "w": 390,
-      "text": "Anything typed into search can become a task: Add is the first row, with the day read from the words (tomorrow) and the project to put it in, Inbox unless one is picked."
+      "text": "Held, a letter shows its accents above it; sliding picks one and letting go types it. A sentence starts with a capital, and two spaces end it with a full stop."
     },
-    "Reminder": {
+    "Notification": {
       "x": 2550,
-      "y": 10462,
+      "y": 10443,
       "w": 390,
-      "text": "At its time a duty comes down as a banner over whatever is open, with Done and In 10 min; the same reminder waits in quick settings until it's done."
+      "text": "The banner slides from under the status bar, full width minus the margins, on the raised surface with the level 3 shadow. It leaves on its own after a few seconds; a tap opens the conversation, a swipe up dismisses it."
+    },
+    "QuickSettingsMessages": {
+      "x": 3060,
+      "y": 10443,
+      "w": 390,
+      "text": "The banner that went away is not lost: the same message waits as a notification row in Quick settings, with the Messages icon on teal, the app's colour."
     },
     "band-7": {
       "x": 0,
-      "y": 10790,
-      "text": "Camera · Nov 23",
+      "y": 10885,
+      "text": "Tasks · Nov 22, revised Dec 13",
       "kind": "title1",
       "maxW": 1600
     },
     "band-7-note": {
       "x": 0,
-      "y": 10870,
+      "y": 10965,
       "w": 900,
-      "text": "Camera (orange) is the picture and one button. The viewfinder fills the screen under a transparent status bar; the controls sit on a dark band above the navigation bar: the last photo on the left (it opens Pictures), the shutter, a white ring, in the middle, and switching cameras on the right, dimmed while the phone has one that works. A chip at the top names the camera in use. A photo goes to Pictures and says so for a moment; nothing else asks for attention."
+      "text": "carlOS keeps track of what the person is working on. Tasks (crimson) holds two places, projects and duties; what is due today is not a third place in Tasks but a card in Today (the feed band), finished there with Mark as done. Projects can be anything (carlOS, a trip, the taxes), which can be anything (carlOS, a trip, the taxes), each with its own colour and what the lock screen may show of it (titles, counts or nothing), and duties, the things that come back every day, some at a time that reminds. Start leads with Today: the person, the day and the weather, the next things to do with their boxes, how many are done; then the messages, then the projects as live tiles, then the sites. The lock screen is Start locked: Today becomes the time, the progress and what is next; each project shows what it allows."
     },
-    "Camera": {
+    "TasksProjects": {
       "x": 0,
-      "y": 11922,
+      "y": 12074,
       "w": 390,
-      "text": "Edge to edge, as the camera sees it; the bars stay transparent over the picture, white, with a soft shade at the top so the status bar reads on a bright scene."
+      "text": "Every project, anything at all, in its colour with how many tasks are open and the next one."
     },
-    "CameraShot": {
+    "TasksProject": {
       "x": 510,
-      "y": 11922,
+      "y": 12074,
       "w": 390,
-      "text": "The last photo takes its place on the left and a short note says where it went."
+      "text": "A project's page in its own colour: its open tasks, what is done, and what the lock screen may show of it."
+    },
+    "TasksProjectLock": {
+      "x": 1020,
+      "y": 12074,
+      "w": 390,
+      "text": "Three choices per project: titles, counts, or nothing. Today's tile on the lock screen follows the same rule for the next task."
+    },
+    "TasksDuties": {
+      "x": 1530,
+      "y": 12074,
+      "w": 390,
+      "text": "What comes back: every day or on some days, some at a time that reminds. Each morning they start unticked; the run of days in a row is kept."
+    },
+    "AddTask": {
+      "x": 2040,
+      "y": 12074,
+      "w": 390,
+      "text": "Anything typed into search can become a task: Add is the first row, with the day read from the words (tomorrow) and the project to put it in, Inbox unless one is picked."
+    },
+    "Reminder": {
+      "x": 2550,
+      "y": 12074,
+      "w": 390,
+      "text": "At its time a duty comes down as a banner over whatever is open, with Done and In 10 min; the same reminder waits in quick settings until it's done."
     },
     "band-8": {
       "x": 0,
-      "y": 12250,
-      "text": "Phone · Nov 24",
+      "y": 12402,
+      "text": "Camera · Nov 23",
       "kind": "title1",
       "maxW": 1600
     },
     "band-8-note": {
       "x": 0,
-      "y": 12330,
+      "y": 12482,
       "w": 900,
-      "text": "Phone (lime) holds calls and the people they're with: recents, people and the keypad are its pivots, and Messages names the same people. A call takes the whole screen, over any app and over the lock screen (answering doesn't unlock the phone): the caller large and light, square buttons, lime to answer and crimson to end. Missed calls are crimson in recents and wait in the hub."
+      "text": "Camera (orange) is the picture and one button. The viewfinder fills the screen under a transparent status bar; the controls sit on a dark band above the navigation bar: the last photo on the left (it opens Pictures), the shutter, a white ring, in the middle, and switching cameras on the right, dimmed while the phone has one that works. A chip at the top names the camera in use. A photo goes to Pictures and says so for a moment; nothing else asks for attention."
     },
-    "Phone": {
+    "Camera": {
       "x": 0,
-      "y": 13382,
+      "y": 13534,
       "w": 390,
-      "text": "Calls newest first: who (missed in crimson, with how many), in or out and the line, when; the phone on the right calls back. A tap opens the person."
+      "text": "Edge to edge, as the camera sees it; the bars stay transparent over the picture, white, with a soft shade at the top so the status bar reads on a bright scene."
     },
-    "PhoneKeypad": {
+    "CameraShot": {
       "x": 510,
-      "y": 13382,
+      "y": 13534,
       "w": 390,
-      "text": "The number large and light; under it, the people whose numbers or names (by the keys' letters) match. Square keys, a long press on 0 for +. Call is lime and wide."
-    },
-    "PhonePeople": {
-      "x": 1020,
-      "y": 13382,
-      "w": 390,
-      "text": "By letter, each letter a lime square as Windows Phone had them: a tap on one shows every letter to jump to. People come from a .vcf file (Google Contacts and Android export one) or are added here."
-    },
-    "Contact": {
-      "x": 1530,
-      "y": 13382,
-      "w": 390,
-      "text": "The name large, the picture as a square, then what can be done: call, text. Recent calls with them below. Edit and Delete are in the commands, as in Files."
-    },
-    "IncomingCall": {
-      "x": 2040,
-      "y": 13382,
-      "w": 390,
-      "text": "Over everything, the lock screen included, while it rings and vibrates. Answer is lime on the right, where the thumb is; Decline crimson. The power key silences it."
-    },
-    "InCall": {
-      "x": 2550,
-      "y": 13382,
-      "w": 390,
-      "text": "The time on the call where the state was. Speaker, mute and the keypad as square toggles (on in the accent); End is crimson and wide. The screen turns off at the ear."
+      "text": "The last photo takes its place on the left and a short note says where it went."
     },
     "band-9": {
       "x": 0,
-      "y": 13710,
-      "text": "Photos · Nov 24",
+      "y": 13862,
+      "text": "Phone · Nov 24",
       "kind": "title1",
       "maxW": 1600
     },
     "band-9-note": {
       "x": 0,
-      "y": 13790,
+      "y": 13942,
       "w": 900,
-      "text": "Photos (emerald) is the camera's other half: every photo in ~/Pictures by day, newest first, as square thumbnails two pixels apart, and one photo at a time on black. The camera's last photo opens the viewer on it; Files' Pictures opens the grid."
+      "text": "Phone (lime) holds calls and the people they're with: recents, people and the keypad are its pivots, and Messages names the same people. A call takes the whole screen, over any app and over the lock screen (answering doesn't unlock the phone): the caller large and light, square buttons, lime to answer and crimson to end. Missed calls are crimson in recents and wait in the hub."
     },
-    "Photos": {
+    "Phone": {
       "x": 0,
-      "y": 14823,
+      "y": 14994,
       "w": 390,
-      "text": "Days are eyebrows (Today, Yesterday, then the date), four thumbnails a row, the backend making and keeping them small so the grid scrolls fast. A tap opens the viewer; a long press selects, as in Files."
+      "text": "Calls newest first: who (missed in crimson, with how many), in or out and the line, when; the phone on the right calls back. A tap opens the person."
     },
-    "PhotoViewer": {
+    "PhoneKeypad": {
       "x": 510,
-      "y": 14823,
+      "y": 14994,
       "w": 390,
-      "text": "The photo alone on black, the whole of it; swipe for the next or the previous, pinch to zoom, a tap hides the bars. Above, when and with which camera; below, Info and Delete."
+      "text": "The number large and light; under it, the people whose numbers or names (by the keys' letters) match. Square keys, a long press on 0 for +. Call is lime and wide."
     },
-    "PhotoDelete": {
+    "PhonePeople": {
       "x": 1020,
-      "y": 14823,
+      "y": 14994,
       "w": 390,
-      "text": "As in Files: a sheet from the bottom, Delete beside Cancel. Deleted photos wait in a Trash for 30 days, so a slip can be undone from Files."
+      "text": "By letter, each letter a lime square as Windows Phone had them: a tap on one shows every letter to jump to. People come from a .vcf file (Google Contacts and Android export one) or are added here."
+    },
+    "Contact": {
+      "x": 1530,
+      "y": 14994,
+      "w": 390,
+      "text": "The name large, the picture as a square, then what can be done: call, text. Recent calls with them below. Edit and Delete are in the commands, as in Files."
+    },
+    "IncomingCall": {
+      "x": 2040,
+      "y": 14994,
+      "w": 390,
+      "text": "Over everything, the lock screen included, while it rings and vibrates. Answer is lime on the right, where the thumb is; Decline crimson. The power key silences it."
+    },
+    "InCall": {
+      "x": 2550,
+      "y": 14994,
+      "w": 390,
+      "text": "The time on the call where the state was. Speaker, mute and the keypad as square toggles (on in the accent); End is crimson and wide. The screen turns off at the ear."
     },
     "band-10": {
       "x": 0,
-      "y": 15170,
-      "text": "Studio, webcam and editor · Dec 13",
+      "y": 15322,
+      "text": "Photos · Nov 24",
       "kind": "title1",
       "maxW": 1600
     },
     "band-10-note": {
       "x": 0,
-      "y": 15250,
+      "y": 15402,
       "w": 900,
-      "text": "Studio mixes the screen, the webcam, code and images and records the mix. The Webcam app is Camera's video mode; the Editor trims, captions and exports the take. Record is the only red. The phone shows the stage first and keeps the controls within the thumb's reach: the stage is the whole screen, a tap on a source edits it, a long press can remove it later, and the phone records the same mix the desktop does. Drawn in Cobalt, the Mustache look's theme."
+      "text": "Photos (emerald) is the camera's other half: every photo in ~/Pictures by day, newest first, as square thumbnails two pixels apart, and one photo at a time on black. The camera's last photo opens the viewer on it; Files' Pictures opens the grid."
     },
-    "Studio": {
+    "Photos": {
       "x": 0,
-      "y": 16302,
+      "y": 16435,
       "w": 390,
-      "text": "The stage is the whole screen: the modern-CSS demo with its dotted grid, the For you / Following / Popular nav in blue debug hit areas, the dead-zone HUD, the code panel and the webcam PiP, named Code + camera. Full, PiP and Code are the scene strip; Screen, Webcam, Code and Logo are the sources as quiet chips. A tap on a source edits it and a long press can remove it later. The phone records the same mix the desktop does, with the timer and Videos beside Record and the mic level at the thumb. Record is the only red."
+      "text": "Days are eyebrows (Today, Yesterday, then the date), four thumbnails a row, the backend making and keeping them small so the grid scrolls fast. A tap opens the viewer; a long press selects, as in Files."
     },
-    "StudioRecording": {
+    "PhotoViewer": {
       "x": 510,
-      "y": 16302,
+      "y": 16435,
       "w": 390,
-      "text": "Recording changes only what must: a crimson REC band with 04:12, Stop and Pause, Recording to Videos, and a live mic. The stage keeps running and the Code + camera scene stays selected. No other colour is added."
+      "text": "The photo alone on black, the whole of it; swipe for the next or the previous, pinch to zoom, a tap hides the bars. Above, when and with which camera; below, Info and Delete."
     },
-    "Webcam": {
+    "PhotoDelete": {
       "x": 1020,
-      "y": 16302,
+      "y": 16435,
       "w": 390,
-      "text": "The Webcam is Camera's video mode, not another app: the same orange Camera, the picture edge to edge under a transparent status bar, the controls on a dark band above the bar. Photo and Video switch in place with Video selected; the chip names Front camera · 1080p. Record is crimson, the last clip is a square, and the mic and camera switch sit beside it. Use in Studio says the camera can be a Studio source."
-    },
-    "WebcamRecording": {
-      "x": 1530,
-      "y": 16302,
-      "w": 390,
-      "text": "The same viewfinder in the recording state: REC 00:12 rides at the top, the record control becomes Stop, and the last clip says Saved to Videos."
-    },
-    "Editor": {
-      "x": 2040,
-      "y": 16302,
-      "w": 390,
-      "text": "The phone Editor is trim, caption and export, not a full NLE: the preview and its transport, then the horizontal timeline with the video strip, caption blocks from the CSS episode, the audio waveform, trim handles and the accent playhead. Cut, Caption, Music and Export are the commands; Export is primary."
-    },
-    "EditorExport": {
-      "x": 2550,
-      "y": 16302,
-      "w": 390,
-      "text": "The system sheet from the bottom: 9:16, 1:1 or 16:9 and 1080p, then Cancel and Export. The same sheet language as the phone's other boards."
+      "text": "As in Files: a sheet from the bottom, Delete beside Cancel. Deleted photos wait in a Trash for 30 days, so a slip can be undone from Files."
     },
     "band-11": {
       "x": 0,
-      "y": 16763,
-      "text": "Store · Nov 22",
+      "y": 16782,
+      "text": "Studio, webcam and editor · Dec 13",
       "kind": "title1",
       "maxW": 1600
     },
     "band-11-note": {
       "x": 0,
-      "y": 16843,
+      "y": 16862,
       "w": 900,
-      "text": "The store installs web apps: sites and PWAs from a catalogue reviewed in the open (carlOS's apps/), some with an adapter that lays a site out for a phone. An installed app is an app, not a tab: its tile on Start, its row in All apps, its own window and card in the switcher, no address bar, the browser's logins. Installing is where it may notify. Its places are pivots here and the nav pane on the desktop: discover, categories, installed. The browser's More offers Install on a site the catalogue knows or one with a manifest; search finds what isn't installed yet."
+      "text": "Studio mixes the screen, the webcam, code and images and records the mix. The Webcam app is Camera's video mode; the Editor trims, captions and exports the take. Record is the only red. The phone shows the stage first and keeps the controls within the thumb's reach: the stage is the whole screen, a tap on a source edits it, a long press can remove it later, and the phone records the same mix the desktop does. Drawn in Cobalt, the Mustache look's theme."
     },
-    "Store": {
+    "Studio": {
       "x": 0,
       "y": 17914,
       "w": 390,
-      "text": "The week's pick in its own colour, then the shelves, each a row of the apps' tiles exactly as Start will show them. A tile opens the app's page."
+      "text": "The stage is the whole screen: the modern-CSS demo with its dotted grid, the For you / Following / Popular nav in blue debug hit areas, the dead-zone HUD, the code panel and the webcam PiP, named Code + camera. Full, PiP and Code are the scene strip; Screen, Webcam, Code and Logo are the sources as quiet chips. A tap on a source edits it and a long press can remove it later. The phone records the same mix the desktop does, with the timer and Videos beside Record and the mic level at the thumb. Record is the only red."
     },
-    "StoreApp": {
+    "StudioRecording": {
       "x": 510,
       "y": 17914,
       "w": 390,
-      "text": "The app's colour fills the top and, by the bars' rule, the status bar. Install is the one primary action. The facts say what it is and what it may do: the kind (here an adapter, layout only), notifications, where it was tested and where it comes from."
+      "text": "Recording changes only what must: a crimson REC band with 04:12, Stop and Pause, Recording to Videos, and a live mic. The stage keeps running and the Code + camera scene stays selected. No other colour is added."
     },
-    "StoreInstall": {
+    "Webcam": {
       "x": 1020,
       "y": 17914,
       "w": 390,
-      "text": "The sheet shows the tile it will get and three switches: Start, notifications, the adapter. Nothing else is asked; other permissions (the camera, the microphone) are asked by the app when it needs them, as in the browser."
+      "text": "The Webcam is Camera's video mode, not another app: the same orange Camera, the picture edge to edge under a transparent status bar, the controls on a dark band above the bar. Photo and Video switch in place with Video selected; the chip names Front camera · 1080p. Record is crimson, the last clip is a square, and the mic and camera switch sit beside it. Use in Studio says the camera can be a Studio source."
     },
-    "StoreInstalled": {
+    "WebcamRecording": {
       "x": 1530,
       "y": 17914,
       "w": 390,
-      "text": "What is installed, with what each one got. A long press offers Open, Notifications on or off, and Remove. Add a site installs any address: a PWA brings its own name, icon and colour; any other site gets its letter on the colour of its icon."
+      "text": "The same viewfinder in the recording state: REC 00:12 rides at the top, the record control becomes Stop, and the last clip says Saved to Videos."
     },
-    "SearchStore": {
+    "Editor": {
       "x": 2040,
       "y": 17914,
       "w": 390,
-      "text": "Typing a name the phone doesn't have finds it in the store, above Go to and Search the web; Install opens the same sheet."
+      "text": "The phone Editor is trim, caption and export, not a full NLE: the preview and its transport, then the horizontal timeline with the video strip, caption blocks from the CSS episode, the audio waveform, trim handles and the accent playhead. Cut, Caption, Music and Export are the commands; Export is primary."
+    },
+    "EditorExport": {
+      "x": 2550,
+      "y": 17914,
+      "w": 390,
+      "text": "The system sheet from the bottom: 9:16, 1:1 or 16:9 and 1080p, then Cancel and Export. The same sheet language as the phone's other boards."
     },
     "band-12": {
       "x": 0,
-      "y": 18280,
-      "text": "Made apps · Nov 27",
+      "y": 18375,
+      "text": "Store · Nov 22",
       "kind": "title1",
       "maxW": 1600
     },
     "band-12-note": {
       "x": 0,
-      "y": 18360,
+      "y": 18455,
       "w": 900,
-      "text": "The native AI's first job is not a chat: it cooks apps. An app of yours is a Light app the system writes in the Workshop's VM and installs like the store's: a tile on Start, a card in the switcher, storage of its own. Three verbs. Make: in Start's field, say what you need; the plan is shown whole (the name, what it does, what it uses, its tile) and nothing is made until Make; the tile appears at once and says it is being made. Change: inside an app of yours, Ask in the command bar raises a sheet; say what should change and, with the sheet down to its field, tap anything in the app to mean this; the change lands with Undo, and the Workshop keeps every version. Launch: send it to a person as an app they install with a tap, or put it in the store, which opens a pull request to the catalogue. The system names what it read and claims nothing about where the thinking happens. No sparkle, no face: the assistant is content in the system's own type."
+      "text": "The store installs web apps: sites and PWAs from a catalogue reviewed in the open (carlOS's apps/), some with an adapter that lays a site out for a phone. An installed app is an app, not a tab: its tile on Start, its row in All apps, its own window and card in the switcher, no address bar, the browser's logins. Installing is where it may notify. Its places are pivots here and the nav pane on the desktop: discover, categories, installed. The browser's More offers Install on a site the catalogue knows or one with a manifest; search finds what isn't installed yet."
     },
-    "MakeAsk": {
+    "Store": {
       "x": 0,
-      "y": 19488,
+      "y": 19526,
       "w": 390,
-      "text": "The field reads a request as it reads an address or a task. Make comes first: the app's name, what it does, where it is made, its tile and what it will ask for. Nothing is made until Make; Change opens the plan with its parts editable. Search the web stays under it."
+      "text": "The week's pick in its own colour, then the shelves, each a row of the apps' tiles exactly as Start will show them. A tile opens the app's page."
     },
-    "Suggested": {
+    "StoreApp": {
       "x": 510,
-      "y": 19488,
+      "y": 19526,
       "w": 390,
-      "text": "Suggested, the assistant's tile on Start, opens its offer as a sheet: what the app would do, and what it was seen in, each source named. Make makes it as the field's Make does; Not now turns the tile to the next offer. One offer at a time, never a stack of them; an offer that runs nothing, as this one, still runs nothing until Make."
+      "text": "The app's colour fills the top and, by the bars' rule, the status bar. Install is the one primary action. The facts say what it is and what it may do: the kind (here an adapter, layout only), notifications, where it was tested and where it comes from."
     },
-    "StartMaking": {
+    "StoreInstall": {
       "x": 1020,
-      "y": 19488,
+      "y": 19526,
       "w": 390,
-      "text": "Back on Start the tile is already there, in its colour, honest about its state: being made, a minute left. A tap opens what exists so far."
+      "text": "The sheet shows the tile it will get and three switches: Start, notifications, the adapter. Nothing else is asked; other permissions (the camera, the microphone) are asked by the app when it needs them, as in the browser."
     },
-    "Runs": {
+    "StoreInstalled": {
       "x": 1530,
-      "y": 19488,
+      "y": 19526,
       "w": 390,
-      "text": "A made app is an app like the others: the eyebrow, its places as pivots, its colour as its accent, the command bar. Ask is the one command every made app carries."
+      "text": "What is installed, with what each one got. A long press offers Open, Notifications on or off, and Remove. Add a site installs any address: a PWA brings its own name, icon and colour; any other site gets its letter on the colour of its icon."
     },
-    "RunsAsk": {
+    "SearchStore": {
       "x": 2040,
-      "y": 19488,
+      "y": 19526,
       "w": 390,
-      "text": "The sheet rises from the bottom with the field and the app's history under it. With the sheet down, a tap on anything in the app behind means this: here the list of runs, framed in the accent. Change applies it."
-    },
-    "RunsChanged": {
-      "x": 2550,
-      "y": 19488,
-      "w": 390,
-      "text": "The week as a chart under the total, the list kept. The banner says what changed and offers Undo; the Workshop keeps the version before. Nothing asks twice."
-    },
-    "Workshop": {
-      "x": 3060,
-      "y": 19488,
-      "w": 390,
-      "text": "Every app made here, with how many changes, when, and where it is (on Start, sent). Making shows what is being made now; Shared what was sent or put in the store. New app opens the field."
-    },
-    "WorkshopApp": {
-      "x": 3570,
-      "y": 19488,
-      "w": 390,
-      "text": "The app's colour fills the top, as the store's pages do. Its changes newest first, each with where it was asked; a tap on one goes back to it. Shared lists who has it. Open, Ask, Send and Store are its commands."
-    },
-    "SendApp": {
-      "x": 4080,
-      "y": 19488,
-      "w": 390,
-      "text": "“send runs to ana” in the field: the plan says what she gets (an app she installs with a tap, no store, no account), what her phone will ask her, and that later changes are offered, never pushed. Send sends it in Messages."
+      "text": "Typing a name the phone doesn't have finds it in the store, above Go to and Search the web; Install opens the same sheet."
     },
     "band-13": {
       "x": 0,
-      "y": 19873,
-      "text": "Edge to edge · Dec 3",
+      "y": 19892,
+      "text": "Made apps · Nov 27",
       "kind": "title1",
       "maxW": 1600
     },
     "band-13-note": {
       "x": 0,
-      "y": 19953,
+      "y": 19972,
       "w": 900,
-      "text": "An app runs to the bottom edge, and the navigation bar floats over it, as on Android: there is no strip under the bar to colour, so nothing samples what the app's bottom looks like. Content scrolls on behind the buttons, and a list ends with the bar's room so its last row can come up above them; an app's fixed controls (Files' command bar, Music's player) sit just above the bar. The buttons read over anything: the theme's ink on a soft scrim of the theme's ground over the shell's own apps, white on a neutral dark scrim over a site, whose colours carlOS cannot know. A site is given the same room at the end of its page, so nothing is left under the buttons, except a site's own fixed bar. The status bar keeps the app's top colour, now declared rather than read: a shell app's own token, a site's theme-color, else the theme's bar."
+      "text": "The native AI's first job is not a chat: it cooks apps. An app of yours is a Light app the system writes in the Workshop's VM and installs like the store's: a tile on Start, a card in the switcher, storage of its own. Three verbs. Make: in Start's field, say what you need; the plan is shown whole (the name, what it does, what it uses, its tile) and nothing is made until Make; the tile appears at once and says it is being made. Change: inside an app of yours, Ask in the command bar raises a sheet; say what should change and, with the sheet down to its field, tap anything in the app to mean this; the change lands with Undo, and the Workshop keeps every version. Launch: send it to a person as an app they install with a tap, or put it in the store, which opens a pull request to the catalogue. The system names what it read and claims nothing about where the thinking happens. No sparkle, no face: the assistant is content in the system's own type."
     },
-    "EdgeSettings": {
+    "MakeAsk": {
       "x": 0,
-      "y": 21062,
+      "y": 21100,
       "w": 390,
-      "text": "The rows run to the edge; the last ones pass behind the buttons under the scrim, and the list ends with the bar's room so about can scroll up above them. No band of another colour at the bottom."
+      "text": "The field reads a request as it reads an address or a task. Make comes first: the app's name, what it does, where it is made, its tile and what it will ask for. Nothing is made until Make; Change opens the plan with its parts editable. Search the web stays under it."
     },
-    "EdgeFiles": {
+    "Suggested": {
       "x": 510,
-      "y": 21062,
+      "y": 21100,
       "w": 390,
-      "text": "A fixed bottom bar of commands moves up by the bar's room and keeps its own colour; under it the app's ground goes on to the edge behind the buttons."
+      "text": "Suggested, the assistant's tile on Start, opens its offer as a sheet: what the app would do, and what it was seen in, each source named. Make makes it as the field's Make does; Not now turns the tile to the next offer. One offer at a time, never a stack of them; an offer that runs nothing, as this one, still runs nothing until Make."
     },
-    "EdgeMusic": {
+    "StartMaking": {
       "x": 1020,
-      "y": 21062,
+      "y": 21100,
       "w": 390,
-      "text": "The controls end above the bar; below them only the app's ground and the scrim, the buttons in the ink."
+      "text": "Back on Start the tile is already there, in its colour, honest about its state: being made, a minute left. A tap opens what exists so far."
     },
-    "EdgeSite": {
+    "Runs": {
       "x": 1530,
-      "y": 21062,
+      "y": 21100,
       "w": 390,
-      "text": "A site is the one thing that does not run to the edge: its own bottom bar (Instagram's and X's tabs, WhatsApp's message field) would sit under the buttons and lose its taps. Hacker News ends above the navigation bar, whose buttons are white on a black band, as Android draws apps that are not edge to edge. The status bar is the site's own orange, its theme-color."
+      "text": "A made app is an app like the others: the eyebrow, its places as pivots, its colour as its accent, the command bar. Ask is the one command every made app carries."
+    },
+    "RunsAsk": {
+      "x": 2040,
+      "y": 21100,
+      "w": 390,
+      "text": "The sheet rises from the bottom with the field and the app's history under it. With the sheet down, a tap on anything in the app behind means this: here the list of runs, framed in the accent. Change applies it."
+    },
+    "RunsChanged": {
+      "x": 2550,
+      "y": 21100,
+      "w": 390,
+      "text": "The week as a chart under the total, the list kept. The banner says what changed and offers Undo; the Workshop keeps the version before. Nothing asks twice."
+    },
+    "Workshop": {
+      "x": 3060,
+      "y": 21100,
+      "w": 390,
+      "text": "Every app made here, with how many changes, when, and where it is (on Start, sent). Making shows what is being made now; Shared what was sent or put in the store. New app opens the field."
+    },
+    "WorkshopApp": {
+      "x": 3570,
+      "y": 21100,
+      "w": 390,
+      "text": "The app's colour fills the top, as the store's pages do. Its changes newest first, each with where it was asked; a tap on one goes back to it. Shared lists who has it. Open, Ask, Send and Store are its commands."
+    },
+    "SendApp": {
+      "x": 4080,
+      "y": 21100,
+      "w": 390,
+      "text": "“send runs to ana” in the field: the plan says what she gets (an app she installs with a tap, no store, no account), what her phone will ask her, and that later changes are offered, never pushed. Send sends it in Messages."
     },
     "band-14": {
       "x": 0,
-      "y": 21466,
-      "text": "Themes and layouts · Dec 3",
+      "y": 21485,
+      "text": "Edge to edge · Dec 3",
       "kind": "title1",
       "maxW": 1600
     },
     "band-14-note": {
       "x": 0,
-      "y": 21546,
+      "y": 21565,
       "w": 900,
-      "text": "Two choices make the whole look, both in Settings › Look and both switchable as it runs. A theme is one system-wide set of colours: a ground, an ink, an accent, light or dark, and optionally the apps' tile colours; every role (bars, panes, surfaces, fields, the three text steps, the accent's companions) is derived from those few by mixing the ink into the ground, and the text dims only as far as 4.5:1 allows. The lock, the home, the bars, the keypad, the boot layer and every app's page take it. Presets: Cobalt (a phone's default), Palette (the website's teal, espresso and frosted red, with the tiles recoloured), Night, Day, Forest, Crimson, Graphite, Plum. A layout is a lock screen and a home that belong together: Mustache (its lock, its home), Metro (Glance and the tiles), Android later; a lock or a home can still be picked apart from the layout. Packages adapt, they no longer bring colours: a look may suggest a theme, never impose one. One contrast rule decides how an app's mark is drawn: a colour too close to the ground to be told apart (ΔE under 30, hue counted) loses its square, its glyph drawn in the ink."
+      "text": "An app runs to the bottom edge, and the navigation bar floats over it, as on Android: there is no strip under the bar to colour, so nothing samples what the app's bottom looks like. Content scrolls on behind the buttons, and a list ends with the bar's room so its last row can come up above them; an app's fixed controls (Files' command bar, Music's player) sit just above the bar. The buttons read over anything: the theme's ink on a soft scrim of the theme's ground over the shell's own apps, white on a neutral dark scrim over a site, whose colours carlOS cannot know. A site is given the same room at the end of its page, so nothing is left under the buttons, except a site's own fixed bar. The status bar keeps the app's top colour, now declared rather than read: a shell app's own token, a site's theme-color, else the theme's bar."
     },
-    "ThemeMustachePalette": {
+    "EdgeSettings": {
       "x": 0,
-      "y": 22712,
+      "y": 22674,
       "w": 390,
-      "text": "The website's colours as a theme: teal ground, espresso ink and accent. The apps' squares take the theme's app palette (Files frosted red, Music and Settings deep teal); the Browser and the Store, teal on teal, lose their squares by the contrast rule and show their glyphs in espresso."
+      "text": "The rows run to the edge; the last ones pass behind the buttons under the scrim, and the list ends with the bar's room so about can scroll up above them. No band of another colour at the bottom."
     },
-    "ThemeMustachePaletteLock": {
+    "EdgeFiles": {
       "x": 510,
-      "y": 22712,
+      "y": 22674,
       "w": 390,
-      "text": "The same lock, no colour of its own: the clock and the lines in espresso on teal, the lock filled in the ink as the mustache reaches it."
+      "text": "A fixed bottom bar of commands moves up by the bar's room and keeps its own colour; under it the app's ground goes on to the edge behind the buttons."
     },
-    "ThemeSettingsPalette": {
+    "EdgeMusic": {
       "x": 1020,
-      "y": 22712,
+      "y": 22674,
       "w": 390,
-      "text": "Every app's page takes the theme's ground and accent: Settings on teal, its rows a shade darker, its words espresso; each page's own icon squares keep the app palette."
+      "text": "The controls end above the bar; below them only the app's ground and the scrim, the buttons in the ink."
     },
-    "ThemeMustacheDay": {
+    "EdgeSite": {
       "x": 1530,
-      "y": 22712,
+      "y": 22674,
       "w": 390,
-      "text": "A light theme: the hand-tuned Day roles, ink on pale grey; every square keeps its colour, since each stands clear of the ground."
-    },
-    "ThemeSettingsCobalt": {
-      "x": 2040,
-      "y": 22712,
-      "w": 390,
-      "text": "Cobalt reaches the apps too: the pages on cobalt, the rows a step lighter, cream words; the cream accent marks the one thing that matters on a page."
-    },
-    "ThemeMetroCobalt": {
-      "x": 2550,
-      "y": 22712,
-      "w": 390,
-      "text": "Metro is the tiles' layout: live tiles in the app palette, the doors and the dock a faint step of the ink over the ground instead of glass over a picture (Metro's background can still be a picture, its own setting)."
-    },
-    "ThemeMetroPalette": {
-      "x": 3060,
-      "y": 22712,
-      "w": 390,
-      "text": "The tiles recoloured by the theme's app palette, as the website's look did: teal, deep teal, frosted red and espresso on teal."
-    },
-    "ThemeMetroNight": {
-      "x": 3570,
-      "y": 22712,
-      "w": 390,
-      "text": "Night is the shell as it was: the tiles in their own colours on near black."
-    },
-    "SettingsLook": {
-      "x": 4080,
-      "y": 22712,
-      "w": 390,
-      "text": "One page for the whole look. Layout: each layout as a preview of its home, the chosen one framed in the accent; Android listed as coming. Theme: the presets as swatches of their ground and ink. Then the chosen layout's own settings (Mustache: its home's layout and how it marks the apps; Metro: the tiles' style and the background picture), and a way into picking a lock or a home apart from the layout. Lock screen keeps what the lock may show."
-    },
-    "OnboardingLook": {
-      "x": 4590,
-      "y": 22712,
-      "w": 390,
-      "text": "The onboarding's look step asks the same two things, with the same previews, so the first choice and the later one are the same screen."
-    },
-    "WebsiteControls": {
-      "x": 5100,
-      "y": 22768,
-      "w": 620,
-      "text": "trycarlos.dev keeps its teal and espresso, and its live phone opens in the Palette theme with the Mustache layout, so the phone is part of the page. Under it, two controls in the site's own language (square, espresso on teal, the eyebrows in capitals): Theme, the presets as swatches, and Layout, Mustache · Metro · Android (soon). They change the running phone as it runs, in the tab, without reloading it; nothing is saved."
+      "text": "A site is the one thing that does not run to the edge: its own bottom bar (Instagram's and X's tabs, WhatsApp's message field) would sit under the buttons and lose its taps. Hacker News ends above the navigation bar, whose buttons are white on a black band, as Android draws apps that are not edge to edge. The status bar is the site's own orange, its theme-color."
     },
     "band-15": {
       "x": 0,
-      "y": 23135,
-      "text": "Security · Dec 4",
+      "y": 23078,
+      "text": "Themes and layouts · Dec 3",
       "kind": "title1",
       "maxW": 1600
     },
     "band-15-note": {
       "x": 0,
-      "y": 23215,
+      "y": 23158,
       "w": 900,
-      "text": "Security is one app for what protects the phone and the servers the person runs. On the phone, fail2zig, an open-source intrusion-prevention daemon, bans addresses that attack the phone's open doors, SSH and the hotspot; carlOS adds what fail2zig does not do: every outbound request apps and sites make, by app, with Allow, Block, Redirect or Fake (answer with an empty or made-up response), and what the radios report (an unknown Bluetooth device pairing, a Wi-Fi network imitating a saved one, the modem falling back to 2G). Servers are the person's own machines running fail2zig, read over SSH; carlOS shows their bans and jails and never needs a password on screen. Calm security: counts are said quietly, and nothing is red unless something needs the person. Drawn in Cobalt, the Mustache look's theme; on the Mustache home Security is a line among the others."
+      "text": "Two choices make the whole look, both in Settings › Look and both switchable as it runs. A theme is one system-wide set of colours: a ground, an ink, an accent, light or dark, and optionally the apps' tile colours; every role (bars, panes, surfaces, fields, the three text steps, the accent's companions) is derived from those few by mixing the ink into the ground, and the text dims only as far as 4.5:1 allows. The lock, the home, the bars, the keypad, the boot layer and every app's page take it. Presets: Cobalt (a phone's default), Palette (the website's teal, espresso and frosted red, with the tiles recoloured), Night, Day, Forest, Crimson, Graphite, Plum. A layout is a lock screen and a home that belong together: Mustache (its lock, its home), Metro (Glance and the tiles), Android later; a lock or a home can still be picked apart from the layout. Packages adapt, they no longer bring colours: a look may suggest a theme, never impose one. One contrast rule decides how an app's mark is drawn: a colour too close to the ground to be told apart (ΔE under 30, hue counted) loses its square, its glyph drawn in the ink."
     },
-    "StartSecurityTile": {
+    "ThemeMustachePalette": {
       "x": 0,
-      "y": 24343,
+      "y": 24324,
       "w": 390,
-      "text": "Security takes Suggested's place and shape on Start, 2×2 in the app's olive: what it did today, large and light, and under it the one thing that needs the person, if any; a tap opens the app."
+      "text": "The website's colours as a theme: teal ground, espresso ink and accent. The apps' squares take the theme's app palette (Files frosted red, Music and Settings deep teal); the Browser and the Store, teal on teal, lose their squares by the contrast rule and show their glyphs in espresso."
     },
-    "Security": {
+    "ThemeMustachePaletteLock": {
       "x": 510,
-      "y": 24343,
+      "y": 24324,
       "w": 390,
-      "text": "One figure leads, what was blocked today, over the day so far by hour (the current hour full, the hours to come a line). Then the four parts' states, the hosts blocked most, and each server's last 24 hours on one shared scale, so the office gateway's spike reads at once. Every part opens its pivot."
+      "text": "The same lock, no colour of its own: the clock and the lines in espresso on teal, the lock filled in the ink as the mustache reaches it."
     },
-    "SecurityNetwork": {
+    "ThemeSettingsPalette": {
       "x": 1020,
-      "y": 24343,
+      "y": 24324,
       "w": 390,
-      "text": "The network pivot lists what has made requests today, each app or site in its own colour, with the count, what was blocked and the last host it reached. The field searches the apps and the hosts."
+      "text": "Every app's page takes the theme's ground and accent: Settings on teal, its rows a shade darker, its words espresso; each page's own icon squares keep the app palette."
     },
-    "SecurityRequest": {
+    "ThemeMustacheDay": {
       "x": 1530,
-      "y": 24343,
+      "y": 24324,
       "w": 390,
-      "text": "Each host under the app, with its count and its current rule. The sheet changes one host: Allow, Block, Redirect to an address or Fake an empty answer, for this app only or for every app."
+      "text": "A light theme: the hand-tuned Day roles, ink on pale grey; every square keeps its colour, since each stands clear of the ground."
     },
-    "SecurityHotspot": {
+    "ThemeSettingsCobalt": {
       "x": 2040,
-      "y": 24343,
+      "y": 24324,
       "w": 390,
-      "text": "The hotspot's name and hidden password sit first, then who is connected and what each has used, with Block beside each device. fail2zig's bans for the hotspot are counted under them."
+      "text": "Cobalt reaches the apps too: the pages on cobalt, the rows a step lighter, cream words; the cream accent marks the one thing that matters on a page."
     },
-    "SecurityServers": {
+    "ThemeMetroCobalt": {
       "x": 2550,
-      "y": 24343,
+      "y": 24324,
       "w": 390,
-      "text": "Every server the person runs, read over SSH: its host, fail2zig's version, its jails and bans, and a small square that says whether it is fine or needs the person. Add server is the command."
+      "text": "Metro is the tiles' layout: live tiles in the app palette, the doors and the dock a faint step of the ink over the ground instead of glass over a picture (Metro's background can still be a picture, its own setting)."
     },
-    "SecurityServer": {
+    "ThemeMetroPalette": {
       "x": 3060,
-      "y": 24343,
+      "y": 24324,
       "w": 390,
-      "text": "The jails count their bans and failures, the last bans can be undone one at a time, and the health line says it was checked a moment ago over SSH."
+      "text": "The tiles recoloured by the theme's app palette, as the website's look did: teal, deep teal, frosted red and espresso on teal."
     },
-    "SecurityRadios": {
+    "ThemeMetroNight": {
       "x": 3570,
-      "y": 24343,
+      "y": 24324,
       "w": 390,
-      "text": "The radios' events as notification rows: what happened and what carlOS did about it, quiet until something needs the person."
+      "text": "Night is the shell as it was: the tiles in their own colours on near black."
     },
-    "Profiles": {
+    "SettingsLook": {
       "x": 4080,
-      "y": 24343,
+      "y": 24324,
       "w": 390,
-      "text": "Everyday, Creative and Security are three ways to use the same system; a profile is a set of apps, a Start, a theme and defaults, and switching keeps every file."
+      "text": "One page for the whole look. Layout: each layout as a preview of its home, the chosen one framed in the accent; Android listed as coming. Theme: the presets as swatches of their ground and ink. Then the chosen layout's own settings (Mustache: its home's layout and how it marks the apps; Metro: the tiles' style and the background picture), and a way into picking a lock or a home apart from the layout. Lock screen keeps what the lock may show."
     },
-    "WebsiteProfiles": {
+    "OnboardingLook": {
       "x": 4590,
-      "y": 24399,
+      "y": 24324,
+      "w": 390,
+      "text": "The onboarding's look step asks the same two things, with the same previews, so the first choice and the later one are the same screen."
+    },
+    "WebsiteControls": {
+      "x": 5100,
+      "y": 24380,
       "w": 620,
-      "text": "The website's controls gain Profile beside Theme and Layout, in the same site language: Everyday · Creative · Security. The phone in the middle runs the Security profile's Start, with its theme, its apps and its outbound default; the page keeps the site's teal and espresso."
+      "text": "trycarlos.dev keeps its teal and espresso, and its live phone opens in the Palette theme with the Mustache layout, so the phone is part of the page. Under it, two controls in the site's own language (square, espresso on teal, the eyebrows in capitals): Theme, the presets as swatches, and Layout, Mustache · Metro · Android (soon). They change the running phone as it runs, in the tab, without reloading it; nothing is saved."
     },
     "band-16": {
       "x": 0,
-      "y": 24727,
-      "text": "The mustache home · Dec 3",
+      "y": 24747,
+      "text": "Security · Dec 4",
       "kind": "title1",
       "maxW": 1600
     },
     "band-16-note": {
       "x": 0,
-      "y": 24807,
+      "y": 24827,
       "w": 900,
-      "text": "Mustache on both sides of the lock: the home in the lock's ground, ink and type, following the look's preset (Night and Graphite make it dark), so the splash, the lock and the home read as one thing. Chosen: the lock opened. The lock's lines stay where they were and become doors, the greeting takes the clock's place, and under them the apps as words in blocks of ten, two columns each, side by side: the next block's first column shows at the screen's edge, a swipe brings it in and a swipe back returns; the first block is the person's own order, the next ones hold every other app by name, so this home has no All apps page apart from itself. The dock is four glyphs in the ink; the bar is the shell's. Three ways an app may show itself, to choose from: a square in its colour with its glyph (the system's icon), its glyph in the ink, the word alone. Two directions drawn and not taken stay at the end: poster words, and the grid recoloured. The classic Start stays as the home called Tiles; homes are chosen in Settings like lock screens and will be packages like them."
+      "text": "Security is one app for what protects the phone and the servers the person runs. On the phone, fail2zig, an open-source intrusion-prevention daemon, bans addresses that attack the phone's open doors, SSH and the hotspot; carlOS adds what fail2zig does not do: every outbound request apps and sites make, by app, with Allow, Block, Redirect or Fake (answer with an empty or made-up response), and what the radios report (an unknown Bluetooth device pairing, a Wi-Fi network imitating a saved one, the modem falling back to 2G). Servers are the person's own machines running fail2zig, read over SSH; carlOS shows their bans and jails and never needs a password on screen. Calm security: counts are said quietly, and nothing is red unless something needs the person. Drawn in Cobalt, the Mustache look's theme; on the Mustache home Security is a line among the others."
     },
-    "HomeMustache": {
+    "StartSecurityTile": {
       "x": 0,
-      "y": 25954,
+      "y": 25955,
       "w": 390,
-      "text": "The date's eyebrow and the lines sit exactly where the lock had them; the clock has shrunk into the status bar's time and the greeting stands in its place at Headline. Every line is a door: Messages opens the hub, Next opens Tasks, Playing opens Music (its controls stay, as on the lock), Suggested opens the plan. Under them the first block of apps, each with a 24 px square in its colour and its white glyph, the icon rule, the one place colour appears; a live app says its state after its name. At the right edge the next block begins: a column of marks cut by the screen, the only hint that there is more. The dock is the four glyphs in the ink, no squares. Note the Browser's cobalt square on the cobalt ground: the mark vanishes and only the glyph is left, which argues for the glyph-in-ink variant."
+      "text": "Security takes Suggested's place and shape on Start, 2×2 in the app's olive: what it did today, large and light, and under it the one thing that needs the person, if any; a tap opens the app."
     },
-    "HomeMustacheNext": {
+    "Security": {
       "x": 510,
-      "y": 25954,
+      "y": 25955,
       "w": 390,
-      "text": "The finger led the blocks left: the second block sits where the first was, the rest of the apps by name, each with its state; the first block waits off the left edge and a swipe back returns it. Nothing peeks at the right: there is no third block, and the edge says so honestly. The lines above do not move; they are the home's live part, the blocks are its doors."
+      "text": "One figure leads, what was blocked today, over the day so far by hour (the current hour full, the hours to come a line). Then the four parts' states, the hosts blocked most, and each server's last 24 hours on one shared scale, so the office gateway's spike reads at once. Every part opens its pivot."
     },
-    "HomeMustacheMusic": {
+    "SecurityNetwork": {
       "x": 1020,
-      "y": 25954,
+      "y": 25955,
       "w": 390,
-      "text": "While a song is loaded, playing or paused, its line grows into the lock's music block and comes last, under the other lines, nearest the apps and the thumb, in the same type: the song and the artist (a tap opens Music), a thin line of how far it is with the time left counting down, and previous, play or pause, next under it. The weather gives way so the apps keep their place; it comes back when nothing is loaded. On the lock the same block acts without unlocking; here it is simply the music, one tap from the home."
+      "text": "The network pivot lists what has made requests today, each app or site in its own colour, with the count, what was blocked and the last host it reached. The field searches the apps and the hosts."
     },
-    "HomeMustacheSecurity": {
+    "SecurityRequest": {
       "x": 1530,
-      "y": 25954,
+      "y": 25955,
       "w": 390,
-      "text": "Security is a line like Messages and Next: on a calm day one line, the requests blocked today. While something needs the person it grows into a block and comes last, nearest the thumb, as music does: what needs them, the day's counts, and the day so far by hour as bars in the ink, the current hour full; a tap opens Security's dashboard. Everything else is HomeMustache as it is."
+      "text": "Each host under the app, with its count and its current rule. The sheet changes one host: Allow, Block, Redirect to an address or Fake an empty answer, for this app only or for every app."
     },
-    "HomeMustacheGlyphs": {
+    "SecurityHotspot": {
       "x": 2040,
-      "y": 25954,
+      "y": 25955,
       "w": 390,
-      "text": "The same home with each app's stroked glyph in the ink before its name, no colour square. Nothing on the screen but the ground and the ink, as on the lock, and the Browser's mark no longer vanishes; an app is told by its shape and its name. Sites with a letter for a mark (Hacker News) show the letter in the ink. The next block peeks as a column of glyphs."
+      "text": "The hotspot's name and hidden password sit first, then who is connected and what each has used, with Block beside each device. fail2zig's bans for the hotspot are counted under them."
     },
-    "HomeMustachePlain": {
+    "SecurityServers": {
       "x": 2550,
-      "y": 25954,
+      "y": 25955,
       "w": 390,
-      "text": "The same home with no marks at all: the names in the ink, two columns, the lines above them. The purest reading of the lock's rule that the words are the track, and the easiest to scan as a list; apps lose the identity the rest of the system gives them (their colour, their glyph), two columns of plain words can read as a settings page, and the next block peeks as the first letters of names, the weakest of the three hints."
+      "text": "Every server the person runs, read over SSH: its host, fail2zig's version, its jails and bans, and a small square that says whether it is fine or needs the person. Add server is the command."
     },
-    "HomeMustacheOpen": {
+    "SecurityServer": {
       "x": 3060,
-      "y": 25954,
+      "y": 25955,
       "w": 390,
-      "text": "The slide let go: the lock's face is becoming the home. The clock shrinks and joins into the status bar's time, the greeting fades in under the date, the lines do not move at all, the app blocks rise in from below in a cascade, and the foot's mustache glides from the slide to the middle of the bar, where it stays as Start's button: the mark that began on the splash ends on the bar. 350 ms, ease-in-out; with reduced motion the two cross-fade."
+      "text": "The jails count their bans and failures, the last bans can be undone one at a time, and the health line says it was checked a moment ago over SSH."
     },
-    "HomeMustacheWords": {
+    "SecurityRadios": {
       "x": 3570,
-      "y": 25954,
+      "y": 25955,
       "w": 390,
-      "text": "No lines: each pinned app is a word at the clock's weight, its live state as a caption, the way the lock's clock stacks. Bolder and quieter at once, but it carries fewer apps than the blocks and says less about each, and the words compete with the clock when the lock is this look too."
+      "text": "The radios' events as notification rows: what happened and what carlOS did about it, quiet until something needs the person."
     },
-    "HomeMustacheTiles": {
+    "Profiles": {
       "x": 4080,
-      "y": 25954,
+      "y": 25955,
       "w": 390,
-      "text": "Start's grid, untouched, on the look's ground: every tile in the ink at a sixth of its opacity, doors and the dock at a twelfth, the counts and marks in the ink; the photo and the album cover stay, since they are content. It keeps every live tile as it is and costs a stylesheet. But it keeps the mosaic too: the boxes Mustache does away with, now all one colour, and the apps lose their colours with nothing in return."
+      "text": "Everyday, Creative and Security are three ways to use the same system; a profile is a set of apps, a Start, a theme and defaults, and switching keeps every file."
+    },
+    "WebsiteProfiles": {
+      "x": 4590,
+      "y": 26011,
+      "w": 620,
+      "text": "The website's controls gain Profile beside Theme and Layout, in the same site language: Everyday · Creative · Security. The phone in the middle runs the Security profile's Start, with its theme, its apps and its outbound default; the page keeps the site's teal and espresso."
     },
     "band-17": {
       "x": 0,
-      "y": 26529,
-      "text": "The mustache lock · Dec 2",
+      "y": 26339,
+      "text": "The mustache home · Dec 3",
       "kind": "title1",
       "maxW": 1600
     },
     "band-17-note": {
       "x": 0,
-      "y": 26609,
+      "y": 26419,
       "w": 900,
-      "text": "One of the lock screens, chosen in Settings. The boot splash's cobalt and cream carry on into the lock, so starting the phone, waiting on it and opening it read as one movement. The clock is the poster here, stacked, over three times Display; under it what waits, in labelled lines like the site's; at the foot, the mustache to slide into the lock. Square and solid like the rest: no track is drawn, the words are the track."
+      "text": "Mustache on both sides of the lock: the home in the lock's ground, ink and type, following the look's preset (Night and Graphite make it dark), so the splash, the lock and the home read as one thing. Chosen: the lock opened. The lock's lines stay where they were and become doors, the greeting takes the clock's place, and under them the apps as words in blocks of ten, two columns each, side by side: the next block's first column shows at the screen's edge, a swipe brings it in and a swipe back returns; the first block is the person's own order, the next ones hold every other app by name, so this home has no All apps page apart from itself. The dock is four glyphs in the ink; the bar is the shell's. Three ways an app may show itself, to choose from: a square in its colour with its glyph (the system's icon), its glyph in the ink, the word alone. Two directions drawn and not taken stay at the end: poster words, and the grid recoloured. The classic Start stays as the home called Tiles; homes are chosen in Settings like lock screens and will be packages like them."
     },
-    "LockMustacheBoot": {
+    "HomeMustache": {
       "x": 0,
-      "y": 27661,
+      "y": 27566,
       "w": 390,
-      "text": "Plymouth draws the mustache centred on cobalt (#2457c5), a third of the width. The lock draws exactly this frame first, and sway's background is the same cobalt, so the handover from boot to the session has no cut. Then the mustache glides down to its place at the foot (350 ms, ease-in-out, on a slight curve, shrinking to 76 px) while the date, the clock and the lines come in from 24 px below, 20 ms apart."
+      "text": "The date's eyebrow and the lines sit exactly where the lock had them; the clock has shrunk into the status bar's time and the greeting stands in its place at Headline. Every line is a door: Messages opens the hub, Next opens Tasks, Playing opens Music (its controls stay, as on the lock), Suggested opens the plan. Under them the first block of apps, each with a 24 px square in its colour and its white glyph, the icon rule, the one place colour appears; a live app says its state after its name. At the right edge the next block begins: a column of marks cut by the screen, the only hint that there is more. The dock is the four glyphs in the ink, no squares. Note the Browser's cobalt square on the cobalt ground: the mark vanishes and only the glyph is left, which argues for the glyph-in-ink variant."
     },
-    "LockMustache": {
+    "HomeMustacheNext": {
       "x": 510,
-      "y": 27661,
+      "y": 27566,
       "w": 390,
-      "text": "The date as an eyebrow over the hours and the minutes, stacked, Light, 184 px; what waits sits low, by the hand, one labelled line each: messages (who, or how many), the next task, the weather, what's playing. A line is there only when it has something to say; the battery joins only when low or charging. The status bar leaves the time out, as on every lock. Cream is 5.4:1 on this cobalt; the labels are 90% cream, 4.7:1."
+      "text": "The finger led the blocks left: the second block sits where the first was, the rest of the apps by name, each with its state; the first block waits off the left edge and a swipe back returns it. Nothing peeks at the right: there is no third block, and the edge says so honestly. The lines above do not move; they are the home's live part, the blocks are its doors."
     },
-    "LockMustacheSlide": {
+    "HomeMustacheMusic": {
       "x": 1020,
-      "y": 27661,
+      "y": 27566,
       "w": 390,
-      "text": "The finger leads: the words go as it lands, and the mustache moves with it along the foot, tilting into the slide. Near the lock, the lock turns solid, cream with the cobalt glyph, and pulls the mustache in over the last 24 px; let go before it and a spring brings the mustache home. The face dims as it goes. A tap on the mustache or Enter does what the slide does, for anyone who can't drag; to a screen reader the foot is one button, Unlock."
+      "text": "While a song is loaded, playing or paused, its line grows into the lock's music block and comes last, under the other lines, nearest the apps and the thumb, in the same type: the song and the artist (a tap opens Music), a thin line of how far it is with the time left counting down, and previous, play or pause, next under it. The weather gives way so the apps keep their place; it comes back when nothing is loaded. On the lock the same block acts without unlocking; here it is simply the music, one tap from the home."
     },
-    "LockMustacheOpen": {
+    "HomeMustacheSecurity": {
       "x": 1530,
-      "y": 27661,
+      "y": 27566,
       "w": 390,
-      "text": "In the lock, the mustache takes the glyph's place. With no PIN the cobalt lifts away upward at the finger's speed (smooth) and Start is underneath, as it was all along; with a PIN, the PIN comes first."
+      "text": "Security is a line like Messages and Next: on a calm day one line, the requests blocked today. While something needs the person it grows into a block and comes last, nearest the thumb, as music does: what needs them, the day's counts, and the day so far by hour as bars in the ink, the current hour full; a tap opens Security's dashboard. Everything else is HomeMustache as it is."
     },
-    "LockMustachePin": {
+    "HomeMustacheGlyphs": {
       "x": 2040,
-      "y": 27661,
+      "y": 27566,
       "w": 390,
-      "text": "The mustache rises from the lock to the top of the keypad and waits there over the time. The digits are numbers alone, Light, no keys drawn; each one typed fills a square. A wrong PIN shakes the mustache and clears the squares; five wrong dim the keypad for 30 s, as on the other lock. Cancel goes back to the face."
+      "text": "The same home with each app's stroked glyph in the ink before its name, no colour square. Nothing on the screen but the ground and the ink, as on the lock, and the Browser's mark no longer vanishes; an app is told by its shape and its name. Sites with a letter for a mark (Hacker News) show the letter in the ink. The next block peeks as a column of glyphs."
     },
-    "LockMustachePrivate": {
+    "HomeMustachePlain": {
       "x": 2550,
-      "y": 27661,
+      "y": 27566,
       "w": 390,
-      "text": "Each line follows Settings: messages show who or only how many, the next task its title or only how many are left, music its title or nothing. Counts only is the default for messages; names are a choice."
+      "text": "The same home with no marks at all: the names in the ink, two columns, the lines above them. The purest reading of the lock's rule that the words are the track, and the easiest to scan as a list; apps lose the identity the rest of the system gives them (their colour, their glyph), two columns of plain words can read as a settings page, and the next block peeks as the first letters of names, the weakest of the three hints."
     },
-    "LockMustacheMusic": {
+    "HomeMustacheOpen": {
       "x": 3060,
-      "y": 27661,
+      "y": 27566,
       "w": 390,
-      "text": "While something plays (or sits paused), its line grows into a block on the same column: the song and the artist, a thin line of how far it is with the time left (it counts down as it plays), and previous, play or pause, next, in the cream, each a 44 px target (play a little larger). The controls act at once, with the phone still locked: playing needs no PIN. Weather gives way to keep the foot where it is. Paused, the label says Paused and the middle control is play. With Settings' What's playing off, none of this shows."
+      "text": "The slide let go: the lock's face is becoming the home. The clock shrinks and joins into the status bar's time, the greeting fades in under the date, the lines do not move at all, the app blocks rise in from below in a cascade, and the foot's mustache glides from the slide to the middle of the bar, where it stays as Start's button: the mark that began on the splash ends on the bar. 350 ms, ease-in-out; with reduced motion the two cross-fade."
     },
-    "SettingsLock": {
+    "HomeMustacheWords": {
       "x": 3570,
-      "y": 27661,
+      "y": 27566,
       "w": 390,
-      "text": "Lock screens are looks over one lock: the same PIN, the same waking, the same lines of what waits, each drawing them its own way. Mustache, the splash's; Glance, Start locked over the wallpaper; Time, the clock alone on black, kind to the battery. Under them, what any of them may show."
+      "text": "No lines: each pinned app is a word at the clock's weight, its live state as a caption, the way the lock's clock stacks. Bolder and quieter at once, but it carries fewer apps than the blocks and says less about each, and the words compete with the clock when the lock is this look too."
+    },
+    "HomeMustacheTiles": {
+      "x": 4080,
+      "y": 27566,
+      "w": 390,
+      "text": "Start's grid, untouched, on the look's ground: every tile in the ink at a sixth of its opacity, doors and the dock at a twelfth, the counts and marks in the ink; the photo and the album cover stay, since they are content. It keeps every live tile as it is and costs a stylesheet. But it keeps the mosaic too: the boxes Mustache does away with, now all one colour, and the apps lose their colours with nothing in return."
     },
     "band-18": {
       "x": 0,
-      "y": 28122,
-      "text": "People, calls and messages · Dec 11",
+      "y": 28141,
+      "text": "The mustache lock · Dec 2",
       "kind": "title1",
       "maxW": 1600
     },
     "band-18-note": {
       "x": 0,
-      "y": 28202,
+      "y": 28221,
       "w": 900,
-      "text": "People is an app of its own, and Phone and Messages name people through it. A person is no longer a row: it is records from sources (this phone, a .vcf import, a CardDAV account, an app like WhatsApp) linked into one card, with handles in E.164 and a Me card for the owner. Phone keeps lime and Messages teal; People takes the system accent for its own marks, and every provider keeps a colour of its own: calls lime, SMS teal, WhatsApp green. A conversation belongs to one provider, so a person with both shows two conversations and a history that mixes them. The picker, composer and dialer confirm are the shell's sheets, the same over any app."
+      "text": "One of the lock screens, chosen in Settings. The boot splash's cobalt and cream carry on into the lock, so starting the phone, waiting on it and opening it read as one movement. The clock is the poster here, stacked, over three times Display; under it what waits, in labelled lines like the site's; at the foot, the mustache to slide into the lock. Square and solid like the rest: no track is drawn, the words are the track."
     },
-    "People": {
+    "LockMustacheBoot": {
       "x": 0,
-      "y": 29292,
+      "y": 29273,
       "w": 390,
-      "text": "The Me card leads, then every person under a lime letter: the jump list's letters in the list itself (the next board is the whole list). A row's second line is the number, or WhatsApp when that is where the person writes; the pivots are all, favourites and recent."
+      "text": "Plymouth draws the mustache centred on cobalt (#2457c5), a third of the width. The lock draws exactly this frame first, and sway's background is the same cobalt, so the handover from boot to the session has no cut. Then the mustache glides down to its place at the foot (350 ms, ease-in-out, on a slight curve, shrinking to 76 px) while the date, the clock and the lines come in from 24 px below, 20 ms apart."
     },
-    "PeopleJump": {
+    "LockMustache": {
       "x": 510,
-      "y": 29292,
+      "y": 29273,
       "w": 390,
-      "text": "The jump list as Windows Phone had it: a square per letter, the ones with people lime and the empty ones dimmed. A tap goes to that letter in the list; it is the quick way through a long address book."
+      "text": "The date as an eyebrow over the hours and the minutes, stacked, Light, 184 px; what waits sits low, by the hand, one labelled line each: messages (who, or how many), the next task, the weather, what's playing. A line is there only when it has something to say; the battery joins only when low or charging. The status bar leaves the time out, as on every lock. Cream is 5.4:1 on this cobalt; the labels are 90% cream, 4.7:1."
     },
-    "Person": {
+    "LockMustacheSlide": {
       "x": 1020,
-      "y": 29292,
+      "y": 29273,
       "w": 390,
-      "text": "One card for every way to reach Ana: call mobile, text, WhatsApp and mail, each with its handle. The history mixes calls and messages from every provider, each row marked with where it came from; Edit, Favourite, Share (a vCard) and More are the commands."
+      "text": "The finger leads: the words go as it lands, and the mustache moves with it along the foot, tilting into the slide. Near the lock, the lock turns solid, cream with the cobalt glyph, and pulls the mustache in over the last 24 px; let go before it and a spring brings the mustache home. The face dims as it goes. A tap on the mustache or Enter does what the slide does, for anyone who can't drag; to a screen reader the foot is one button, Unlock."
     },
-    "PersonSources": {
+    "LockMustacheOpen": {
       "x": 1530,
-      "y": 29292,
+      "y": 29273,
       "w": 390,
-      "text": "The records this person is made of, each with its source and its Unlink. This phone's record is the one People writes; Google comes over CardDAV, the .vcf was imported once, and WhatsApp's record comes from its adapter. Link another person joins a record by hand; a later sync never undoes an unlink."
+      "text": "In the lock, the mustache takes the glyph's place. With no PIN the cobalt lifts away upward at the finger's speed (smooth) and Start is underneath, as it was all along; with a PIN, the PIN comes first."
     },
-    "PersonEdit": {
+    "LockMustachePin": {
       "x": 2040,
-      "y": 29292,
+      "y": 29273,
       "w": 390,
-      "text": "The person's own record, editable: first and last name, each number with its label (mobile, home, work) and Add number, the email, the birthday and the notes. Save is the command bar's first command; changes go into this phone's source, never into another source's record."
+      "text": "The mustache rises from the lock to the top of the keypad and waits there over the time. The digits are numbers alone, Light, no keys drawn; each one typed fills a square. A wrong PIN shakes the mustache and clears the squares; five wrong dim the keypad for 30 s, as on the other lock. Cancel goes back to the face."
     },
-    "PeopleAccounts": {
+    "LockMustachePrivate": {
       "x": 2550,
-      "y": 29292,
+      "y": 29273,
       "w": 390,
-      "text": "People's settings: the CardDAV account and when it last synced, Add account, Import a .vcf and Export all. The line at the foot is honest about the SIM: its phonebook is out of reach, so an old phone's contacts come in as a vCard."
+      "text": "Each line follows Settings: messages show who or only how many, the next task its title or only how many are left, music its title or nothing. Counts only is the default for messages; names are a choice."
     },
-    "PhoneRecents": {
+    "LockMustacheMusic": {
       "x": 3060,
-      "y": 29292,
+      "y": 29273,
       "w": 390,
-      "text": "Recents are grouped by person, not by number: the count says how many calls, the small marks say which providers (calls in lime, WhatsApp in green), and a missed call is crimson. The phone on the right calls the person back; a tap opens their card."
+      "text": "While something plays (or sits paused), its line grows into a block on the same column: the song and the artist, a thin line of how far it is with the time left (it counts down as it plays), and previous, play or pause, next, in the cream, each a 44 px target (play a little larger). The controls act at once, with the phone still locked: playing needs no PIN. Weather gives way to keep the foot where it is. Paused, the label says Paused and the middle control is play. With Settings' What's playing off, none of this shows."
     },
-    "PhoneKeypadMatch": {
+    "SettingsLock": {
       "x": 3570,
-      "y": 29292,
+      "y": 29273,
       "w": 390,
-      "text": "The digits typed so far, and above the keys the people whose numbers or names match them (the keys' letters count too). The number is +55 E.164 underneath; the matches are people, so a tap opens the card rather than dialling a stranger."
-    },
-    "MessagesProviders": {
-      "x": 4080,
-      "y": 29292,
-      "w": 390,
-      "text": "One list over every provider: each conversation is marked SMS (teal) or WhatsApp (green), and a person with both shows two conversations, one per provider. The same people come from People, so the name is the person, not the number."
-    },
-    "PickPerson": {
-      "x": 4590,
-      "y": 29292,
-      "w": 390,
-      "text": "An app with no contact permission opens the system's picker: a sheet over the dimmed app with a search field and the people. Only the person picked is shared with the asking app, here Files, and only the field it asked for (a phone number); nothing else leaves People."
-    },
-    "ComposeSheet": {
-      "x": 5100,
-      "y": 29292,
-      "w": 390,
-      "text": "messages.compose from an app opens the shell's composer as a sheet: To is a person chip, the provider is a choice (SMS or WhatsApp) when both can reach them, the text is there, and Send is the person's, never the app's. SMS sends from this phone; WhatsApp goes through its adapter."
-    },
-    "DialConfirm": {
-      "x": 5610,
-      "y": 29292,
-      "w": 390,
-      "text": "A tel: link from a site opens the shell's dialer confirm, a small sheet naming the number and, when the number is known, the person. Cancel is the same size as Call, because a link must never place a call on its own."
+      "text": "Lock screens are looks over one lock: the same PIN, the same waking, the same lines of what waits, each drawing them its own way. Mustache, the splash's; Glance, Start locked over the wallpaper; Time, the clock alone on black, kind to the battery. Under them, what any of them may show."
     },
     "band-19": {
       "x": 0,
-      "y": 29658,
-      "text": "Fitness · Dec 12",
+      "y": 29734,
+      "text": "People, calls and messages · Dec 11",
       "kind": "title1",
       "maxW": 1600
     },
     "band-19-note": {
       "x": 0,
-      "y": 29738,
+      "y": 29814,
       "w": 900,
-      "text": "Fitness is one app for movement: runs, walks and rides tracked with the phone's GPS, strength sessions of exercises, sets and rests, the day's steps and active minutes from the accelerometer, and heart rate from a Bluetooth LE strap or watch, shown as zones. Fitness keeps its own data, and the system runs a session: it keeps the phone awake with the screen off, records the route, and shows the session on the lock and the home with Pause and Lap that act without unlocking. It also keeps an optional shared fitness record that other apps may read or write only when the person allows, in Settings › Privacy › Fitness. Drawn in Cobalt, the Mustache look's theme; on the Mustache home Fitness is a line keyed Moved among the others and an app among the names. Its red marks the app and a live recording, and the current heart zone; the tile palette has no pink."
+      "text": "People is an app of its own, and Phone and Messages name people through it. A person is no longer a row: it is records from sources (this phone, a .vcf import, a CardDAV account, an app like WhatsApp) linked into one card, with handles in E.164 and a Me card for the owner. Phone keeps lime and Messages teal; People takes the system accent for its own marks, and every provider keeps a colour of its own: calls lime, SMS teal, WhatsApp green. A conversation belongs to one provider, so a person with both shows two conversations and a history that mixes them. The picker, composer and dialer confirm are the shell's sheets, the same over any app."
     },
-    "HomeMustacheFitness": {
+    "People": {
       "x": 0,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "Fitness is a line like Messages and Next, its key Moved: today's steps, the active minutes and the goal in one line. Every line is a door, so this one opens Fitness. Everything else is HomeMustache as it is, with Fitness now among the apps' names."
+      "text": "The Me card leads, then every person under a lime letter: the jump list's letters in the list itself (the next board is the whole list). A row's second line is the number, or WhatsApp when that is where the person writes; the pivots are all, favourites and recent."
     },
-    "HomeMustacheWorkout": {
+    "PeopleJump": {
       "x": 510,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "While a run is on, Moved gives its place to Running, which grows into a block and comes last, nearest the thumb, as music does: the run and the distance, the time, the pace and the heart in its zone, then Pause and Lap, each a 44 px target. Weather gives way so the lines keep their place and the apps do not move. Tapping the block opens Fitness."
+      "text": "The jump list as Windows Phone had it: a square per letter, the ones with people lime and the empty ones dimmed. A tap goes to that letter in the list; it is the quick way through a long address book."
     },
-    "LockMustacheWorkout": {
+    "Person": {
       "x": 1020,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "The same block on the lock's column, with the same 44 px Pause and Lap acting while the phone stays locked. At each km split the screen wakes for a moment and says the split, then sleeps again."
+      "text": "One card for every way to reach Ana: call mobile, text, WhatsApp and mail, each with its handle. The history mixes calls and messages from every provider, each row marked with where it came from; Edit, Favourite, Share (a vCard) and More are the commands."
     },
-    "Fitness": {
+    "PersonSources": {
       "x": 1530,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "The day leads with the steps against the goal, large and light, then the active minutes; the day so far by hour as bars, the current hour full. Today's sessions follow as rows, each kind told by its glyph. The command bar is start, add and more, with start in the theme's primary; there is no search, because nothing here needs one."
+      "text": "The records this person is made of, each with its source and its Unlink. This phone's record is the one People writes; Google comes over CardDAV, the .vcf was imported once, and WhatsApp's record comes from its adapter. Link another person joins a record by hand; a later sync never undoes an unlink."
     },
-    "FitnessStart": {
+    "PersonEdit": {
       "x": 2040,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "Run sits first because it was last used, then Walk, Ride, Strength and Other. The chosen word is full ink and the others are muted; Strength names the routine it starts. Under them what the session needs: GPS ready at 4 m, the Polar H10 at 82%. Start run never waits for either: without a fix the GPS row says Finding you and the route begins when it does; without the strap the run goes on without heart rate. Start run is the one primary action, in the theme's primary."
+      "text": "The person's own record, editable: first and last name, each number with its label (mobile, home, work) and Add number, the email, the birthday and the notes. Save is the command bar's first command; changes go into this phone's source, never into another source's record."
     },
-    "FitnessRun": {
+    "PeopleAccounts": {
       "x": 2550,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "The time leads, light and tabular, with distance, pace and heart under it. A red dot beside Recording · GPS 4 m is the only red besides the current heart zone. There is no route here: the current kilometre, km 6, is a label and a thin line 24% full, 240 m and 1:20 so far, with the last split, km 5 in 5:30, under it. Pause is the primary action in the theme's primary, and Lap sits beside it, 44 px each."
+      "text": "People's settings: the CardDAV account and when it last synced, Add account, Import a .vcf and Export all. The line at the foot is honest about the SIM: its phonebook is out of reach, so an old phone's contacts come in as a vCard."
     },
-    "FitnessRunPaused": {
+    "PhoneRecents": {
       "x": 3060,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "The time stops and blinks while paused; the figures stay as they were. The recording dot becomes a hollow ink ring and the line says Paused. Resume is the primary action, in the theme's primary; Hold to end needs a one-second hold so a pocket or a stray tap never ends a run. Auto-pause when the person stops is a setting."
+      "text": "Recents are grouped by person, not by number: the count says how many calls, the small marks say which providers (calls in lime, WhatsApp in green), and a missed call is crimson. The phone on the right calls the person back; a tap opens their card."
     },
-    "FitnessRunDone": {
+    "PhoneKeypadMatch": {
       "x": 3570,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "The run is already saved when it ends, so nothing is pending and there is no primary button. The heading names it Wednesday afternoon run, which can be edited; the 5.24 hero carries km in 28:41, 5:28 /km and 152 bpm average. The route stays, the splits are tabular with fastest a quiet caption right after the time it marks, and time in each zone is a bar. One line says it is in the fitness record and that Runs can read it. The command bar is share (GPX), edit and more; Delete lives in More, behind a confirm."
+      "text": "The digits typed so far, and above the keys the people whose numbers or names match them (the keys' letters count too). The number is +55 E.164 underneath; the matches are people, so a tap opens the card rather than dialling a stranger."
     },
-    "FitnessStrength": {
+    "MessagesProviders": {
       "x": 4080,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "Squat's sets as rows: the done ones ticked, the current set with steppers for weight and reps, and the planned set 5 in the muted ink so done, current and planned read apart. The numbers are tabular and the inputs at 16 px. The caption names the set and last week's 77.5 kg × 5. The next exercise is named under them. Done set is the one primary action, in the theme's primary, and it starts the rest timer at once."
+      "text": "One list over every provider: each conversation is marked SMS (teal) or WhatsApp (green), and a person with both shows two conversations, one per provider. The same people come from People, so the name is the person, not the number."
     },
-    "FitnessRest": {
+    "PickPerson": {
       "x": 4590,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "The countdown leads, 1:12 left of 2:00, and needs no progress bar under it. Next · Squat, set 4 is an eyebrow-like caption with 80 kg × 5 large and light under it, so the next set is present without competing with the countdown. +30 s adds time; Skip goes to the set. The phone vibrates at 0:00, and the same countdown shows on the lock, so the phone can stay in a pocket."
+      "text": "An app with no contact permission opens the system's picker: a sheet over the dimmed app with a search field and the people. Only the person picked is shared with the asking app, here Files, and only the field it asked for (a phone number); nothing else leaves People."
     },
-    "FitnessHistory": {
+    "ComposeSheet": {
       "x": 5100,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "This week leads with time, 3 h 28 min, and 6 workouts this week; distance is no longer mixed into it. Every session follows by week, each kind told by its glyph in the ink rather than by colour: kind, when, distance or volume, duration. A Counts row under Wednesday's sessions carries the day's 40 push-ups and 12 pull-ups."
+      "text": "messages.compose from an app opens the shell's composer as a sheet: To is a person chip, the provider is a choice (SMS or WhatsApp) when both can reach them, the text is there, and Send is the person's, never the app's. SMS sends from this phone; WhatsApp goes through its adapter."
     },
-    "FitnessHeartPair": {
+    "DialConfirm": {
       "x": 5610,
-      "y": 30866,
+      "y": 30904,
       "w": 390,
-      "text": "Fitness asks the system for a heart-rate sensor; the system, not the app, lists what is nearby. The Polar H10, an Amazfit Bip broadcasting heart rate, and one unknown device, with signal and battery. Only the device picked is shared with Fitness."
-    },
-    "FitnessAccessAsk": {
-      "x": 6120,
-      "y": 30866,
-      "w": 390,
-      "text": "The Workshop-made app Runs asks to read your workouts; the caption says it is an app made in the Workshop and sees only what you allow here. Two switches choose it: workouts and routes, read only, is on, and earlier workouts since March 2024 is off. Daily steps are not asked. Allow and Don't allow are the same size; the choice can be changed in Settings › Privacy › Fitness."
-    },
-    "SettingsFitness": {
-      "x": 6630,
-      "y": 30866,
-      "w": 390,
-      "text": "The shared record's apps, each with its mark and what it reads or writes. A row opens that app's own page, so there is a chevron and no switch. Count steps all day keeps its switch and loses its coloured square, with what it costs (about 1% of battery a day); Delete the record is as it was, removing every workout, route and step count."
-    },
-    "FitnessCounts": {
-      "x": 7140,
-      "y": 30866,
-      "w": 390,
-      "text": "Counts are exercises done any time, outside a workout: the day's total is the sum of what was logged. They sit under the steps and before today's sessions, each with the adds that made it as a caption and two 44 px buttons for the amounts most used. Nothing is planned or pre-filled, so a day with none shows no section, no zero and no streak. The banner says what the tap added, with Undo for a few seconds; holding a + button types another amount."
-    },
-    "HomeMustacheCount": {
-      "x": 7650,
-      "y": 30866,
-      "w": 390,
-      "text": "Fitness may set only one live line, so the Moved line carries both: 6,240 steps · 40 push-ups, with the compact 44 px +20 at its end and the accessible name Add 20 push-ups. It is the app's live line, drawn by Mustache as one of its lines with one action: tapping +20 adds without opening Fitness and the line updates in place. A day with no push-ups shows the steps alone."
-    },
-    "SearchCount": {
-      "x": 8160,
-      "y": 30866,
-      "w": 390,
-      "text": "Typing an amount and an exercise in Start's search puts Fitness's Add first, with the app's mark, the same way a typed line becomes a task: 20 push-ups is read as the amount and the exercise, and Fitness takes it as a count. The keyboard stays up for another."
+      "text": "A tel: link from a site opens the shell's dialer confirm, a small sheet naming the number and, when the number is known, the person. Cancel is the same size as Call, because a link must never place a call on its own."
     },
     "band-20": {
       "x": 0,
-      "y": 31327,
-      "text": "Bluetooth · Dec 13",
+      "y": 31270,
+      "text": "Fitness · Dec 12",
       "kind": "title1",
       "maxW": 1600
     },
     "band-20-note": {
       "x": 0,
-      "y": 31407,
+      "y": 31350,
       "w": 900,
-      "text": "Bluetooth as the person meets it: one switch in Settings and Quick settings, the name other devices see, the paired devices with connect, disconnect and forget, and Add a device, which scans while it is open and pairs what it finds. BlueZ asks an agent for a passkey to compare or a PIN to type, so the question comes up in carlOS's own sheet over the scan; a device picked by an app through Web Bluetooth opens the same kind of picker, the system listing what is nearby and sharing only the one device picked. A device is marked by its kind's nearest icon in the ink, battery only when BlueZ reports it, and the accent is the one action a screen asks for. Drawn in Cobalt, the Mustache look's theme."
+      "text": "Fitness is one app for movement: runs, walks and rides tracked with the phone's GPS, strength sessions of exercises, sets and rests, the day's steps and active minutes from the accelerometer, and heart rate from a Bluetooth LE strap or watch, shown as zones. Fitness keeps its own data, and the system runs a session: it keeps the phone awake with the screen off, records the route, and shows the session on the lock and the home with Pause and Lap that act without unlocking. It also keeps an optional shared fitness record that other apps may read or write only when the person allows, in Settings › Privacy › Fitness. Drawn in Cobalt, the Mustache look's theme; on the Mustache home Fitness is a line keyed Moved among the others and an app among the names. Its red marks the app and a live recording, and the current heart zone; the tile palette has no pink."
     },
-    "SettingsBluetooth": {
+    "HomeMustacheFitness": {
       "x": 0,
-      "y": 32497,
+      "y": 32478,
       "w": 390,
-      "text": "The switch first, then the name other devices see (Visible as carlos, editable). My devices lists the paired ones, each with its kind's icon and whether it is connected, the battery when BlueZ knows it; the Polar H10 says it is used by Fitness. A row opens that device's sheet. Add a device is the one action, and it starts the scan."
+      "text": "Fitness is a line like Messages and Next, its key Moved: today's steps, the active minutes and the goal in one line. Every line is a door, so this one opens Fitness. Everything else is HomeMustache as it is, with Fitness now among the apps' names."
     },
-    "BluetoothAdd": {
+    "HomeMustacheWorkout": {
       "x": 510,
-      "y": 32497,
+      "y": 32478,
       "w": 390,
-      "text": "The paired devices stay above as they were, and Nearby fills in as the scan finds each device: its name and its kind, the signal while scanning, and Pair at its end. A device with no name yet is Unnamed device with the last characters of its address, so two are told apart. The quiet Looking… line says the scan is still going, and Stop looking closes the list and the scan."
+      "text": "While a run is on, Moved gives its place to Running, which grows into a block and comes last, nearest the thumb, as music does: the run and the distance, the time, the pace and the heart in its zone, then Pause and Lap, each a 44 px target. Weather gives way so the lines keep their place and the apps do not move. Tapping the block opens Fitness."
     },
-    "BluetoothPair": {
+    "LockMustacheWorkout": {
       "x": 1020,
-      "y": 32497,
+      "y": 32478,
       "w": 390,
-      "text": "BlueZ asks the agent to confirm a passkey, and carlOS's sheet comes up over Add a device: the device's name, the number large enough to read across a table, and the question Does it show this number. No and Yes are the same size, because a pairing that was not asked for must be as easy to refuse as to accept; both answer the agent."
+      "text": "The same block on the lock's column, with the same 44 px Pause and Lap acting while the phone stays locked. At each km split the screen wakes for a moment and says the split, then sleeps again."
     },
-    "BluetoothPin": {
+    "Fitness": {
       "x": 1530,
-      "y": 32497,
+      "y": 32478,
       "w": 390,
-      "text": "Some cars and headsets show a PIN to type instead of a number to confirm. The same sheet asks for it: a field large enough to read, and the plain hint that many use 0000. Cancel answers no; Pair answers the agent only when something is typed."
+      "text": "The day leads with the steps against the goal, large and light, then the active minutes; the day so far by hour as bars, the current hour full. Today's sessions follow as rows, each kind told by its glyph. The command bar is start, add and more, with start in the theme's primary; there is no search, because nothing here needs one."
     },
-    "BluetoothDevice": {
+    "FitnessStart": {
       "x": 2040,
-      "y": 32497,
+      "y": 32478,
       "w": 390,
-      "text": "Tapping Sony WH-1000XM4 in My devices opens its sheet: its name, its kind, that it is connected and its battery. Disconnect is the primary action; Forget says what it does, that the headset will need to be paired again to connect, so it is never a surprise."
+      "text": "Run sits first because it was last used, then Walk, Ride, Strength and Other. The chosen word is full ink and the others are muted; Strength names the routine it starts. Under them what the session needs: GPS ready at 4 m, the Polar H10 at 82%. Start run never waits for either: without a fix the GPS row says Finding you and the route begins when it does; without the strap the run goes on without heart rate. Start run is the one primary action, in the theme's primary."
     },
-    "BluetoothAppPicker": {
+    "FitnessRun": {
       "x": 2550,
-      "y": 32497,
+      "y": 32478,
       "w": 390,
-      "text": "Kitchen Scale, an app made in the Workshop, asks for a Bluetooth device. The system, not the app, raises the picker over it and lists what is nearby, with the signal; tapping one answers Chromium with that device, and Cancel (or closing the sheet) rejects the request. Only the device picked is shared with the app, and only the app's use it declares."
+      "text": "The time leads, light and tabular, with distance, pace and heart under it. A red dot beside Recording · GPS 4 m is the only red besides the current heart zone. There is no route here: the current kilometre, km 6, is a label and a thin line 24% full, 240 m and 1:20 so far, with the last split, km 5 in 5:30, under it. Pause is the primary action in the theme's primary, and Lap sits beside it, 44 px each."
+    },
+    "FitnessRunPaused": {
+      "x": 3060,
+      "y": 32478,
+      "w": 390,
+      "text": "The time stops and blinks while paused; the figures stay as they were. The recording dot becomes a hollow ink ring and the line says Paused. Resume is the primary action, in the theme's primary; Hold to end needs a one-second hold so a pocket or a stray tap never ends a run. Auto-pause when the person stops is a setting."
+    },
+    "FitnessRunDone": {
+      "x": 3570,
+      "y": 32478,
+      "w": 390,
+      "text": "The run is already saved when it ends, so nothing is pending and there is no primary button. The heading names it Wednesday afternoon run, which can be edited; the 5.24 hero carries km in 28:41, 5:28 /km and 152 bpm average. The route stays, the splits are tabular with fastest a quiet caption right after the time it marks, and time in each zone is a bar. One line says it is in the fitness record and that Runs can read it. The command bar is share (GPX), edit and more; Delete lives in More, behind a confirm."
+    },
+    "FitnessStrength": {
+      "x": 4080,
+      "y": 32478,
+      "w": 390,
+      "text": "Squat's sets as rows: the done ones ticked, the current set with steppers for weight and reps, and the planned set 5 in the muted ink so done, current and planned read apart. The numbers are tabular and the inputs at 16 px. The caption names the set and last week's 77.5 kg × 5. The next exercise is named under them. Done set is the one primary action, in the theme's primary, and it starts the rest timer at once."
+    },
+    "FitnessRest": {
+      "x": 4590,
+      "y": 32478,
+      "w": 390,
+      "text": "The countdown leads, 1:12 left of 2:00, and needs no progress bar under it. Next · Squat, set 4 is an eyebrow-like caption with 80 kg × 5 large and light under it, so the next set is present without competing with the countdown. +30 s adds time; Skip goes to the set. The phone vibrates at 0:00, and the same countdown shows on the lock, so the phone can stay in a pocket."
+    },
+    "FitnessHistory": {
+      "x": 5100,
+      "y": 32478,
+      "w": 390,
+      "text": "This week leads with time, 3 h 28 min, and 6 workouts this week; distance is no longer mixed into it. Every session follows by week, each kind told by its glyph in the ink rather than by colour: kind, when, distance or volume, duration. A Counts row under Wednesday's sessions carries the day's 40 push-ups and 12 pull-ups."
+    },
+    "FitnessHeartPair": {
+      "x": 5610,
+      "y": 32478,
+      "w": 390,
+      "text": "Fitness asks the system for a heart-rate sensor; the system, not the app, lists what is nearby. The Polar H10, an Amazfit Bip broadcasting heart rate, and one unknown device, with signal and battery. Only the device picked is shared with Fitness."
+    },
+    "FitnessAccessAsk": {
+      "x": 6120,
+      "y": 32478,
+      "w": 390,
+      "text": "The Workshop-made app Runs asks to read your workouts; the caption says it is an app made in the Workshop and sees only what you allow here. Two switches choose it: workouts and routes, read only, is on, and earlier workouts since March 2024 is off. Daily steps are not asked. Allow and Don't allow are the same size; the choice can be changed in Settings › Privacy › Fitness."
+    },
+    "SettingsFitness": {
+      "x": 6630,
+      "y": 32478,
+      "w": 390,
+      "text": "The shared record's apps, each with its mark and what it reads or writes. A row opens that app's own page, so there is a chevron and no switch. Count steps all day keeps its switch and loses its coloured square, with what it costs (about 1% of battery a day); Delete the record is as it was, removing every workout, route and step count."
+    },
+    "FitnessCounts": {
+      "x": 7140,
+      "y": 32478,
+      "w": 390,
+      "text": "Counts are exercises done any time, outside a workout: the day's total is the sum of what was logged. They sit under the steps and before today's sessions, each with the adds that made it as a caption and two 44 px buttons for the amounts most used. Nothing is planned or pre-filled, so a day with none shows no section, no zero and no streak. The banner says what the tap added, with Undo for a few seconds; holding a + button types another amount."
+    },
+    "HomeMustacheCount": {
+      "x": 7650,
+      "y": 32478,
+      "w": 390,
+      "text": "Fitness may set only one live line, so the Moved line carries both: 6,240 steps · 40 push-ups, with the compact 44 px +20 at its end and the accessible name Add 20 push-ups. It is the app's live line, drawn by Mustache as one of its lines with one action: tapping +20 adds without opening Fitness and the line updates in place. A day with no push-ups shows the steps alone."
+    },
+    "SearchCount": {
+      "x": 8160,
+      "y": 32478,
+      "w": 390,
+      "text": "Typing an amount and an exercise in Start's search puts Fitness's Add first, with the app's mark, the same way a typed line becomes a task: 20 push-ups is read as the amount and the exercise, and Fitness takes it as a count. The keyboard stays up for another."
     },
     "band-21": {
       "x": 0,
-      "y": 32901,
-      "text": "The feed: Today · Dec 13, revised",
+      "y": 32939,
+      "text": "Bluetooth · Dec 13",
       "kind": "title1",
       "maxW": 1600
     },
     "band-21-note": {
       "x": 0,
-      "y": 32981,
+      "y": 33019,
+      "w": 900,
+      "text": "Bluetooth as the person meets it: one switch in Settings and Quick settings, the name other devices see, the paired devices with connect, disconnect and forget, and Add a device, which scans while it is open and pairs what it finds. BlueZ asks an agent for a passkey to compare or a PIN to type, so the question comes up in carlOS's own sheet over the scan; a device picked by an app through Web Bluetooth opens the same kind of picker, the system listing what is nearby and sharing only the one device picked. A device is marked by its kind's nearest icon in the ink, battery only when BlueZ reports it, and the accent is the one action a screen asks for. Drawn in Cobalt, the Mustache look's theme."
+    },
+    "SettingsBluetooth": {
+      "x": 0,
+      "y": 34109,
+      "w": 390,
+      "text": "The switch first, then the name other devices see (Visible as carlos, editable). My devices lists the paired ones, each with its kind's icon and whether it is connected, the battery when BlueZ knows it; the Polar H10 says it is used by Fitness. A row opens that device's sheet. Add a device is the one action, and it starts the scan."
+    },
+    "BluetoothAdd": {
+      "x": 510,
+      "y": 34109,
+      "w": 390,
+      "text": "The paired devices stay above as they were, and Nearby fills in as the scan finds each device: its name and its kind, the signal while scanning, and Pair at its end. A device with no name yet is Unnamed device with the last characters of its address, so two are told apart. The quiet Looking… line says the scan is still going, and Stop looking closes the list and the scan."
+    },
+    "BluetoothPair": {
+      "x": 1020,
+      "y": 34109,
+      "w": 390,
+      "text": "BlueZ asks the agent to confirm a passkey, and carlOS's sheet comes up over Add a device: the device's name, the number large enough to read across a table, and the question Does it show this number. No and Yes are the same size, because a pairing that was not asked for must be as easy to refuse as to accept; both answer the agent."
+    },
+    "BluetoothPin": {
+      "x": 1530,
+      "y": 34109,
+      "w": 390,
+      "text": "Some cars and headsets show a PIN to type instead of a number to confirm. The same sheet asks for it: a field large enough to read, and the plain hint that many use 0000. Cancel answers no; Pair answers the agent only when something is typed."
+    },
+    "BluetoothDevice": {
+      "x": 2040,
+      "y": 34109,
+      "w": 390,
+      "text": "Tapping Sony WH-1000XM4 in My devices opens its sheet: its name, its kind, that it is connected and its battery. Disconnect is the primary action; Forget says what it does, that the headset will need to be paired again to connect, so it is never a surprise."
+    },
+    "BluetoothAppPicker": {
+      "x": 2550,
+      "y": 34109,
+      "w": 390,
+      "text": "Kitchen Scale, an app made in the Workshop, asks for a Bluetooth device. The system, not the app, raises the picker over it and lists what is nearby, with the signal; tapping one answers Chromium with that device, and Cancel (or closing the sheet) rejects the request. Only the device picked is shared with the app, and only the app's use it declares."
+    },
+    "band-22": {
+      "x": 0,
+      "y": 34513,
+      "text": "The feed: Today · Dec 13, revised",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-22-note": {
+      "x": 0,
+      "y": 34593,
       "w": 900,
       "text": "Today is not a list of what happened: it is the work Carlos got ready while the phone charged overnight, and the person starts the day by finishing it (docs/feed.md). Each card is one piece of prepared work: what happened in a line, why it is on top, what Carlos prepared (a reply drafted, a clash with its fix, a voice message written out, a long chat read), and the one or two taps that finish it. Nothing is sent or changed until the person taps; what cannot be undone asks once more in the card, and what was done keeps Undo. No prompt and nothing to set up. What is going on now (a run, a song) stays in the lock's and the home's glance, not here. Drawn in Cobalt, the Mustache look, in the glance's grammar."
     },
     "Today": {
       "x": 0,
-      "y": 34071,
+      "y": 35683,
       "w": 390,
       "text": "The greeting says how much is ready and when it was done; the pivots filter it (all, messages, calendar) and keep what was finished (done). Ana's question is on top because she has been waiting since last night, which the card says in one line, with the reply drafted under it and Send filled, the one action the page asks for. The clash between the handover and the dentist comes with its fix already found, Accept to apply it."
     },
     "TodayFinish": {
       "x": 510,
-      "y": 34071,
+      "y": 35683,
       "w": 390,
       "text": "Accept moved the dentist and told the clinic; the card shrinks to what was done, with Undo, and the count above drops to 4. Send is a mail that cannot be taken back, so its first tap asks in the card itself. The rule is the phone's, from the tool's risk, and the same for every card."
     },
     "TodayRest": {
       "x": 1020,
-      "y": 34071,
+      "y": 35683,
       "w": 390,
       "text": "Bruno's two calls come with his voice message written out, so Call back is a decision, not a chore. The building's 38 messages are read and summed up in one line that says there is nothing to do, with Got it. What is due today in Tasks is a card here too, finished with Mark as done: Tasks has no today of its own. The list ends by saying so, and with what Carlos read overnight and when: on this phone, on the charger, nothing sent or changed without the person."
     },
     "TodayDone": {
       "x": 1530,
-      "y": 34071,
+      "y": 35683,
       "w": 390,
       "text": "When every card is finished the greeting says so and Done holds today's finished work, the person's and Carlos's, newest first, each with Undo while the tool still allows it. This is the feed's empty state: not a blank page, but the work that was done."
     },
     "TodayNight": {
       "x": 2040,
-      "y": 34071,
+      "y": 35683,
       "w": 390,
       "text": "Carlos works while the phone is on the charger, the screen off and the person asleep, on the phone's own model or the paired AI host. The lock says so quietly in one line, how far it got, beside the charge and the alarm; nothing lights up and nothing makes a sound."
     },
     "TodayLock": {
       "x": 2550,
-      "y": 34071,
+      "y": 35683,
       "w": 390,
       "text": "In the morning the lock's first line is what is ready, as a count and its kinds, never names or text behind the lock. The first unlock of the morning opens Today, not the home."
     },
     "TodayHome": {
       "x": 3060,
-      "y": 34071,
+      "y": 35683,
       "w": 390,
       "text": "Later in the day the home's glance keeps the line while anything is ready, with Open at its end; it goes when the list is finished. The run and the song keep their lines here when they are going."
     }

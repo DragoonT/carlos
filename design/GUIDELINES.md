@@ -13,7 +13,9 @@ One operating system on a phone, a tablet and a desktop. This file is the anchor
    solid, flat and quiet, and gets out of the way of the web.
 3. **Square and solid.** Square corners, solid colours, no gradients on anything the system
    draws. No outlines and no hairline borders: areas part by a change of surface, and only what
-   floats above another surface has a shadow.
+   floats above another surface has a shadow. One exception: quick settings on a phone is glass.
+   What was open stays under it, blurred and tinted with the second colour, and its groups are
+   panes of that colour with the glass showing between them. Nothing else the system draws is glass.
 4. **Type is the hierarchy.** A place is named in big, light words (Start, a pivot, a title); a
    label is a small capital eyebrow. Weight and size do the work borders and boxes would do.
 5. **Live and honest.** A tile shows its app's real state. Nothing is drawn that the system cannot

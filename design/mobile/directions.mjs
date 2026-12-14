@@ -870,6 +870,65 @@ ${themeClasses()}
 .r169 { width: 46px; height: 26px; }
 .ex-size { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: 8px; padding: 0 14px; background: var(--raised); }
 .ex-size svg { color: var(--text2); }
+/* Quick settings, proposals (Dec 14): the panel is glass, what was open blurred under it, and its
+   groups are panes on the glass, the glass showing between them. */
+.qx { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; padding-bottom: var(--navbar-clear); color: var(--qx-text); --qx-text: #f3ead8; --qx-dim: rgba(243, 234, 216, 0.8); --qx-glass: rgba(14, 20, 44, 0.42); --qx-pane: rgba(42, 35, 32, 0.6); --qx-on: #f3ead8; --qx-on-text: #2a2320; background: var(--qx-glass); backdrop-filter: blur(14px) saturate(1.3); }
+.qx.light { --qx-text: #2a2320; --qx-dim: rgba(42, 35, 32, 0.8); --qx-glass: rgba(251, 247, 239, 0.3); --qx-pane: rgba(251, 247, 239, 0.62); --qx-on: #2a2320; --qx-on-text: #fbf7ef; }
+.qx .navbar .nb, .qx .status { color: var(--qx-text); }
+.qx-in { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 0 12px; min-height: 0; }
+.qx-top { display: flex; align-items: flex-end; justify-content: space-between; padding: 6px 4px 10px; }
+.qx-top .mu-date { color: var(--qx-dim); }
+.qx-clock { margin: 8px 0 0 -2px; font: 300 56px/0.9 var(--font); letter-spacing: -0.03em; font-feature-settings: "tnum"; }
+.qx-acts { display: flex; gap: 8px; }
+.qx-act { display: grid; place-items: center; width: 44px; height: 44px; background: var(--qx-pane); }
+.qx-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qx-tile { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 14px; background: var(--qx-pane); }
+.qx-tile.on { background: var(--qx-on); color: var(--qx-on-text); }
+.qx-tile svg { flex: none; }
+.qx-tile div { min-width: 0; display: flex; flex-direction: column; }
+.qx-tile b, .qx-note b { font: 400 15px/1.25 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qx-tile small { font: 400 13px/1.25 var(--font); opacity: 0.72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qx-track { position: relative; height: 52px; background: var(--qx-pane); }
+.qx-track i { position: absolute; inset: 0 auto 0 0; background: var(--qx-on); }
+.qx-track svg { position: absolute; left: 16px; top: 16px; color: var(--qx-on-text); }
+.qx-track span { position: absolute; right: 16px; top: 0; font: 400 14px/52px var(--font); color: var(--qx-dim); }
+.qx-row { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 4px 2px; }
+.qx-row .mu-date { color: var(--qx-dim); }
+.qx-row span:last-child { font: 400 14px/1 var(--font); }
+.qx-note { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--qx-pane); }
+.qx-note .sq { display: grid; place-items: center; flex: none; width: 36px; height: 36px; color: #fff; }
+.qx-note > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.qx-note small { font: 400 14px/1.3 var(--font); color: var(--qx-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qx-note time { align-self: flex-start; font: 400 12px/1.6 var(--font); color: var(--qx-dim); }
+/* The lines: the Mustache home's glance as the panel, each group a slab of glass. */
+.qx.lines { --qx-glass: rgba(18, 40, 110, 0.36); --qx-pane: rgba(10, 18, 52, 0.34); }
+.qx.lines .qx-in { gap: 10px; padding: 0 12px; }
+.qx-head { padding: 10px 12px 8px; }
+.qx-head .mu-date { color: var(--qx-dim); }
+.qx-head .qx-clock { font-size: 64px; }
+.qx-head .qx-clock small { margin-left: 10px; font: 400 14px/1 var(--font); letter-spacing: 0; color: var(--qx-dim); }
+.qx-slab { padding: 14px 12px; background: var(--qx-pane); }
+.qx-dl { display: grid; grid-template-columns: 92px 1fr 14px; gap: 14px 10px; margin: 0; align-items: baseline; }
+.qx-dl dt { font: 600 11px/1.5 var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--qx-dim); }
+.qx-dl dd { margin: 0; font: 400 16px/1.4 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qx-dl dd small { font-size: 14px; color: var(--qx-dim); }
+.qx-dl dd.off { color: var(--qx-dim); }
+.qx-dl .sw { width: 10px; height: 10px; align-self: center; background: var(--qx-on); }
+.qx-dl .sw.off { background: rgba(243, 234, 216, 0.22); }
+.qx-dl .thin { position: relative; display: block; height: 4px; margin-top: 8px; background: rgba(243, 234, 216, 0.22); }
+.qx-dl .thin i { position: absolute; inset: 0 auto 0 0; background: var(--qx-on); }
+.qx-words { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.qx-words span { padding-bottom: 4px; font: 300 22px/1.3 var(--font); color: var(--qx-dim); }
+.qx-words span.on { color: var(--qx-text); box-shadow: inset 0 -3px 0 var(--qx-on); }
+.qx-foot { display: flex; gap: 22px; padding: 6px 12px 0; font: 400 15px/1 var(--font); }
+.qx-foot span { display: flex; align-items: center; gap: 8px; }
+/* The first rest: the panel stops under its first pane, its edge over the page with a shadow. */
+.qx.half { bottom: auto; padding-bottom: 12px; --qx-glass: rgba(20, 18, 26, 0.7); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
+.qx-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.qx-icons span { display: grid; place-items: center; height: 52px; background: var(--qx-pane); }
+.qx-icons span.on { background: var(--qx-on); color: var(--qx-on-text); }
+.qx-more { padding: 2px 4px 0; font: 400 14px/1.4 var(--font); }
+.qx-grip { width: 36px; height: 4px; margin: 4px auto 0; background: var(--qx-dim); }
 
 `;
 
@@ -1438,6 +1497,23 @@ const fdLock = themed("cobalt", muScreen({ rows: [["Ready", "5 things <small>· 
 const fdHomeLines = [["Ready", `<span class="mu-count-line">Carlos got 5 things ready</span><span class="mu-count-add">Open</span>`], ["Next", "Flat handover <small>· 09:00</small>"], ["Weather", "24° clear <small>· Rio</small>"]];
 const fdHome = themed("cobalt", mhHome("square", "", false, fdHomeLines).replace("Wednesday · 2 December", "Thursday · 3 December").replace("Good afternoon, Alan", "Good morning, Alan"));
 
+// Quick settings, proposals (Dec 14): the same panel drawn as glass over what was open, three ways.
+const qxOver = (screen, overlay) => screen.replace(/<\/div>$/, `${overlay}</div>`);
+const qxTile = (i, name, state, on) => `<div class="qx-tile${on ? " on" : ""}">${icon(i, 22)}<div><b>${name}</b><small>${state}</small></div></div>`;
+const qxTiles = `<div class="qx-tiles">${qxTile("wifi", "Wi-Fi", "Home-5G", true)}${qxTile("phone", "Mobile data", "Claro · 4G", true)}${qxTile("bluetooth", "Bluetooth", "Buds Pro · 80%", true)}${qxTile("moon", "Do not disturb", "Off", false)}${qxTile("shield", "Blocking", "1,284 today", true)}${qxTile("sun", "Night light", "At 21:00", false)}</div>`;
+const qxTrack = (i, pct) => `<div class="qx-track"><i style="width:${pct}%"></i>${icon(i, 20)}<span>${pct}%</span></div>`;
+const qxNotes = [
+  { c: "var(--teal)", i: "message", t: "Ana", s: "Are we still on for coffee at 4?", at: "14:20" },
+  { c: "#128c4a", i: "message", t: "WhatsApp · 3 new", s: "Mãe: Chego às 6, deixa a porta aberta", at: "13:58" },
+  { c: "var(--crimson)", i: "tasks", t: "Book the flat at 14:00", s: "Lisbon trip · 3 of 7 done", at: "13:30" },
+  { c: "#5b6577", i: "download", t: "System update ready", s: "Restart to install 20261214", at: "09:12" },
+];
+const qxNote = (n) => `<div class="qx-note"><span class="sq" style="background:${n.c}">${icon(n.i, 18)}</span><div><b>${n.t}</b><small>${n.s}</small></div><time>${n.at}</time></div>`;
+const qxPanes = (cls = "") => `<div class="qx ${cls}">${statusBar()}<div class="qx-in"><div class="qx-top"><div><div class="mu-date">Wednesday · 2 December</div><div class="qx-clock">14:32</div></div><div class="qx-acts"><span class="qx-act">${icon("settings", 20)}</span><span class="qx-act">${icon("power", 20)}</span></div></div>${qxTiles}${qxTrack("sun", 70)}${qxTrack("volume", 45)}<div class="qx-row"><span class="mu-date">Notifications</span><span>Clear all</span></div>${qxNotes.slice(0, 3).map(qxNote).join("")}</div>${navbar()}</div>`;
+const qxLine = (key, value, on) => `<dt>${key}</dt><dd${on === false ? ' class="off"' : ""}>${value}</dd>${on === undefined ? "<span></span>" : `<span class="sw${on ? "" : " off"}"></span>`}`;
+const qxThin = (key, pct) => `<dt>${key}</dt><dd><span class="thin"><i style="width:${pct}%"></i></span></dd><span style="font:400 13px/1 var(--font);color:var(--qx-dim)">${pct}</span>`;
+const qxLines = `<div class="qx lines">${statusBar()}<div class="qx-in"><div class="qx-head"><div class="mu-date">Wednesday · 2 December</div><div class="qx-clock">14:32<small>82% · 9 h left</small></div></div><div class="qx-slab"><dl class="qx-dl">${qxLine("Wi-Fi", "Home-5G <small>· strong</small>", true)}${qxLine("Mobile", "Claro <small>· 4G · 2.1 GB this month</small>", true)}${qxLine("Bluetooth", "Buds Pro <small>· 80%</small>", true)}${qxLine("Airplane", "Off", false)}</dl></div><div class="qx-slab"><div class="qx-words"><span class="on">Blocking</span><span>Quiet</span><span>Night light</span><span class="on">Rotation</span><span>Hotspot</span><span>Location</span></div></div><div class="qx-slab"><dl class="qx-dl">${qxThin("Light", 70)}${qxThin("Sound", 45)}</dl></div><div class="qx-slab"><dl class="qx-dl">${qxLine("Ana", "Are we still on for coffee at 4?")}${qxLine("WhatsApp", "Mãe <small>· Chego às 6 · 3 new</small>")}${qxLine("Next", "Book the flat <small>· 14:00</small>")}${qxLine("Update", "Restart to install <small>· 20261214</small>")}</dl></div><div class="qx-foot"><span>${icon("settings", 18)}All settings</span><span>${icon("power", 18)}Power</span><span style="margin-left:auto;color:var(--qx-dim)">Clear</span></div></div>${navbar()}</div>`;
+const qxHalf = `<div class="qx half">${statusBar()}<div class="qx-in"><div class="qx-icons">${[["wifi", true], ["phone", true], ["bluetooth", true], ["moon", false], ["shield", true], ["sun", false]].map(([i, on]) => `<span${on ? ' class="on"' : ""}>${icon(i, 22)}</span>`).join("")}</div>${qxTrack("sun", 70)}${qxNotes.slice(0, 2).map(qxNote).join("")}<div class="qx-more">2 more · pull again for everything</div><div class="qx-grip"></div></div></div>`;
 export default (tokensCss) => {
   const B = (file, title, body, note, wall = false) => ({ file, title, w: W, h: H, note, html: board({ title, tokensCss, body, css, bodyClass: wall ? "wall" : "" }) });
   return {
@@ -1452,7 +1528,13 @@ export default (tokensCss) => {
         B("SearchApps.dc.html", "Search: tapped, every app under the field", `<div class="screen">${statusBar()}<div style="padding:4px 16px">${field({ value: '<span class="caret"></span>', touch: true })}</div><div class="eyebrow" style="margin:18px 16px 12px">All apps</div><div class="appgrid">${["browser", "files", "messages", "settings", "terminal"].map((a) => `<div class="cell">${appIcon(a, 56)}<span>${apps[a].name}</span></div>`).join("")}</div><div style="flex:1"></div>${keyboard}${navbar({ keyboard: true })}</div>`, "The dock's search field opens this, the keyboard already up: every app by name under the field, so an app is one tap away and an address is typed straight over it. Typing filters the apps first, then Go to and Search the web as in Search. A swipe to the left on Start opens the same list as a page."),
         B("Power.dc.html", "Power: from quick settings' Power tile", `<div class="screen">${statusBar()}<div class="start">${startTiles()}</div><div class="scrim"></div><div class="sheet" style="padding:0 20px var(--navbar-clear)"><div class="grip"></div>${powerRow("lock", "Lock", "")}${powerRow("user", "Sign out", "Back to the login screen, where another session can start")}${powerRow("reload", "Restart", "")}${powerRow("power", "Power off", "")}<div style="height:12px"></div></div>${navbar()}</div>`, "Quick settings' Power tile (and holding the power key) opens this sheet: Lock, Sign out, Restart, Power off. Signing out is here, with the other ways to end something, not on the lock screen."),
         B("Search.dc.html", "Search: typed, with the keyboard up", `<div class="screen">${statusBar()}<div style="padding:4px 16px">${field({ value: 'nix<span style="opacity:.45">os.org</span>', touch: true })}</div><div class="eyebrow" style="margin:18px 16px 6px">Go to</div><div class="lrow rich sel"><span class="kind" style="background:#5277c3">${icon("globe", 20)}</span><div><div>nixos.org</div><div class="caption">Visited 3 days ago</div></div></div><div class="lrow rich"><span class="kind" style="background:#24292f">${icon("github", 20)}</span><div><div>github.com/NixOS/nixpkgs</div><div class="caption">Open in a tab</div></div></div><div class="eyebrow" style="margin:16px 16px 6px">Search the web</div><div class="lrow rich"><span class="kind" style="background:var(--raised)">${icon("search", 20)}</span><div><div>nix</div><div class="caption">Search the web</div></div></div><div style="flex:1"></div>${keyboard}${navbar({ keyboard: true })}</div>`, "The same results as the desktop's search, in the same order: Go to, Search the web, then Files. Go opens the first row."),
-        B("QuickSettings.dc.html", "Quick settings and notifications, pulled down", `<div class="screen" style="background:rgba(12,13,22,.94)">${statusBar()}<div style="padding:0 16px"><div class="row" style="justify-content:space-between;align-items:baseline;margin:4px 0 16px"><span class="display" style="font-size:48px">14:32</span><span class="caption">Sat 21 Nov · 82%</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:82px;gap:6px">${quickToggle({ i: "wifi", text: "Home-5G", on: true })}${qtile({ svg: mobileTile, text: "Mobile data", on: true })}${qtile({ svg: planeTile, text: "Airplane mode" })}${quickToggle({ i: "bluetooth", text: "Bluetooth" })}${quickToggle({ i: "moon", text: "Do not disturb" })}${quickToggle({ i: "shield", text: "Blocking", on: true })}${quickToggle({ i: "sun", text: "Night light" })}${quickToggle({ i: "lock", text: "Rotation lock" })}${quickToggle({ i: "power", text: "Power" })}${quickToggle({ i: "settings", text: "All settings" })}</div><div class="col" style="gap:14px;margin:18px 0">${slider(70, "sun")}${slider(45, "volume")}</div><div class="eyebrow" style="margin-bottom:10px">Notifications</div><div class="col" style="gap:6px">${notifications.map((n) => notification(n)).join("")}</div></div>${navbar()}</div>`, "The desktop's tray flyout at the phone's size: Wi-Fi, mobile data and airplane mode first when the phone has them, then the other toggles, the same sliders, the same notifications.", true),
+        B("QuickSettings.dc.html", "Quick settings and notifications, pulled down", `<div class="screen" style="background:rgba(12,13,22,.94)">${statusBar()}<div style="padding:0 16px"><div class="row" style="justify-content:space-between;align-items:baseline;margin:4px 0 16px"><span class="display" style="font-size:48px">14:32</span><span class="caption">Sat 21 Nov · 82%</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:82px;gap:6px">${quickToggle({ i: "wifi", text: "Home-5G", on: true })}${qtile({ svg: mobileTile, text: "Mobile data", on: true })}${qtile({ svg: planeTile, text: "Airplane mode" })}${quickToggle({ i: "bluetooth", text: "Bluetooth" })}${quickToggle({ i: "moon", text: "Do not disturb" })}${quickToggle({ i: "shield", text: "Blocking", on: true })}${quickToggle({ i: "sun", text: "Night light" })}${quickToggle({ i: "lock", text: "Rotation lock" })}${quickToggle({ i: "power", text: "Power" })}${quickToggle({ i: "settings", text: "All settings" })}</div><div class="col" style="gap:14px;margin:18px 0">${slider(70, "sun")}${slider(45, "volume")}</div><div class="eyebrow" style="margin-bottom:10px">Notifications</div><div class="col" style="gap:6px">${notifications.map((n) => notification(n)).join("")}</div></div>${navbar()}</div>`, "Replaced on Dec 14 by the glass panes (the band Quick settings, redrawn). The desktop's tray flyout at the phone's size: Wi-Fi, mobile data and airplane mode first when the phone has them, then the other toggles, the same sliders, the same notifications.", true),
+      ] },
+      { title: "Quick settings, redrawn", date: "Dec 14", note: "Chosen: A, the panes (in the shell since Dec 14; B and C stay here as the ways not taken). Three ways to make quick settings feel like Android's but still look like Mustache. In all three the panel is glass: what was open stays under it, blurred and tinted, and the panel's groups are panes on the glass, with the glass showing in the gaps between them. That breaks the rule that the system draws only solid surfaces (Principles 3), so GUIDELINES.md has a narrow exception: quick settings may be glass, and nothing else. On the phone the blur is a backdrop-filter over the live page; if that costs too much on the Redmi, the fallback is a blurred snapshot taken when the pull starts. The panel still uncovers from the top and rests at the same places.", boards: [
+        B("QuickPanes.dc.html", "A · Panes: Android's layout, square, in Mustache's type", qxOver(mhHome("square"), qxPanes()), "Android's order: the clock and date on the glass, Settings and Power beside them; six wide tiles in two columns, each showing its state (the network, the device, the count); brightness and volume as thick tracks you drag anywhere; then every notification as its own pane. A tile that is on turns cream. Everything is square, and the panes are the Calm espresso at 60%, so the cobalt home shows through as colour, not as detail."),
+        B("QuickLines.dc.html", "B · Lines: the Mustache home's glance, as the panel", qxOver(mhHome("square"), qxLines), "The most Mustache of the three: no tiles. Each group is a slab of cobalt glass holding the glance's lines, with a small-caps key and the words beside it. A line's square on the right shows on or off: tap the line to switch it, hold it to open its page. The other toggles are words, the ones that are on in full ink and underlined. The sliders are thin lines with their numbers, and the notifications are lines too. Denser, quieter, all type."),
+        B("QuickFirstPull.dc.html", "C · The first pull, over a white site", `<div class="screen" style="background:#fff">${statusBar({ style: "background:#fff;color:#111" })}${wiki}${urlbar}${navbar()}${qxHalf}</div>`, "Android's two stages on carlOS's existing rests. A short pull stops under the first pane: six icon toggles, brightness, the two newest notifications. The page under it stays sharp below the edge, which casts a shadow. Pulling again opens it fully, as in A. Over a white page the glass is tinted darker so the cream still reads; this board tests the hardest case, which the cobalt home hides."),
+        B("QuickPanesPalette.dc.html", "A in Palette: the glass on a light theme", qxOver(themed("palette", mhHome("square", "", false, mhLines, "palette")), qxPanes("light")), "The same panes on a light ground: Calm's warm paper at 62% over the blurred teal, espresso type, and tiles that are on turn espresso. This checks that the glass isn't a dark-theme-only trick."),
       ] },
       { title: "Browser", date: "Nov 21", note: "On a phone the address sits at the bottom, under the thumb, with the blocked count, the tab counter and More. Tabs are a page of cards behind the counter; a site's request and the downloads come up as sheets from the bottom, the desktop's flyouts at this size.", boards: [
         B("Browser.dc.html", "A page; the address at the bottom", `<div class="screen" style="background:#fff">${statusBar({ style: "background:#fff;color:#111" })}${wiki}${urlbar}${navbar()}</div>`, "The page takes everything but the status bar and the address bar. Scrolling down hides the address bar; scrolling up brings it back."),
