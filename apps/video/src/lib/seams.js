@@ -11,7 +11,11 @@
  */
 
 import { whenCarlos } from "@carlos/host";
+import { event, signal } from "@lightstart/light/signals";
+import { relay } from "@lightstart/rpc";
 import { configureHost, getLibrary } from "@carlos/studio/host/index.js";
+import { configureCapture } from "@carlos/studio/snippets/capture.js";
+import studioDoc from "@carlos/studio/controllers/doc.js";
 import { MemoryFilesBackend, MemoryLibrary } from "@carlos/studio/host/memory.js";
 import { guessMime, kindForExt } from "@carlos/studio/host/assets.js";
 import { seedDemo } from "./store.js";
@@ -21,7 +25,7 @@ export const ROOT = "Videos";
 export const MEDIA = "Projects";
 const LEVEL = 6;
 
-/** @typedef {{ can: (name: string) => boolean, ready: Promise<unknown>, request: (method: string, args?: unknown[]) => Promise<unknown> }} Carlos */
+/** @typedef {{ can: (name: string) => boolean, ready: Promise<unknown>, request: (method: string, args?: unknown[]) => Promise<unknown>, port: import("@lightstart/rpc").Port }} Carlos */
 
 /** @type {{ ready: Promise<void>, pick: (() => Promise<Array<{ uri: string, kind: string, ext: string, name: string }>>) | null } | null} */
 let state = null;
@@ -31,6 +35,30 @@ const objectOf = (value) => (typeof value === "object" && value !== null && !Arr
 
 /** @param {unknown} value @returns {string} */
 const textOf = (value) => (typeof value === "string" ? value : "");
+
+/** @typedef {{ id: string, path: string, audio: string, startedAt: number, seconds: number, state: string, reason?: string }} CaptureState */
+
+/** What Video's recorder sheet reads: whether it is open, the sound chosen, the capture state, a failure, why capture is unavailable, and a request in flight. */
+export const recorder = {
+  open: signal(false),
+  audio: signal("none"),
+  state: signal(/** @type {CaptureState | null} */ (null)),
+  error: signal(""),
+  unavailable: signal(""),
+  busy: signal(false),
+};
+
+/** The carlOS client while its capture API is there. @type {Carlos | null} */
+let captureCarlos = null;
+
+/** The `capture.state` occurrences carlOS relays, heard on its own port beside `whenCarlos`'s. @type {import("@lightstart/light/signals").Emitter<unknown>} */
+const captureEvent = event();
+captureEvent.on((value) => {
+  recorder.state.value = value === null ? null : /** @type {CaptureState} */ (objectOf(value));
+});
+
+/** @param {unknown} caught @returns {string} */
+const messageOf = (caught) => (caught instanceof Error ? caught.message : String(caught));
 
 /** The API level carlOS serves, or 0. @param {Carlos} carlos @returns {Promise<number>} */
 const served = async (carlos) => {
@@ -250,6 +278,84 @@ const libraryFor = (carlos, live, backend) => {
 };
 
 /**
+ * Read the current recording from carlOS, when the sheet opens or after a start.
+ * @returns {Promise<void>}
+ */
+const refreshCaptureState = async () => {
+  if (captureCarlos === null) return;
+  try {
+    const value = await captureCarlos.request("capture.state", []);
+    recorder.state.value = value === null ? null : /** @type {CaptureState} */ (objectOf(value));
+  } catch {
+    // no state yet; the sheet stays idle
+  }
+};
+
+/** Open the recorder sheet; the tile's one side effect. */
+export const openRecorder = () => {
+  recorder.error.value = "";
+  recorder.state.value = null;
+  recorder.open.value = true;
+  if (recorder.unavailable.value === "") void refreshCaptureState();
+};
+
+/** Close the recorder sheet without touching a running recording. */
+export const closeRecorder = () => {
+  recorder.open.value = false;
+};
+
+/** Start a recording with the sound the sheet chose, through `capture.start`. @returns {Promise<void>} */
+export const startScreenRecording = async () => {
+  if (captureCarlos === null || recorder.unavailable.value !== "" || recorder.busy.value) return;
+  recorder.error.value = "";
+  recorder.busy.value = true;
+  try {
+    await captureCarlos.request("capture.start", [{ audio: recorder.audio.value }]);
+    await refreshCaptureState();
+  } catch (caught) {
+    recorder.error.value = messageOf(caught);
+  } finally {
+    recorder.busy.value = false;
+  }
+};
+
+/**
+ * Stop the recording, then read its file through `files.read` and add it to the
+ * open project as a clip, as Studio's own screen recorder does.
+ * @param {string} path @param {number} seconds
+ * @returns {Promise<void>}
+ */
+const addRecordingToProject = async (path, seconds) => {
+  if (path === "" || captureCarlos === null) throw new Error("the recording was not written");
+  const answer = objectOf(await captureCarlos.request("files.read", [{ path, as: "bytes" }]));
+  const data = textOf(answer["data"]);
+  if (data === "") throw new Error("the recording came back empty");
+  const bytes = bytesOf(data);
+  const ext = extOf(path);
+  const blob = new Blob([/** @type {ArrayBuffer} */ (bytes.buffer)], { type: guessMime(ext) });
+  await studioDoc.addRecording({ blob, durationMs: Math.max(1, Math.round(seconds * 1000)), ext });
+};
+
+/** Stop the recording through `capture.stop` and add its clip to the open project. @returns {Promise<void>} */
+export const stopScreenRecording = async () => {
+  if (captureCarlos === null || recorder.busy.value) return;
+  recorder.error.value = "";
+  recorder.busy.value = true;
+  try {
+    const answer = objectOf(await captureCarlos.request("capture.stop", []));
+    const path = textOf(answer["path"]);
+    const seconds = typeof answer["seconds"] === "number" ? answer["seconds"] : Number(answer["seconds"]) || 0;
+    await addRecordingToProject(path, seconds);
+    recorder.state.value = null;
+    recorder.open.value = false;
+  } catch (caught) {
+    recorder.error.value = messageOf(caught);
+  } finally {
+    recorder.busy.value = false;
+  }
+};
+
+/**
  * Configure Studio's host at once over memory, then seed it and, when carlOS
  * offers its files, replace the backend. Answers when the demo is seeded, so
  * the app starts only once a project can be read.
@@ -262,8 +368,21 @@ const connect = async () => {
   await seedDemo(memory, ROOT);
 
   const carlos = /** @type {Carlos | null} */ (/** @type {unknown} */ (await whenCarlos()));
-  if (carlos === null) return;
-  if ((await served(carlos)) < LEVEL || !can(carlos, "files:videos")) return;
+  configureCapture({ openScreenRecorder: openRecorder });
+  if (carlos === null) {
+    recorder.unavailable.value = "Screen recording needs carlOS.";
+    return;
+  }
+  const level = await served(carlos);
+  if (level < LEVEL) {
+    recorder.unavailable.value = "Screen recording needs carlOS API level 6.";
+  } else {
+    recorder.unavailable.value = "";
+    captureCarlos = carlos;
+    relay(carlos.port, { "capture.state": captureEvent });
+    void refreshCaptureState();
+  }
+  if (level < LEVEL || !can(carlos, "files:videos")) return;
   const backend = carlosFiles(carlos);
   const live = libraryFor(carlos, true, backend);
   configureHost({ files: backend, root: ROOT, media: MEDIA, config: { title: "Video", folders: [ROOT] }, library: live.library });

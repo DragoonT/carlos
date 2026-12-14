@@ -18,6 +18,14 @@ let host = null;
  */
 export const configureCapture = (next) => { host = next; };
 
+/**
+ * Give capture snippets a recorder only when the host has not given one, so a
+ * host's own recorder (an app on carlOS's capture service) survives the
+ * core's default. Studio's admin wiring calls this.
+ * @param {CaptureHost} next
+ */
+export const configureCaptureDefault = (next) => { if (host === null) host = next; };
+
 export const recordScreen = {
   id: "capture-screen",
   name: "Record screen",

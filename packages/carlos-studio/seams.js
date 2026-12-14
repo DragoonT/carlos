@@ -11,7 +11,7 @@ import { configureRender } from "./render/seams.js";
 import { configureAssetUsage } from "./assets/usage.js";
 import { configureTemplateLibrary } from "./templates/lib.js";
 import { configureTemplateStudio } from "./templates/adapter.js";
-import { configureCapture } from "./snippets/capture.js";
+import { configureCaptureDefault } from "./snippets/capture.js";
 import { configureUserSnippets } from "./snippets/user-snippets.js";
 import { normalizeBrandKit } from "./lib/brand.js";
 import { importToLibrary, libraryHashFromUri } from "./library.js";
@@ -154,7 +154,7 @@ const wire = (root) => {
     },
   });
   configureTemplateStudio({ createFromTemplate: async () => ({ projects: [] }) });
-  configureCapture({ openScreenRecorder: () => dialogs.message("Screen recording is not available in Studio yet.", { kind: "warning" }) });
+  configureCaptureDefault({ openScreenRecorder: () => dialogs.message("Screen recording is not available in Studio yet.", { kind: "warning" }) });
   configureUserSnippets(userSnippets(root));
 };
 

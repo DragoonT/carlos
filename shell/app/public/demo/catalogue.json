@@ -834,10 +834,11 @@
       "uses": [
         "files:videos",
         "library:read",
-        "media"
+        "media",
+        "screen"
       ],
-      "version": "0.1.0",
-      "filesHash": "876a90c641e5573ae823dc20e62e5d07c99f5ea1279c764d01a1b52d9a12e5d6",
+      "version": "0.2.0",
+      "filesHash": "3bcefc7c641a8ccd50779019b7a18677190de861806c9fb92c06f2011ee1d508",
       "lock": null,
       "home": null,
       "source": "catalogue",

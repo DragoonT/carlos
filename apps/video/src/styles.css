@@ -119,6 +119,45 @@ studio-templates-view {
   display: none;
 }
 
+.video-recorder-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.video-recorder-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.video-recorder-note {
+  margin: 0;
+  color: var(--text-secondary, #a4a4ae);
+  font-size: 13px;
+}
+
+.video-recorder-error {
+  margin: 0;
+  color: var(--color-danger, #e5534b);
+  font-size: 13px;
+}
+
+.video-recorder-elapsed {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.video-recorder-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 /* Studio's own dialog sheet, drawn in carlOS's theme. */
 .video-dialog-title {
   margin: 0;

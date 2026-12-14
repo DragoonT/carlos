@@ -23,6 +23,7 @@ class AppRoot extends View {
           <button class="video-link ${RouteIsProjects(route) ? "on" : ""}" @click=${() => navigate("/")}>Projects</button>
         </header>
         <section class="video-body"><app-container></app-container></section>
+        <video-screen-recorder></video-screen-recorder>
       </main>
     `;
   }
