@@ -1,0 +1,31 @@
+{
+  "name": "@carlos/studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "The portable Studio core: a timeline, clips, animations, filters, fonts, templates, the studio/0.1 format and in-page rendering, shared by carlOS's creator apps.",
+  "exports": {
+    ".": {
+      "types": "./types.ts"
+    },
+    "./*": "./*"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@lightstart/anim": "link:../../../light/packages/anim",
+    "@lightstart/app": "link:../../../light/packages/app",
+    "@lightstart/components": "link:../../../light/packages/components",
+    "@lightstart/form": "link:../../../light/packages/form",
+    "@lightstart/light": "link:../../../light/packages/light"
+  },
+  "devDependencies": {
+    "@lightstart/cli": "link:../../../light/packages/cli",
+    "@lightstart/test": "link:../../../light/packages/test",
+    "@types/node": "^26.6.5",
+    "playwright": "^1.66.0",
+    "typescript": "^6.0.3"
+  }
+}
