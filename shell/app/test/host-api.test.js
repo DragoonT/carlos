@@ -246,6 +246,7 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["terminal.status", "terminal.open", "terminal.attach", "terminal.write", "terminal.resize", "terminal.close"])
       assert.equal(capabilityOf(method), "terminal", method);
     for (const method of ["camera.list", "camera.select", "camera.viewfinder", "camera.take"]) assert.equal(capabilityOf(method), "camera", method);
+    for (const method of ["capture.screenshot", "capture.start", "capture.stop", "capture.state"]) assert.equal(capabilityOf(method), "screen", method);
     for (const method of ["photos.scan", "photos.thumbs", "photos.view"]) assert.equal(capabilityOf(method), "photos:read", method);
     assert.equal(capabilityOf("photos.delete"), "photos:write");
     for (const method of ["files.places", "files.list", "files.createFolder", "files.rename", "files.remove", "files.move", "files.copy", "files.read", "files.write", "files.stat", "files.storage"])
@@ -391,7 +392,7 @@ describe("the host API's methods and capabilities", () => {
       "home.live",
       "home.live.action",
     ]);
-    const level6 = new Set(["media.pick", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "files.read", "files.write", "files.stat"]);
+    const level6 = new Set(["media.pick", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state"]);
     assert.equal(API_LEVEL, 6);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))

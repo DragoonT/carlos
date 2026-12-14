@@ -127,6 +127,17 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `camera.take` | 2 | `camera` — Camera (asked; prompted the first time it is needed) | Takes no arguments. | `{ path, preview }`: the saved photo's path relative to the home, and the viewfinder's last frame as a JPEG data URL (never logged). |
 | `camera.viewfinder` | 2 | `camera` — Camera (asked; prompted the first time it is needed) | Takes no arguments. | A string: the viewfinder page's address, from the shell's own loopback server. |
 
+## capture.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The screen: a screenshot, and one screen recording at a time with its sound, state and event, behind the asked `screen` permission.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `capture.screenshot` | 6 | `screen` — Your screen (asked; prompted the first time it is needed) | One optional object, `{ output? }`: the file to write, a path of 1 to 4096 characters relative to the home (Pictures/Screenshots/Screenshot YYYY-MM-DD HH.MM.SS.png when omitted). | `{ path }`: the PNG's path relative to the home. |
+| `capture.start` | 6 | `screen` — Your screen (asked; prompted the first time it is needed) | One optional object, `{ audio?, output? }`: the sound (`none`, `mic` or `system`; `none` when omitted) and the file to write, a path of 1 to 4096 characters relative to the home (Videos/Screen recordings/Screen recording YYYY-MM-DD HH.MM.SS.mp4 when omitted). | `{ id }`: the recording's id. Refused with `a screen recording is already running` while one runs, and with `no screen recording tool is installed` when the machine has none. |
+| `capture.state` | 6 | `screen` — Your screen (asked; prompted the first time it is needed) | Takes no arguments. | The recording `{ id, path, audio, startedAt, seconds, state }`, or `null`; also relayed as `capture.state`. |
+| `capture.stop` | 6 | `screen` — Your screen (asked; prompted the first time it is needed) | Takes no arguments. | `{ path, seconds }`: the file and how long it ran. The recorder finishes the file before it answers; the app hears `capture.state` `stopped`. |
+
 ## photos.*
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`).
@@ -373,6 +384,12 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 |---|---|---|---|
 | `calls.on` | 4 | `shell`, `site`, `pwa`, `light` | `{ app, action, id, handle?, digits? }`: the broker asks the app providing the call to dial, answer, hang up, hold or send tones. |
 
+### capture
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `capture.state` | 6 | `shell`, `site`, `pwa`, `light` | A screen recording `{ id, path, audio, startedAt, seconds, state, reason? }`, or its end: `state` is `recording`, `stopped` or `failed`. |
+
 ### heart
 
 | Event | Since | Kinds | Values |
@@ -539,6 +556,7 @@ never use what it does not declare.
 | `camera` | Camera | asked | Yes, at first use | Yes | use the camera |
 | `microphone` | Microphone | asked | Yes, at first use | Yes | use the microphone |
 | `location` | Location | asked | Yes, at first use | Yes | know where you are |
+| `screen` | Your screen | asked | Yes, at first use | Yes | record your screen |
 | `clipboard-read` | The clipboard | asked | Yes, at first use | No | read what you copied |
 | `bluetooth` | Bluetooth devices | install | No, on at install | No | connect to a Bluetooth device you pick |
 | `notifications` | Notifications | install | No, on at install | No | send you notifications |

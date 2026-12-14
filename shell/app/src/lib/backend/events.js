@@ -17,6 +17,7 @@ export const BACKEND_EVENTS = [
   "volumeKey",
   "screenshot",
   "screenshotPrepare",
+  "capture",
   "screenFading",
   "shortcut",
   "terminal",

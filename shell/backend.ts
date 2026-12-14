@@ -17,6 +17,7 @@ import { keyLines } from "./src/keys.ts";
 import { Music } from "./src/music.ts";
 import { Library } from "./src/library.ts";
 import { Camera } from "./src/camera.ts";
+import { Capture } from "./src/capture.ts";
 import { Settings } from "./src/settings.ts";
 import { Terminals } from "./src/terminal.ts";
 import { AiRelay } from "./src/ai-relay.ts";
@@ -171,6 +172,8 @@ const library = new Library({
 setMediaLibrary(library);
 // Files tells the library when it changes something, so an edit shows there without a scan.
 const files = new Files(home, stateDir, library);
+// The screen: screenshots and one recording at a time, told to the library and holding suspend.
+const capture = new Capture({ home, library, emit: (event, value) => route("capture", event, value) });
 // The system's Bluetooth: BlueZ over D-Bus, and one bluetoothctl for pairing and discovery.
 const bluetooth = new Bluetooth({
   emit: (event, value) => route("bluetooth", event, value),
@@ -281,6 +284,7 @@ host = new ServiceHost(
     music,
     library,
     camera,
+    capture,
     me,
     auth,
     messages,

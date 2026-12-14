@@ -23,6 +23,7 @@ import type {
   CallLogEntry,
   CallsState,
   Cameras,
+  CaptureState,
   Catalogue,
   CatalogueDefault,
   Contact,
@@ -1426,6 +1427,66 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("scanStart", () => Promise.resolve(undefined));
   app.handle("scanFrame", () => Promise.resolve(null));
   app.handle("scanStop", () => Promise.resolve(undefined));
+
+  // The screen: a screenshot is named, a recording counts its seconds and writes nothing.
+  const captureStamp = (ms: number): string => {
+    const date = new Date(ms);
+    return (
+      String(date.getFullYear()) + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " +
+      pad(date.getHours()) + "." + pad(date.getMinutes()) + "." + pad(date.getSeconds())
+    );
+  };
+  const captureAudio = ["none", "mic", "system"];
+  let demoCapture: CaptureState | null = null;
+  let demoCaptureTimer: ReturnType<typeof setInterval> | null = null;
+  let demoCaptureSerial = 0;
+  const stopDemoCapture = (): void => {
+    if (demoCaptureTimer === null) return;
+    clearInterval(demoCaptureTimer);
+    demoCaptureTimer = null;
+  };
+  const captureView = (): CaptureState | null => demoCapture === null ? null : { ...demoCapture };
+  app.handle("captureAvailable", () => Promise.resolve({ screenshot: true, recording: true }));
+  app.handle("captureScreenshot", (args: unknown[]) => {
+    const output = recordOf(args[0])["output"];
+    const path = typeof output === "string" && output.length > 0 ? output : "Pictures/Screenshots/Screenshot " + captureStamp(now()) + ".png";
+    return Promise.resolve({ path });
+  });
+  app.handle("captureStart", (args: unknown[]) => {
+    if (demoCapture !== null) throw new Error("a screen recording is already running");
+    const options = recordOf(args[0]);
+    const audio = typeof options["audio"] === "string" && captureAudio.includes(options["audio"]) ? options["audio"] as CaptureState["audio"] : "none";
+    const output = options["output"];
+    demoCaptureSerial += 1;
+    const startedAt = now();
+    demoCapture = {
+      id: "demo-capture-" + String(demoCaptureSerial),
+      path: typeof output === "string" && output.length > 0 ? output : "Videos/Screen recordings/Screen recording " + captureStamp(startedAt) + ".mp4",
+      audio,
+      startedAt,
+      seconds: 0,
+      state: "recording",
+    };
+    app.emit("capture", captureView());
+    stopDemoCapture();
+    demoCaptureTimer = setInterval(() => {
+      if (demoCapture === null || demoCapture.state !== "recording") return;
+      demoCapture.seconds = Math.max(0, Math.round((now() - demoCapture.startedAt) / 1000));
+      app.emit("capture", captureView());
+    }, 1000);
+    if (typeof demoCaptureTimer.unref === "function") demoCaptureTimer.unref();
+    return Promise.resolve({ id: demoCapture.id });
+  });
+  app.handle("captureStop", () => {
+    const capture = demoCapture;
+    if (capture === null) throw new Error("no screen recording is running");
+    stopDemoCapture();
+    const seconds = Math.max(0, Math.round((now() - capture.startedAt) / 1000));
+    app.emit("capture", { ...capture, seconds, state: "stopped" });
+    demoCapture = null;
+    return Promise.resolve({ path: capture.path, seconds });
+  });
+  app.handle("captureState", () => Promise.resolve(captureView()));
 
   // Photos: `data/photos/` when it has images, otherwise the gradients.
   const photoSet = env.photos ?? gradientPhotos(now);

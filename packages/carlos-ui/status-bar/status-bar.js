@@ -23,6 +23,7 @@ const USING = /** @type {Readonly<Record<string, { name: string, tone: string }>
   camera: { name: "Camera", tone: "camera" },
   microphone: { name: "Microphone", tone: "microphone" },
   location: { name: "Location", tone: "location" },
+  screen: { name: "Screen", tone: "screen" },
 }));
 
 /**

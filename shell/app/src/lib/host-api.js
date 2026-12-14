@@ -85,6 +85,9 @@ export const WORKOUT_KINDS = Object.freeze(["run", "walk", "ride", "strength", "
 /** The controls a lock or a home may give a running workout: ending stays the app's own. */
 export const WORKOUT_CONTROLS = Object.freeze(["pause", "resume", "lap"]);
 
+/** The sound a screen recording may take. */
+export const CAPTURE_AUDIO = Object.freeze(["none", "mic", "system"]);
+
 /** The highest app API level carlOS serves. */
 export const API_LEVEL = 6;
 /** The lowest app API level the catalogue accepts. */
@@ -118,7 +121,7 @@ export const LEVELS = Object.freeze({
   }),
   6: Object.freeze({
     released: null,
-    summary: "The media library: the system's picker, and the library as rows for apps the person allows.",
+    summary: "The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event.",
   }),
 });
 
@@ -177,6 +180,10 @@ export const CAPABILITIES = Object.freeze({
   "camera.select": "camera",
   "camera.viewfinder": "camera",
   "camera.take": "camera",
+  "capture.screenshot": "screen",
+  "capture.start": "screen",
+  "capture.stop": "screen",
+  "capture.state": "screen",
   "photos.scan": "photos:read",
   "photos.thumbs": "photos:read",
   "photos.view": "photos:read",
@@ -293,6 +300,10 @@ export const METHOD_LEVELS = Object.freeze({
   "camera.select": 2,
   "camera.viewfinder": 2,
   "camera.take": 2,
+  "capture.screenshot": 6,
+  "capture.start": 6,
+  "capture.stop": 6,
+  "capture.state": 6,
   "photos.scan": 2,
   "photos.thumbs": 2,
   "photos.view": 2,
@@ -1060,6 +1071,48 @@ export const readMessagesDraft = (args) => {
   if (typeof text !== "string" || text.length > MAX_MESSAGE)
     return { error: "messages.draft's text is text of at most " + String(MAX_MESSAGE) + " characters" };
   return { value: { conversation, text } };
+};
+
+/**
+ * A capture method's optional object, checked: the file it names, when it names one.
+ * @param {unknown[]} args
+ * @param {string} method
+ * @returns {{ value: Record<string, unknown> } | { error: string }}
+ */
+const readCaptureInput = (args, method) => {
+  if (args.length === 0) return { value: {} };
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: method + " takes an optional object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  /** @type {Record<string, unknown>} */
+  const value = {};
+  if (record.output !== undefined) {
+    if (!isFilePath(record.output))
+      return { error: method + "'s output is a path of 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL" };
+    value.output = record.output;
+  }
+  return { value };
+};
+
+/** @param {unknown[]} args @returns {{ value: Record<string, unknown> } | { error: string }} */
+export const readCaptureScreenshot = (args) => readCaptureInput(args, "capture.screenshot");
+
+/**
+ * A recording's start, checked: the sound it takes and the file it writes.
+ * @param {unknown[]} args
+ * @returns {{ value: Record<string, unknown> } | { error: string }}
+ */
+export const readCaptureStart = (args) => {
+  const read = readCaptureInput(args, "capture.start");
+  if ("error" in read) return read;
+  const record = args.length === 1 ? /** @type {Record<string, unknown>} */ (args[0]) : {};
+  const value = read.value;
+  if (record.audio !== undefined) {
+    if (typeof record.audio !== "string" || !CAPTURE_AUDIO.includes(record.audio))
+      return { error: "capture.start's audio is one of " + CAPTURE_AUDIO.join(", ") };
+    value.audio = record.audio;
+  }
+  return { value };
 };
 
 /**
@@ -1920,6 +1973,10 @@ export const argumentError = (method, args) => {
     return args.length === 3 && isSessionId(args[0]) && isSize(args[1]) && isSize(args[2]) ? null : "terminal.resize takes a session id, a column count and a row count, 1 to " + String(MAX_TERMINAL_SIZE);
   if (method === "camera.select")
     return args.length === 1 && typeof args[0] === "string" && args[0].length >= 1 && args[0].length <= MAX_CAMERA_ID ? null : "camera.select takes a camera id of 1 to " + String(MAX_CAMERA_ID) + " characters";
+  if (method === "capture.screenshot" || method === "capture.start") {
+    const read = method === "capture.start" ? readCaptureStart(args) : readCaptureScreenshot(args);
+    return "error" in read ? read.error : null;
+  }
   if (method === "photos.thumbs")
     return args.length === 1 && isPhotoNames(args[0]) ? null : "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..";
   if (method === "photos.view" || method === "photos.delete")

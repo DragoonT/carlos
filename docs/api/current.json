@@ -142,6 +142,11 @@
       "level": 2,
       "privileged": false
     },
+    "screen": {
+      "kind": "asked",
+      "level": 6,
+      "privileged": false
+    },
     "system:battery": {
       "kind": "install",
       "level": 1,
@@ -218,6 +223,15 @@
         "light"
       ],
       "level": 4
+    },
+    "capture.state": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
     },
     "heart.rate": {
       "kinds": [
@@ -569,6 +583,46 @@
         "light"
       ],
       "level": 2
+    },
+    "capture.screenshot": {
+      "capability": "screen",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
+    "capture.start": {
+      "capability": "screen",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
+    "capture.state": {
+      "capability": "screen",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
+    "capture.stop": {
+      "capability": "screen",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
     },
     "files.copy": {
       "capability": "files:all",

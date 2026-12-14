@@ -111,6 +111,16 @@ export interface Api {
   libraryResolve(hash: string): string | null;
   /** What an app may read from `/.carlos/media/`: its hashes, and "*" when it may read any item. */
   libraryGrants(app: string, hashes: string[]): boolean;
+  /** Which screen tools this machine has: a screenshot tool and a recording tool. */
+  captureAvailable(): CaptureAvailable;
+  /** Take a screenshot as a PNG, in Pictures/Screenshots by default; answers its path relative to the home. */
+  captureScreenshot(options?: CaptureFileInput): CaptureResult;
+  /** Start the one screen recording, an H.264 MP4 in Videos/Screen recordings by default; answers its id. */
+  captureStart(options?: CaptureStartInput): { id: string };
+  /** Stop the recording cleanly (SIGINT, then wait for the file to finish). */
+  captureStop(): CaptureStopResult;
+  /** The recording running now, or null. */
+  captureState(): CaptureState | null;
   /** The phone's cameras and the one in use. */
   cameras(): Cameras;
   /** Use another camera; the viewfinder comes back on it. */
@@ -984,6 +994,47 @@ export interface GameRead {
   intact: boolean;
 }
 
+/** The screen tools installed on this machine. */
+export interface CaptureAvailable {
+  screenshot: boolean;
+  recording: boolean;
+}
+
+/** What a screenshot may name: its file under the home. */
+export interface CaptureFileInput {
+  output?: string;
+}
+
+/** What a recording may name: the sound it takes and its file under the home. */
+export interface CaptureStartInput extends CaptureFileInput {
+  audio?: "none" | "mic" | "system";
+}
+
+/** The file a screenshot wrote, relative to the home. */
+export interface CaptureResult {
+  path: string;
+}
+
+/** A stopped recording: its file and how long it ran. */
+export interface CaptureStopResult {
+  path: string;
+  seconds: number;
+}
+
+/** A screen recording as the system knows it, or its end. */
+export interface CaptureState {
+  id: string;
+  /** Relative to the home. */
+  path: string;
+  audio: "none" | "mic" | "system";
+  /** Milliseconds since the epoch. */
+  startedAt: number;
+  seconds: number;
+  state: "recording" | "stopped" | "failed";
+  /** Why it failed, when it did. */
+  reason?: string;
+}
+
 /** The phone's cameras, by libcamera's id for each, and the one in use (empty: none). */
 export interface Cameras {
   current: string;
@@ -1544,6 +1595,8 @@ export interface Events {
   screenshot: string;
   /** A screenshot is about to be taken: the page takes its passing banner and level off the screen. */
   screenshotPrepare: boolean;
+  /** A screen recording started, its elapsed seconds each second, stopped, or failed with a reason. */
+  capture: CaptureState;
   /** A desktop shortcut sway caught before any app (phone/session.sh, src/keys.ts): its name, as `switch-next`. */
   shortcut: string;
   /** The power key is turning the screen off in a moment: the page fades it to black first. */

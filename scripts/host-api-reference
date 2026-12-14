@@ -52,6 +52,7 @@ const KINDS = {
   home: ["home"],
   keyboard: ["keyboard"],
   camera: APP_KINDS,
+  capture: APP_KINDS,
   photos: APP_KINDS,
   files: APP_KINDS,
   games: APP_KINDS,
@@ -76,6 +77,7 @@ const KINDS = {
 const EVENTS = {
   "lock.pin": { kinds: ["lockscreen"], level: 1, value: "The PIN as it is entered." },
   "lock.wake": { kinds: ["lockscreen"], level: 1, value: "`null`: the screen woke." },
+  "capture.state": { kinds: APP_KINDS, level: 6, value: "A screen recording `{ id, path, audio, startedAt, seconds, state, reason? }`, or its end: `state` is `recording`, `stopped` or `failed`." },
   "app.paused": { kinds: APP_KINDS, level: 3, value: "`null`: the app's window stopped being visible." },
   "app.resumed": { kinds: APP_KINDS, level: 3, value: "`null`: the app's window is visible again." },
   "stores.event": { kinds: APP_KINDS, level: 2, value: "`{ model, action, row }`: a served model's change." },
@@ -191,6 +193,8 @@ const buildArguments = (api) => {
     "terminal.resize": "A session id, then the pty's columns and rows, each 1 to " + MAX_TERMINAL_SIZE + ".",
     "terminal.close": "One string: a session id.",
     "camera.select": "One string: a camera's id, 1 to " + MAX_CAMERA_ID + " characters.",
+    "capture.screenshot": "One optional object, `{ output? }`: the file to write, a path of 1 to " + MAX_PATH + " characters relative to the home (Pictures/Screenshots/Screenshot YYYY-MM-DD HH.MM.SS.png when omitted).",
+    "capture.start": "One optional object, `{ audio?, output? }`: the sound (`none`, `mic` or `system`; `none` when omitted) and the file to write, a path of 1 to " + MAX_PATH + " characters relative to the home (Videos/Screen recordings/Screen recording YYYY-MM-DD HH.MM.SS.mp4 when omitted).",
     "photos.thumbs": "One array: 1 to " + MAX_PHOTO_NAMES + " photo names, each 1 to " + MAX_PHOTO_NAME + " characters, with no `/` and no `..`.",
     "photos.view": "One string: a photo's name, 1 to " + MAX_PHOTO_NAME + " characters, with no `/` and no `..`.",
     "photos.delete": "One string: a photo's name, 1 to " + MAX_PHOTO_NAME + " characters, with no `/` and no `..`.",
@@ -330,6 +334,10 @@ const ANSWERS = {
   "camera.select": "The cameras after the switch `{ current, cameras }`: the viewfinder comes back on the chosen one.",
   "camera.viewfinder": "A string: the viewfinder page's address, from the shell's own loopback server.",
   "camera.take": "`{ path, preview }`: the saved photo's path relative to the home, and the viewfinder's last frame as a JPEG data URL (never logged).",
+  "capture.screenshot": "`{ path }`: the PNG's path relative to the home.",
+  "capture.start": "`{ id }`: the recording's id. Refused with `a screen recording is already running` while one runs, and with `no screen recording tool is installed` when the machine has none.",
+  "capture.stop": "`{ path, seconds }`: the file and how long it ran. The recorder finishes the file before it answers; the app hears `capture.state` `stopped`.",
+  "capture.state": "The recording `{ id, path, audio, startedAt, seconds, state }`, or `null`; also relayed as `capture.state`.",
   "photos.scan": "`null`: Pictures is scanned into the photos' model.",
   "photos.thumbs": "An array of `{ id, data }`: each photo's thumbnail as a JPEG data URL (never logged).",
   "photos.view": "A string: the photo at screen size as a JPEG data URL (never logged).",
@@ -432,6 +440,12 @@ const GROUPS = [
   { namespace: "home", title: "home.*", kinds: "Only a `home` package." },
   { namespace: "keyboard", title: "keyboard.*", kinds: "Only a `keyboard` package." },
   { namespace: "camera", title: "camera.*", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
+  {
+    namespace: "capture",
+    title: "capture.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The screen: a screenshot, and one screen recording at a time with its sound, state and event, behind the asked `screen` permission.",
+  },
   { namespace: "photos", title: "photos.*", kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`)." },
   {
     namespace: "media",

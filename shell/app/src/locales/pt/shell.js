@@ -3,6 +3,7 @@ export default {
     camera: "Câmera",
     microphone: "Microfone",
     location: "Localização",
+    screen: "Sua tela",
     inUse: "{name} em uso",
     quiet: "Não perturbe",
     battery: "Bateria {level}%",
@@ -30,6 +31,7 @@ export default {
     noNotifications: "Sem notificações",
     mute: "Silenciar",
     unmute: "Ativar som",
+    stopRecording: "Parar gravação",
     using: "{who} está usando {permission}",
   },
   tray: {

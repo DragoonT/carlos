@@ -35,6 +35,7 @@ GAME_FAIR = ("winnable", "no-guess")
 KNOWN_USES = (
     "camera",
     "microphone",
+    "screen",
     "location",
     "clipboard-read",
     "bluetooth",

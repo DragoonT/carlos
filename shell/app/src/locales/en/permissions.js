@@ -11,6 +11,7 @@ export default {
   camera: { name: "Camera", sentence: "use the camera" },
   microphone: { name: "Microphone", sentence: "use the microphone" },
   location: { name: "Location", sentence: "know where you are" },
+  screen: { name: "Your screen", sentence: "record your screen" },
   "clipboard-read": { name: "The clipboard", sentence: "read what you copied" },
   bluetooth: { name: "Bluetooth devices", sentence: "connect to a Bluetooth device you pick" },
   notifications: { name: "Notifications", sentence: "send you notifications" },

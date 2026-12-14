@@ -4,7 +4,7 @@
 }
 
 /* A permission in use: a small solid square before the other readings, green for the camera and
-   the microphone, the accent for the location. */
+   the microphone, the accent for the location, red for the screen. */
 [data-size="compact"] :where(carlos-status-bar) .using {
   display: block;
   flex: none;
@@ -19,6 +19,10 @@
 
 [data-size="compact"] :where(carlos-status-bar) .using.location {
   background: var(--color-primary);
+}
+
+[data-size="compact"] :where(carlos-status-bar) .using.screen {
+  background: var(--color-danger);
 }
 
 [data-size="compact"] :where(carlos-status-bar) .using.other {

@@ -10,6 +10,7 @@ import { effect } from "@lightstart/light/signals";
 import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 import { withEscapeKey } from "@lightstart/components/mixins/escape-key.js";
 import clock from "../controllers/clock.js";
+import capture from "../controllers/capture.js";
 import notifications from "../controllers/notifications.js";
 import permissions from "../controllers/permissions.js";
 import quick from "../controllers/quick.js";
@@ -197,6 +198,7 @@ class QuickView extends QuickBase {
     else if (detail.type === "airplane") void quick.toggleAirplane();
     else if (detail.type === "blocking") void quick.toggleBlocking();
     else if (detail.type === "quiet") notifications.setQuiet(!notifications.quiet.value);
+    else if (detail.type === "stop-recording") void capture.stop();
     else if (detail.type === "power") void quick.power();
     else quick.openSettings();
   }
@@ -234,7 +236,7 @@ class QuickView extends QuickBase {
           .using=${using}
           @carlos-quick-head-open=${() => this._onUsing()}></carlos-quick-head>
         <carlos-quick-toggles .wifi=${quick.wifi.value} .bluetooth=${quick.bluetooth.value} .mobile=${quick.mobile.value} .airplane=${quick.airplane.value}
-          .blocking=${quick.blocking.value} .quiet=${notifications.quiet.value}
+          .blocking=${quick.blocking.value} .quiet=${notifications.quiet.value} .recording=${capture.state.value?.state === "recording"}
           @carlos-quick-toggles=${(/** @type {CustomEvent<TogglesEvent>} */ event) => this._onToggles(event.detail)}></carlos-quick-toggles>
         <div class="qs-sliders">
           ${brightness.present ? html`<carlos-quick-slider .kind=${"brightness"} .level=${brightness.level}

@@ -1,6 +1,7 @@
 export default {
   statusbar: {
     camera: "Camera",
+    screen: "Your screen",
     microphone: "Microphone",
     location: "Location",
     inUse: "{name} in use",
@@ -30,6 +31,7 @@ export default {
     noNotifications: "No notifications",
     mute: "Mute",
     unmute: "Unmute",
+    stopRecording: "Stop recording",
     using: "{who} is using the {permission}",
   },
   tray: {

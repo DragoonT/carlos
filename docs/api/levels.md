@@ -8,15 +8,15 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 6 — not released yet
 
-The media library: the system's picker, and the library as rows for apps the person allows.
+The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event.
 
 Added:
 
-- Methods: `files.read`, `files.stat`, `files.write`, `library.get`, `library.list`, `library.scan`, `library.search`, `library.thumbs`, `library.transcript`, `library.update`, `media.pick`.
-- Events: `library.changed`.
+- Methods: `capture.screenshot`, `capture.start`, `capture.state`, `capture.stop`, `files.read`, `files.stat`, `files.write`, `library.get`, `library.list`, `library.scan`, `library.search`, `library.thumbs`, `library.transcript`, `library.update`, `media.pick`.
+- Events: `capture.state`, `library.changed`.
 - Mirrored values: none.
 - Models: none.
-- Capabilities: `files:downloads` (asked), `files:music` (asked), `files:pictures` (asked), `files:videos` (asked), `library:all` (install, privileged), `library:read` (asked), `library:write` (asked).
+- Capabilities: `files:downloads` (asked), `files:music` (asked), `files:pictures` (asked), `files:videos` (asked), `library:all` (install, privileged), `library:read` (asked), `library:write` (asked), `screen` (asked).
 
 ## Level 5 — carlOS 0.6.0
 

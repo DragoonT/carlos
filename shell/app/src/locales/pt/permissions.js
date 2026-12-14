@@ -11,6 +11,7 @@ export default {
   camera: { name: "Câmera", sentence: "usar a câmera" },
   microphone: { name: "Microfone", sentence: "usar o microfone" },
   location: { name: "Localização", sentence: "saber onde você está" },
+  screen: { name: "Sua tela", sentence: "gravar sua tela" },
   "clipboard-read": { name: "A área de transferência", sentence: "ler o que você copiou" },
   bluetooth: { name: "Dispositivos Bluetooth", sentence: "conectar a um dispositivo Bluetooth que você escolher" },
   notifications: { name: "Notificações", sentence: "enviar notificações" },

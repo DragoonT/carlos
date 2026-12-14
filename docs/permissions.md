@@ -24,7 +24,8 @@ declared up front, approved by the person, visible while used, revocable.
 For every request, whatever the way it comes (a host API call, a frame's web permission request, a
 web API carlOS answers itself such as notifications):
 
-1. **Not offered**: a permission carlOS does not offer (MIDI, USB, serial, HID, screen capture, the
+1. **Not offered**: a permission carlOS does not offer (MIDI, USB, serial, HID, a frame's
+   `getDisplayMedia`, the
    motion sensors...) is refused, always, for everyone.
 2. **Not declared**: an installed app asking for a permission its record's `uses` does not list is
    refused, and the refusal is logged with what to declare. A component (lock, home, keyboard) can
@@ -104,6 +105,7 @@ ways it can be asked for.
 | `camera` | `getUserMedia` video | asked | yes |
 | `microphone` | `getUserMedia` audio | asked | yes |
 | `location` | `navigator.geolocation` | asked | yes |
+| `screen` | host API `capture.*` (a screenshot or a screen recording) | asked | yes |
 | `clipboard-read` | reading the clipboard (`navigator.clipboard.read*`) | asked | no |
 | `bluetooth` | the carlOS Bluetooth API and Web Bluetooth (`navigator.bluetooth`), through carlOS's picker | install | no |
 | `notifications` | the web `Notification`, the host API's `notify` | install | no |
@@ -160,8 +162,8 @@ above it:
 
 ## Signs while in use
 
-While an app uses the camera, the microphone or the location, the status bar shows a dot in the
-permission's colour (camera and microphone green, location blue) at its right; quick settings' top
+While an app uses the camera, the microphone, the location or the screen, the status bar shows a dot in
+the permission's colour (camera and microphone green, location blue, screen red) at its right; quick settings' top
 says which app ("WhatsApp is using the microphone"), and a tap there opens the app's permissions.
 The sign stays 3 s after the use ends, so a quick use is still seen.
 
