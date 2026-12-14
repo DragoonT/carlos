@@ -335,8 +335,16 @@ const device = new DeviceState({
   brightness: () => devices.brightness(),
   privacy: () => Promise.resolve(settings.privacy()),
   form: () => devices.form(),
-  setBrightness: (level) => devices.setBrightness(level),
-  setVolume: (level) => devices.setVolume(level),
+  setBrightness: async (level) => {
+    const changed = await devices.setBrightness(level);
+    if (changed.present) settings.saveBrightness(changed.level);
+    return changed;
+  },
+  setVolume: async (level) => {
+    const changed = await devices.setVolume(level);
+    if (changed.present) settings.saveVolume(changed.level);
+    return changed;
+  },
   setMuted: (muted) => devices.setMuted(muted),
   setWifi: (on) => devices.setWifi(on),
   setMobileData: (on) => network.setMobileData(on),
@@ -494,7 +502,10 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
     void opened("photos", photos.open());
     void opened("music", music.open());
     void opened("library", library.open());
-    void opened("settings", settings.open());
+    void opened("settings", settings.open().then(async () => {
+      await settings.restoreLevels(devices);
+      await device.refresh(["brightness", "volume"]);
+    }));
     void opened("installed apps", store.open()).then(() =>
       store.installDefaults().catch((error: Error) => process.stderr.write("carlos-shell: the default apps could not be installed: " + error.message + "\n")),
     );
