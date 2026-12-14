@@ -14,7 +14,7 @@
 import { signal } from "@lightstart/light/signals";
 import { toasts } from "@lightstart/components/feedback/toasts.js";
 
-/** @import { ActiveDialog, AdminNotification, AdminNotificationKind, AdminPageConfig, DialogKind, FileEntry, FilesBackend, StudioLibrary } from "./types.ts" */
+/** @import { ActiveDialog, AdminNotification, AdminNotificationKind, AdminPageConfig, DialogKind, FileEntry, FilesBackend, StudioLibrary, TranscodeAudio } from "./types.ts" */
 
 /** The folder names an admin path may never touch, whatever folder it is in. */
 const FORBIDDEN_SEGMENTS = [".git", "node_modules", ".light", ".deployed"];
@@ -126,6 +126,12 @@ let libraryBackend = null;
 /** The library the app supplied, or null when it has none. */
 export const getLibrary = () => libraryBackend;
 
+/** @type {TranscodeAudio | null} */
+let transcodeBackend = null;
+
+/** The AAC transcoder the app supplied, or null when it has none (a tab falls back to ffmpeg.wasm). */
+export const getTranscode = () => transcodeBackend;
+
 /** @type {unknown} */
 let socialBackend = null;
 
@@ -144,6 +150,7 @@ export const getSocial = () => socialBackend;
  *   config?: Partial<AdminPageConfig>,
  *   library?: StudioLibrary | null,
  *   social?: unknown,
+ *   transcode?: TranscodeAudio | null,
  * }} HostOptions
  */
 
@@ -152,6 +159,7 @@ export const configureHost = (/** @type {HostOptions} */ options) => {
   if (options.files !== undefined) configureFiles(options.files);
   if (options.library !== undefined) libraryBackend = options.library;
   if (options.social !== undefined) socialBackend = options.social;
+  if (options.transcode !== undefined) transcodeBackend = options.transcode;
   const root = typeof options.root === "string" ? options.root : "";
   const given = options.config ?? {};
   const media = typeof options.media === "string" && options.media.length > 0 ? { media: options.media } : {};

@@ -143,6 +143,9 @@ export interface Api {
   cameras(): Cameras;
   /** Use another camera; the viewfinder comes back on it. */
   selectCamera(id: string): Cameras;
+  /** Re-encode a video's audio to AAC in MP4, copying its video stream without re-encoding it;
+    * answers the file written. Both paths are relative to the home. */
+  transcodeAudio(input: string, output: string): TranscodeResult;
   /** Start the viewfinder for a scan (as a watching page does); a second start does not attach twice. */
   scanStart(): void;
   /** The next viewfinder frame after `after`, its JPEG base64, or null when none came within about
@@ -1057,6 +1060,24 @@ export interface CaptureState {
 export interface Cameras {
   current: string;
   cameras: { id: string; label: string }[];
+/** The file an audio transcode wrote, relative to the home. */
+export interface TranscodeResult {
+  path: string;
+}
+
+/** An audio transcode as it runs: the files, how much is encoded, and how it ended. */
+export interface TranscodeProgress {
+  /** The input file, relative to the home. */
+  input: string;
+  /** The output file, relative to the home. */
+  output: string;
+  /** How much of the sound has been encoded, 0 to 100. */
+  pct: number;
+  state: "running" | "done" | "failed";
+  /** Why it failed, in plain words, when it did. */
+  reason?: string;
+}
+
 }
 
 /** A frame a scan reads: its place in the viewfinder's run and its JPEG, base64. */
@@ -1676,6 +1697,8 @@ export interface Events {
   shortcut: string;
   /** The power key is turning the screen off in a moment: the page fades it to black first. */
   screenFading: boolean;
+  /** A video's audio being re-encoded to AAC, and how it ended. */
+  transcode: TranscodeProgress;
   terminal: TerminalEvent;
   /** A line of an AI relay's streamed turn, or its end. */
   ai: AiEvent;

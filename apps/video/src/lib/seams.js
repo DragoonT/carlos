@@ -52,6 +52,19 @@ captureEvent.on((value) => {
   recorder.state.value = value === null ? null : /** @type {CaptureState} */ (objectOf(value));
 });
 
+/** The renderer's transcoding job, while it runs: the output it waits for and its progress sink. @type {{ output: string, onProgress: (progress: number) => void } | null} */
+let transcodeJob = null;
+
+/** The `media.transcode` occurrences carlOS relays. @type {import("@lightstart/light/signals").Emitter<unknown>} */
+const transcodeEvent = event();
+transcodeEvent.on((value) => {
+  if (transcodeJob === null) return;
+  const progress = objectOf(value);
+  if (textOf(progress["output"]) !== transcodeJob.output) return;
+  const pct = typeof progress["pct"] === "number" ? progress["pct"] : 0;
+  transcodeJob.onProgress(Math.max(0, Math.min(1, pct / 100)));
+});
+
 /** @param {unknown} caught @returns {string} */
 const messageOf = (caught) => (caught instanceof Error ? caught.message : String(caught));
 
@@ -250,6 +263,41 @@ export const stopScreenRecording = async () => {
 };
 
 /**
+ * Studio's AAC step through carlOS: the rendered MP4 is written inside the app's
+ * folder, `media.transcode` rewrites its sound as AAC, and the answer is read
+ * back and the temporary files removed. The progress carlOS relays moves the
+ * renderer's bar.
+ * @param {Carlos} carlos
+ * @param {import("@carlos/studio/host/types.ts").FilesBackend} backend
+ * @returns {(blob: Blob, onProgress?: (progress: number) => void) => Promise<Blob>}
+ */
+const transcodeFor = (carlos, backend) => async (blob, onProgress) => {
+  const id = "transcode-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  const input = `${ROOT}/${MEDIA}/${id}.mp4`;
+  const output = `${ROOT}/${MEDIA}/${id}-aac.mp4`;
+  transcodeJob = onProgress === undefined ? null : { output, onProgress };
+  try {
+    await backend.write(input, blob);
+    await carlos.request("media.transcode", [{ path: input, to: output }]);
+    const result = await backend.readBlob(output);
+    if (result === null) throw new Error("the transcoded file came back empty");
+    return result;
+  } finally {
+    transcodeJob = null;
+    try {
+      await backend.delete(input);
+    } catch {
+      // The temporary input is already gone.
+    }
+    try {
+      await backend.delete(output);
+    } catch {
+      // The temporary output is already gone.
+    }
+  }
+};
+
+/**
  * Configure Studio's host at once over memory, then seed it and, when carlOS
  * offers its files, replace the backend. Answers when the demo is seeded, so
  * the app starts only once a project can be read.
@@ -273,13 +321,20 @@ const connect = async () => {
   } else {
     recorder.unavailable.value = "";
     captureCarlos = carlos;
-    relay(carlos.port, { "capture.state": captureEvent });
+    relay(carlos.port, { "capture.state": captureEvent, "media.transcode": transcodeEvent });
     void refreshCaptureState();
   }
   if (level < LEVEL || !granted(carlos, "files:videos")) return;
   const backend = carlosFiles(carlos);
   const live = libraryFor(carlos, true, backend);
-  configureHost({ files: backend, root: ROOT, media: MEDIA, config: { title: "Video", folders: [ROOT] }, library: live.library });
+  configureHost({
+    files: backend,
+    root: ROOT,
+    media: MEDIA,
+    config: { title: "Video", folders: [ROOT] },
+    library: live.library,
+    transcode: transcodeFor(carlos, backend),
+  });
   if (state !== null) state.pick = live.pick;
 };
 

@@ -132,6 +132,15 @@ export interface ContributedTask {
   done?: boolean;
 }
 
+/** A video's sound being re-encoded to AAC, as `media.transcode` relays it. */
+export interface TranscodeProgress {
+  input: string;
+  output: string;
+  pct: number;
+  state: "running" | "done" | "failed";
+  reason?: string;
+}
+
 /** A screen recording, as `capture.state` answers and relays it. */
 export interface CaptureState {
   id: string;
@@ -598,6 +607,7 @@ export interface CarlosRequest {
   "bluetooth.notify": { args: [{ device: string; service: string; characteristic: string; on: boolean }]; answer: BluetoothAppResult };
   "live.set": { args: [state: LiveState | null]; answer: true };
   "media.pick": { args: [input?: MediaPick]; answer: { items: MediaItem[] } };
+  "media.transcode": { args: [{ path: string; to?: string }]; answer: { path: string } };
   "library.list": { args: [options?: LibraryListOptions]; answer: LibraryList };
   "library.search": { args: [{ query: string; limit?: number }]; answer: LibraryItem[] };
   "library.get": { args: [{ hash: string } | { path: string }]; answer: LibraryItemDetail | null };
@@ -637,6 +647,7 @@ export interface CarlosEvent {
   "library.changed": LibraryChange;
   "library.transcribe": TranscribeJob;
   "capture.state": CaptureState;
+  "media.transcode": TranscodeProgress;
   "tasks.done": { id: string };
 }
 

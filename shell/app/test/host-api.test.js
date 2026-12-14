@@ -65,6 +65,8 @@ import {
   readWorkoutStart,
   readWorkoutUpdate,
   readMediaPick,
+  readMediaTranscode,
+  defaultTranscodeOutput,
   readLibraryGet,
   readLibraryList,
   readLibrarySearch,
@@ -282,6 +284,7 @@ describe("the host API's methods and capabilities", () => {
       assert.equal(capabilityOf(method), "bluetooth", method);
     assert.equal(capabilityOf("live.set"), "live");
     assert.equal(capabilityOf("media.pick"), null);
+    assert.equal(capabilityOf("media.transcode"), "files:all");
     for (const method of ["library.list", "library.search", "library.get", "library.thumbs"]) assert.equal(capabilityOf(method), "library:read", method);
     assert.equal(capabilityOf("library.update"), "library:write");
     assert.equal(capabilityOf("library.scan"), "library:all");
@@ -400,7 +403,7 @@ describe("the host API's methods and capabilities", () => {
       "home.live",
       "home.live.action",
     ]);
-    const level6 = new Set(["media.pick", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
+    const level6 = new Set(["media.pick", "media.transcode", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
     assert.equal(API_LEVEL, 6);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
@@ -964,6 +967,13 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("media.pick", [{ multiple: "yes" }]), "media.pick's multiple must be a boolean");
     assert.equal(argumentError("media.pick", [{ max: 0 }]), "media.pick's max is a whole number from 1 to " + String(MAX_MEDIA_PICK));
     assert.equal(argumentError("media.pick", [{ max: MAX_MEDIA_PICK + 1 }]), "media.pick's max is a whole number from 1 to " + String(MAX_MEDIA_PICK));
+
+    assert.deepEqual(readMediaTranscode([{ path: "Videos/in.mp4" }]), { value: { path: "Videos/in.mp4" } });
+    assert.deepEqual(readMediaTranscode([{ path: "Videos/in.mp4", to: "Videos/out.mp4" }]), { value: { path: "Videos/in.mp4", to: "Videos/out.mp4" } });
+    assert.equal(defaultTranscodeOutput("Videos/in.mp4"), "Videos/in-aac.mp4");
+    assert.equal(argumentError("media.transcode", []), "media.transcode takes one object");
+    assert.equal(argumentError("media.transcode", [{ path: "" }]), "media.transcode's path is a path of 1 to 4096 characters, relative to the home, with no NUL");
+    assert.equal(argumentError("media.transcode", [{ path: "Videos/in.mp4", to: "Videos/in.mp4" }]), "media.transcode's to must be another file");
 
     assert.deepEqual(readLibraryList([]), { value: {} });
     assert.deepEqual(readLibraryList([{ kind: "image", sort: "name", offset: 0, limit: 10 }]), { value: { kind: "image", sort: "name", offset: 0, limit: 10 } });

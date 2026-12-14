@@ -1493,6 +1493,18 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     return Promise.resolve({ path: capture.path, seconds });
   });
   app.handle("captureState", () => Promise.resolve(captureView()));
+  // Transcoding: the demo copies the file under its new name and reports it done at once.
+  app.handle("transcodeAudio", (args: unknown[]) => {
+    const input = str(args, 0);
+    const named = str(args, 1);
+    const output = named.length > 0 ? named : input.replace(/\.[^./]+$/, "") + "-aac.mp4";
+    if (input === output) throw new Error("the output must be another file");
+    const data = readFile(input, "bytes").data ?? "";
+    writeFile(output, null, data);
+    app.emit("transcode", { input, output, pct: 0, state: "running" });
+    app.emit("transcode", { input, output, pct: 100, state: "done" });
+    return Promise.resolve({ path: output });
+  });
 
   // Photos: `data/photos/` when it has images, otherwise the gradients.
   const photoSet = env.photos ?? gradientPhotos(now);

@@ -8,12 +8,12 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 6 — not released yet
 
-The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event. Tasks: an app's tasks contributed to Tasks, and the person's ticks relayed to it.
+The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event. Media: a video's sound re-encoded to AAC through the backend. Tasks: an app's tasks contributed to Tasks, and the person's ticks relayed to it.
 
 Added:
 
-- Methods: `capture.screenshot`, `capture.start`, `capture.state`, `capture.stop`, `files.read`, `files.stat`, `files.write`, `library.get`, `library.list`, `library.scan`, `library.search`, `library.thumbs`, `library.transcribe`, `library.transcribeState`, `library.transcript`, `library.update`, `media.pick`, `tasks.contribute`, `tasks.contributed`.
-- Events: `capture.state`, `library.changed`, `library.transcribe`, `tasks.done`.
+- Methods: `capture.screenshot`, `capture.start`, `capture.state`, `capture.stop`, `files.read`, `files.stat`, `files.write`, `library.get`, `library.list`, `library.scan`, `library.search`, `library.thumbs`, `library.transcribe`, `library.transcribeState`, `library.transcript`, `library.update`, `media.pick`, `media.transcode`, `tasks.contribute`, `tasks.contributed`.
+- Events: `capture.state`, `library.changed`, `library.transcribe`, `media.transcode`, `tasks.done`.
 - Mirrored values: none.
 - Models: none.
 - Capabilities: `files:documents` (asked), `files:downloads` (asked), `files:music` (asked), `files:pictures` (asked), `files:videos` (asked), `library:all` (install, privileged), `library:read` (asked), `library:write` (asked), `screen` (asked), `tasks:contribute` (install).

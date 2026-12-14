@@ -37,9 +37,9 @@ these pieces fit together updates this file in the same commit (`AGENTS.md`).
 ┌─ the backend (shell/: TypeScript, one static binary from scriptc) ───────────────────────────┐
 │  host: ServiceHost (methods with checked arguments, declared events), run, readJson/writeJson,│
 │        platform facts, the loopback server (the page, keyed streams)                          │
-│  services: files · photos · music · camera · me · auth · messages · contacts · calls · modem ·│
-│            tasks · devices · network · session · power · settings · security · store ·        │
-│            terminal · memory · passwords · shell · ai · voice · webmcp                         │
+│  services: files · photos · music · camera · capture · transcode · me · auth · messages ·     │
+│            contacts · calls · modem · tasks · devices · network · session · power · settings ·│
+│            security · store · terminal · memory · passwords · shell · ai · voice · webmcp     │
 └──────────────────────────────────────────────────────────────────────────────────────────────┘
                                                 │
           Alpine Linux 3.24 (OpenRC) or postmarketOS v26.06 (systemd), from apk packages
@@ -162,6 +162,13 @@ never reaches it: only the page's own context at the page's origin may post on i
   allows and `media.pick` through the system's picker, a seam until its sheet is drawn; the
   loopback server streams a picked or `library:read` app's files from `/.carlos/media/<hash>` on
   its own origin, and answers anything else 404.
+- **Transcoding** (`shell/src/transcode.ts`): a video's sound becomes AAC in an MP4 with its video
+  stream copied, so Studio's Opus output (which WhatsApp and iOS Photos reject) becomes one they
+  take. The backend runs GStreamer (`qtdemux` or `matroskademux`, the sound decoded, the first AAC
+  encoder installed — `avenc_aac`, `fdkaacenc` or `voaacenc` — and `mp4mux` with `faststart`), or
+  ffmpeg when there is no GStreamer encoder. Both files are held inside the home, one job runs at a
+  time, the carlOS API's level 6 serves it as `media.transcode` to an app that may read and write
+  the files, progress arrives as `media.transcode`, and the library is told the file written.
 - **Fitness** ([docs/fitness.md](docs/fitness.md), the carlOS API's level 5): `workout.ts` runs the
   one workout on the phone for the app that started it: a logind sleep inhibitor from start to end
   (`suspend.ts`, through `elogind-inhibit` or `systemd-inhibit`; the session's auto-suspend loop

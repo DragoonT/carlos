@@ -163,6 +163,7 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `media.seek` | 2 | `media` — Your music (install; allowed at install, not prompted) | One number: a ratio from 0 to 1. | `null`: the player seeks to the ratio of the track. Also mirrored as `media.now`. |
 | `media.shuffle` | 2 | `media` — Your music (install; allowed at install, not prompted) | One boolean: on or off. | `null`: shuffle is turned on or off. Also mirrored as `media.now`. |
 | `media.toggle` | 2 | `media` — Your music (install; allowed at install, not prompted) | Takes no arguments. | `null`: the player pauses if it was playing, else plays. Also mirrored as `media.now`. |
+| `media.transcode` | 6 | `files:all` for the home, or one of `files:pictures` (Pictures), `files:downloads` (Downloads), `files:videos` (Videos), `files:music` (Music), `files:documents` (Documents) for a path inside that folder | One object, `{ path, to? }`: the video to re-encode the sound of, a path of 1 to 4096 characters relative to the home, and the MP4 to write (the same name with `-aac.mp4` when omitted). | `{ path }`: the MP4 written, relative to the home. The video stream is copied and the sound becomes AAC; the files must both be inside a folder the app holds, and the app hears `media.transcode` while it runs. Refused with plain words when no GStreamer AAC encoder or ffmpeg is installed. |
 
 ## library.*
 
@@ -426,6 +427,12 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 |---|---|---|---|
 | `lock.pin` | 1 | `lockscreen` | The PIN as it is entered. |
 | `lock.wake` | 1 | `lockscreen` | `null`: the screen woke. |
+
+### media
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `media.transcode` | 6 | `shell`, `site`, `pwa`, `light` | A transcode `{ input, output, pct, state, reason? }`: `state` is `running`, `done` or `failed`; to the app whose job it is. |
 
 ### messages
 

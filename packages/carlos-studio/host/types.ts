@@ -101,6 +101,12 @@ export interface StudioGenerateActions {
   items: { value: LibraryGenerateAction[] };
 }
 
+/**
+ * The AAC transcoder an app provides through `configureHost({ transcode })`: an MP4 Blob whose
+ * sound becomes AAC, reporting its progress from 0 to 1. A tab with no host falls back to ffmpeg.wasm.
+ */
+export type TranscodeAudio = (input: Blob, onProgress?: (progress: number) => void) => Promise<Blob>;
+
 /** The small library interface carlOS provides through `configureHost({ library })`. */
 export interface StudioLibrary {
   generateActions?: StudioGenerateActions;

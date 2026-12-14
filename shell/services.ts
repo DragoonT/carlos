@@ -20,6 +20,7 @@ import { Importers, importersService } from "./src/importers.ts";
 import type { Camera } from "./src/camera.ts";
 import { cameraService } from "./src/camera.ts";
 import { Capture, captureService } from "./src/capture.ts";
+import { Transcode, transcodeService } from "./src/transcode.ts";
 import type { Me } from "./src/me.ts";
 import { meService } from "./src/me.ts";
 import type { Auth } from "./src/auth.ts";
@@ -73,6 +74,7 @@ export interface Parts {
   importers?: Importers;
   camera: Camera;
   capture?: Capture;
+  transcode?: Transcode;
   me: Me;
   auth: Auth;
   messages: Messages;
@@ -104,6 +106,7 @@ export const composeServices = (parts: Parts): Service[] => {
   const transcribe = parts.transcribe ?? new Transcribe({ home: parts.files.home, dir: stateDir, library, emit: (event, value) => parts.app.emit(event, value) });
   const importers = parts.importers ?? new Importers({ home: parts.files.home, passwords: parts.passwords, library });
   const capture = parts.capture ?? new Capture({ home: parts.files.home, library, emit: (event, value) => parts.app.emit(event, value) });
+  const transcode = parts.transcode ?? new Transcode({ home: parts.files.home, library, emit: (event, value) => parts.app.emit(event, value) });
   const gatt = parts.gatt ?? new BluetoothGatt({ dir: stateDir, emit: (event, value) => parts.app.emit(event, value) });
   const heart = parts.heart ?? new Heart({ dir: stateDir, workout, gatt, emit: (event, value) => parts.app.emit(event, value) });
   const bluetooth = parts.bluetooth ?? new Bluetooth({ emit: (event, value) => parts.app.emit(event, value) });
@@ -118,6 +121,7 @@ export const composeServices = (parts: Parts): Service[] => {
     importersService(importers),
     cameraService(parts.camera, parts.photos),
     captureService(capture),
+    transcodeService(transcode),
     meService(parts.me),
     authService(parts.auth),
     messagesService(parts.messages),

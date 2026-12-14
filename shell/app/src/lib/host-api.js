@@ -126,7 +126,7 @@ export const LEVELS = Object.freeze({
   }),
   6: Object.freeze({
     released: null,
-    summary: "The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event. Tasks: an app's tasks contributed to Tasks, and the person's ticks relayed to it.",
+    summary: "The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event. Media: a video's sound re-encoded to AAC through the backend. Tasks: an app's tasks contributed to Tasks, and the person's ticks relayed to it.",
   }),
 });
 
@@ -273,6 +273,7 @@ export const CAPABILITIES = Object.freeze({
   "bluetooth.notify": "bluetooth",
   "live.set": "live",
   "media.pick": null,
+  "media.transcode": "files:all",
   "library.list": "library:read",
   "library.search": "library:read",
   "library.get": "library:read",
@@ -405,6 +406,7 @@ export const METHOD_LEVELS = Object.freeze({
   "home.live": 5,
   "home.live.action": 5,
   "media.pick": 6,
+  "media.transcode": 6,
   "library.list": 6,
   "library.search": 6,
   "library.get": 6,
@@ -1534,6 +1536,42 @@ export const readMediaPick = (args) => {
 };
 
 /**
+ * The file a transcode writes when the caller names none: the input's name with `-aac.mp4`.
+ * @param {string} input
+ * @returns {string}
+ */
+export const defaultTranscodeOutput = (input) => {
+  const at = input.lastIndexOf("/");
+  const dir = at < 0 ? "" : input.slice(0, at + 1);
+  const name = at < 0 ? input : input.slice(at + 1);
+  const dot = name.lastIndexOf(".");
+  const base = dot > 0 ? name.slice(0, dot) : name;
+  return dir + base + "-aac.mp4";
+};
+
+/**
+ * A video to re-encode the sound of, checked: its path and the file to write.
+ * @param {unknown[]} args
+ * @returns {{ value: { path: string, to?: string } } | { error: string }}
+ */
+export const readMediaTranscode = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "media.transcode takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  if (!isFilePath(record.path))
+    return { error: "media.transcode's path is a path of 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL" };
+  /** @type {{ path: string, to?: string }} */
+  const value = { path: /** @type {string} */ (record.path) };
+  if (record.to !== undefined) {
+    if (!isFilePath(record.to))
+      return { error: "media.transcode's to is a path of 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL" };
+    if (record.to === record.path) return { error: "media.transcode's to must be another file" };
+    value.to = /** @type {string} */ (record.to);
+  }
+  return { value };
+};
+
+/**
  * A library hash, checked.
  * @param {unknown} value
  * @param {string} method
@@ -1974,6 +2012,10 @@ export const argumentError = (method, args) => {
   }
   if (method === "media.pick") {
     const read = readMediaPick(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "media.transcode") {
+    const read = readMediaTranscode(args);
     return "error" in read ? read.error : null;
   }
   if (method === "library.list") {

@@ -1,5 +1,6 @@
 import { FFmpeg } from "../vendor/ffmpeg.js";
 import { appUrl } from "@lightstart/app/base.ts";
+import { getTranscode } from "../host/index.js";
 
 const WORKER_URL = appUrl("/vendor/ffmpeg-worker.js");
 const CORE_JS_URL = appUrl("/vendor/modules/@ffmpeg/core/dist/esm/ffmpeg-core.js");
@@ -40,6 +41,8 @@ export const ensureFfmpeg = async (onLog) => {
  * @returns {Promise<Blob>}
  */
 export const transcodeAudioToAac = async (mp4Blob, onProgress) => {
+  const hostTranscode = getTranscode();
+  if (hostTranscode !== null) return await hostTranscode(mp4Blob, onProgress);
   const ff = await ensureFfmpeg((msg) => {
     if (/error|Error/.test(msg)) console.warn("[ffmpeg]", msg);
   });

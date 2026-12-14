@@ -291,6 +291,15 @@
       ],
       "level": 1
     },
+    "media.transcode": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
     "messages.onSend": {
       "kinds": [
         "shell",
@@ -1263,6 +1272,16 @@
         "light"
       ],
       "level": 2
+    },
+    "media.transcode": {
+      "capability": "files:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
     },
     "messages.compose": {
       "capability": null,

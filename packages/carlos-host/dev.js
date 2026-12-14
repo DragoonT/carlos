@@ -77,6 +77,7 @@ const METHODS = [
   "files.write",
   "files.stat",
   "media.pick",
+  "media.transcode",
   "library.list",
   "library.search",
   "library.get",
@@ -441,6 +442,13 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
       return { kind: "file", size: bytes.length, mtime: Date.now() };
     },
     "media.pick": () => ({ items: libraryItems.slice(0, 2).map(libraryItem) }),
+    "media.transcode": (/** @type {unknown} */ payload) => {
+      const record = objectOf(payload);
+      const path = String(record["path"] ?? "");
+      const to = typeof record["to"] === "string" ? record["to"] : path.replace(/\.[^./]+$/, "") + "-aac.mp4";
+      setTimeout(() => events["media.transcode"].emit({ input: path, output: to, pct: 100, state: "done" }), 0);
+      return { path: to };
+    },
     "library.list": () => ({ items: libraryItems.map(libraryItem), total: libraryItems.length }),
     "library.search": (/** @type {unknown} */ payload) => {
       const query = String(objectOf(payload)["query"] ?? "").toLowerCase();
@@ -532,7 +540,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   }
 
   /** @type {Record<string, import("@lightstart/light/signals").Emitter<unknown>>} */
-  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event(), "tasks.done": event() };
+  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event(), "media.transcode": event(), "tasks.done": event() };
   const channel = new MessageChannel();
   const served = channel.port1;
   const page = channel.port2;

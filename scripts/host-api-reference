@@ -79,6 +79,7 @@ const EVENTS = {
   "lock.pin": { kinds: ["lockscreen"], level: 1, value: "The PIN as it is entered." },
   "lock.wake": { kinds: ["lockscreen"], level: 1, value: "`null`: the screen woke." },
   "capture.state": { kinds: APP_KINDS, level: 6, value: "A screen recording `{ id, path, audio, startedAt, seconds, state, reason? }`, or its end: `state` is `recording`, `stopped` or `failed`." },
+  "media.transcode": { kinds: APP_KINDS, level: 6, value: "A transcode `{ input, output, pct, state, reason? }`: `state` is `running`, `done` or `failed`; to the app whose job it is." },
   "app.paused": { kinds: APP_KINDS, level: 3, value: "`null`: the app's window stopped being visible." },
   "app.resumed": { kinds: APP_KINDS, level: 3, value: "`null`: the app's window is visible again." },
   "stores.event": { kinds: APP_KINDS, level: 2, value: "`{ model, action, row }`: a served model's change." },
@@ -281,6 +282,7 @@ const buildArguments = (api) => {
     "bluetooth.notify": "One object: `{ device, service, characteristic, on }`, the device's address, the service and characteristic UUIDs, and whether to start or stop its notifications.",
     "live.set": "One object, `{ label, text, action? }` (a label of at most " + MAX_LIVE_LABEL + " characters, a text of at most " + MAX_LIVE_TEXT + ", and an action `{ id, label }` with an id of at most " + MAX_LIVE_ACTION + " and a label of at most " + MAX_LIVE_ACTION_LABEL + "), or `null` to clear it.",
     "media.pick": "One optional object, `{ kinds?, multiple?, max? }`: the kinds to show (any of " + list(MEDIA_KINDS) + ", all when omitted), whether more than one may be picked, and how many at most (" + String(1) + " to " + MAX_MEDIA_PICK + ").",
+    "media.transcode": "One object, `{ path, to? }`: the video to re-encode the sound of, a path of 1 to " + MAX_PATH + " characters relative to the home, and the MP4 to write (the same name with `-aac.mp4` when omitted).",
     "library.list": "One optional object, `{ kind?, query?, tag?, sort?, offset?, limit? }`: a kind (any of " + list(MEDIA_KINDS) + "), words of at most " + MAX_LIBRARY_QUERY + " characters, a tag, `recent` or `name`, an offset from 0 and a page of 1 to " + MAX_LIBRARY_LIMIT + ".",
     "library.search": "One object, `{ query, limit? }`: words of 1 to " + MAX_LIBRARY_QUERY + " characters and at most " + MAX_LIBRARY_LIMIT + " items.",
     "library.get": "One object: `{ hash }`, an item's 24 lowercase hex hash, or `{ path }`, a file's path of 1 to " + MAX_PATH + " characters relative to the home.",
@@ -433,6 +435,7 @@ const ANSWERS = {
   "bluetooth.notify": "`{ ok, reason }`: whether the characteristic's notifications start or stop; values then arrive as `bluetooth.value`.",
   "live.set": "`true`: the app's one live line is set; `null` clears it.",
   "media.pick": "`{ items }`: each item the person picked, `{ hash, kind, mime, name, title, width?, height?, duration?, url }`, where `url` is on the app's own origin and streams the file while it holds the grant.",
+  "media.transcode": "`{ path }`: the MP4 written, relative to the home. The video stream is copied and the sound becomes AAC; the files must both be inside a folder the app holds, and the app hears `media.transcode` while it runs. Refused with plain words when no GStreamer AAC encoder or ffmpeg is installed.",
   "library.list": "`{ items, total }`: the items the filters matched, each with a `url` on the app's own origin, and how many matched before the page.",
   "library.search": "An array of items ranked by where the words matched: title and tags, then the name, then a transcript; each with a `url`.",
   "library.get": "One item with every relative path and its notes, with a `url`, or `null` (also when the path is not in the library).",
@@ -811,7 +814,7 @@ const buildReference = (api, permissions, modelCaps) => {
   const surface = buildSurface(api, permissions, modelCaps);
   const methods = Object.keys(CAPABILITIES);
   const ARGUMENTS = buildArguments(api);
-  const SCOPED_FILES = new Set(["files.list", "files.createFolder", "files.remove", "files.rename", "files.read", "files.write", "files.stat"]);
+  const SCOPED_FILES = new Set(["files.list", "files.createFolder", "files.remove", "files.rename", "files.read", "files.write", "files.stat", "media.transcode"]);
   const scopedWords = Object.keys(FILE_SCOPES ?? {})
     .map((id) => "`" + id + "` (" + FILE_SCOPES[id] + ")")
     .join(", ");

@@ -59,6 +59,8 @@ import {
   readLibraryUpdate,
   readLive,
   readMediaPick,
+  readMediaTranscode,
+  defaultTranscodeOutput,
   readWorkoutAnnounce,
   readWorkoutSamples,
   readWorkoutStart,
@@ -148,7 +150,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, tasksDone?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -251,6 +253,8 @@ class HostApi extends Controller {
   _shellLiveActions = new Map();
   /** Bumped when a `live` line is set or cleared, so the mirrored lists follow. */
   _liveChanged = signal(0);
+  /** The app whose transcode is running, by the output file it writes. @type {Map<string, string>} */
+  _transcodes = new Map();
   /** @type {Map<string, HostSession>} */
   _sessions = new Map();
   /** The values a session may follow, owned here; a session is told one when it says hello. @type {Record<string, Signal<unknown>>} */
@@ -354,6 +358,7 @@ class HostApi extends Controller {
     const libraryChanged = backend().on("libraryChanged", (value) => this._libraryChanged(value));
     const transcribe = backend().on("transcribe", (value) => this._transcribeChanged(value));
     const captureState = backend().on("capture", (value) => this._captureChanged(value));
+    const transcodeState = backend().on("transcode", (value) => this._transcodeChanged(value));
     this.$own(workoutState);
     this.$own(workoutControl);
     this.$own(workoutSample);
@@ -363,6 +368,7 @@ class HostApi extends Controller {
     this.$own(libraryChanged);
     this.$own(transcribe);
     this.$own(captureState);
+    this.$own(transcodeState);
     void backend()
       .call.workoutState()
       .then((state) => {
@@ -550,9 +556,10 @@ class HostApi extends Controller {
       const libraryChanged = /** @type {Emitter<unknown>} */ (event());
       const transcribe = /** @type {Emitter<unknown>} */ (event());
       const captureState = /** @type {Emitter<unknown>} */ (event());
+      const transcodeState = /** @type {Emitter<unknown>} */ (event());
       const tasksDone = /** @type {Emitter<unknown>} */ (event());
-      session.events = { ...(session.events ?? {}), libraryChanged, transcribe, captureState, tasksDone };
-      session.stops.push(relay(port, { "library.changed": libraryChanged, "library.transcribe": transcribe, "capture.state": captureState, "tasks.done": tasksDone }));
+      session.events = { ...(session.events ?? {}), libraryChanged, transcribe, captureState, transcodeState, tasksDone };
+      session.stops.push(relay(port, { "library.changed": libraryChanged, "library.transcribe": transcribe, "capture.state": captureState, "media.transcode": transcodeState, "tasks.done": tasksDone }));
     }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
@@ -999,6 +1006,18 @@ class HostApi extends Controller {
     let capability = method === "people.save" && granted.includes("people:provide") ? "people:provide" : capabilityOf(method);
     // `library:all` (a system app's) holds what `library:read` and `library:write` hold.
     if ((capability === "library:read" || capability === "library:write") && granted.includes("library:all")) capability = "library:all";
+    // A transcode reads its input and writes its output by the same folder-scoped files permission.
+    if (method === "media.transcode") {
+      const read = readMediaTranscode(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const output = read.value.to ?? defaultTranscodeOutput(read.value.path);
+      await this._filesScope(session, read.value.path, granted);
+      await this._filesScope(session, output, granted);
+      capability = null;
+    }
     if (SCOPED_FILES.has(method)) {
       scope = await this._filesScope(session, scopedFilePath(method, args), granted);
       capability = null;
@@ -1193,9 +1212,22 @@ class HostApi extends Controller {
         throw new Error(read.error);
       }
       value = await backend().call.captureStart(/** @type {import("../../../contract.ts").CaptureStartInput} */ (read.value));
-    } else if (method === "capture.stop") value = await backend().call.captureStop();
+    }     else if (method === "capture.stop") value = await backend().call.captureStop();
     else if (method === "capture.state") value = await backend().call.captureState();
-    else if (method === "photos.scan") value = await hostMedia.scan();
+    else if (method === "media.transcode") {
+      const read = readMediaTranscode(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const output = read.value.to ?? defaultTranscodeOutput(read.value.path);
+      this._transcodes.set(output, session.record.id);
+      try {
+        value = await backend().call.transcodeAudio(read.value.path, output);
+      } finally {
+        this._transcodes.delete(output);
+      }
+    } else if (method === "photos.scan") value = await hostMedia.scan();
     else if (method === "photos.thumbs") value = await hostMedia.thumbs(/** @type {string[]} */ (args[0]));
     else if (method === "photos.view") value = await hostMedia.view(/** @type {string} */ (args[0]));
     else if (method === "photos.delete") value = await hostMedia.remove(/** @type {string} */ (args[0]));
@@ -1918,6 +1950,21 @@ class HostApi extends Controller {
       const granted = apps.byId(session.record.id)?.granted ?? session.record.granted;
       if (granted.includes("screen")) session.events?.captureState?.emit(value);
     }
+  }
+
+  /**
+   * Pass a transcode's progress to the app whose job it is, and to no other.
+   * @param {unknown} value
+   */
+  _transcodeChanged(value) {
+    const record = typeof value === "object" && value !== null ? /** @type {Record<string, unknown>} */ (value) : {};
+    const output = typeof record["output"] === "string" ? record["output"] : "";
+    if (output.length === 0) return;
+    const app = this._transcodes.get(output);
+    if (app === undefined) return;
+    const session = this._sessions.get(app);
+    if (session === undefined || apiOf(session.record) < 6) return;
+    session.events?.transcodeState?.emit(value);
   }
 
   /**

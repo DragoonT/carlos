@@ -60,6 +60,10 @@ until this map is agreed.
   `docs/privacy.md` once they can reach the network; mediabunny (esm.sh), ffmpeg.wasm and ONNX
   Runtime's WASM (jsDelivr) vendored into the apps instead of fetched at run time (named in
   `docs/privacy.md` meanwhile).
+- **2026-12-14, step 2's AAC path**: Studio's Opus output becomes AAC through the backend rather
+  than ffmpeg.wasm: `shell/src/transcode.ts` re-encodes the sound with GStreamer (or ffmpeg) and
+  copies the video, the carlOS API's level 6 serves it as `media.transcode`, and Video's seams ask
+  for it; ffmpeg.wasm stays only as the fallback in a tab.
 - **The Video spike** (`apps/video`, 995b8102), below, is now the app.
 
 ## What exists
