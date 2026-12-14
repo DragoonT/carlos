@@ -1501,6 +1501,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     const item = libraryByHash.get(str(args, 0));
     return Promise.resolve(item === undefined ? null : "/home/demo/" + item.path);
   });
+  app.handle("libraryGrants", () => Promise.resolve(true));
 
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.

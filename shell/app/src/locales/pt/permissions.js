@@ -40,4 +40,7 @@ export default {
   "fitness:read": { name: "Seu histórico de fitness", sentence: "ler seus treinos, rotas ou frequência cardíaca" },
   "fitness:write": { name: "Seu histórico de fitness", sentence: "adicionar treinos, rotas ou frequência cardíaca" },
   live: { name: "Estado ao vivo", sentence: "mostrar o que ele está fazendo na sua tela inicial e de bloqueio, com uma ação" },
+  "library:read": { name: "Sua biblioteca de mídia", sentence: "ver suas fotos, vídeos e sons" },
+  "library:write": { name: "Sua biblioteca de mídia", sentence: "alterar títulos, tags e notas na sua biblioteca de mídia" },
+  "library:all": { name: "Toda a sua mídia", sentence: "ler e alterar cada item da sua biblioteca de mídia" },
 };

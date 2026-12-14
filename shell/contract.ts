@@ -99,6 +99,8 @@ export interface Api {
   libraryScan(): LibraryChange;
   /** The item's current absolute path, or null when it is gone or leaves the home. */
   libraryResolve(hash: string): string | null;
+  /** What an app may read from `/.carlos/media/`: its hashes, and "*" when it may read any item. */
+  libraryGrants(app: string, hashes: string[]): boolean;
   /** The phone's cameras and the one in use. */
   cameras(): Cameras;
   /** Use another camera; the viewfinder comes back on it. */
@@ -835,6 +837,8 @@ export interface InstallChoice {
   granted: string[];
   /** The permissions of `uses` the person refused; left out keeps the existing list on an update. */
   refused?: string[];
+  /** The library hashes the person shared with the app; left out keeps the existing list on an update. */
+  media?: string[];
   start: boolean;
   notifications: boolean;
 }
@@ -849,6 +853,8 @@ export interface InstallChoice {
 export interface Installed extends App {
   granted: string[];
   refused: string[];
+  /** The library hashes the person shared with the app, oldest first, at most 2,000. */
+  media?: string[];
   start: boolean;
   notifications: boolean;
   /** Milliseconds since the epoch. */

@@ -64,6 +64,9 @@ export const PERMISSIONS = Object.freeze({
   "fitness:read": Object.freeze({ id: "fitness:read", name: "Your fitness record", sentence: "read your workouts, routes or heart rate", kind: "asked", sign: false }),
   "fitness:write": Object.freeze({ id: "fitness:write", name: "Your fitness record", sentence: "add workouts, routes or heart rate", kind: "asked", sign: false }),
   live: Object.freeze({ id: "live", name: "Live state", sentence: "show what it is doing on your home and lock, with one action", kind: "install", sign: false }),
+  "library:read": Object.freeze({ id: "library:read", name: "Your media library", sentence: "see your photos, videos and sounds", kind: "asked", sign: false }),
+  "library:write": Object.freeze({ id: "library:write", name: "Your media library", sentence: "change titles, tags and notes in your media library", kind: "asked", sign: false }),
+  "library:all": Object.freeze({ id: "library:all", name: "All your media", sentence: "read and change every item in your media library", kind: "install", sign: false }),
 });
 
 /** The kinds of the shared fitness record; `day` is read only, written by the system. */
@@ -94,7 +97,7 @@ export const ALWAYS_ALLOWED = Object.freeze(["download", "fullscreen", "clipboar
  * @type {ReadonlySet<string>}
  */
 export const PRIVILEGED = Object.freeze(
-  new Set(/** @type {string[]} */ (["terminal", "files:all", "people:all", "calls:all", "messages:all"])),
+  new Set(/** @type {string[]} */ (["terminal", "files:all", "people:all", "calls:all", "messages:all", "library:all"])),
 );
 
 /**

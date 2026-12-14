@@ -57,6 +57,7 @@ const KINDS = {
   games: APP_KINDS,
   tile: APP_KINDS,
   media: APP_KINDS,
+  library: APP_KINDS,
   music: APP_KINDS,
   people: APP_KINDS,
   calls: APP_KINDS,
@@ -89,6 +90,7 @@ const EVENTS = {
   "bluetooth.value": { kinds: APP_KINDS, level: 5, value: "`{ device, service, characteristic, value }`: one notification from a device an app subscribed to, to its owner only." },
   "bluetooth.disconnected": { kinds: APP_KINDS, level: 5, value: "`{ device }`: a device an app was using dropped by itself." },
   "live.action": { kinds: APP_KINDS, level: 5, value: "`{ action }`: the person tapped the app's live action; the app's frame wakes to answer it." },
+  "library.changed": { kinds: APP_KINDS, level: 6, value: "`{ added, removed, changed }`: a scan changed the library; to an app that holds `library:read` or `library:all`." },
 };
 
 /** The values carlOS mirrors, and the level each was added at. */
@@ -151,6 +153,15 @@ const buildArguments = (api) => {
     MAX_LIVE_TEXT,
     MAX_LIVE_ACTION,
     MAX_LIVE_ACTION_LABEL,
+    MAX_MEDIA_PICK,
+    MAX_MEDIA_HASHES,
+    MAX_LIBRARY_QUERY,
+    MAX_LIBRARY_LIMIT,
+    MAX_LIBRARY_TITLE,
+    MAX_LIBRARY_TAG,
+    MAX_LIBRARY_TAGS,
+    MAX_LIBRARY_NOTES,
+    MEDIA_KINDS,
     WORKOUT_KINDS,
     WORKOUT_CONTROLS,
     KEYBOARD_KEYS,
@@ -251,6 +262,12 @@ const buildArguments = (api) => {
     "bluetooth.write": "One object: `{ device, service, characteristic, value, response }`, the device's address, the service and characteristic UUIDs, the base64 bytes (at most 700 characters) and whether BlueZ waits for a response.",
     "bluetooth.notify": "One object: `{ device, service, characteristic, on }`, the device's address, the service and characteristic UUIDs, and whether to start or stop its notifications.",
     "live.set": "One object, `{ label, text, action? }` (a label of at most " + MAX_LIVE_LABEL + " characters, a text of at most " + MAX_LIVE_TEXT + ", and an action `{ id, label }` with an id of at most " + MAX_LIVE_ACTION + " and a label of at most " + MAX_LIVE_ACTION_LABEL + "), or `null` to clear it.",
+    "media.pick": "One optional object, `{ kinds?, multiple?, max? }`: the kinds to show (any of " + list(MEDIA_KINDS) + ", all when omitted), whether more than one may be picked, and how many at most (" + String(1) + " to " + MAX_MEDIA_PICK + ").",
+    "library.list": "One optional object, `{ kind?, query?, tag?, sort?, offset?, limit? }`: a kind (any of " + list(MEDIA_KINDS) + "), words of at most " + MAX_LIBRARY_QUERY + " characters, a tag, `recent` or `name`, an offset from 0 and a page of 1 to " + MAX_LIBRARY_LIMIT + ".",
+    "library.search": "One object, `{ query, limit? }`: words of 1 to " + MAX_LIBRARY_QUERY + " characters and at most " + MAX_LIBRARY_LIMIT + " items.",
+    "library.get": "One object, `{ hash }`, an item's 24 lowercase hex hash.",
+    "library.update": "One object, `{ hash, title?, tags?, notes? }`: the item and at least one of a title of at most " + MAX_LIBRARY_TITLE + " characters, up to " + MAX_LIBRARY_TAGS + " tags of at most " + MAX_LIBRARY_TAG + " characters each, or notes of at most " + MAX_LIBRARY_NOTES + " characters.",
+    "library.transcript": "One object, `{ hash }`, an item's 24 lowercase hex hash.",
   };
 };
 
@@ -385,6 +402,13 @@ const ANSWERS = {
   "bluetooth.write": "`{ ok, reason }`: whether the bytes were written.",
   "bluetooth.notify": "`{ ok, reason }`: whether the characteristic's notifications start or stop; values then arrive as `bluetooth.value`.",
   "live.set": "`true`: the app's one live line is set; `null` clears it.",
+  "media.pick": "`{ items }`: each item the person picked, `{ hash, kind, mime, name, title, width?, height?, duration?, url }`, where `url` is on the app's own origin and streams the file while it holds the grant.",
+  "library.list": "`{ items, total }`: the items the filters matched, each with a `url` on the app's own origin, and how many matched before the page.",
+  "library.search": "An array of items ranked by where the words matched: title and tags, then the name, then a transcript; each with a `url`.",
+  "library.get": "One item with every relative path and its notes, with a `url`, or `null`.",
+  "library.update": "The item after the edit, with a `url`.",
+  "library.scan": "`{ added, removed, changed }`: how many items the scan added, dropped or changed.",
+  "library.transcript": "The item's transcript JSON, or `null`.",
 };
 
 const GROUPS = [
@@ -401,7 +425,13 @@ const GROUPS = [
     namespace: "media",
     title: "media.*",
     kinds:
-      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The system's player: never asked, so any app may play the person's library.",
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The system's player: never asked, so any app may play the person's library. The picker shares only what the person picks.",
+  },
+  {
+    namespace: "library",
+    title: "library.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The media library as rows, with `library:read` and `library:write` asked; scanning and transcripts are a privileged capability for a `system` app.",
   },
   {
     namespace: "music",
@@ -522,6 +552,14 @@ const LIMIT_NAMES = [
   "MAX_LIVE_TEXT",
   "MAX_LIVE_ACTION",
   "MAX_LIVE_ACTION_LABEL",
+  "MAX_MEDIA_PICK",
+  "MAX_MEDIA_HASHES",
+  "MAX_LIBRARY_QUERY",
+  "MAX_LIBRARY_LIMIT",
+  "MAX_LIBRARY_TITLE",
+  "MAX_LIBRARY_TAG",
+  "MAX_LIBRARY_TAGS",
+  "MAX_LIBRARY_NOTES",
 ];
 
 /** The level each limit was added at; a limit absent here was there at level 1. */
@@ -546,6 +584,14 @@ const LIMIT_LEVELS = {
   MAX_LIVE_TEXT: 5,
   MAX_LIVE_ACTION: 5,
   MAX_LIVE_ACTION_LABEL: 5,
+  MAX_MEDIA_PICK: 6,
+  MAX_MEDIA_HASHES: 6,
+  MAX_LIBRARY_QUERY: 6,
+  MAX_LIBRARY_LIMIT: 6,
+  MAX_LIBRARY_TITLE: 6,
+  MAX_LIBRARY_TAG: 6,
+  MAX_LIBRARY_TAGS: 6,
+  MAX_LIBRARY_NOTES: 6,
 };
 
 /** Sort every object's keys, so the JSON is stable however it was built. */
@@ -558,6 +604,9 @@ const stableKeys = (value) => {
 };
 
 const json = (value) => JSON.stringify(stableKeys(value), null, 2) + "\n";
+
+/** The level a capability named only by a model was added at; a new one names its level here. */
+const MODEL_CAP_LEVELS = { "fitness:read": 5, "fitness:write": 5 };
 
 /** The whole surface, as current.json holds it. */
 const buildSurface = (api, permissions, modelCaps) => {
@@ -590,14 +639,14 @@ const buildSurface = (api, permissions, modelCaps) => {
   }
 
   // A capability a model names but no method does (the shared record's `fitness:read` and
-  // `fitness:write`) belongs to this level: the models are what it guards.
+  // `fitness:write`) was added at its own level: the models are what it guards.
   for (const caps of Object.values(modelCaps)) {
     for (const id of [caps.read, caps.write]) {
       if (id.length === 0 || capabilities[id] !== undefined) continue;
       const entry = PERMISSIONS[id];
       capabilities[id] = {
         kind: entry === undefined ? null : entry.kind,
-        level: API_LEVEL,
+        level: MODEL_CAP_LEVELS[id] ?? API_LEVEL,
         privileged: PRIVILEGED.has(id),
       };
     }

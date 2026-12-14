@@ -44,6 +44,20 @@ export const MAX_LIVE_ACTION_LABEL = 12;
 export const MAX_BLUETOOTH_SERVICES = 32;
 export const MAX_BLUETOOTH_NAME = 248;
 export const MAX_BLUETOOTH_VALUE = 700;
+export const MAX_MEDIA_PICK = 50;
+export const MAX_MEDIA_HASHES = 2000;
+export const MAX_LIBRARY_QUERY = 200;
+export const MAX_LIBRARY_LIMIT = 200;
+export const MAX_LIBRARY_TITLE = 200;
+export const MAX_LIBRARY_TAG = 40;
+export const MAX_LIBRARY_TAGS = 32;
+export const MAX_LIBRARY_NOTES = 10000;
+
+/** The kinds of asset the media picker and the library hold. */
+export const MEDIA_KINDS = Object.freeze(["image", "video", "audio"]);
+
+/** A library hash: SHA-256 hex cut to 24 characters, the name the library uses. */
+export const MEDIA_HASH = /^[0-9a-f]{24}$/;
 
 /** The directions and states an app's call report may name. */
 export const CALL_DIRECTIONS = Object.freeze(["in", "out"]);
@@ -56,7 +70,7 @@ export const WORKOUT_KINDS = Object.freeze(["run", "walk", "ride", "strength", "
 export const WORKOUT_CONTROLS = Object.freeze(["pause", "resume", "lap"]);
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 5;
+export const API_LEVEL = 6;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -85,6 +99,10 @@ export const LEVELS = Object.freeze({
   5: Object.freeze({
     released: "0.6.0",
     summary: "Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record. Apps use a Bluetooth device with the `bluetooth` use through the carlOS `bluetooth.*` API or the `navigator.bluetooth` layer over it: carlOS shows its own picker, and a request from an app that did not declare it is refused silently.",
+  }),
+  6: Object.freeze({
+    released: null,
+    summary: "The media library: the system's picker, and the library as rows for apps the person allows.",
   }),
 });
 
@@ -223,6 +241,13 @@ export const CAPABILITIES = Object.freeze({
   "bluetooth.write": "bluetooth",
   "bluetooth.notify": "bluetooth",
   "live.set": "live",
+  "media.pick": null,
+  "library.list": "library:read",
+  "library.search": "library:read",
+  "library.get": "library:read",
+  "library.update": "library:write",
+  "library.scan": "library:all",
+  "library.transcript": "library:all",
 });
 
 /**
@@ -230,8 +255,9 @@ export const CAPABILITIES = Object.freeze({
  * Every method carlOS serves today is level 1, except `apps.open`, `terminal.*`, `camera.*`,
  * `photos.*`, the files' level 2 methods, `media.*`, `music.*` and `stores.request`, added at
  * level 2, `window.setTitle`, `files.move`, `files.copy`, the games' methods, `tile.set` and
- * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, and the
- * workout, activity, heart, bluetooth and live methods at level 5.
+ * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, the
+ * workout, activity, heart, bluetooth and live methods at level 5, and the media and library
+ * methods at level 6.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -335,6 +361,13 @@ export const METHOD_LEVELS = Object.freeze({
   "home.workout.control": 5,
   "home.live": 5,
   "home.live.action": 5,
+  "media.pick": 6,
+  "library.list": 6,
+  "library.search": 6,
+  "library.get": 6,
+  "library.update": 6,
+  "library.scan": 6,
+  "library.transcript": 6,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -1313,6 +1346,170 @@ export const readLive = (args) => {
   return { value: { label, text, action } };
 };
 
+/**
+ * A media picker's one optional argument, checked: the kinds to show, whether more than one may
+ * be picked, and how many at most.
+ * @param {unknown[]} args
+ * @returns {{ value: { kinds: string[], multiple: boolean, max: number } } | { error: string }}
+ */
+export const readMediaPick = (args) => {
+  if (args.length === 0) return { value: { kinds: [...MEDIA_KINDS], multiple: false, max: 1 } };
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "media.pick takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const given = record.kinds === undefined ? [...MEDIA_KINDS] : record.kinds;
+  if (!Array.isArray(given) || given.length === 0)
+    return { error: "media.pick's kinds take at least one of " + MEDIA_KINDS.join(", ") };
+  /** @type {string[]} */
+  const kinds = [];
+  for (const kind of given) {
+    if (typeof kind !== "string" || !MEDIA_KINDS.includes(kind))
+      return { error: "media.pick's kinds are any of " + MEDIA_KINDS.join(", ") };
+    if (!kinds.includes(kind)) kinds.push(kind);
+  }
+  const multiple = record.multiple === undefined ? false : record.multiple;
+  if (typeof multiple !== "boolean") return { error: "media.pick's multiple must be a boolean" };
+  const max = record.max === undefined ? (multiple ? MAX_MEDIA_PICK : 1) : record.max;
+  if (typeof max !== "number" || !Number.isInteger(max) || max < 1 || max > MAX_MEDIA_PICK)
+    return { error: "media.pick's max is a whole number from 1 to " + String(MAX_MEDIA_PICK) };
+  return { value: { kinds, multiple, max } };
+};
+
+/**
+ * A library hash, checked.
+ * @param {unknown} value
+ * @param {string} method
+ * @returns {{ value: string } | { error: string }}
+ */
+const readLibraryHash = (value, method) => {
+  if (typeof value !== "string" || !MEDIA_HASH.test(value))
+    return { error: method + " needs a hash of 24 lowercase hex characters" };
+  return { value };
+};
+
+/**
+ * How a library list is filtered, sorted and paged, checked.
+ * @param {unknown[]} args
+ * @returns {{ value: Record<string, unknown> } | { error: string }}
+ */
+export const readLibraryList = (args) => {
+  if (args.length === 0) return { value: {} };
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "library.list takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  /** @type {Record<string, unknown>} */
+  const value = {};
+  if (record.kind !== undefined) {
+    if (typeof record.kind !== "string" || !MEDIA_KINDS.includes(record.kind))
+      return { error: "library.list's kind is any of " + MEDIA_KINDS.join(", ") };
+    value.kind = record.kind;
+  }
+  for (const field of ["query", "tag"]) {
+    const item = record[field];
+    if (item === undefined) continue;
+    if (typeof item !== "string" || item.length > MAX_LIBRARY_QUERY)
+      return { error: "library.list's " + field + " is text of at most " + String(MAX_LIBRARY_QUERY) + " characters" };
+    value[field] = item;
+  }
+  if (record.sort !== undefined) {
+    if (record.sort !== "recent" && record.sort !== "name") return { error: "library.list's sort is recent or name" };
+    value.sort = record.sort;
+  }
+  if (record.offset !== undefined) {
+    if (typeof record.offset !== "number" || !Number.isInteger(record.offset) || record.offset < 0)
+      return { error: "library.list's offset is a whole number from 0" };
+    value.offset = record.offset;
+  }
+  if (record.limit !== undefined) {
+    if (typeof record.limit !== "number" || !Number.isInteger(record.limit) || record.limit < 1 || record.limit > MAX_LIBRARY_LIMIT)
+      return { error: "library.list's limit is a whole number from 1 to " + String(MAX_LIBRARY_LIMIT) };
+    value.limit = record.limit;
+  }
+  return { value };
+};
+
+/**
+ * A library search, checked: the words and how many items to answer.
+ * @param {unknown[]} args
+ * @returns {{ value: { query: string, limit: number } } | { error: string }}
+ */
+export const readLibrarySearch = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "library.search takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const query = record.query;
+  if (typeof query !== "string" || query.length === 0 || query.length > MAX_LIBRARY_QUERY)
+    return { error: "library.search's query is 1 to " + String(MAX_LIBRARY_QUERY) + " characters" };
+  const limit = record.limit === undefined ? 50 : record.limit;
+  if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > MAX_LIBRARY_LIMIT)
+    return { error: "library.search's limit is a whole number from 1 to " + String(MAX_LIBRARY_LIMIT) };
+  return { value: { query, limit } };
+};
+
+/**
+ * One library item to read, checked.
+ * @param {unknown[]} args
+ * @returns {{ value: { hash: string } } | { error: string }}
+ */
+export const readLibraryGet = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "library.get takes one object" };
+  const hash = readLibraryHash(/** @type {Record<string, unknown>} */ (args[0]).hash, "library.get");
+  return "error" in hash ? hash : { value: { hash: hash.value } };
+};
+
+/**
+ * A library item's edits, checked: its hash and at least one of title, tags or notes.
+ * @param {unknown[]} args
+ * @returns {{ value: { hash: string, fields: { title?: string, tags?: string[], notes?: string } } } | { error: string }}
+ */
+export const readLibraryUpdate = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "library.update takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const hash = readLibraryHash(record.hash, "library.update");
+  if ("error" in hash) return hash;
+  /** @type {{ title?: string, tags?: string[], notes?: string }} */
+  const fields = {};
+  if (record.title !== undefined) {
+    if (typeof record.title !== "string" || record.title.length > MAX_LIBRARY_TITLE)
+      return { error: "library.update's title is text of at most " + String(MAX_LIBRARY_TITLE) + " characters" };
+    fields.title = record.title;
+  }
+  if (record.tags !== undefined) {
+    if (!Array.isArray(record.tags) || record.tags.length > MAX_LIBRARY_TAGS)
+      return { error: "library.update's tags are at most " + String(MAX_LIBRARY_TAGS) + " strings" };
+    /** @type {string[]} */
+    const tags = [];
+    for (const tag of record.tags) {
+      if (typeof tag !== "string" || tag.length === 0 || tag.length > MAX_LIBRARY_TAG)
+        return { error: "library.update's tags are 1 to " + String(MAX_LIBRARY_TAG) + " characters each" };
+      tags.push(tag);
+    }
+    fields.tags = tags;
+  }
+  if (record.notes !== undefined) {
+    if (typeof record.notes !== "string" || record.notes.length > MAX_LIBRARY_NOTES)
+      return { error: "library.update's notes are text of at most " + String(MAX_LIBRARY_NOTES) + " characters" };
+    fields.notes = record.notes;
+  }
+  if (fields.title === undefined && fields.tags === undefined && fields.notes === undefined)
+    return { error: "library.update needs a title, tags or notes" };
+  return { value: { hash: hash.value, fields } };
+};
+
+/**
+ * One library item to read a transcript of, checked.
+ * @param {unknown[]} args
+ * @returns {{ value: { hash: string } } | { error: string }}
+ */
+export const readLibraryTranscript = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "library.transcript takes one object" };
+  const hash = readLibraryHash(/** @type {Record<string, unknown>} */ (args[0]).hash, "library.transcript");
+  return "error" in hash ? hash : { value: { hash: hash.value } };
+};
+
 /** The effects `system.vibrate` plays. */
 export const VIBRATE_EFFECTS = Object.freeze(["tap", "drop", "win"]);
 
@@ -1572,6 +1769,30 @@ export const argumentError = (method, args) => {
   }
   if (method === "live.set") {
     const read = readLive(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "media.pick") {
+    const read = readMediaPick(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "library.list") {
+    const read = readLibraryList(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "library.search") {
+    const read = readLibrarySearch(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "library.get") {
+    const read = readLibraryGet(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "library.update") {
+    const read = readLibraryUpdate(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "library.transcript") {
+    const read = readLibraryTranscript(args);
     return "error" in read ? read.error : null;
   }
   if (method === "notify") {

@@ -51,6 +51,77 @@ export interface MediaNow {
   queue: string[];
 }
 
+export type MediaKind = "image" | "video" | "audio";
+
+export interface MediaPick {
+  kinds?: MediaKind[];
+  multiple?: boolean;
+  max?: number;
+}
+
+export interface MediaItem {
+  hash: string;
+  kind: MediaKind;
+  mime: string;
+  name: string;
+  title: string;
+  width?: number;
+  height?: number;
+  duration?: number;
+  url: string;
+}
+
+export interface LibraryItem {
+  hash: string;
+  kind: MediaKind;
+  mime: string;
+  size: number;
+  path: string;
+  name: string;
+  title: string;
+  tags: string[];
+  width?: number;
+  height?: number;
+  duration?: number;
+  added: number;
+  hasTranscript: boolean;
+  url: string;
+}
+
+export interface LibraryItemDetail extends LibraryItem {
+  paths: string[];
+  notes: string;
+  missing: boolean;
+}
+
+export interface LibraryList {
+  items: LibraryItem[];
+  total: number;
+}
+
+export interface LibraryListOptions {
+  kind?: MediaKind;
+  query?: string;
+  tag?: string;
+  sort?: "recent" | "name";
+  offset?: number;
+  limit?: number;
+}
+
+export interface LibraryUpdate {
+  title?: string;
+  tags?: string[];
+  notes?: string;
+}
+
+export interface LibraryChange {
+  added: number;
+  removed: number;
+  changed: number;
+}
+
+export type LibraryTranscript = Record<string, unknown>;
+
 export interface Theme {
   id: string;
   name: string;
@@ -480,6 +551,13 @@ export interface CarlosRequest {
   "bluetooth.write": { args: [{ device: string; service: string; characteristic: string; value: string; response?: boolean }]; answer: BluetoothAppResult };
   "bluetooth.notify": { args: [{ device: string; service: string; characteristic: string; on: boolean }]; answer: BluetoothAppResult };
   "live.set": { args: [state: LiveState | null]; answer: true };
+  "media.pick": { args: [input?: MediaPick]; answer: { items: MediaItem[] } };
+  "library.list": { args: [options?: LibraryListOptions]; answer: LibraryList };
+  "library.search": { args: [{ query: string; limit?: number }]; answer: LibraryItem[] };
+  "library.get": { args: [{ hash: string }]; answer: LibraryItemDetail | null };
+  "library.update": { args: [{ hash: string } & LibraryUpdate]; answer: LibraryItemDetail };
+  "library.scan": { args: []; answer: LibraryChange };
+  "library.transcript": { args: [{ hash: string }]; answer: LibraryTranscript | null };
 }
 
 export type CarlosMethod = keyof CarlosRequest;
@@ -501,6 +579,7 @@ export interface CarlosEvent {
   "bluetooth.value": BluetoothAppValue;
   "bluetooth.disconnected": BluetoothAppDisconnected;
   "live.action": { action: { id: string; label: string } };
+  "library.changed": LibraryChange;
 }
 
 export type CarlosEventName = keyof CarlosEvent;

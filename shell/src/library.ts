@@ -46,6 +46,8 @@ const MISSING_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const YIELD_EVERY = 8;
 /** The most items one list answers. */
 const MAX_LIMIT = 200;
+/** The most hashes one app's grants keep, the wildcard aside. */
+const MAX_GRANTS = 2000;
 
 const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
@@ -503,6 +505,7 @@ export class Library {
   private hasher: HashFile;
   private items: Map<string, Entry>;
   private cache: Map<string, CacheEntry>;
+  private allowed: Map<string, string[]>;
   private scanning: Promise<LibraryChange> | null;
 
   constructor(options: LibraryOptions) {
@@ -515,8 +518,10 @@ export class Library {
     this.hasher = options.hash ?? hashFile;
     this.items = new Map();
     this.cache = new Map();
+    this.allowed = new Map();
     this.scanning = null;
     this.load();
+    this.loadGrants();
   }
 
   /** Read the index and scan the roots in the background, at low priority. */
@@ -710,6 +715,61 @@ export class Library {
   /** The current absolute path of an item, or null when it is gone or leaves the home. */
   resolve(hash: string): string | null {
     return this.absoluteOf(hash);
+  }
+
+  /** The hashes an app may read from the loopback route; "*" stands for every item. */
+  grantsOf(app: string): string[] {
+    return copyStrings(this.allowed.get(app) ?? []);
+  }
+
+  /** Whether an app may read one hash from the loopback route. */
+  granted(app: string, hash: string): boolean {
+    const hashes = this.allowed.get(app);
+    if (hashes === undefined) return false;
+    return hashes.indexOf("*") >= 0 || hashes.indexOf(hash) >= 0;
+  }
+
+  /**
+   * Replace an app's grants: the hashes `media.pick` shared with it, and "*" when it may read the
+   * whole library. Anything else is left out.
+   */
+  setGrants(app: string, hashes: string[]): boolean {
+    const clean: string[] = [];
+    for (const value of hashes) {
+      if (typeof value !== "string") continue;
+      const hash = value.trim();
+      if (hash !== "*" && !/^[0-9a-f]{24}$/.test(hash)) continue;
+      if (clean.indexOf(hash) < 0) clean.push(hash);
+    }
+    const wildcard = clean.indexOf("*") >= 0;
+    const rest = clean.filter((hash) => hash !== "*");
+    const kept = wildcard ? ["*", ...rest.slice(Math.max(0, rest.length - MAX_GRANTS))] : rest;
+    if (kept.length === 0) this.allowed.delete(app);
+    else this.allowed.set(app, kept);
+    this.saveGrants();
+    return true;
+  }
+
+  private grantsFile(): string {
+    return join(this.sidecarDir, "grants.json");
+  }
+
+  private loadGrants(): void {
+    const record = recordOf(readJson(this.grantsFile()));
+    if (record === null) return;
+    for (const app of Object.keys(record)) {
+      const hashes: string[] = [];
+      for (const value of stringsOf(record, app)) {
+        if ((value === "*" || /^[0-9a-f]{24}$/.test(value)) && hashes.indexOf(value) < 0) hashes.push(value);
+      }
+      if (hashes.length > 0) this.allowed.set(app, hashes);
+    }
+  }
+
+  private saveGrants(): void {
+    const record: Record<string, unknown> = {};
+    for (const [app, hashes] of this.allowed) record[app] = copyStrings(hashes);
+    writeJson(this.grantsFile(), record);
   }
 
   private indexFile(): string {
@@ -1258,6 +1318,7 @@ export const libraryService = (library: Library): Service =>
       method("librarySetTranscript", ["string", "value"], (args) => library.setTranscript(args.str(0), args.value(1))),
       asyncMethod("libraryScan", [], () => library.scan()),
       method("libraryResolve", ["string"], (args) => library.resolve(args.str(0))),
+      method("libraryGrants", ["string", "strings"], (args) => library.setGrants(args.str(0), args.strings(1))),
     ],
     events: ["libraryChanged"],
   });

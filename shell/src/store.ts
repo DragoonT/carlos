@@ -50,7 +50,7 @@ const COLOR = /^#[0-9a-f]{6}$/;
 const KINDS = new Set(["shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"]);
 const SOURCES = new Set(["shell", "catalogue", "site", "made", "developer"]);
 /** The app API levels: the highest this backend serves and the catalogue's floor, copied from `shell/app/src/lib/host-api.js` (`API_LEVEL`, `API_FLOOR`). */
-const API_LEVEL = 5;
+const API_LEVEL = 6;
 const API_FLOOR = 1;
 const HASH = /^[a-f0-9]{64}$/;
 const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;
@@ -564,6 +564,20 @@ const installGrantsOf = (uses: string[]): string[] =>
 /** What carlOS's own app may do: every use it declares, since it is the system's. */
 const systemGrantsOf = (uses: string[]): string[] => sortedUses(uses, uses);
 
+/** How many library hashes an app keeps; the oldest are dropped first. */
+const MAX_MEDIA = 2000;
+
+/** An app's shared library hashes, each a 24-hex hash, without repeats, the oldest dropped past 2,000. */
+const mediaOf = (value: unknown, fallback: string[]): string[] => {
+  const list = value === undefined ? fallback : stringsOf(value);
+  const hashes: string[] = [];
+  for (const hash of list) {
+    if (!/^[0-9a-f]{24}$/.test(hash) || hashes.includes(hash)) continue;
+    hashes.push(hash);
+  }
+  return hashes.slice(Math.max(0, hashes.length - MAX_MEDIA));
+};
+
 /** Why this build of carlOS cannot install the app, or "" when it can: it must serve the level the app names. */
 const servedRefusal = (app: App): string => {
   const level = app.api ?? 1;
@@ -602,6 +616,7 @@ const installedOf = (value: unknown, fallbackAddedAt: number): Installed | null 
     ...app,
     granted: kept.granted,
     refused: kept.refused,
+    media: mediaOf(item["media"], []),
     start: item["start"] === true,
     notifications,
     addedAt,
@@ -659,6 +674,7 @@ const copyApps = (apps: Installed[]): Installed[] =>
     tested: app.tested.map((entry) => ({ ...entry })),
     granted: [...app.granted],
     refused: [...app.refused],
+    media: [...(app.media ?? [])],
   }));
 
 /** Every `<link>` and `<meta>` tag's attributes, lowercased names. */
@@ -947,6 +963,7 @@ export class Store {
         ...app,
         granted: kept.granted,
         refused: [],
+        media: existing === null ? [] : [...(existing.media ?? [])],
         start: existing === null ? true : existing.start,
         notifications: kept.granted.includes("notifications"),
         addedAt: existing === null ? now : existing.addedAt,
@@ -1311,6 +1328,7 @@ export class Store {
       ...app,
       granted: installGrantsOf(app.uses),
       refused: [],
+      media: existing !== undefined ? [...(existing.media ?? [])] : [],
       start: false,
       notifications: app.uses.includes("notifications"),
       addedAt: existing !== undefined ? existing.addedAt : now,
@@ -1354,6 +1372,7 @@ export class Store {
       ...app,
       granted: kept.granted,
       refused: kept.refused,
+      media: existing !== undefined ? [...(existing.media ?? [])] : [],
       start: chosen?.["start"] === true,
       notifications,
       addedAt: existing !== undefined ? existing.addedAt : now,
@@ -1406,6 +1425,7 @@ export class Store {
       ...listed,
       granted: kept.granted,
       refused: kept.refused,
+      media: [...(existing.media ?? [])],
       start: existing.start,
       notifications,
       addedAt: existing.addedAt,
@@ -1527,15 +1547,17 @@ export class Store {
     const notifications = existing.uses.includes("notifications") && chosen?.["notifications"] === true;
     const refused = chosen !== null && "refused" in chosen ? chosen["refused"] : existing.refused;
     const kept = keptOf(chosen?.["granted"], refused, existing.uses, notifications);
+    const media = mediaOf(chosen !== null ? chosen["media"] : undefined, existing.media ?? []);
     const updated: Installed = {
       ...existing,
       granted: kept.granted,
       refused: kept.refused,
+      media,
       start: chosen?.["start"] === true,
       notifications,
       updatedAt: this.clock(),
     };
-    await installedModel.edit(id, { granted: [...updated.granted], refused: [...updated.refused], start: updated.start, notifications: updated.notifications, updatedAt: updated.updatedAt });
+    await installedModel.edit(id, { granted: [...updated.granted], refused: [...updated.refused], media: [...(updated.media ?? [])], start: updated.start, notifications: updated.notifications, updatedAt: updated.updatedAt });
     await this.reload();
     return this.announce();
   }

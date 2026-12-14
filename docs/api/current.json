@@ -1,6 +1,6 @@
 {
   "API_FLOOR": 1,
-  "API_LEVEL": 5,
+  "API_LEVEL": 6,
   "capabilities": {
     "activity:read": {
       "kind": "asked",
@@ -45,6 +45,21 @@
     "games:saves": {
       "kind": "install",
       "level": 3,
+      "privileged": false
+    },
+    "library:all": {
+      "kind": "install",
+      "level": 6,
+      "privileged": true
+    },
+    "library:read": {
+      "kind": "asked",
+      "level": 6,
+      "privileged": false
+    },
+    "library:write": {
+      "kind": "asked",
+      "level": 6,
       "privileged": false
     },
     "live": {
@@ -193,6 +208,15 @@
       ],
       "level": 5
     },
+    "library.changed": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
     "live.action": {
       "kinds": [
         "shell",
@@ -292,10 +316,18 @@
     "MAX_FILE_NAME": 255,
     "MAX_GAME_SAVE": 262144,
     "MAX_HANDLE": 300,
+    "MAX_LIBRARY_LIMIT": 200,
+    "MAX_LIBRARY_NOTES": 10000,
+    "MAX_LIBRARY_QUERY": 200,
+    "MAX_LIBRARY_TAG": 40,
+    "MAX_LIBRARY_TAGS": 32,
+    "MAX_LIBRARY_TITLE": 200,
     "MAX_LIVE_ACTION": 24,
     "MAX_LIVE_ACTION_LABEL": 12,
     "MAX_LIVE_LABEL": 24,
     "MAX_LIVE_TEXT": 60,
+    "MAX_MEDIA_HASHES": 2000,
+    "MAX_MEDIA_PICK": 50,
     "MAX_MEDIA_TRACKS": 1000,
     "MAX_MEDIA_TRACK_ID": 200,
     "MAX_MESSAGE": 4096,
@@ -815,6 +847,66 @@
       ],
       "level": 1
     },
+    "library.get": {
+      "capability": "library:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
+    "library.list": {
+      "capability": "library:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
+    "library.scan": {
+      "capability": "library:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
+    "library.search": {
+      "capability": "library:read",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
+    "library.transcript": {
+      "capability": "library:all",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
+    "library.update": {
+      "capability": "library:write",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
+    },
     "live.set": {
       "capability": "live",
       "kinds": [
@@ -932,6 +1024,16 @@
         "light"
       ],
       "level": 2
+    },
+    "media.pick": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 6
     },
     "media.play": {
       "capability": "media",

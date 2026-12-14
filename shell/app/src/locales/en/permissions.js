@@ -40,4 +40,7 @@ export default {
   "fitness:read": { name: "Your fitness record", sentence: "read your workouts, routes or heart rate" },
   "fitness:write": { name: "Your fitness record", sentence: "add workouts, routes or heart rate" },
   live: { name: "Live state", sentence: "show what it is doing on your home and lock, with one action" },
+  "library:read": { name: "Your media library", sentence: "see your photos, videos and sounds" },
+  "library:write": { name: "Your media library", sentence: "change titles, tags and notes in your media library" },
+  "library:all": { name: "All your media", sentence: "read and change every item in your media library" },
 };

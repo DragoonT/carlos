@@ -14,6 +14,8 @@ import { backend } from "../lib/backend/index.js";
 import {
   API_LEVEL,
   CAPABILITIES,
+  MAX_MEDIA_HASHES,
+  MEDIA_HASH,
   apiOf,
   argumentError,
   capabilityOf,
@@ -45,7 +47,13 @@ import {
   readBluetoothPick,
   readBluetoothRead,
   readBluetoothWrite,
+  readLibraryGet,
+  readLibraryList,
+  readLibrarySearch,
+  readLibraryTranscript,
+  readLibraryUpdate,
   readLive,
+  readMediaPick,
   readWorkoutAnnounce,
   readWorkoutSamples,
   readWorkoutStart,
@@ -109,6 +117,7 @@ import permissions from "./permissions.js";
 import person from "./person.js";
 import preferences from "./preferences.js";
 import { pickHeartSheet } from "./fitness.js";
+import { pickMediaSheet } from "./media-picker.js";
 import power from "./power.js";
 import start from "./start.js";
 import tasks from "./tasks.js";
@@ -131,7 +140,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -143,6 +152,24 @@ const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
 const UNLOGGED = new Set(["keyboard.type", "keyboard.key"]);
 /** The methods a preview frame may not call, even when it holds the permission. */
 const PREVIEW_REFUSED = new Set(["games.save", "games.progress", "tile.set", "system.vibrate", "notify"]);
+
+/**
+ * The hashes the backend's loopback route serves to an app: `*` when it may read the whole
+ * library, then the hashes the person picked for it, newest last.
+ * @param {string[]} granted
+ * @param {string[]} media
+ * @returns {string[]}
+ */
+const libraryGrantHashes = (granted, media) => {
+  const read = granted.includes("library:read") || granted.includes("library:all");
+  /** @type {string[]} */
+  const hashes = [];
+  if (read) hashes.push("*");
+  for (const hash of media) if (MEDIA_HASH.test(hash) && !hashes.includes(hash)) hashes.push(hash);
+  if (hashes.length <= MAX_MEDIA_HASHES + 1) return hashes;
+  const kept = hashes.slice(hashes.length - MAX_MEDIA_HASHES);
+  return read ? ["*", ...kept] : kept;
+};
 
 /**
  * Whether an app must be told `media.now` again: another track, play or pause, a seek, shuffle or
@@ -295,12 +322,14 @@ class HostApi extends Controller {
     const heartRate = backend().on("heartRate", (value) => this._heartRate(value));
     const bluetoothValue = backend().on("bluetoothAppValue", (value) => this._bluetoothValue(value));
     const bluetoothDisconnected = backend().on("bluetoothAppDisconnected", (value) => this._bluetoothDisconnected(value));
+    const libraryChanged = backend().on("libraryChanged", (value) => this._libraryChanged(value));
     this.$own(workoutState);
     this.$own(workoutControl);
     this.$own(workoutSample);
     this.$own(heartRate);
     this.$own(bluetoothValue);
     this.$own(bluetoothDisconnected);
+    this.$own(libraryChanged);
     void backend()
       .call.workoutState()
       .then((state) => {
@@ -471,6 +500,11 @@ class HostApi extends Controller {
       const bluetoothDisconnected = /** @type {Emitter<unknown>} */ (event());
       session.events = { ...(session.events ?? {}), bluetoothValue, bluetoothDisconnected };
       session.stops.push(relay(port, { "bluetooth.value": bluetoothValue, "bluetooth.disconnected": bluetoothDisconnected }));
+    }
+    if (record.kind !== "lockscreen" && record.kind !== "home" && record.kind !== "keyboard" && apiOf(record) >= 6) {
+      const libraryChanged = /** @type {Emitter<unknown>} */ (event());
+      session.events = { ...(session.events ?? {}), libraryChanged };
+      session.stops.push(relay(port, { "library.changed": libraryChanged }));
     }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
@@ -1161,7 +1195,91 @@ class HostApi extends Controller {
       value = null;
     } else if (method === "music.covers") value = await player.coverList(/** @type {string[]} */ (args[0]));
     else if (method === "music.scan") value = await player.scan();
-    else if (method === "people.rows") value = this._peopleRowsValue();
+    else if (method === "media.pick") {
+      const read = readMediaPick(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const picked = await pickMediaSheet(session.record.id, session.record.name, read.value);
+      const given = typeof picked === "object" && picked !== null ? /** @type {Record<string, unknown>} */ (picked)["items"] : [];
+      /** @type {Array<Record<string, unknown>>} */
+      const items = [];
+      if (Array.isArray(given))
+        for (const item of given) {
+          if (typeof item === "object" && item !== null && !Array.isArray(item)) items.push(/** @type {Record<string, unknown>} */ (item));
+        }
+      const record = apps.byId(session.record.id) ?? session.record;
+      let media = Array.isArray(record.media) ? [...record.media] : [];
+      let added = false;
+      for (const item of items) {
+        const hash = typeof item.hash === "string" ? item.hash : "";
+        if (!MEDIA_HASH.test(hash) || media.includes(hash)) continue;
+        media.push(hash);
+        added = true;
+      }
+      if (added) {
+        if (media.length > MAX_MEDIA_HASHES) media = media.slice(media.length - MAX_MEDIA_HASHES);
+        await act("apps.update", {
+          id: record.id,
+          choice: { granted: [...record.granted], refused: [...record.refused], media, start: record.start, notifications: record.notifications },
+        });
+      }
+      await backend().call.libraryGrants(record.id, libraryGrantHashes(record.granted, media));
+      const origin = await this._appOrigin(record.id);
+      value = { items: items.map((item) => this._libraryItem(item, origin)) };
+    } else if (method === "library.list") {
+      const read = readLibraryList(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await this._syncLibraryGrants(session.record.id);
+      const list = await backend().call.libraryList(read.value);
+      const origin = await this._appOrigin(session.record.id);
+      value = { ...list, items: list.items.map((item) => this._libraryItem(/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (item)), origin)) };
+    } else if (method === "library.search") {
+      const read = readLibrarySearch(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await this._syncLibraryGrants(session.record.id);
+      const items = await backend().call.librarySearch(read.value.query, read.value.limit);
+      const origin = await this._appOrigin(session.record.id);
+      value = items.map((item) => this._libraryItem(/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (item)), origin));
+    } else if (method === "library.get") {
+      const read = readLibraryGet(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await this._syncLibraryGrants(session.record.id);
+      const item = await backend().call.libraryGet(read.value.hash);
+      const origin = await this._appOrigin(session.record.id);
+      value = item === null ? null : this._libraryItem(/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (item)), origin);
+    } else if (method === "library.update") {
+      const read = readLibraryUpdate(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await this._syncLibraryGrants(session.record.id);
+      const item = await backend().call.libraryUpdate(read.value.hash, read.value.fields);
+      const origin = await this._appOrigin(session.record.id);
+      value = this._libraryItem(/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (item)), origin);
+    } else if (method === "library.scan") {
+      await this._syncLibraryGrants(session.record.id);
+      value = await backend().call.libraryScan();
+    } else if (method === "library.transcript") {
+      const read = readLibraryTranscript(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      await this._syncLibraryGrants(session.record.id);
+      value = await backend().call.libraryTranscript(read.value.hash);
+    } else if (method === "people.rows") value = this._peopleRowsValue();
     else if (method === "people.pick") {
       const read = readPick(args);
       if ("error" in read) {
@@ -1582,6 +1700,53 @@ class HostApi extends Controller {
     const frame = readRpcFrame(value);
     if (frame === null) return;
     session.deliver(frame);
+  }
+
+  /** The app's own origin (with a trailing slash), or "" when it has none. @param {string} id @returns {Promise<string>} */
+  async _appOrigin(id) {
+    try {
+      const origin = await apps.originOf(id);
+      return typeof origin === "string" && origin.length > 0 ? origin.replace(/\/?$/, "/") : "";
+    } catch {
+      return "";
+    }
+  }
+
+  /**
+   * An item with the address on the app's own origin that streams it.
+   * @param {Record<string, unknown>} item
+   * @param {string} origin
+   * @returns {Record<string, unknown>}
+   */
+  _libraryItem(item, origin) {
+    const hash = typeof item.hash === "string" ? item.hash : "";
+    const base = origin.length > 0 ? origin : "/";
+    return { ...item, url: base + ".carlos/media/" + hash };
+  }
+
+  /**
+   * Tell the backend what an app may read now: any hash with `library:read` or `library:all`, and
+   * the hashes `media.pick` shared with it.
+   * @param {string} id
+   * @returns {Promise<void>}
+   */
+  async _syncLibraryGrants(id) {
+    const record = apps.byId(id);
+    if (record === null) return;
+    const media = Array.isArray(record.media) ? record.media : [];
+    await backend().call.libraryGrants(id, libraryGrantHashes(record.granted, media));
+  }
+
+  /**
+   * Pass a library scan to the apps that may read the library, and to no other.
+   * @param {unknown} value
+   */
+  _libraryChanged(value) {
+    for (const session of this._sessions.values()) {
+      if (apiOf(session.record) < 6) continue;
+      const granted = apps.byId(session.record.id)?.granted ?? session.record.granted;
+      if (granted.includes("library:read") || granted.includes("library:all")) session.events?.libraryChanged?.emit(value);
+    }
   }
 
   /**

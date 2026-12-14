@@ -57,7 +57,7 @@ const system = (changes = {}) => ({
 
 describe("the permissions table", () => {
   it("names every permission carlOS offers, in the person's words", () => {
-    assert.equal(Object.keys(PERMISSIONS).length, 34);
+    assert.equal(Object.keys(PERMISSIONS).length, 37);
     assert.deepEqual(PERMISSIONS.camera, {
       id: "camera",
       name: "Camera",
@@ -86,6 +86,9 @@ describe("the permissions table", () => {
     assert.deepEqual(PERMISSIONS["fitness:read"], { id: "fitness:read", name: "Your fitness record", sentence: "read your workouts, routes or heart rate", kind: "asked", sign: false });
     assert.deepEqual(PERMISSIONS["fitness:write"], { id: "fitness:write", name: "Your fitness record", sentence: "add workouts, routes or heart rate", kind: "asked", sign: false });
     assert.deepEqual(PERMISSIONS.live, { id: "live", name: "Live state", sentence: "show what it is doing on your home and lock, with one action", kind: "install", sign: false });
+    assert.deepEqual(PERMISSIONS["library:read"], { id: "library:read", name: "Your media library", sentence: "see your photos, videos and sounds", kind: "asked", sign: false });
+    assert.deepEqual(PERMISSIONS["library:write"], { id: "library:write", name: "Your media library", sentence: "change titles, tags and notes in your media library", kind: "asked", sign: false });
+    assert.deepEqual(PERMISSIONS["library:all"], { id: "library:all", name: "All your media", sentence: "read and change every item in your media library", kind: "install", sign: false });
     assert.deepEqual(FITNESS_KINDS, ["workout", "route", "day", "pulse", "count"]);
     assert.equal(isPermission("camera"), true);
     assert.equal(isPermission("midi"), false);
@@ -172,6 +175,18 @@ describe("deciding a request", () => {
       reason: "WhatsApp may not use files:all: only a system app may",
     });
     assert.equal(decide(app({ uses: ["files:all"], system: true, granted: ["files:all"] }), "files:all").verdict, "allow");
+  });
+
+  it("keeps the whole media library a privileged capability", () => {
+    assert.equal(PRIVILEGED.has("library:all"), true);
+    assert.equal(PERMISSIONS["library:all"].kind, "install");
+    assert.deepEqual(decide(app({ uses: ["library:all"] }), "library:all"), {
+      verdict: "refuse",
+      reason: "WhatsApp may not use library:all: only a system app may",
+    });
+    assert.equal(decide(app({ uses: ["library:all"], system: true, granted: ["library:all"] }), "library:all").verdict, "allow");
+    assert.equal(decide(app({ uses: ["library:read"] }), "library:read").verdict, "ask");
+    assert.equal(decide(app({ uses: ["library:write"] }), "library:write").verdict, "ask");
   });
 
   it("keeps people, calls and messages all for system apps", () => {

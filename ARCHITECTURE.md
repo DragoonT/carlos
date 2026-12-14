@@ -158,7 +158,10 @@ never reaches it: only the page's own context at the page's origin may post on i
   `<hash>.transcript.json` in `@lightstart/library`'s formats; a file gone from every path is
   kept 30 days as missing, then dropped. The first scan runs in the background, a few files at a
   time; listing, search over titles, tags, names and transcripts, and edits are the service's
-  `library*` methods. The carlOS API and the system's picker over it come next.
+  `library*` methods. The carlOS API's level 6 serves it as rows (`library.*`) to apps the person
+  allows and `media.pick` through the system's picker, a seam until its sheet is drawn; the
+  loopback server streams a picked or `library:read` app's files from `/.carlos/media/<hash>` on
+  its own origin, and answers anything else 404.
 - **Fitness** ([docs/fitness.md](docs/fitness.md), the carlOS API's level 5): `workout.ts` runs the
   one workout on the phone for the app that started it: a logind sleep inhibitor from start to end
   (`suspend.ts`, through `elogind-inhibit` or `systemd-inhibit`; the session's auto-suspend loop

@@ -24,7 +24,7 @@ carlOS relays. See [making.md](../apps/making.md).
 The Since column is the level a method was added at. An app's record names the lowest level it
 needs (`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not
 serve. An app may call only the methods up to the level it names: a newer method is refused with
-`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 5 or
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 6 or
 below its floor, level 1.
 
 ## app
@@ -140,17 +140,31 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 
 ## media.*
 
-Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The system's player: never asked, so any app may play the person's library.
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The system's player: never asked, so any app may play the person's library. The picker shares only what the person picks.
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
 | `media.next` | 2 | `media` — Your music (install; allowed at install, not prompted) | Takes no arguments. | `null`: the player moves to the next track. Also mirrored as `media.now`. |
+| `media.pick` | 6 | None | One optional object, `{ kinds?, multiple?, max? }`: the kinds to show (any of `image`, `video`, `audio`, all when omitted), whether more than one may be picked, and how many at most (1 to 50). | `{ items }`: each item the person picked, `{ hash, kind, mime, name, title, width?, height?, duration?, url }`, where `url` is on the app's own origin and streams the file while it holds the grant. |
 | `media.play` | 2 | `media` — Your music (install; allowed at install, not prompted) | One array: 1 to 1000 track ids, each 1 to 200 characters; then an index, a whole number from 0 to one less than the array's length. | `null`: the queue of library tracks plays from the index. Also mirrored as `media.now`. |
 | `media.previous` | 2 | `media` — Your music (install; allowed at install, not prompted) | Takes no arguments. | `null`: the player moves to the previous track. Also mirrored as `media.now`. |
 | `media.repeat` | 2 | `media` — Your music (install; allowed at install, not prompted) | One boolean: on or off. | `null`: repeat is turned on or off. Also mirrored as `media.now`. |
 | `media.seek` | 2 | `media` — Your music (install; allowed at install, not prompted) | One number: a ratio from 0 to 1. | `null`: the player seeks to the ratio of the track. Also mirrored as `media.now`. |
 | `media.shuffle` | 2 | `media` — Your music (install; allowed at install, not prompted) | One boolean: on or off. | `null`: shuffle is turned on or off. Also mirrored as `media.now`. |
 | `media.toggle` | 2 | `media` — Your music (install; allowed at install, not prompted) | Takes no arguments. | `null`: the player pauses if it was playing, else plays. Also mirrored as `media.now`. |
+
+## library.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The media library as rows, with `library:read` and `library:write` asked; scanning and transcripts are a privileged capability for a `system` app.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `library.get` | 6 | `library:read` — Your media library (asked; prompted the first time it is needed) | One object, `{ hash }`, an item's 24 lowercase hex hash. | One item with every relative path and its notes, with a `url`, or `null`. |
+| `library.list` | 6 | `library:read` — Your media library (asked; prompted the first time it is needed) | One optional object, `{ kind?, query?, tag?, sort?, offset?, limit? }`: a kind (any of `image`, `video`, `audio`), words of at most 200 characters, a tag, `recent` or `name`, an offset from 0 and a page of 1 to 200. | `{ items, total }`: the items the filters matched, each with a `url` on the app's own origin, and how many matched before the page. |
+| `library.scan` | 6 | `library:all` — All your media (install; allowed at install, not prompted) | Takes no arguments. | `{ added, removed, changed }`: how many items the scan added, dropped or changed. |
+| `library.search` | 6 | `library:read` — Your media library (asked; prompted the first time it is needed) | One object, `{ query, limit? }`: words of 1 to 200 characters and at most 200 items. | An array of items ranked by where the words matched: title and tags, then the name, then a transcript; each with a `url`. |
+| `library.transcript` | 6 | `library:all` — All your media (install; allowed at install, not prompted) | One object, `{ hash }`, an item's 24 lowercase hex hash. | The item's transcript JSON, or `null`. |
+| `library.update` | 6 | `library:write` — Your media library (asked; prompted the first time it is needed) | One object, `{ hash, title?, tags?, notes? }`: the item and at least one of a title of at most 200 characters, up to 32 tags of at most 40 characters each, or notes of at most 10000 characters. | The item after the edit, with a `url`. |
 
 ## music.*
 
@@ -361,6 +375,12 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 |---|---|---|---|
 | `heart.rate` | 5 | `shell`, `site`, `pwa`, `light` | `{ device, app, at, bpm, rr, contact }`: one notification from the sensor the app picked, to its owner only. |
 
+### library
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `library.changed` | 6 | `shell`, `site`, `pwa`, `light` | `{ added, removed, changed }`: a scan changed the library; to an app that holds `library:read` or `library:all`. |
+
 ### live
 
 | Event | Since | Kinds | Values |
@@ -546,6 +566,9 @@ never use what it does not declare.
 | `fitness:read` | Your fitness record | asked | Yes, at first use | No | read your workouts, routes or heart rate |
 | `fitness:write` | Your fitness record | asked | Yes, at first use | No | add workouts, routes or heart rate |
 | `live` | Live state | install | No, on at install | No | show what it is doing on your home and lock, with one action |
+| `library:read` | Your media library | asked | Yes, at first use | No | see your photos, videos and sounds |
+| `library:write` | Your media library | asked | Yes, at first use | No | change titles, tags and notes in your media library |
+| `library:all` | All your media | install | No, on at install | No | read and change every item in your media library |
 
 An `install` permission is low risk: it is a switch on the install sheet, on by default and
 changeable after. An `asked` permission touches the person: the install sheet lists it as

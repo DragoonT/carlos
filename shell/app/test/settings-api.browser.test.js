@@ -53,7 +53,7 @@ describe("Settings › About › carlOS API, on the demo backend", () => {
     await openAbout();
     const row = [...document.querySelectorAll("carlos-settings-about lc-setting-row")].find((entry) => entry.getAttribute("label") === "carlOS API");
     assert.ok(row, "About has the carlOS API row");
-    assert.match(row.textContent ?? "", /Level 5/);
+    assert.match(row.textContent ?? "", /Level 6/);
 
     row.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await until(() => settings.page.value === "api");
@@ -63,9 +63,9 @@ describe("Settings › About › carlOS API, on the demo backend", () => {
 
   it("shows the levels newest first and at least one installed app", async () => {
     const labels = [...document.querySelectorAll("carlos-settings-api lc-setting-row")].map((entry) => entry.getAttribute("label"));
-    assert.ok(labels.includes("Level 5"), "the page names level 5");
+    assert.ok(labels.includes("Level 6"), "the page names level 6");
     assert.ok(labels.includes("Level 1"), "the page names level 1");
-    assert.ok(labels.indexOf("Level 5") < labels.indexOf("Level 1"), "the newest level comes first");
+    assert.ok(labels.indexOf("Level 6") < labels.indexOf("Level 1"), "the newest level comes first");
     const installed = apps.installed.value;
     assert.ok(installed.some((entry) => labels.includes(entry.name)), "at least one installed app is listed");
   });

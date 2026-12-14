@@ -36,6 +36,10 @@ import {
   MAX_BLUETOOTH_SERVICES,
   MAX_BLUETOOTH_NAME,
   MAX_BLUETOOTH_VALUE,
+  MAX_MEDIA_PICK,
+  MAX_LIBRARY_QUERY,
+  MAX_LIBRARY_TITLE,
+  MEDIA_KINDS,
   LEVELS,
   METHOD_LEVELS,
   argumentError,
@@ -58,6 +62,12 @@ import {
   readBluetoothWrite,
   readWorkoutStart,
   readWorkoutUpdate,
+  readMediaPick,
+  readLibraryGet,
+  readLibraryList,
+  readLibrarySearch,
+  readLibraryUpdate,
+  readLibraryTranscript,
   refusal,
 } from "../src/lib/host-api.js";
 
@@ -264,6 +274,10 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["bluetooth.pick", "bluetooth.devices", "bluetooth.connect", "bluetooth.disconnect", "bluetooth.forget", "bluetooth.read", "bluetooth.write", "bluetooth.notify"])
       assert.equal(capabilityOf(method), "bluetooth", method);
     assert.equal(capabilityOf("live.set"), "live");
+    assert.equal(capabilityOf("media.pick"), null);
+    for (const method of ["library.list", "library.search", "library.get"]) assert.equal(capabilityOf(method), "library:read", method);
+    assert.equal(capabilityOf("library.update"), "library:write");
+    for (const method of ["library.scan", "library.transcript"]) assert.equal(capabilityOf(method), "library:all", method);
   });
 
   it("gives every current method level 1 except the level 2 methods, and the level 3 ones, and refuses a newer level unless the app names it", () => {
@@ -364,9 +378,11 @@ describe("the host API's methods and capabilities", () => {
       "home.live",
       "home.live.action",
     ]);
-    assert.equal(API_LEVEL, 5);
+    const level6 = new Set(["media.pick", "library.list", "library.search", "library.get", "library.update", "library.scan", "library.transcript"]);
+    assert.equal(API_LEVEL, 6);
     assert.equal(API_FLOOR, 1);
-    for (const method of Object.keys(METHOD_LEVELS)) assert.equal(levelOf(method), level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
+    for (const method of Object.keys(METHOD_LEVELS))
+      assert.equal(levelOf(method), level6.has(method) ? 6 : level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
     assert.equal(refusal({ name: "Notes", api: 1 }, "apps.open"), "Notes must name api 2 to use apps.open");
     assert.equal(refusal({ name: "Notes", api: 2 }, "apps.open"), null);
     assert.equal(refusal({ name: "Notes" }, "apps.open"), "Notes must name api 2 to use apps.open");
@@ -399,9 +415,14 @@ describe("the host API's methods and capabilities", () => {
       assert.equal(refusal({ name: "Mustache", kind: "home", api: 5 }, method), null, method);
       assert.equal(refusal({ name: "Mustache", kind: "home", api: 4 }, method), "Mustache must name api 5 to use " + method, method);
     }
+    for (const method of level6) {
+      assert.equal(refusal({ name: "Notes", api: 5 }, method), "Notes must name api 6 to use " + method, method);
+      assert.equal(refusal({ name: "Notes", api: 6 }, method), null, method);
+    }
     assert.equal(LEVELS[3].released, "0.4.1");
     assert.equal(LEVELS[4].released, "0.5.0");
     assert.equal(LEVELS[5].released, "0.6.0");
+    assert.equal(LEVELS[6].released, null);
   });
 
   it("names a level for every method, and only the highest may be unreleased", () => {
@@ -896,6 +917,34 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("live.set", [{ label: "a", text: "b", action: { id: "c", label: "x".repeat(MAX_LIVE_ACTION_LABEL + 1) } }]), "live.set's action label is at most " + String(MAX_LIVE_ACTION_LABEL) + " characters");
     assert.deepEqual(readLive([null]), { value: null });
     assert.deepEqual(readLive([{ label: "a", text: "b" }]), { value: { label: "a", text: "b", action: null } });
+
+    assert.deepEqual(readMediaPick([]), { value: { kinds: [...MEDIA_KINDS], multiple: false, max: 1 } });
+    assert.deepEqual(readMediaPick([{ kinds: ["image", "video"], multiple: true, max: 4 }]), { value: { kinds: ["image", "video"], multiple: true, max: 4 } });
+    assert.equal(argumentError("media.pick", [{ kinds: [] }]), "media.pick's kinds take at least one of " + MEDIA_KINDS.join(", "));
+    assert.equal(argumentError("media.pick", [{ kinds: ["text"] }]), "media.pick's kinds are any of " + MEDIA_KINDS.join(", "));
+    assert.equal(argumentError("media.pick", [{ multiple: "yes" }]), "media.pick's multiple must be a boolean");
+    assert.equal(argumentError("media.pick", [{ max: 0 }]), "media.pick's max is a whole number from 1 to " + String(MAX_MEDIA_PICK));
+    assert.equal(argumentError("media.pick", [{ max: MAX_MEDIA_PICK + 1 }]), "media.pick's max is a whole number from 1 to " + String(MAX_MEDIA_PICK));
+
+    assert.deepEqual(readLibraryList([]), { value: {} });
+    assert.deepEqual(readLibraryList([{ kind: "image", sort: "name", offset: 0, limit: 10 }]), { value: { kind: "image", sort: "name", offset: 0, limit: 10 } });
+    assert.equal(argumentError("library.list", [{ kind: "text" }]), "library.list's kind is any of " + MEDIA_KINDS.join(", "));
+    assert.equal(argumentError("library.list", [{ query: "x".repeat(MAX_LIBRARY_QUERY + 1) }]), "library.list's query is text of at most " + String(MAX_LIBRARY_QUERY) + " characters");
+    assert.equal(argumentError("library.list", [{ sort: "old" }]), "library.list's sort is recent or name");
+    assert.equal(argumentError("library.list", [{ limit: 0 }]), "library.list's limit is a whole number from 1 to 200");
+    assert.deepEqual(readLibrarySearch([{ query: "dunes" }]), { value: { query: "dunes", limit: 50 } });
+    assert.equal(argumentError("library.search", [{}]), "library.search's query is 1 to " + String(MAX_LIBRARY_QUERY) + " characters");
+    assert.equal(argumentError("library.search", [{ query: "dunes", limit: 0 }]), "library.search's limit is a whole number from 1 to 200");
+    const hash = "0123456789abcdef01234567";
+    assert.deepEqual(readLibraryGet([{ hash }]), { value: { hash } });
+    assert.equal(argumentError("library.get", [{ hash: "nope" }]), "library.get needs a hash of 24 lowercase hex characters");
+    assert.deepEqual(readLibraryTranscript([{ hash }]), { value: { hash } });
+    assert.equal(argumentError("library.transcript", [{ hash: "ABC" }]), "library.transcript needs a hash of 24 lowercase hex characters");
+    assert.deepEqual(readLibraryUpdate([{ hash, title: "Dunes" }]), { value: { hash, fields: { title: "Dunes" } } });
+    assert.equal(argumentError("library.update", [{ hash }]), "library.update needs a title, tags or notes");
+    assert.equal(argumentError("library.update", [{ hash, title: "x".repeat(MAX_LIBRARY_TITLE + 1) }]), "library.update's title is text of at most " + String(MAX_LIBRARY_TITLE) + " characters");
+    assert.equal(argumentError("library.update", [{ hash, tags: ["ok", ""] }]), "library.update's tags are 1 to 40 characters each");
+    assert.equal(argumentError("library.scan", [1]), "library.scan takes no arguments");
 
     for (const method of ["lock.workout.control", "home.workout.control"]) {
       assert.equal(argumentError(method, ["pause"]), null, method);

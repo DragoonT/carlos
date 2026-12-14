@@ -13,6 +13,7 @@ import lockLook from "../src/controllers/lock-look.js";
 import power from "../src/controllers/power.js";
 import hostMedia from "../src/controllers/host-media.js";
 import hostTerminal from "../src/controllers/host-terminal.js";
+import mediaPicker from "../src/controllers/media-picker.js";
 import photoModel from "../src/models/photo.js";
 import notifications from "../src/controllers/notifications.js";
 import permissions from "../src/controllers/permissions.js";
@@ -240,6 +241,44 @@ describe("a Light app's window", () => {
       windows.close("app:other-demo");
       await act("apps.uninstall", { id: "fit-demo" });
       await act("apps.uninstall", { id: "other-demo" });
+    }
+  });
+
+  it("picks media through the seam, records the grants, and refuses the library without its permission", async () => {
+    const app = { ...lightApp, id: "library-demo", name: "Library Demo", entry: "https://example.com/library-demo/", uses: [], api: 6 };
+    await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (app)), choice: { granted: [], refused: [], start: false, notifications: false } });
+    await until(() => apps.byId("library-demo") !== null);
+    const record = apps.byId("library-demo");
+    assert.ok(record !== null);
+    const hash = "0123456789abcdef01234567";
+    const previous = mediaPicker.pick;
+    mediaPicker.pick = () => Promise.resolve({ items: [{ hash, kind: "image", mime: "image/png", name: "dunes.png", title: "Dunes", width: 1024, height: 768 }] });
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const session = host.open(record, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    /** @param {string} id @param {string} name @param {unknown[]} args */
+    const ask = (id, name, args) => host.accept(record.id, session.token + JSON.stringify({ kind: "request", id, name, payload: args }));
+    try {
+      ask("r1", "media.pick", [{}]);
+      await until(() => sent.some((message) => message.id === "r1" && message.kind === "response"));
+      const response = sent.find((message) => message.id === "r1");
+      assert.equal(response?.ok, true);
+      const picked = /** @type {{ items: Array<{ hash: string, url: string }> }} */ (response?.value);
+      assert.equal(picked.items[0]?.hash, hash);
+      assert.match(picked.items[0]?.url ?? "", /\/\.carlos\/media\/0123456789abcdef01234567$/);
+      await until(() => (apps.byId("library-demo")?.media ?? []).includes(hash));
+      assert.deepEqual(apps.byId("library-demo")?.media, [hash]);
+
+      ask("r2", "library.list", []);
+      await until(() => sent.some((message) => message.id === "r2" && message.kind === "response"));
+      const refused = sent.find((message) => message.id === "r2");
+      assert.equal(refused?.ok, false);
+      assert.match(String(/** @type {Record<string, unknown>} */ (refused?.error).message), /may not use library:read/);
+      assert.equal(permissions.prompt.value, null, "an undeclared permission asks no one");
+    } finally {
+      mediaPicker.pick = previous;
+      host.forget(record.id);
+      await act("apps.uninstall", { id: "library-demo" });
     }
   });
 

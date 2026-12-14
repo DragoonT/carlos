@@ -6,6 +6,18 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
+## Level 6 — not released yet
+
+The media library: the system's picker, and the library as rows for apps the person allows.
+
+Added:
+
+- Methods: `library.get`, `library.list`, `library.scan`, `library.search`, `library.transcript`, `library.update`, `media.pick`.
+- Events: `library.changed`.
+- Mirrored values: none.
+- Models: none.
+- Capabilities: `library:all` (install, privileged), `library:read` (asked), `library:write` (asked).
+
 ## Level 5 — carlOS 0.6.0
 
 Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record. Apps use a Bluetooth device with the `bluetooth` use through the carlOS `bluetooth.*` API or the `navigator.bluetooth` layer over it: carlOS shows its own picker, and a request from an app that did not declare it is refused silently.

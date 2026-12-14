@@ -30,7 +30,7 @@ import { Calls } from "./src/calls.ts";
 import { Tasks } from "./src/tasks.ts";
 import { Store } from "./src/store.ts";
 import { Passwords } from "./src/passwords.ts";
-import { setLightApps } from "./src/iwa.ts";
+import { setLightApps, setMediaLibrary } from "./src/iwa.ts";
 import { watchScreen } from "./src/session.ts";
 import { Auth } from "./src/auth.ts";
 import { Me } from "./src/me.ts";
@@ -169,6 +169,7 @@ const library = new Library({
   dir: stateDir,
   emit: (event, value) => route("library", event, value),
 });
+setMediaLibrary(library);
 // The system's Bluetooth: BlueZ over D-Bus, and one bluetoothctl for pairing and discovery.
 const bluetooth = new Bluetooth({
   emit: (event, value) => route("bluetooth", event, value),

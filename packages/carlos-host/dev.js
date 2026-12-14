@@ -73,6 +73,13 @@ const METHODS = [
   "heart.disconnect",
   "heart.devices",
   "live.set",
+  "media.pick",
+  "library.list",
+  "library.search",
+  "library.get",
+  "library.update",
+  "library.scan",
+  "library.transcript",
 ];
 
 const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.workout", "lock.live", "lock.glance", "lock.theme"];
@@ -272,6 +279,17 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     return liveNow();
   };
 
+  const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  /** @type {Array<{ hash: string, kind: string, mime: string, name: string, title: string, tags: string[], width?: number, height?: number, duration?: number, added: number, notes: string, hasTranscript: boolean, url: string }>} */
+  const libraryItems = [
+    { hash: "0123456789abcdef01234567", kind: "image", mime: "image/png", name: "dunes.png", title: "Dunes", tags: ["desert"], width: 1024, height: 768, added: 1700000000000, notes: "", hasTranscript: false, url: PIXEL },
+    { hash: "89abcdef0123456789abcdef", kind: "audio", mime: "audio/mpeg", name: "field-recording.mp3", title: "Field recording", tags: ["sound"], duration: 84000, added: 1699990000000, notes: "", hasTranscript: true, url: "data:audio/mpeg;base64," },
+  ];
+  const libraryItem = (/** @type {typeof libraryItems[number]} */ item) => ({ ...item, tags: [...item.tags] });
+  const libraryDetail = (/** @type {typeof libraryItems[number]} */ item) => ({ ...libraryItem(item), paths: [item.name], missing: false });
+  /** A request's one object argument, or {}. */
+  const objectOf = (/** @type {unknown} */ payload) => (typeof payload === "object" && payload !== null && !Array.isArray(payload) ? /** @type {Record<string, unknown>} */ (payload) : {});
+
   /** @type {Record<string, (...args: unknown[]) => unknown>} */
   const defaults = {
     "app.info": () => ({ ...info }),
@@ -367,6 +385,32 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     "heart.disconnect": () => true,
     "heart.devices": () => [],
     "live.set": () => true,
+    "media.pick": () => ({ items: libraryItems.slice(0, 2).map(libraryItem) }),
+    "library.list": () => ({ items: libraryItems.map(libraryItem), total: libraryItems.length }),
+    "library.search": (/** @type {unknown} */ payload) => {
+      const query = String(objectOf(payload)["query"] ?? "").toLowerCase();
+      return libraryItems.filter((item) => item.title.toLowerCase().includes(query) || item.name.toLowerCase().includes(query)).map(libraryItem);
+    },
+    "library.get": (/** @type {unknown} */ payload) => {
+      const hash = String(objectOf(payload)["hash"] ?? "");
+      const item = libraryItems.find((entry) => entry.hash === hash);
+      return item === undefined ? null : libraryDetail(item);
+    },
+    "library.update": (/** @type {unknown} */ payload) => {
+      const record = objectOf(payload);
+      const item = libraryItems.find((entry) => entry.hash === String(record["hash"] ?? ""));
+      if (item === undefined) throw new Error("no such asset");
+      if (typeof record["title"] === "string") item.title = record["title"];
+      if (Array.isArray(record["tags"])) item.tags = record["tags"].map(String);
+      if (typeof record["notes"] === "string") item.notes = record["notes"];
+      return libraryDetail(item);
+    },
+    "library.scan": () => ({ added: 0, removed: 0, changed: 0 }),
+    "library.transcript": (/** @type {unknown} */ payload) => {
+      const hash = String(objectOf(payload)["hash"] ?? "");
+      const item = libraryItems.find((entry) => entry.hash === hash);
+      return item !== undefined && item.hasTranscript ? { text: "A field recording." } : null;
+    },
   };
 
   const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery", "system.theme", "system.window"];
@@ -407,7 +451,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   }
 
   /** @type {Record<string, import("@lightstart/light/signals").Emitter<unknown>>} */
-  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event() };
+  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event() };
   const channel = new MessageChannel();
   const served = channel.port1;
   const page = channel.port2;

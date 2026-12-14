@@ -4,13 +4,14 @@
  * `/.well-known/manifest.webmanifest`. Also serve each installed Light app's bundle on
  * `<id>.apps.localhost`. Only GET and HEAD are answered.
  */
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { App, bytes, stream, text, type Context, type Reply } from "@lightstart/server";
 import { mimeOf, extensionOf } from "@lightstart/server/mime";
 import { serve, type NodeServer } from "@lightstart/server/node";
 import { Static } from "@lightstart/server/static";
 import { BOUNDARY, type Camera } from "./camera.ts";
+import type { Library } from "./library.ts";
 import type { Music } from "./music.ts";
 
 /** What an app host needs to serve an installed Light app's bundle. */
@@ -24,10 +25,16 @@ export interface LightApps {
 }
 
 let lightApps: LightApps | null = null;
+let mediaLibrary: Library | null = null;
 
 /** Give the loopback server the Store's app folder and lookup, wired from backend.ts. */
 export const setLightApps = (apps: LightApps | null): void => {
   lightApps = apps;
+};
+
+/** Give the loopback server the media library whose granted items it streams, wired from backend.ts. */
+export const setMediaLibrary = (library: Library | null): void => {
+  mediaLibrary = library;
 };
 
 const APP_HOST = /^[a-z0-9-]{1,40}$/;
@@ -179,6 +186,85 @@ const assetFile = (c: Context, webDir: string): Reply => {
     .header("x-content-type-options", "nosniff");
 };
 
+/** The bytes of a file from `start` for `length` bytes, without reading the rest. */
+const readSlice = (path: string, start: number, length: number): Uint8Array => {
+  const fd = openSync(path, "r");
+  try {
+    const buffer = Buffer.alloc(length);
+    const read = readSync(fd, buffer, 0, length, start);
+    return buffer.subarray(0, read);
+  } finally {
+    closeSync(fd);
+  }
+};
+
+const MEDIA_PATH = "/.carlos/media/";
+/**
+ * A reply carries at most this many bytes, so a long video never sits whole in the backend's
+ * memory: a media element asks for the next span itself, as a reply may cover less than its range.
+ */
+const MEDIA_CHUNK = 4 * 1024 * 1024;
+/** A file up to this size is answered whole to a request without a range (an image, a short clip). */
+const MEDIA_WHOLE = 16 * 1024 * 1024;
+const MEDIA_HASH = /^[0-9a-f]{24}$/;
+
+/**
+ * One library item on an app's own origin, with Range support so videos seek: only a hash the app
+ * holds a grant for, through `libraryResolve`, is answered; anything else is a 404.
+ * @param c
+ * @param id
+ * @param library
+ */
+const mediaFile = (c: Context, id: string, library: Library | null): Reply => {
+  if (library === null) return text("not found", 404);
+  let hash: string;
+  try {
+    hash = decodeURIComponent(c.path.slice(MEDIA_PATH.length));
+  } catch {
+    return text("not found", 404);
+  }
+  if (!MEDIA_HASH.test(hash) || !library.granted(id, hash)) return text("not found", 404);
+  const path = library.resolve(hash);
+  if (path === null) return text("not found", 404);
+  let size: number;
+  try {
+    size = statSync(path).size;
+  } catch {
+    return text("not found", 404);
+  }
+  const type = mimeOf(path);
+  const asked = c.header("range");
+  if (asked === null && size <= MEDIA_WHOLE) {
+    return bytes(readSlice(path, 0, size), type)
+      .header("accept-ranges", "bytes")
+      .header("cache-control", "no-store");
+  }
+  // A larger file without a range is answered as its first span, as if `bytes=0-` were asked.
+  const range = asked ?? "bytes=0-";
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (match === null) return text("range not satisfiable", 416).header("content-range", "bytes */" + String(size));
+  const left = match[1] ?? "";
+  const right = match[2] ?? "";
+  let start: number;
+  let end: number;
+  if (left.length === 0) {
+    const length = right.length === 0 ? 0 : Number(right);
+    start = Math.max(0, size - length);
+    end = size - 1;
+  } else {
+    start = Number(left);
+    end = right.length === 0 ? size - 1 : Math.min(Number(right), size - 1);
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= size) {
+    return text("range not satisfiable", 416).header("content-range", "bytes */" + String(size));
+  }
+  end = Math.min(end, start + MEDIA_CHUNK - 1);
+  return bytes(readSlice(path, start, end - start + 1), type, 206)
+    .header("accept-ranges", "bytes")
+    .header("content-range", "bytes " + String(start) + "-" + String(end) + "/" + String(size))
+    .header("cache-control", "no-store");
+};
+
 /** The handle `createIwaServer` answers: the origin to install from and a way to stop. */
 export class IwaServer {
   port: number;
@@ -296,6 +382,7 @@ export const createIwaServer = (webDir: string, lightDir: string, port: number, 
       if (host.startsWith("127.0.0.1:")) return null;
       const id = appIdOf(host, handle.port);
       if (id.length > 0) {
+        if (c.path.startsWith(MEDIA_PATH)) return mediaFile(c, id, mediaLibrary);
         if (c.path.startsWith("/.carlos/")) return assetFile(c, webDir);
         const served = apps !== undefined ? apps : lightApps;
         if (served !== null) return appFile(c, id, served);
