@@ -24,6 +24,15 @@ until this map is agreed.
   mediabunny and ffmpeg still load from esm.sh at run time (to vendor), the transport row
   overflows at 390 px, the catalogue's signature is to be renewed on the Mac, Studio's
   `controllers/studioDoc.js` keeps a camelCase file name its views import.
+- **2026-12-14, step 3**: Image (369fd519) and Carousel (4afeab97) on the shared core; projects at
+  `Videos/Projects/<slug>` and `Pictures/Projects/<slug>` (5d4ef30f); the package's hooks: projects
+  by kind, templates by what they make, export answering its path, the carousel's slides in the
+  format, a carousel template's cards made as Image projects (55ed973f). Not yet: Carousel's crop
+  frame drawn over the whole media with the rest dimmed.
+- **2026-12-14, step 4, capture**: screenshots and screen recording as a service with its API,
+  the recording sign and Quick settings' Stop (7b97f3ea). Not yet: `grim` and `wf-recorder` in
+  the phone's and the desktop's packages (`packaging/apk/carlos-phone`, `carlos-desktop`), the
+  packaging session's to add.
 - **The Video spike** (`apps/video`, 995b8102), below, is now the app.
 
 ## What exists
