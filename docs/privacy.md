@@ -208,6 +208,32 @@ ID. It happens only when the person taps Download, and the file is kept under
 `~/.local/share/carlos/models/`. Remove deletes it. The sound being transcribed never leaves the
 phone.
 
+### The media importers
+
+The media picker's Discover searches stock media through the backend's importers (`Pexels`,
+`Giphy`, `Tenor`, `Jamendo`, `Freesound` and `YouTube`). Nothing is reached until the person opens
+Discover in the picker and searches: no request is made while the picker opens or browses the
+library. A search sends the words typed, and the phone's IP address, to that provider alone:
+
+- **Pexels:** `api.pexels.com`; its photo and video files and previews come from
+  `images.pexels.com` and `videos.pexels.com`.
+- **Giphy:** `api.giphy.com`; the GIF files come from `media.giphy.com`.
+- **Tenor:** `tenor.googleapis.com`; the GIF files come from `media.tenor.com`.
+- **Jamendo:** `api.jamendo.com`; tracks, images and pages come from `www.jamendo.com`.
+- **Freesound:** `freesound.org`; the preview sounds come from `cdn.freesound.org`.
+- **YouTube:** `www.youtube.com`, downloaded with `yt-dlp`; thumbnails come from `i.ytimg.com`.
+
+A direct URL import reaches any HTTPS host the person names, and `yt-dlp` reaches the sites it
+supports; a file is downloaded only after the person picks it and chooses Add. Every import is
+HTTPS, is capped at 500 MB, and lands under `Pictures/Imported/<provider>`,
+`Videos/Imported/<provider>` or `Music/Imported/<provider>`.
+
+The providers' keys stay in carlOS's password store (`docs/passwords.md`), under the fixed secret
+ids `importers/pexels`, `importers/giphy`, `importers/tenor`, `importers/jamendo` and
+`importers/freesound`. An importer reads only its own key (Pexels's photos and videos share one),
+and sends it only to that provider. YouTube search needs no key. A provider without its key answers
+that it needs one, and the picker says where to add it; no request leaves the phone in that case.
+
 ### The creator apps' code and models
 
 The creator apps ship the code their renderer needs inside their own bundles: `mediabunny`

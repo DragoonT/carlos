@@ -7,8 +7,10 @@ import {
   itemsInPlace,
   kindChoices,
   placesFor,
+  providersFor,
   titleOf,
   toggleSelection,
+  unavailableMessage,
   visibleItems,
 } from "../src/lib/media-picker.js";
 
@@ -59,10 +61,10 @@ describe("the media picker's title", () => {
 });
 
 describe("the media picker's places", () => {
-  it("offers Recent and each requested kind, Screen recordings only when one is there", () => {
-    assert.deepEqual(placesFor(items, ["image", "video"]), ["recent", "photos", "videos", "recordings"]);
-    assert.deepEqual(placesFor(items, ["audio"]), ["recent", "music"]);
-    assert.deepEqual(placesFor(items.filter((item) => item.path !== "Videos/Screen recordings/screen.webm"), ["video"]), ["recent", "videos"]);
+  it("offers Recent, each requested kind, Screen recordings when one is there, and Discover", () => {
+    assert.deepEqual(placesFor(items, ["image", "video"]), ["recent", "photos", "videos", "recordings", "discover"]);
+    assert.deepEqual(placesFor(items, ["audio"]), ["recent", "music", "discover"]);
+    assert.deepEqual(placesFor(items.filter((item) => item.path !== "Videos/Screen recordings/screen.webm"), ["video"]), ["recent", "videos", "discover"]);
   });
 
   it("puts each item under its place, keeping recordings out of Videos", () => {
@@ -72,6 +74,25 @@ describe("the media picker's places", () => {
     assert.deepEqual(itemsInPlace(items, "music").map((item) => item.hash), ["d".repeat(24)]);
     assert.deepEqual(visibleItems(items, "recent", "video", ["image", "video"]).map((item) => item.hash), ["b".repeat(24), "c".repeat(24)]);
     assert.deepEqual(visibleItems(items, "recent", "all", ["image"]).map((item) => item.hash), ["a".repeat(24)]);
+  });
+});
+
+describe("the media picker's Discover", () => {
+  it("offers the stock providers that fit the requested kinds", () => {
+    assert.deepEqual(providersFor(["image"]), ["pexels-photos", "giphy", "tenor"]);
+    assert.deepEqual(providersFor(["video"]), ["pexels-videos", "youtube"]);
+    assert.deepEqual(providersFor(["audio"]), ["jamendo", "freesound"]);
+    assert.deepEqual(providersFor(["audio", "video", "image"]), ["pexels-photos", "giphy", "tenor", "pexels-videos", "youtube", "jamendo", "freesound"]);
+    assert.deepEqual(providersFor([]), []);
+  });
+
+  it("says a provider needs a key and where to add it", () => {
+    assert.equal(
+      unavailableMessage("pexels-photos", "needs a key", t),
+      "Pexels photos needs a key: add it in Settings › Passwords as importers/pexels",
+    );
+    assert.equal(unavailableMessage("giphy", "needs a key", t), "Giphy needs a key: add it in Settings › Passwords as importers/giphy");
+    assert.equal(unavailableMessage("youtube", "no yt-dlp", t), "YouTube cannot answer: no yt-dlp");
   });
 });
 

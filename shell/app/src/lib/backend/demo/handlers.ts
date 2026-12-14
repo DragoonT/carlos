@@ -36,6 +36,9 @@ import type {
   HeartDevice,
   HeartOwnedDevice,
   HeartResult,
+  ImportResult,
+  ImportSearchAnswer,
+  ImportSearchItem,
   Installed,
   LibraryChange,
   LibraryItem,
@@ -1741,9 +1744,38 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     return Promise.resolve(true);
   });
   app.handle("transcribeState", () => Promise.resolve(demoTranscribeState()));
-  // The importers: the demo has no keys and no network, so every stock provider says so plainly.
-  app.handle("importSearch", () => Promise.resolve({ unavailable: "needs a key" }));
-  app.handle("importItem", () => Promise.reject(new Error("the demo imports nothing")));
+  // The importers: the demo has sample Pexels photos to try Discover, and no keys for the rest.
+  const demoStock: ImportSearchItem[] = [
+    { id: "pexels-img-101", provider: "pexels-photos", kind: "image", title: "Dune ridge", author: "Ana Pexels", licence: "Pexels licence", url: "https://images.pexels.com/photos/101/dune.jpg", preview: photoSvg(2, false), page: "https://www.pexels.com/photo/101/", width: 4032, height: 3024 },
+    { id: "pexels-img-102", provider: "pexels-photos", kind: "image", title: "Golden waves", author: "Bruno Pexels", licence: "Pexels licence", url: "https://images.pexels.com/photos/102/waves.jpg", preview: photoSvg(5, false), page: "https://www.pexels.com/photo/102/", width: 3264, height: 2448 },
+    { id: "pexels-img-103", provider: "pexels-photos", kind: "image", title: "Night lights", author: "Carla Pexels", licence: "Pexels licence", url: "https://images.pexels.com/photos/103/lights.jpg", preview: photoSvg(7, false), page: "https://www.pexels.com/photo/103/", width: 3024, height: 3024 },
+  ];
+  let demoStockSerial = 0;
+  app.handle("importSearch", (args: unknown[]) => {
+    const provider = str(args, 0);
+    if (provider !== "pexels-photos") return Promise.resolve({ unavailable: "needs a key" } satisfies ImportSearchAnswer);
+    return Promise.resolve({ items: demoStock } satisfies ImportSearchAnswer);
+  });
+  app.handle("importItem", (args: unknown[]) => {
+    const found = demoStock.find((entry) => entry.id === str(args, 1));
+    if (found === undefined) return Promise.reject(new Error("the demo has no such stock item"));
+    demoStockSerial += 1;
+    const name = "stock-" + String(demoStockSerial) + ".jpg";
+    const path = "Pictures/Imported/pexels-photos/" + name;
+    const hash = (demoStockSerial.toString(16).padStart(2, "0") + "d2b3c4d5e6f708192a3b4c5").slice(0, 24);
+    const added: LibraryItem = { hash, kind: "image", mime: "image/jpeg", size: 1800000, path, name, title: found.title, tags: [found.provider], width: found.width, height: found.height, added: minutesAgo(0), hasTranscript: false };
+    libraryItems.push(added);
+    libraryByHash.set(hash, added);
+    const answer: ImportResult = {
+      path,
+      mime: "image/jpeg",
+      kind: "image",
+      size: added.size,
+      provider: found.provider,
+      facts: { title: found.title, provider: found.provider, source: found.provider, author: found.author, licence: found.licence, page: found.page },
+    };
+    return Promise.resolve(answer);
+  });
 
   // The speech model: Download runs to done in four steps, Cancel stops it, Remove makes it missing again.
   const demoSpeechProgress = (state: "downloading" | "done" | "cancelled" | "removed") =>

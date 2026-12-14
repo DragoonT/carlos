@@ -7,8 +7,26 @@
 /** The kinds in the order the picker names and shows them. */
 export const KIND_ORDER = Object.freeze(["image", "video", "audio"]);
 
-/** The place ids, in the board's order. Discover and Imported are left out until they have items. */
-export const PLACE_ORDER = Object.freeze(["recent", "photos", "videos", "music", "recordings"]);
+/** The place ids, in the board's order. Imported is left out until it has items. */
+export const PLACE_ORDER = Object.freeze(["recent", "photos", "videos", "music", "recordings", "discover"]);
+
+/**
+ * The stock providers Discover offers, in the order it names them. A provider fits the kinds it
+ * answers; its licence is the short name shown under it, and a keyed one lives in the password
+ * store under its fixed secret id.
+ * @typedef {{ id: string, kind: "image" | "video" | "audio", licence: string, secret?: string }} StockProvider
+ */
+
+/** @type {readonly StockProvider[]} */
+export const PROVIDERS = Object.freeze([
+  { id: "pexels-photos", kind: "image", licence: "Pexels licence", secret: "importers/pexels" },
+  { id: "giphy", kind: "image", licence: "GIPHY terms", secret: "importers/giphy" },
+  { id: "tenor", kind: "image", licence: "Tenor terms", secret: "importers/tenor" },
+  { id: "pexels-videos", kind: "video", licence: "Pexels licence", secret: "importers/pexels" },
+  { id: "youtube", kind: "video", licence: "YouTube's own" },
+  { id: "jamendo", kind: "audio", licence: "Jamendo", secret: "importers/jamendo" },
+  { id: "freesound", kind: "audio", licence: "Freesound", secret: "importers/freesound" },
+]);
 
 /** The locale key of each kind's word in the header. */
 const KIND_WORD = { image: "mediaPicker.kindWord.image", video: "mediaPicker.kindWord.video", audio: "mediaPicker.kindWord.audio" };
@@ -53,6 +71,41 @@ export const titleOf = (kinds, appName, t) => t("mediaPicker.title", { app: appN
 export const kindChoices = (kinds) => ["all", ...kindsOf(kinds)];
 
 /**
+ * The stock providers that answer the kinds a request named, in Discover's order.
+ * @param {string[]} kinds
+ * @returns {string[]}
+ */
+export const providersFor = (kinds) => PROVIDERS.filter((provider) => kinds.includes(provider.kind)).map((provider) => provider.id);
+
+/**
+ * A stock provider by its id, or null when it is not one Discover offers.
+ * @param {string} id
+ * @returns {StockProvider | null}
+ */
+export const providerOf = (id) => PROVIDERS.find((provider) => provider.id === id) ?? null;
+
+/**
+ * A provider's licence short name, or "" when it is not one Discover offers.
+ * @param {string} id
+ * @returns {string}
+ */
+export const providerLicence = (id) => providerOf(id)?.licence ?? "";
+
+/**
+ * Why a provider cannot answer, in plain words; a missing key says which secret to add and where.
+ * @param {string} id
+ * @param {string} reason
+ * @param {Translate} t
+ * @returns {string}
+ */
+export const unavailableMessage = (id, reason, t) => {
+  const name = t("mediaPicker.discover.provider." + id);
+  const note = String(reason ?? "").trim();
+  if (/key/i.test(note)) return t("mediaPicker.discover.needsKey", { provider: name, secret: providerOf(id)?.secret ?? "" });
+  return t("mediaPicker.discover.unavailable", { provider: name, reason: note.length > 0 ? note : t("mediaPicker.discover.offline") });
+};
+
+/**
  * Whether an item lives under Videos/Screen recordings.
  * @param {MediaItem} item
  * @returns {boolean}
@@ -63,8 +116,8 @@ export const isRecording = (item) => {
 };
 
 /**
- * The places the picker shows: Recent always, each kind's place when it was asked for, and Screen
- * recordings only when the library holds one. Imported waits for an importer.
+ * The places the picker shows: Recent always, each kind's place when it was asked for, Screen
+ * recordings only when the library holds one, and Discover last.
  * @param {MediaItem[]} items
  * @param {string[]} kinds
  * @returns {string[]}
@@ -76,6 +129,7 @@ export const placesFor = (items, kinds) => {
   if (kinds.includes("video")) places.push("videos");
   if (kinds.includes("audio")) places.push("music");
   if (kinds.includes("video") && items.some(isRecording)) places.push("recordings");
+  places.push("discover");
   return places;
 };
 

@@ -104,6 +104,20 @@
   background: var(--color-hover);
 }
 
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-place-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-providers-inline {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+
 :where(carlos-media-picker, carlos-media-picker *) .media-picker-place[aria-current="true"] {
   background: var(--color-primary-soft);
   color: var(--text-color);
@@ -116,6 +130,43 @@
   gap: 12px;
   min-width: 0;
   min-height: 0;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-provider {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-field);
+  color: var(--text-color);
+  text-align: left;
+  cursor: pointer;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-provider:hover {
+  background: var(--color-hover);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-provider[aria-current="true"] {
+  background: var(--color-primary-soft);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-provider-name {
+  font: var(--font-body);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-provider-licence {
+  color: var(--text-secondary);
+  font: var(--font-caption);
 }
 
 :where(carlos-media-picker, carlos-media-picker *) .media-picker-grid {
@@ -143,6 +194,49 @@
 :where(carlos-media-picker, carlos-media-picker *) .media-picker-item:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-item.media-picker-result {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: auto;
+  overflow: visible;
+  background: transparent;
+  text-align: left;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-result .media-picker-thumb {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-field);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-result-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 2px 0;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-result .media-picker-title {
+  position: static;
+  inset: auto;
+  color: var(--text-color);
+  font: var(--font-body);
+  text-shadow: none;
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-byline {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+  font: var(--font-caption);
 }
 
 :where(carlos-media-picker, carlos-media-picker *) .media-picker-thumb {
@@ -210,6 +304,14 @@
   padding: 32px 0;
   color: var(--text-secondary);
   font: var(--font-body);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-error {
+  color: var(--color-danger);
+}
+
+:where(carlos-media-picker, carlos-media-picker *) .media-picker-unavailable {
+  max-width: 46ch;
 }
 
 :where(carlos-media-picker, carlos-media-picker *) .media-picker-actions {

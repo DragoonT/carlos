@@ -5,6 +5,7 @@
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, signal } from "@lightstart/light/signals";
+import { t } from "@lightstart/i18n";
 import journal from "./journal.js";
 import { backend } from "../lib/backend/index.js";
 import {
@@ -13,8 +14,10 @@ import {
   kindChoices,
   orderOf,
   placesFor,
+  providersFor,
   titleOf,
   toggleSelection,
+  unavailableMessage,
   visibleItems,
 } from "../lib/media-picker.js";
 
@@ -23,6 +26,8 @@ import {
 /** @typedef {{ items: PickedItem[] }} PickAnswer */
 /** @typedef {{ app: string, appName: string, options: PickOptions }} PickRequest */
 /** @typedef {{ hash: string, kind: string, mime: string, path?: string, name?: string, title?: string, tags?: string[], hasTranscript?: boolean, width?: number, height?: number, duration?: number }} LibraryItemLike */
+/** @typedef {{ id: string, provider: string, kind: string, title: string, author: string, licence: string, url: string, preview: string, page: string, width?: number, height?: number, duration?: number }} StockItemLike */
+/** @typedef {{ hash: string, kind: string, mime: string, name?: string, title?: string, width?: number, height?: number, duration?: number }} LibraryDetailLike */
 
 /** How long the search waits after a keystroke. */
 const SEARCH_MS = 180;
@@ -53,6 +58,16 @@ class MediaPicker extends Controller {
   transcriptMatch = signal(/** @type {{ item: LibraryItemLike, snippet: string } | null} */ (null));
   /** A failure in plain words. */
   error = signal("");
+  /** The stock provider Discover is searching, or "". */
+  discoverProvider = signal("");
+  /** The stock search's answer. @type {import("@lightstart/light/signals").Signal<StockItemLike[]>} */
+  discoverResults = signal(/** @type {StockItemLike[]} */ ([]));
+  /** Why the stock provider cannot answer, in plain words, or "". */
+  discoverUnavailable = signal("");
+  /** Whether a stock search is running. */
+  discoverLoading = signal(false);
+  /** How many Discover items are imported so far, or null when nothing is importing. @type {import("@lightstart/light/signals").Signal<{ done: number, total: number } | null>} */
+  importProgress = signal(/** @type {{ done: number, total: number } | null} */ (null));
 
   /** The places the sheet offers for the request's kinds. @type {import("@lightstart/light/signals").Computed<string[]>} */
   places = computed(() => {
@@ -68,6 +83,16 @@ class MediaPicker extends Controller {
   choices = computed(() => {
     const request = this.request.value;
     return request === null ? ["all"] : kindChoices(request.options.kinds);
+  });
+  /** The stock providers that fit the request's kinds. @type {import("@lightstart/light/signals").Computed<string[]>} */
+  providers = computed(() => {
+    const request = this.request.value;
+    return request === null ? [] : providersFor(request.options.kinds);
+  });
+  /** The stock results the kind chip lets through. @type {import("@lightstart/light/signals").Computed<StockItemLike[]>} */
+  discoverShown = computed(() => {
+    const kind = this.kind.value;
+    return this.discoverResults.value.filter((item) => kind === "all" || item.kind === kind || (kind === "image" && item.kind === "gif"));
   });
 
   /** @type {{ request: PickRequest, resolve: (answer: PickAnswer) => void } | null} */
@@ -117,8 +142,13 @@ class MediaPicker extends Controller {
     this.selected.value = [];
     this.transcriptMatch.value = null;
     this.thumbs.value = {};
-    this._asked = new Set();
     this.error.value = "";
+    this.discoverProvider.value = "";
+    this.discoverResults.value = [];
+    this.discoverUnavailable.value = "";
+    this.discoverLoading.value = false;
+    this.importProgress.value = null;
+    this._asked = new Set();
     this.loading.value = true;
     void this._load();
   }
@@ -169,13 +199,45 @@ class MediaPicker extends Controller {
   /** @param {string} place */
   setPlace(place) {
     this.place.value = place;
+    if (place === "discover") {
+      this.error.value = "";
+      this._ensureProvider();
+      if (this.query.value.trim().length > 0) void this._discoverSearch(this.query.value);
+      return;
+    }
+    this.discoverUnavailable.value = "";
+    this.discoverLoading.value = false;
     void this._loadThumbs();
   }
 
   /** @param {string} kind */
   setKind(kind) {
     this.kind.value = kind;
+    if (this.place.value === "discover") {
+      this._ensureProvider();
+      return;
+    }
     void this._loadThumbs();
+  }
+
+  /** Choose the stock provider Discover searches. @param {string} id */
+  setProvider(id) {
+    if (id === this.discoverProvider.value) return;
+    this.discoverProvider.value = id;
+    this.selected.value = [];
+    this.discoverResults.value = [];
+    this.discoverUnavailable.value = "";
+    this.error.value = "";
+    if (this.query.value.trim().length > 0) void this._discoverSearch(this.query.value);
+  }
+
+  /** Pick a provider that fits the request when none is chosen or the kind chip changed it. */
+  _ensureProvider() {
+    const providers = this.providers.value;
+    if (providers.includes(this.discoverProvider.value)) return;
+    this.discoverProvider.value = providers[0] ?? "";
+    this.discoverResults.value = [];
+    this.discoverUnavailable.value = "";
   }
 
   /** @param {string} value */
@@ -184,7 +246,8 @@ class MediaPicker extends Controller {
     if (this._searchTimer !== 0) clearTimeout(this._searchTimer);
     this._searchTimer = setTimeout(() => {
       this._searchTimer = 0;
-      void this._search(value);
+      if (this.place.value === "discover") void this._discoverSearch(value);
+      else void this._search(value);
     }, SEARCH_MS);
   }
 
@@ -216,6 +279,72 @@ class MediaPicker extends Controller {
   }
 
   /**
+   * Search the chosen stock provider, or say plainly why it cannot answer.
+   * @param {string} query
+   * @returns {Promise<void>}
+   */
+  async _discoverSearch(query) {
+    const token = this._token;
+    const provider = this.discoverProvider.value;
+    const text = query.trim();
+    if (provider.length === 0) return;
+    if (text.length === 0) {
+      this.discoverResults.value = [];
+      this.discoverUnavailable.value = "";
+      this.discoverLoading.value = false;
+      return;
+    }
+    this.discoverLoading.value = true;
+    this.discoverUnavailable.value = "";
+    this.error.value = "";
+    try {
+      const answer = await backend().call.importSearch(provider, text, 1);
+      if (token !== this._token) return;
+      this.discoverLoading.value = false;
+      const record = typeof answer === "object" && answer !== null ? /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (answer)) : {};
+      if (typeof record["unavailable"] === "string") {
+        this.discoverResults.value = [];
+        this.discoverUnavailable.value = unavailableMessage(provider, record["unavailable"], t);
+        return;
+      }
+      const items = Array.isArray(record["items"]) ? /** @type {StockItemLike[]} */ (record["items"]) : [];
+      this.discoverResults.value = items;
+    } catch (error) {
+      if (token !== this._token) return;
+      this.discoverLoading.value = false;
+      this.discoverResults.value = [];
+      this.error.value = messageOf(error);
+    }
+  }
+
+  /**
+   * Wait briefly for the library to notice an imported file.
+   * @param {string} path
+   * @returns {Promise<LibraryDetailLike | null>}
+   */
+  async _awaitLibrary(path) {
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      try {
+        const item = await backend().call.libraryLookup(path);
+        if (item !== null && typeof item === "object" && typeof (/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (item)))["hash"] === "string") return /** @type {LibraryDetailLike} */ (item);
+      } catch {
+        // The library may not have scanned the new file yet.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    return null;
+  }
+
+  /**
+   * The stock result a key names, if it is one.
+   * @param {string} key
+   * @returns {StockItemLike | undefined}
+   */
+  _discoverItem(key) {
+    return this.discoverResults.value.find((item) => item.id === key);
+  }
+
+  /**
    * The first transcript-only match among the results, after reading the transcripts of those that
    * have one.
    * @param {LibraryItemLike[]} items
@@ -236,27 +365,32 @@ class MediaPicker extends Controller {
     return findTranscriptMatch(items, query, transcripts);
   }
 
-  /** A tap on a tile: with one pick it picks and closes; with multiple it toggles the pick. @param {string} hash */
-  select(hash) {
+  /** A tap on a tile: with one library pick it picks and closes; otherwise it toggles the pick. @param {string} key */
+  select(key) {
     const current = this.request.value;
     if (current === null) return;
     if (!current.options.multiple) {
-      this.selected.value = [hash];
-      this.confirm();
+      this.selected.value = [key];
+      if (this._discoverItem(key) === undefined) this.confirm();
       return;
     }
-    this.selected.value = toggleSelection(this.selected.value, hash, current.options.max);
+    this.selected.value = toggleSelection(this.selected.value, key, current.options.max);
   }
 
-  /** The number a picked item carries, 0 when it is not picked. @param {string} hash */
-  pickNumber(hash) {
-    return orderOf(this.selected.value, hash);
+  /** The number a picked item carries, 0 when it is not picked. @param {string} key */
+  pickNumber(key) {
+    return orderOf(this.selected.value, key);
   }
 
-  /** Hand back the picked items in pick order. */
+  /** Hand back the picked items in pick order, importing the stock items first. */
   confirm() {
     const entry = this._current;
-    if (entry === null) return;
+    if (entry === null || this.importProgress.value !== null) return;
+    const stock = this.selected.value.map((key) => this._discoverItem(key)).filter((item) => item !== undefined);
+    if (stock.length > 0) {
+      void this._import(entry, stock);
+      return;
+    }
     const byHash = new Map(this.items.value.map((item) => [item.hash, item]));
     /** @type {PickedItem[]} */
     const items = [];
@@ -271,6 +405,50 @@ class MediaPicker extends Controller {
       items.push(picked);
     }
     this._finish(entry, { items });
+  }
+
+  /**
+   * Import each picked stock item, name it in the library, and answer its hash as a library item.
+   * @param {{ request: PickRequest, resolve: (answer: PickAnswer) => void }} entry
+   * @param {StockItemLike[]} stock
+   * @returns {Promise<void>}
+   */
+  async _import(entry, stock) {
+    const token = this._token;
+    this.error.value = "";
+    this.importProgress.value = { done: 0, total: stock.length };
+    /** @type {PickedItem[]} */
+    const items = [];
+    try {
+      for (const item of stock) {
+        const result = await backend().call.importItem(item.provider, item.id);
+        if (token !== this._token) return;
+        const path = typeof result.path === "string" ? result.path : "";
+        if (path.length === 0) throw new Error(t("mediaPicker.discover.importFailed", { title: item.title }));
+        const detail = await this._awaitLibrary(path);
+        if (token !== this._token) return;
+        if (detail === null) throw new Error(t("mediaPicker.discover.notInLibrary", { title: item.title }));
+        const facts = result.facts;
+        const notes = [facts.author || item.author, facts.licence || item.licence, facts.page || item.page].filter((part) => part.length > 0).join(" · ");
+        const title = facts.title || item.title || detail.title || "";
+        await backend().call.libraryUpdate(detail.hash, { title, tags: [item.provider], notes });
+        if (token !== this._token) return;
+        /** @type {PickedItem} */
+        const picked = { hash: detail.hash, kind: detail.kind, mime: detail.mime, name: String(detail.name ?? ""), title };
+        if (typeof detail.width === "number" && detail.width > 0) picked.width = detail.width;
+        if (typeof detail.height === "number" && detail.height > 0) picked.height = detail.height;
+        if (typeof detail.duration === "number" && detail.duration > 0) picked.duration = detail.duration;
+        items.push(picked);
+        this.importProgress.value = { done: items.length, total: stock.length };
+      }
+      if (token !== this._token) return;
+      this.importProgress.value = null;
+      this._finish(entry, { items });
+    } catch (error) {
+      if (token !== this._token) return;
+      this.importProgress.value = null;
+      this.error.value = messageOf(error);
+    }
   }
 
   /** Dismiss the sheet with no items. */
@@ -293,6 +471,7 @@ class MediaPicker extends Controller {
     this._current = null;
     this._token += 1;
     this.request.value = null;
+    this.importProgress.value = null;
     const next = this._queue.shift();
     if (next !== undefined) this._start(next.request, next.resolve);
     entry.resolve(answer);
