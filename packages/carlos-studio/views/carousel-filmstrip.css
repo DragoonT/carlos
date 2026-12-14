@@ -1,0 +1,106 @@
+:where(.studio-carousel-filmstrip, studio-carousel-filmstrip) {
+  display: block;
+
+  .cf-root {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px 12px 14px;
+  }
+
+  .cf-strip {
+    display: flex;
+    align-items: stretch;
+    justify-content: safe center;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .cf-slide {
+    position: relative;
+    flex: 0 0 auto;
+    width: 112px;
+    height: 140px;
+    border-radius: 10px;
+    border: 2px solid var(--border-color);
+    background: var(--color-surface-darker);
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.12s ease, transform 0.12s ease;
+  }
+  .cf-slide:hover { border-color: var(--border-control, var(--text-muted)); }
+  .cf-slide.is-active { border-color: var(--color-focus); box-shadow: 0 0 0 1px var(--color-focus) inset; }
+  .cf-slide.is-dragover { border-color: var(--color-focus); transform: translateX(3px); }
+
+  .cf-thumb {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    background-color: var(--color-surface);
+  }
+
+  .cf-index {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: var(--text-2xs);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--color-on-media);
+    background: var(--color-scrim);
+    padding: 2px 7px;
+    border-radius: 9999px;
+    pointer-events: none;
+  }
+
+  .cf-slide-actions {
+    position: absolute;
+    bottom: 3px;
+    right: 3px;
+    display: flex;
+    gap: 3px;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+  .cf-slide:hover .cf-slide-actions { opacity: 1; }
+
+  .cf-mini {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 5px;
+    background: var(--color-scrim);
+    color: var(--color-on-media);
+    cursor: pointer;
+  }
+  .cf-mini:hover { background: var(--color-scrim); }
+  .cf-mini.cf-danger:hover { background: var(--color-danger); }
+
+  .cf-add {
+    flex: 0 0 auto;
+    width: 112px;
+    height: 140px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 2px dashed var(--border-color);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: var(--text-xs);
+  }
+  .cf-add:hover { border-color: var(--border-control, var(--text-muted)); color: var(--text-color); }
+
+  .cf-count {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+}

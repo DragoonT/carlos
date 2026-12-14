@@ -2,13 +2,27 @@
 
 :root {
   color-scheme: dark;
+  --font-family-base: "Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+  --font-mono: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
 }
 
 html,
 body {
   height: 100%;
   margin: 0;
-  background: var(--c-ground, #101014);
+  background: var(--canvas-background, #101014);
+  color: var(--text-color, #f2f2f5);
+  font-family: var(--font-family-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Studio's views name the type sizes and colours Light's theme carries. */
+:where(body) {
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --radius-box: var(--radius-selector, 0px);
 }
 
 app-root {
@@ -30,14 +44,14 @@ app-root {
   padding: 0 16px;
   height: 48px;
   flex: none;
-  border-bottom: 1px solid var(--c-line, #26262c);
-  background: var(--c-surface, #17171c);
+  border-bottom: 1px solid var(--border-color, #26262c);
+  background: var(--color-surface, #17171c);
 }
 
 .video-title {
   font: inherit;
   font-weight: 600;
-  color: var(--c-ink, #f2f2f5);
+  color: var(--text-color, #f2f2f5);
   background: none;
   border: 0;
   padding: 0;
@@ -49,9 +63,17 @@ app-root {
 }
 
 .video-link {
-  color: var(--c-muted, #a4a4ae);
-  text-decoration: none;
+  color: var(--text-secondary, #a4a4ae);
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+  font: inherit;
   font-size: 13px;
+  cursor: pointer;
+}
+
+.video-link.on {
+  color: var(--text-color, #f2f2f5);
 }
 
 .video-body {
@@ -63,6 +85,7 @@ app-root {
 app-container,
 video-project-page,
 video-projects-page,
+video-templates-page,
 .video-page {
   display: block;
   height: 100%;
@@ -78,7 +101,135 @@ video-projects-page,
 }
 
 studio-projects-view,
-studio-project-view {
+studio-project-view,
+studio-templates-view {
   display: block;
   height: 100%;
+}
+
+/* The editor fills its page. */
+.video-page.editor studio-project-view,
+.video-page.editor .project-view-root,
+.video-page.editor .editor-split {
+  height: 100%;
+  min-height: 0;
+}
+
+.phone-panels {
+  display: none;
+}
+
+/* Studio's own dialog sheet, drawn in carlOS's theme. */
+.video-dialog-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.video-dialog-text {
+  margin: 4px 0 12px;
+  color: var(--text-secondary, #a4a4ae);
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.video-dialog-input {
+  width: 100%;
+}
+
+.video-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 4px 0 0;
+}
+
+/* The phone: two sheets over a full-width canvas, the timeline under it. */
+@media (max-width: 700px) {
+  .video-bar {
+    height: 44px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .phone-panels {
+    display: flex;
+    gap: 8px;
+    padding: 6px 10px;
+    flex: none;
+    border-bottom: 1px solid var(--border-color, #26262c);
+    background: var(--color-surface, #17171c);
+  }
+
+  .phone-panel-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    color: var(--text-color, #f2f2f5);
+    background: var(--color-surface-light, #22222a);
+    border: 0;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .video-page.editor .editor-row {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .video-page.editor .editor-stage {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .video-page.editor .editor-browser,
+  .video-page.editor .editor-inspector {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: auto;
+    max-height: 70vh;
+    z-index: 60;
+    overflow: auto;
+    border-top: 1px solid var(--border-color, #333);
+    border-left: 0;
+    border-right: 0;
+    background: var(--color-surface, #17171c);
+    box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.45);
+  }
+
+  .video-page.editor .project-view-root.phone-browser .editor-browser {
+    display: block;
+  }
+
+  .video-page.editor .project-view-root.phone-inspector .editor-inspector {
+    display: block;
+  }
+
+  .video-page.editor .editor-split {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .video-page.editor .editor-split [part~="lc-split-pane-primary"] {
+    flex: 1 1 auto !important;
+    min-height: 0;
+  }
+
+  .video-page.editor .editor-split [part~="lc-split-pane-secondary"] {
+    flex: 0 0 34% !important;
+    min-height: 0;
+  }
+
+  .video-page.editor .editor-split [part~="lc-split-pane-divider"] {
+    display: none;
+  }
 }

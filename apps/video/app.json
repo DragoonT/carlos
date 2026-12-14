@@ -4,15 +4,15 @@
   "name": "Video",
   "description": "Make a video: the timeline, the canvas, captions, filters, and renders to MP4.",
   "icon": {
-    "name": "clapperboard"
+    "name": "camera"
   },
-  "color": "#4f8cff",
+  "color": "#a20025",
   "categories": [
     "Make"
   ],
   "layouts": [
-    "desktop",
-    "phone"
+    "phone",
+    "desktop"
   ],
   "entry": "bundle/",
   "window": {
@@ -21,8 +21,12 @@
     "bare": false
   },
   "adapter": null,
-  "uses": [],
+  "uses": [
+    "files:videos",
+    "library:read",
+    "media"
+  ],
+  "api": 6,
   "version": "0.1.0",
-  "api": 5,
   "tested": []
 }

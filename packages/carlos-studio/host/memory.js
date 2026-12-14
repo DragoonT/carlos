@@ -155,7 +155,6 @@ export class MemoryLibrary {
       if (/\.(md|json)$/i.test(entry.name)) continue;
       const [hash] = entry.name.split(".");
       const ext = extOf(entry.name);
-      const value = this.files.entries.get(entry.path);
       out.push({
         uri: `file:///media/_library/${entry.name}`,
         hash,
@@ -163,7 +162,7 @@ export class MemoryLibrary {
         title: entry.name,
         kind: kindForExt(ext),
         ext,
-        size: typeof value === "string" ? value.length : value?.size ?? 0,
+        size: entry.size,
         mimeType: /** @type {Record<string, string>} */ (MIME)[ext] || "application/octet-stream",
       });
     }
@@ -186,11 +185,12 @@ export class MemoryLibrary {
   async removeFromLibrary(hashOrUri) {
     const hash = this.newHashSource(hashOrUri);
     if (hash === "") return 0;
-    const prefix = `${this.prefix(hash)}.`;
+    const prefix = `${hash}.`;
+    const entries = await this.files.list(`${this.root}/media/_library`).catch(() => []);
     let removed = 0;
-    for (const key of [...this.files.entries.keys()]) {
-      if (!key.startsWith(prefix)) continue;
-      this.files.entries.delete(key);
+    for (const entry of entries) {
+      if (!entry.name.startsWith(prefix)) continue;
+      await this.files.delete(entry.path);
       removed += 1;
     }
     return removed;

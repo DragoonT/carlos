@@ -1,5 +1,4 @@
-// @ts-ignore: absolute-path vendor module, served by the host at runtime
-import { FFmpeg } from "/vendor/ffmpeg.js";
+import { FFmpeg } from "../vendor/ffmpeg.js";
 import { appUrl } from "@lightstart/app/base.ts";
 
 const WORKER_URL = appUrl("/vendor/ffmpeg-worker.js");

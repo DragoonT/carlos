@@ -25,30 +25,17 @@ const decode = (value) => {
 /** @param {string} root */
 const cleanRoot = (root) => text(root).replace(/^file:\/\/\//, "").replace(/^\/+|\/+$/g, "");
 
-/** A fixed address and the route it names. */
+/** A fixed address and the route it names, an app's own paths. */
 const FIXED = [
-  { uri: "studio://today", path: "/studio" },
-  { uri: "studio://projects", path: "/studio/projects" },
-  { uri: "studio://templates", path: "/studio/templates" },
-  { uri: "templates://browse", path: "/studio/templates" },
-  { uri: "studio://brand", path: "/studio/brand" },
-  { uri: "studio://positioning", path: "/studio/positioning" },
-  { uri: "settings://project", path: "/studio/settings" },
-  { uri: "social://", path: "/social" },
-  { uri: "social://posts", path: "/social" },
-  { uri: "social://accounts", path: "/social/accounts" },
-  { uri: "social://calendar", path: "/social/calendar" },
-  { uri: "social://comments", path: "/social/comments" },
-  { uri: "social://messages", path: "/social/messages" },
-  { uri: "social://experiments", path: "/social/experiments" },
+  { uri: "studio://today", path: "/" },
+  { uri: "studio://projects", path: "/" },
+  { uri: "studio://templates", path: "/templates" },
+  { uri: "templates://browse", path: "/templates" },
 ];
 
-/** An address whose last segment is a project or record id. */
+/** An address whose last segment is a project id. */
 const PARAMETERIZED = [
-  { scheme: "studio://project/", route: "/studio/project/", param: "slug" },
-  { scheme: "social://post/", route: "/social/post/", param: "id" },
-  { scheme: "social://account/", route: "/social/account/", param: "id" },
-  { scheme: "social://experiment/", route: "/social/experiment/", param: "id" },
+  { scheme: "studio://project/", route: "/project/", param: "slug" },
 ];
 
 /**

@@ -2,7 +2,7 @@
 import {
   Output, Mp4OutputFormat, BufferTarget,
   EncodedVideoPacketSource, EncodedAudioPacketSource, EncodedPacket,
-} from "mediabunny";
+} from "https://esm.sh/mediabunny@1";
 import { AUDIO_TARGET_SAMPLE_RATE, AUDIO_TARGET_CHANNELS } from "./audio.js";
 
 const H264_CODEC = "avc1.4D4028";

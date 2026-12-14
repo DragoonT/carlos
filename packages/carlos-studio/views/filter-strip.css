@@ -1,0 +1,90 @@
+:where(.studio-filter-strip, studio-filter-strip) {
+  display: block;
+
+  .fs-root {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .fs-modes {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .fs-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 7px;
+    font-size: var(--text-2xs);
+    background: var(--color-surface-darker);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .fs-mode.is-active {
+    background: var(--color-primary-surface, color-mix(in srgb, var(--color-primary) 12%, transparent));
+    color: var(--text-color);
+    border-color: var(--color-primary);
+  }
+  .fs-hint {
+    margin-left: auto;
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  .fs-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .fs-cat-label {
+    font-size: var(--text-2xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .fs-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .fs-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    padding: 3px 7px;
+    font-size: var(--text-2xs);
+    background: var(--color-surface-darker);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .fs-chip > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .fs-chip:hover {
+    background: var(--color-surface-light);
+    border-color: var(--color-primary);
+  }
+  .fs-chip.is-active {
+    background: var(--color-primary-surface, color-mix(in srgb, var(--color-primary) 12%, transparent));
+    color: var(--text-color);
+    border-color: var(--color-primary);
+    font-weight: 600;
+  }
+}

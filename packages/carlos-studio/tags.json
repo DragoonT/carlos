@@ -1,0 +1,292 @@
+{
+  "studio-captions-panel": {
+    "module": "views/captions-panel.js",
+    "style": "views/captions-panel.css",
+    "extends": null,
+    "uses": [
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "studio-carousel-filmstrip": {
+    "module": "views/carousel-filmstrip.js",
+    "style": "views/carousel-filmstrip.css",
+    "extends": null,
+    "uses": [
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "studio-design-swap-modal": {
+    "module": "views/design-swap-modal.js",
+    "style": "views/design-swap-modal.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-form",
+      "lc-icon",
+      "lc-modal",
+      "lc-tag"
+    ],
+    "loads": []
+  },
+  "studio-filter-stack": {
+    "module": "views/filter-stack.js",
+    "style": "views/filter-stack.css",
+    "extends": null,
+    "uses": [
+      "lc-icon",
+      "studio-filter-strip"
+    ],
+    "loads": []
+  },
+  "studio-filter-strip": {
+    "module": "views/filter-strip.js",
+    "style": "views/filter-strip.css",
+    "extends": null,
+    "uses": [
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "studio-font-picker": {
+    "module": "views/font-picker.js",
+    "style": "views/font-picker.css",
+    "extends": null,
+    "uses": [
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "studio-image-export-modal": {
+    "module": "views/image-export-modal.js",
+    "style": "views/image-export-modal.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-icon",
+      "lc-modal"
+    ],
+    "loads": []
+  },
+  "studio-insert-browser": {
+    "module": "views/insert-browser.js",
+    "style": "views/insert-browser.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-form",
+      "lc-icon",
+      "lc-input",
+      "lc-segmented",
+      "lc-sidebar-section",
+      "lc-tag",
+      "lc-tile",
+      "lc-tree",
+      "lc-tree-item"
+    ],
+    "loads": []
+  },
+  "studio-inspector": {
+    "module": "views/inspector.js",
+    "style": "views/inspector.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-color-picker",
+      "lc-dropdown",
+      "lc-form",
+      "lc-icon",
+      "lc-input",
+      "lc-number-input",
+      "lc-switch",
+      "lc-tag",
+      "lc-textarea",
+      "lc-tile",
+      "studio-captions-panel",
+      "studio-filter-stack",
+      "studio-props-editor",
+      "studio-template-fill-strip"
+    ],
+    "loads": []
+  },
+  "studio-layer-panel": {
+    "module": "views/layer-panel.js",
+    "style": "views/layer-panel.css",
+    "extends": null,
+    "uses": [
+      "lc-draggable",
+      "lc-droparea",
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "studio-new-media-modal": {
+    "module": "views/new-media-modal.js",
+    "style": "views/new-media-modal.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-form",
+      "lc-icon",
+      "lc-modal"
+    ],
+    "loads": []
+  },
+  "studio-project-view": {
+    "module": "views/project-view.js",
+    "style": "views/project-view.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-dropdown",
+      "lc-editable",
+      "lc-icon",
+      "lc-popover",
+      "lc-progress-bar",
+      "lc-segmented",
+      "lc-select",
+      "lc-split-pane",
+      "lc-switch",
+      "lc-tag",
+      "studio-carousel-filmstrip",
+      "studio-design-swap-modal",
+      "studio-image-export-modal",
+      "studio-insert-browser",
+      "studio-inspector",
+      "studio-layer-panel",
+      "studio-save-snippet-modal",
+      "studio-screen-recorder",
+      "studio-snippet-fill-modal",
+      "studio-template-swap-modal",
+      "studio-timeline-view"
+    ],
+    "loads": []
+  },
+  "studio-projects-view": {
+    "module": "views/projects-view.js",
+    "style": "views/projects-view.css",
+    "extends": null,
+    "uses": [
+      "lc-badge",
+      "lc-button",
+      "lc-card",
+      "lc-empty-state",
+      "lc-icon",
+      "lc-list-row",
+      "lc-media-card",
+      "lc-segmented",
+      "lc-tile"
+    ],
+    "loads": []
+  },
+  "studio-props-editor": {
+    "module": "views/props-editor.js",
+    "style": "views/props-editor.css",
+    "extends": null,
+    "uses": [
+      "lc-form",
+      "lc-icon",
+      "studio-filter-stack",
+      "studio-filter-strip",
+      "studio-font-picker"
+    ],
+    "loads": []
+  },
+  "studio-save-snippet-modal": {
+    "module": "views/save-snippet-modal.js",
+    "style": null,
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-icon",
+      "lc-input",
+      "lc-modal"
+    ],
+    "loads": []
+  },
+  "studio-screen-recorder": {
+    "module": "views/screen-recorder.js",
+    "style": "views/screen-recorder.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-icon",
+      "lc-modal"
+    ],
+    "loads": []
+  },
+  "studio-snippet-fill-modal": {
+    "module": "views/snippet-fill-modal.js",
+    "style": "views/snippet-fill-modal.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-form",
+      "lc-icon",
+      "lc-modal"
+    ],
+    "loads": []
+  },
+  "studio-template-fill-strip": {
+    "module": "views/template-fill-strip.js",
+    "style": "views/template-fill-strip.css",
+    "extends": null,
+    "uses": [
+      "lc-icon"
+    ],
+    "loads": []
+  },
+  "studio-template-swap-modal": {
+    "module": "views/template-swap-modal.js",
+    "style": "views/template-swap-modal.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-form",
+      "lc-icon",
+      "lc-modal",
+      "lc-tile"
+    ],
+    "loads": []
+  },
+  "studio-templates-view": {
+    "module": "views/templates-view.js",
+    "style": "views/templates-view.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-empty-state",
+      "lc-form",
+      "lc-icon",
+      "lc-media-card",
+      "lc-modal",
+      "lc-switch",
+      "lc-tabs",
+      "lc-tag"
+    ],
+    "loads": []
+  },
+  "studio-timeline-view": {
+    "module": "views/timeline-view.js",
+    "style": "views/timeline-view.css",
+    "extends": null,
+    "uses": [
+      "lc-button",
+      "lc-divider",
+      "lc-icon",
+      "lc-segmented",
+      "lc-slider",
+      "lc-toolbar",
+      "studio-tl-filmstrip"
+    ],
+    "loads": []
+  },
+  "studio-tl-filmstrip": {
+    "module": "views/tl-filmstrip.js",
+    "style": null,
+    "extends": null,
+    "uses": [],
+    "loads": []
+  }
+}

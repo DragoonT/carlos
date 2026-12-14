@@ -1,1 +1,1 @@
-export { default } from "@lightstart/studio/controllers/doc.js";
+export { default } from "@carlos/studio/controllers/doc.js";

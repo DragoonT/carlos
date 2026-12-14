@@ -1,0 +1,41 @@
+:where(.studio-template-fill-strip, studio-template-fill-strip) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  .tfs-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+  }
+
+  .tfs-pages {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .tfs-page {
+    flex: 0 0 auto;
+    width: 56px;
+    border-radius: 3px;
+    border: 1px solid var(--border-color);
+    background: var(--color-surface-darker);
+  }
+
+  .tfs-empty {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+  }
+
+  .tfs-warning {
+    font-size: var(--text-2xs);
+    color: var(--color-warning);
+  }
+}

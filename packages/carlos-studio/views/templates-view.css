@@ -1,0 +1,140 @@
+:where(.studio-templates-view, studio-templates-view) {
+  display: block;
+  height: 100%;
+  overflow: auto;
+  background: var(--color-surface);
+
+  .tv-root {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+  }
+
+  .tv-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .tv-tabs {
+    min-width: 0;
+  }
+
+  .tv-tab-count {
+    margin-left: 4px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tv-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .tv-filter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .tv-note {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .tv-kind-desc {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .tv-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px 16px;
+    align-items: start;
+  }
+
+  @media (min-width: 1200px) {
+    .tv-cards {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  .tv-card .lc-media-card {
+    cursor: pointer;
+  }
+
+  .tv-card-placeholder {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--text-muted);
+  }
+
+  .tv-card-sample {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    line-height: 1.25;
+  }
+
+  .tv-card-body {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .tv-card-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .tv-card-name {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tv-card-meta {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .tv-card-actions {
+    display: flex;
+    flex: none;
+    gap: 2px;
+  }
+
+  .tv-use {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tv-advanced summary {
+    cursor: pointer;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+}

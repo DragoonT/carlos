@@ -11,7 +11,7 @@ const dev = typeof window === "undefined"
 
 if (dev !== null) Reflect.set(window, "__dev", dev);
 
-if (typeof window !== "undefined") connectVideo();
+if (typeof window !== "undefined") await connectVideo();
 
 if (typeof window !== "undefined") {
   const carlos = await whenCarlos();
@@ -24,6 +24,7 @@ export default defineApp({
   base: "/",
   scheme: "dark",
   root: "app-root",
+  locale: "en",
   utilities: true,
-  theme: lightThemeOf(themeOf("night", { accent: "#4f8cff" })),
+  theme: lightThemeOf(themeOf("night")),
 });

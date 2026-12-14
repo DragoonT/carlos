@@ -89,8 +89,21 @@ export interface ImporterResult {
   name?: string;
 }
 
+/** One generate action the library advertises on an asset. */
+export interface LibraryGenerateAction {
+  id: string;
+  title: string;
+  run: (asset: LibraryAsset) => unknown;
+}
+
+/** The library's generate actions as the editor reads them. */
+export interface StudioGenerateActions {
+  items: { value: LibraryGenerateAction[] };
+}
+
 /** The small library interface carlOS provides through `configureHost({ library })`. */
 export interface StudioLibrary {
+  generateActions?: StudioGenerateActions;
   importToLibrary(file: Blob & { name?: string }): Promise<string>;
   removeFromLibrary(hashOrUri: string): Promise<number>;
   mediaItems(): Promise<LibraryItem[]>;

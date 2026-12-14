@@ -80,6 +80,19 @@ export const runImporter = async (id, options) => {
   return library?.runImporter === undefined ? null : await library.runImporter(id, options);
 };
 
+/**
+ * The library's generate actions as its own signal holds them (`items.value`),
+ * or an empty list when the host has none. The properties editor reads it the
+ * same way it read `@lightstart/library`'s `generateActions`.
+ */
+export const generateActions = {
+  get items() {
+    const library = getLibrary();
+    if (library?.generateActions !== undefined) return library.generateActions.items;
+    return { value: [] };
+  },
+};
+
 /** Importers are not ported into Studio's library helpers. */
 export const importerAvailable = () => false;
 

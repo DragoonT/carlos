@@ -11,6 +11,9 @@
     },
     "./*": "./*"
   },
+  "light": {
+    "tags": "tags.json"
+  },
   "scripts": {
     "test": "node --test test/*.test.ts"
   },

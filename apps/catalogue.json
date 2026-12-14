@@ -727,6 +727,46 @@
       "tested": []
     },
     {
+      "id": "video",
+      "kind": "light",
+      "name": "Video",
+      "description": "Make a video: the timeline, the canvas, captions, filters, and renders to MP4.",
+      "icon": {
+        "name": "camera",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#a20025",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:videos",
+        "library:read",
+        "media"
+      ],
+      "version": "0.1.0",
+      "filesHash": "4719f62eedbd780c896ca54e68e315b5d2ee0474e473d01057e1cb2a144b84ce",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6
+    },
+    {
       "id": "whatsapp",
       "kind": "site",
       "name": "WhatsApp",

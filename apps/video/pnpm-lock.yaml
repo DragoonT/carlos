@@ -11,33 +11,18 @@ importers:
       '@carlos/host':
         specifier: link:../../packages/carlos-host
         version: link:../../packages/carlos-host
+      '@carlos/studio':
+        specifier: link:../../packages/carlos-studio
+        version: link:../../packages/carlos-studio
       '@carlos/ui':
         specifier: link:../../packages/carlos-ui
         version: link:../../packages/carlos-ui
-      '@lightstart/admin':
-        specifier: link:../../../light/packages/admin
-        version: link:../../../light/packages/admin
-      '@lightstart/ai':
-        specifier: link:../../../light-private/ai
-        version: link:../../../light-private/ai
-      '@lightstart/anim':
-        specifier: link:../../../light/packages/anim
-        version: link:../../../light/packages/anim
       '@lightstart/app':
         specifier: link:../../../light/packages/app
         version: link:../../../light/packages/app
       '@lightstart/components':
         specifier: link:../../../light/packages/components
         version: link:../../../light/packages/components
-      '@lightstart/form':
-        specifier: link:../../../light/packages/form
-        version: link:../../../light/packages/form
-      '@lightstart/instagram':
-        specifier: link:../../../light-private/instagram
-        version: link:../../../light-private/instagram
-      '@lightstart/library':
-        specifier: link:../../../light-private/library
-        version: link:../../../light-private/library
       '@lightstart/light':
         specifier: link:../../../light/packages/light
         version: link:../../../light/packages/light
@@ -47,10 +32,10 @@ importers:
       '@lightstart/rpc':
         specifier: link:../../../light/packages/rpc
         version: link:../../../light/packages/rpc
-      '@lightstart/studio':
-        specifier: link:../../../light-private/studio
-        version: link:../../../light-private/studio
     devDependencies:
+      '@carlos/build':
+        specifier: link:../../packages/carlos-build
+        version: link:../../packages/carlos-build
       '@iconify-json/lucide':
         specifier: 1.2.161
         version: 1.2.161
@@ -69,6 +54,15 @@ importers:
       '@lightstart/server':
         specifier: link:../../../light/packages/server
         version: link:../../../light/packages/server
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.12
+      playwright:
+        specifier: ^1.58.2
+        version: 1.66.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
 
 packages:
 
@@ -78,6 +72,27 @@ packages:
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
 
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
+
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.66.0:
+    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  typescript@6.0.3:
+    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
+  undici-types@8.9.0:
+    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
+
 snapshots:
 
   '@iconify-json/lucide@1.2.161':
@@ -85,3 +100,17 @@ snapshots:
       '@iconify/types': 2.0.0
 
   '@iconify/types@2.0.0': {}
+
+  '@types/node@26.6.12':
+    dependencies:
+      undici-types: 8.9.0
+
+  playwright-core@1.66.0: {}
+
+  playwright@1.66.0:
+    dependencies:
+      playwright-core: 1.66.0
+
+  typescript@6.0.3: {}
+
+  undici-types@8.9.0: {}
