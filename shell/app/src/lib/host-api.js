@@ -69,6 +69,10 @@ export const MAX_LIBRARY_TAG = 40;
 export const MAX_LIBRARY_TAGS = 32;
 export const MAX_LIBRARY_NOTES = 10000;
 export const MAX_LIBRARY_THUMBS = 60;
+export const MAX_CONTRIBUTED = 200;
+export const MAX_CONTRIBUTED_ID = 80;
+export const MAX_CONTRIBUTED_TITLE = 120;
+export const MAX_CONTRIBUTED_NOTE = 280;
 
 /** The kinds of asset the media picker and the library hold. */
 export const MEDIA_KINDS = Object.freeze(["image", "video", "audio"]);
@@ -122,7 +126,7 @@ export const LEVELS = Object.freeze({
   }),
   6: Object.freeze({
     released: null,
-    summary: "The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event.",
+    summary: "The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event. Tasks: an app's tasks contributed to Tasks, and the person's ticks relayed to it.",
   }),
 });
 
@@ -278,6 +282,8 @@ export const CAPABILITIES = Object.freeze({
   "library.transcript": "library:all",
   "library.transcribe": "library:write",
   "library.transcribeState": "library:write",
+  "tasks.contribute": "tasks:contribute",
+  "tasks.contributed": "tasks:contribute",
 });
 
 /**
@@ -408,6 +414,8 @@ export const METHOD_LEVELS = Object.freeze({
   "library.transcript": 6,
   "library.transcribe": 6,
   "library.transcribeState": 6,
+  "tasks.contribute": 6,
+  "tasks.contributed": 6,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -741,6 +749,47 @@ export const readPeopleSave = (args) => {
   if (!isTextList(tels)) return { error: "people.save's tels are at most " + String(MAX_FIELDS) + " strings" };
   if (!isTextList(emails)) return { error: "people.save's emails are at most " + String(MAX_FIELDS) + " strings" };
   return { value: { id, name: name.trim(), tels: /** @type {string[]} */ (tels), emails: /** @type {string[]} */ (emails) } };
+};
+
+/** An ISO date or date-time: a day, or a day and a time with an optional zone. */
+const ISO = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+
+/**
+ * The tasks an app contributes, checked: an object with `tasks`, each `{ id, title, due?, note?, route?, done? }`.
+ * @param {unknown[]} args
+ * @returns {{ value: Array<{ ref: string, title: string, due: string | null, note: string | null, route: string | null, done: boolean }> } | { error: string }}
+ */
+export const readContribute = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "tasks.contribute takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  if (!Array.isArray(record.tasks)) return { error: "tasks.contribute takes tasks as an array" };
+  if (record.tasks.length > MAX_CONTRIBUTED) return { error: "tasks.contribute takes at most " + String(MAX_CONTRIBUTED) + " tasks" };
+  /** @type {Array<{ ref: string, title: string, due: string | null, note: string | null, route: string | null, done: boolean }>} */
+  const tasks = [];
+  for (const item of record.tasks) {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) return { error: "tasks.contribute's tasks are objects" };
+    const task = /** @type {Record<string, unknown>} */ (item);
+    const id = task.id;
+    const title = task.title;
+    const due = task.due === undefined || task.due === null ? null : task.due;
+    const note = task.note === undefined || task.note === null ? null : task.note;
+    const route = task.route === undefined || task.route === null ? null : task.route;
+    const done = task.done === undefined ? false : task.done;
+    if (typeof id !== "string" || id.trim().length === 0 || id.length > MAX_CONTRIBUTED_ID)
+      return { error: "tasks.contribute's id is text of 1 to " + String(MAX_CONTRIBUTED_ID) + " characters" };
+    if (typeof title !== "string" || title.trim().length === 0 || title.length > MAX_CONTRIBUTED_TITLE)
+      return { error: "tasks.contribute's title is text of 1 to " + String(MAX_CONTRIBUTED_TITLE) + " characters" };
+    if (due !== null && !(typeof due === "string" && ISO.test(due) && !Number.isNaN(Date.parse(due))))
+      return { error: "tasks.contribute's due is an ISO date or date-time" };
+    if (note !== null && !(typeof note === "string" && note.length <= MAX_CONTRIBUTED_NOTE))
+      return { error: "tasks.contribute's note is text of at most " + String(MAX_CONTRIBUTED_NOTE) + " characters" };
+    if (route !== null && !(typeof route === "string" && route.length > 0 && route.length <= MAX_ROUTE))
+      return { error: "tasks.contribute's route is text of 1 to " + String(MAX_ROUTE) + " characters" };
+    if (typeof done !== "boolean") return { error: "tasks.contribute's done is true or false" };
+    tasks.push({ ref: id.trim(), title: title.trim(), due: /** @type {string | null} */ (due), note: /** @type {string | null} */ (note), route: /** @type {string | null} */ (route), done });
+  }
+  return { value: tasks };
 };
 
 /**
@@ -1751,6 +1800,10 @@ export const argumentError = (method, args) => {
   }
   if (method === "people.save") {
     const read = readPeopleSave(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "tasks.contribute") {
+    const read = readContribute(args);
     return "error" in read ? read.error : null;
   }
   if (method === "calls.report") {

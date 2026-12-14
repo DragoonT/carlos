@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { daysWords, nextOf, openCount, projectSummary, tasksOf, timeOf, todayString, tomorrowString } from "../src/lib/tasks.js";
+import { contributedGroups, contributedWhen, daysWords, nextOf, openCount, projectSummary, tasksOf, timeOf, todayString, tomorrowString } from "../src/lib/tasks.js";
 
 /** @typedef {{ id: string, name: string, color: string, lock: "titles" | "counts" | "hidden", created: number }} Project */
 /** @typedef {{ id: string, title: string, project: string | null, due: string | null, time: string | null, today: boolean, done: boolean, doneAt: number | null, created: number }} Task */
@@ -43,4 +43,21 @@ test("a project counts its open tasks and names the next", () => {
 
 test("projectSummary carries the colour, lock and open count", () => {
   assert.deepEqual(projectSummary(project, [task({})]), { id: "p1", name: "Home", color: "#4f46e5", lock: "titles", open: 1, openCount: 1 });
+});
+
+test("contributed tasks group by app, leaving done ones out", () => {
+  const rows = [
+    { id: "r1", app: "posts", ref: "a", title: "Post", due: "2026-12-14", note: null, route: null, done: false, created: 1 },
+    { id: "r2", app: "posts", ref: "b", title: "Done", due: null, note: null, route: null, done: true, created: 2 },
+    { id: "r3", app: "deals", ref: "c", title: "Deal", due: null, note: null, route: null, done: false, created: 3 },
+  ];
+  const groups = contributedGroups(rows, (app) => (app === "posts" ? "Posts" : "Deals"), (app) => (app === "posts" ? "#ff0000" : "#00ff00"));
+  assert.deepEqual(groups.map((group) => [group.name, group.color, group.tasks.map((row) => row.ref)]), [["Posts", "#ff0000", ["a"]], ["Deals", "#00ff00", ["c"]]]);
+});
+
+test("a contributed due is words with its time when it has one", () => {
+  assert.equal(contributedWhen("2026-12-14"), "2026-12-14");
+  assert.equal(contributedWhen("2026-12-14T15:30:00Z"), "2026-12-14 \u00b7 15:30");
+  assert.equal(contributedWhen(null), "");
+  assert.equal(contributedWhen("tomorrow"), "");
 });

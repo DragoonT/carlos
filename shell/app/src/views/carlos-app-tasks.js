@@ -13,6 +13,7 @@ import { todayString } from "../lib/tasks.js";
 /** @import { ProjectsEvent } from "./carlos-tasks-projects.js" */
 /** @import { DutiesEvent } from "./carlos-tasks-duties.js" */
 /** @import { ProjectEvent } from "./carlos-tasks-project.js" */
+/** @import { ContributedEvent } from "./carlos-tasks-contributed.js" */
 /** @import { SheetEvent } from "./carlos-tasks-sheet.js" */
 
 /** @typedef {{ id: string, name: string, color: string, lock: "titles" | "counts" | "hidden", open: number }} ProjectSummary */
@@ -82,6 +83,12 @@ class TasksApp extends View {
     else if (detail.type === "lock") tasks.openLockSheet(detail.id);
   }
 
+  /** @param {ContributedEvent} detail */
+  _onContributed(detail) {
+    if (detail.type === "toggle") tasks.toggleContributed(detail.id);
+    else if (detail.type === "open") tasks.openContributed(detail.id);
+  }
+
   /** @param {SheetEvent} detail */
   _onSheet(detail) {
     if (detail.type === "field" && detail.patch !== undefined) tasks.setSheet(detail.patch);
@@ -148,7 +155,9 @@ class TasksApp extends View {
             <div class="tasks-content" data-cascade>
               ${view === "projects"
                 ? html`<carlos-tasks-projects .projects=${projects} .tasks=${taskRows}
-                    @carlos-tasks-projects=${(/** @type {CustomEvent<ProjectsEvent>} */ event) => this._onProjects(event.detail)}></carlos-tasks-projects>`
+                    @carlos-tasks-projects=${(/** @type {CustomEvent<ProjectsEvent>} */ event) => this._onProjects(event.detail)}></carlos-tasks-projects>
+                  <carlos-tasks-contributed .groups=${tasks.contributed.value}
+                    @carlos-tasks-contributed=${(/** @type {CustomEvent<ContributedEvent>} */ event) => this._onContributed(event.detail)}></carlos-tasks-contributed>`
                 : nothing}
               ${view === "duties"
                 ? html`<carlos-tasks-duties .duties=${tasks.duties.value} .today=${todayString()}

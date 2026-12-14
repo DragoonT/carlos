@@ -1,9 +1,17 @@
 import T from "@lightstart/light/types";
 import { defineModel } from "@lightstart/light/model";
 import type { ModelRow } from "@lightstart/light/model";
+import type { HookContext, Row } from "@lightstart/light/model/types.ts";
 
 const installed = defineModel("installed", {
   $store: "device",
+  $hooks: {
+    /** A removed app's contributed tasks go with it. */
+    afterRemove: async (_row: Row, ctx: HookContext): Promise<void> => {
+      const page = await ctx.store.query("contributed", { where: { app: String(ctx.id) } });
+      for (const row of page.rows) await ctx.store.remove("contributed", String(row["id"]));
+    },
+  },
   kind: T.string({ defaultValue: "site" }),
   name: T.string({ defaultValue: "" }),
   granted: T.array({ defaultValue: [] }),

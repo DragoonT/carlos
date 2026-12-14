@@ -7,6 +7,7 @@
 :where(carlos-tasks-projects),
 :where(carlos-tasks-duties),
 :where(carlos-tasks-project),
+:where(carlos-tasks-contributed),
 :where(carlos-tasks-sheet) {
   display: contents;
 }
@@ -141,9 +142,32 @@
 }
 :where(carlos-app-tasks, carlos-app-tasks *).tasks-content lc-list-row.tasks-prow {
   --lc-list-row-padding: 0 16px;
-}
-:where(carlos-app-tasks, carlos-app-tasks *).tasks-content lc-list-row.tasks-prow [part~=lc-list-row-row] {
+}:where(carlos-app-tasks, carlos-app-tasks *).tasks-content lc-list-row.tasks-prow [part~=lc-list-row-row] {
   min-height: 72px;
+}
+:where(carlos-app-tasks, carlos-app-tasks *).tasks-contributed {
+  margin-top: 22px;
+}
+:where(carlos-app-tasks, carlos-app-tasks *).tasks-contributed-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px 14px;
+}
+:where(carlos-app-tasks, carlos-app-tasks *).tasks-appmark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--carlos-on-colour);
+  font: var(--font-label);
+}
+:where(carlos-app-tasks, carlos-app-tasks *).tasks-contributed-name {
+  color: var(--text-secondary);
+  font: var(--font-eyebrow);
+  letter-spacing: var(--font-eyebrow-tracking);
+  text-transform: uppercase;
 }
 :where(carlos-app-tasks, carlos-app-tasks *).tasks-content lc-list-row.done .tasks-box {
   color: var(--carlos-on-colour);

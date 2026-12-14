@@ -237,6 +237,15 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `messages.remove` | 4 | `messages:all` — All your messages (install; allowed at install, not prompted) | One object: `{ conversation }`, the conversation and its messages to forget. | `null`: the conversation's messages and its row are forgotten. |
 | `messages.send` | 4 | `messages:all` — All your messages (install; allowed at install, not prompted) | One object: `{ conversation?, handle?, text }`, a conversation or a handle to send to, and the text. | `{ ok, error? }`: whether the text went, and why not when it did not. |
 
+## tasks.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). An app's own tasks contributed to Tasks, with `tasks:contribute` an install switch; removing the app removes them.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `tasks.contribute` | 6 | `tasks:contribute` — Tasks (install; allowed at install, not prompted) | One object, `{ tasks }`: at most 200 tasks, each `{ id, title, due?, note?, route?, done? }` with an id of 1 to 80 characters, a title of 1 to 120, a due ISO date or date-time, a note of at most 280, a route of at most 300, and whether it is done (`false` when omitted). An empty list clears the app's tasks. | `true`: the app's contributed tasks are replaced by this set; an empty list clears them. |
+| `tasks.contributed` | 6 | `tasks:contribute` — Tasks (install; allowed at install, not prompted) | Takes no arguments. | `{ tasks }`: the app's own contributed tasks, each `{ id, title, due, note, route, done }`. |
+
 ## files.*
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). `files:all` is a privileged capability for a `system` app the catalogue lists; a folder-scoped permission (`files:videos`, `files:music`, `files:pictures`, `files:downloads`, `files:documents`) is asked, and covers that folder and everything under it for `files.list`, `files.createFolder`, `files.remove`, `files.rename`, `files.read`, `files.write` and `files.stat`.
@@ -430,6 +439,12 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 |---|---|---|---|
 | `stores.event` | 2 | `shell`, `site`, `pwa`, `light` | `{ model, action, row }`: a served model's change. |
 
+### tasks
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `tasks.done` | 6 | `shell`, `site`, `pwa`, `light` | `{ id }`: the person ticked one of the app's contributed tasks, with the app's own id; to that app only. |
+
 ### terminal
 
 | Event | Since | Kinds | Values |
@@ -597,6 +612,7 @@ never use what it does not declare.
 | `library:read` | Your media library | asked | Yes, at first use | No | see your photos, videos and sounds |
 | `library:write` | Your media library | asked | Yes, at first use | No | change titles, tags and notes in your media library |
 | `library:all` | All your media | install | No, on at install | No | read and change every item in your media library |
+| `tasks:contribute` | Tasks | install | No, on at install | No | add its tasks to your Tasks |
 
 An `install` permission is low risk: it is a switch on the install sheet, on by default and
 changeable after. An `asked` permission touches the person: the install sheet lists it as

@@ -86,6 +86,8 @@ const METHODS = [
   "library.transcript",
   "library.transcribe",
   "library.transcribeState",
+  "tasks.contribute",
+  "tasks.contributed",
 ];
 
 const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.workout", "lock.live", "lock.glance", "lock.theme"];
@@ -284,6 +286,8 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     }
     return liveNow();
   };
+  /** @type {Array<Record<string, unknown>>} */
+  let contributed = [];
 
   const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
   /** @type {Array<{ hash: string, kind: string, mime: string, name: string, title: string, tags: string[], width?: number, height?: number, duration?: number, added: number, notes: string, hasTranscript: boolean, url: string }>} */
@@ -480,6 +484,14 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
       model: "ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
       jobs: transcribeJobs.map((job) => ({ ...job })),
     }),
+    "tasks.contribute": (/** @type {unknown} */ payload) => {
+      const list = objectOf(payload)["tasks"];
+      contributed = Array.isArray(list)
+        ? list.filter((task) => typeof task === "object" && task !== null).map((task) => ({ .../** @type {Record<string, unknown>} */ (task) }))
+        : [];
+      return true;
+    },
+    "tasks.contributed": () => ({ tasks: contributed.map((task) => ({ ...task })) }),
   };
 
   const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery", "system.theme", "system.window"];
@@ -520,7 +532,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   }
 
   /** @type {Record<string, import("@lightstart/light/signals").Emitter<unknown>>} */
-  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event() };
+  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event(), "tasks.done": event() };
   const channel = new MessageChannel();
   const served = channel.port1;
   const page = channel.port2;

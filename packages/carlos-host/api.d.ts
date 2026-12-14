@@ -122,6 +122,16 @@ export interface LibraryChange {
 
 export type LibraryTranscript = Record<string, unknown>;
 
+/** A task an app contributes to Tasks. */
+export interface ContributedTask {
+  id: string;
+  title: string;
+  due?: string | null;
+  note?: string | null;
+  route?: string | null;
+  done?: boolean;
+}
+
 /** A screen recording, as `capture.state` answers and relays it. */
 export interface CaptureState {
   id: string;
@@ -601,6 +611,8 @@ export interface CarlosRequest {
   "capture.start": { args: [] | [{ audio?: "none" | "mic" | "system"; output?: string }]; answer: { id: string } };
   "capture.stop": { args: []; answer: { path: string; seconds: number } };
   "capture.state": { args: []; answer: CaptureState | null };
+  "tasks.contribute": { args: [{ tasks: ContributedTask[] }]; answer: true };
+  "tasks.contributed": { args: []; answer: { tasks: ContributedTask[] } };
 }
 
 export type CarlosMethod = keyof CarlosRequest;
@@ -625,6 +637,7 @@ export interface CarlosEvent {
   "library.changed": LibraryChange;
   "library.transcribe": TranscribeJob;
   "capture.state": CaptureState;
+  "tasks.done": { id: string };
 }
 
 export type CarlosEventName = keyof CarlosEvent;

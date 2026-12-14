@@ -8,7 +8,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, effect, signal } from "@lightstart/light/signals";
 import { act } from "../lib/actions.js";
-import { buildCards, finishedTitle, finishedUndo, keyParts, prunable, readyLine, taskIdOf, todayFinished } from "../lib/today.js";
+import { buildCards, contributedIdOf, finishedTitle, finishedUndo, keyParts, prunable, readyLine, taskIdOf, todayFinished } from "../lib/today.js";
 import apps from "./apps.js";
 import clock from "./clock.js";
 import hostApi from "./host-api.js";
@@ -17,8 +17,9 @@ import card from "../models/card.js";
 import conversation from "../models/conversation.js";
 import message from "../models/message.js";
 import task from "../models/task.js";
+import contributed from "../models/contributed.js";
 
-/** @typedef {{ id: string, source: "calls" | "messages" | "tasks", label: string, title: string, text: string, at: number, why: string, prepared: string, actions: { id: string, label: string, main: boolean, risk: "safe" | "confirm", input: boolean }[], open: { app: string, route: string } }} TodayCard */
+/** @typedef {{ id: string, source: "calls" | "messages" | "tasks" | "contributed", label: string, title: string, text: string, at: number, why: string, prepared: string, actions: { id: string, label: string, main: boolean, risk: "safe" | "confirm", input: boolean }[], open: { app: string, route: string } }} TodayCard */
 /** @typedef {{ key: string, label: string, title: string, at: number, undo: boolean }} TodayDone */
 /** @typedef {{ card: string, action: string, input: string }} Asking */
 
@@ -34,6 +35,8 @@ class Today extends Controller {
   messageRows = /** @type {import("@lightstart/light/model/binder").LiveRows<import("../models/message.js").MessageRow>} */ (/** @type {unknown} */ (liveRows(this, message, () => ({}))));
   /** @type {import("@lightstart/light/model/binder").LiveRows<import("../../../contract.ts").Task>} */
   taskRows = /** @type {import("@lightstart/light/model/binder").LiveRows<import("../../../contract.ts").Task>} */ (/** @type {unknown} */ (liveRows(this, task, () => ({}))));
+  /** @type {import("@lightstart/light/model/binder").LiveRows<import("../models/contributed.js").Contributed>} */
+  contributedRows = /** @type {import("@lightstart/light/model/binder").LiveRows<import("../models/contributed.js").Contributed>} */ (/** @type {unknown} */ (liveRows(this, contributed, () => ({}))));
   /** @type {import("@lightstart/light/model/binder").LiveRows<import("../models/card.js").CardRow>} */
   cardRows = /** @type {import("@lightstart/light/model/binder").LiveRows<import("../models/card.js").CardRow>} */ (/** @type {unknown} */ (liveRows(this, card, () => ({}))));
 
@@ -43,6 +46,8 @@ class Today extends Controller {
     conversations: this.conversationRows.value,
     messages: this.messageRows.value,
     tasks: this.taskRows.value,
+    contributed: this.contributedRows.value,
+    appName: (id) => apps.byId(id)?.name ?? id,
     rows: this.cardRows.value,
     now: clock.now.value.getTime(),
   }));
@@ -183,6 +188,12 @@ class Today extends Controller {
     if (found.source === "tasks" && action.id === "done") {
       try {
         await act("tasks.toggle", { id: taskIdOf(found.id) });
+        await this._remember(found, "done", finishedTitle(found, action.id), finishedUndo(found));
+      } catch {}
+    }
+    if (found.source === "contributed" && action.id === "done") {
+      try {
+        await contributed.edit(contributedIdOf(found.id), { done: true });
         await this._remember(found, "done", finishedTitle(found, action.id), finishedUndo(found));
       } catch {}
     }

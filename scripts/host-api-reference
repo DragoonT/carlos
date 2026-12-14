@@ -63,6 +63,7 @@ const KINDS = {
   people: APP_KINDS,
   calls: APP_KINDS,
   messages: APP_KINDS,
+  tasks: APP_KINDS,
   workout: APP_KINDS,
   activity: APP_KINDS,
   heart: APP_KINDS,
@@ -94,6 +95,7 @@ const EVENTS = {
   "live.action": { kinds: APP_KINDS, level: 5, value: "`{ action }`: the person tapped the app's live action; the app's frame wakes to answer it." },
   "library.changed": { kinds: APP_KINDS, level: 6, value: "`{ added, removed, changed }`: a scan changed the library; to an app that holds `library:read` or `library:all`." },
   "library.transcribe": { kinds: APP_KINDS, level: 6, value: "A transcription job `{ id, hash, state, pct, reason? }`: `state` is `queued`, `running`, `done` or `failed`; to an app that holds `library:read` or `library:all`." },
+  "tasks.done": { kinds: APP_KINDS, level: 6, value: "`{ id }`: the person ticked one of the app's contributed tasks, with the app's own id; to that app only." },
 };
 
 /** The values carlOS mirrors, and the level each was added at. */
@@ -168,6 +170,10 @@ const buildArguments = (api) => {
     MAX_LIBRARY_TAGS,
     MAX_LIBRARY_NOTES,
     MAX_LIBRARY_THUMBS,
+    MAX_CONTRIBUTED,
+    MAX_CONTRIBUTED_ID,
+    MAX_CONTRIBUTED_TITLE,
+    MAX_CONTRIBUTED_NOTE,
     MEDIA_KINDS,
     WORKOUT_KINDS,
     WORKOUT_CONTROLS,
@@ -283,6 +289,8 @@ const buildArguments = (api) => {
     "library.transcript": "One object, `{ hash }`, an item's 24 lowercase hex hash.",
     "library.transcribe": "One object, `{ hash }`, an item's 24 lowercase hex hash.",
     "library.transcribeState": "Takes no arguments.",
+    "tasks.contribute": "One object, `{ tasks }`: at most " + MAX_CONTRIBUTED + " tasks, each `{ id, title, due?, note?, route?, done? }` with an id of 1 to " + MAX_CONTRIBUTED_ID + " characters, a title of 1 to " + MAX_CONTRIBUTED_TITLE + ", a due ISO date or date-time, a note of at most " + MAX_CONTRIBUTED_NOTE + ", a route of at most " + MAX_ROUTE + ", and whether it is done (`false` when omitted). An empty list clears the app's tasks.",
+    "tasks.contributed": "Takes no arguments.",
   };
 };
 
@@ -434,6 +442,8 @@ const ANSWERS = {
   "library.transcript": "The item's transcript JSON, or `null`.",
   "library.transcribe": "`{ id }`: the queued transcription job's id. Refused with the reason when no speech engine or model is installed. The job's progress arrives as the relayed event `library.transcribe`.",
   "library.transcribeState": "`{ available, reason?, engine?, model?, jobs }`: whether a speech engine is there and what is missing when not, the engine and model in use, and each job `{ id, hash, state, pct, reason? }`.",
+  "tasks.contribute": "`true`: the app's contributed tasks are replaced by this set; an empty list clears them.",
+  "tasks.contributed": "`{ tasks }`: the app's own contributed tasks, each `{ id, title, due, note, route, done }`.",
 };
 
 const GROUPS = [
@@ -485,6 +495,12 @@ const GROUPS = [
     namespace: "messages",
     title: "messages.*",
     kinds: "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). The composer needs no permission; providing messages is an install switch.",
+  },
+  {
+    namespace: "tasks",
+    title: "tasks.*",
+    kinds:
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). An app's own tasks contributed to Tasks, with `tasks:contribute` an install switch; removing the app removes them.",
   },
   {
     namespace: "files",
@@ -594,6 +610,10 @@ const LIMIT_NAMES = [
   "MAX_LIBRARY_TAG",
   "MAX_LIBRARY_TAGS",
   "MAX_LIBRARY_NOTES",
+  "MAX_CONTRIBUTED",
+  "MAX_CONTRIBUTED_ID",
+  "MAX_CONTRIBUTED_TITLE",
+  "MAX_CONTRIBUTED_NOTE",
 ];
 
 /** The level each limit was added at; a limit absent here was there at level 1. */
@@ -629,6 +649,10 @@ const LIMIT_LEVELS = {
   MAX_LIBRARY_TAG: 6,
   MAX_LIBRARY_TAGS: 6,
   MAX_LIBRARY_NOTES: 6,
+  MAX_CONTRIBUTED: 6,
+  MAX_CONTRIBUTED_ID: 6,
+  MAX_CONTRIBUTED_TITLE: 6,
+  MAX_CONTRIBUTED_NOTE: 6,
 };
 
 /** Sort every object's keys, so the JSON is stable however it was built. */

@@ -53,6 +53,9 @@ export default {
     every: "every day",
     weekdays: "weekdays",
   },
+  contributed: {
+    from: "From {app}",
+  },
   sheet: {
     addTitle: "Add a task",
     newProjectTitle: "New project",

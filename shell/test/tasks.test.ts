@@ -5,8 +5,10 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { defineApp } from "@lightstart/app";
 import { openServedStore } from "@lightstart/app/serve";
+import contributedModel from "@carlos/models/contributed.ts";
 import dutyModel from "@carlos/models/duty.ts";
 import { models } from "@carlos/models/index.ts";
+import installedModel from "@carlos/models/installed.ts";
 import projectModel from "@carlos/models/project.ts";
 import { stores } from "@carlos/models/stores.ts";
 import taskModel from "@carlos/models/task.ts";
@@ -252,6 +254,43 @@ describe("tasks store", () => {
 
       assert.equal(await tasks.snooze("nope", duty.id, 5), false);
       assert.equal(await tasks.snooze("duty", duty.id, Number.NaN), false);
+    });
+  });
+});
+
+describe("contributed tasks", () => {
+  it("keeps an app's set, clipped, and empties it when the app is removed", async () => {
+    await withStore(async () => {
+      await installedModel.add({ id: "posts", kind: "light", name: "Posts" });
+      await contributedModel.addMany([
+        { app: "posts", ref: "post-1", title: "  Ship the post  ", due: "2026-12-14", note: "x".repeat(400), route: "/posts/1" },
+        { app: "posts", ref: "post-2", title: "Approve the edition", due: "tomorrow" },
+      ]);
+      const rows = await contributedModel.getAll({ order: [{ field: "created", direction: "asc" }] });
+      assert.equal(rows.length, 2);
+      assert.equal(rows[0]?.["title"], "Ship the post");
+      assert.equal(rows[0]?.["due"], "2026-12-14");
+      assert.equal(String(rows[0]?.["note"]).length, 280);
+      assert.equal(rows[1]?.["due"], null, "a due that is not an ISO date or date-time is dropped");
+
+      await installedModel.remove("posts");
+      assert.equal(await contributedModel.count(), 0, "removing the app removes its tasks");
+    });
+  });
+
+  it("replaces only the calling app's set", async () => {
+    await withStore(async () => {
+      await contributedModel.addMany([
+        { app: "posts", ref: "old-1", title: "Old one" },
+        { app: "posts", ref: "old-2", title: "Old two" },
+        { app: "deals", ref: "deal-1", title: "A deal" },
+      ]);
+      await contributedModel.removeAll({ app: "posts" });
+      await contributedModel.addMany([{ app: "posts", ref: "new-1", title: "New one" }]);
+      const posts = await contributedModel.getAll({ where: { app: "posts" } });
+      const deals = await contributedModel.getAll({ where: { app: "deals" } });
+      assert.deepEqual(posts.map((row) => row["ref"]), ["new-1"]);
+      assert.deepEqual(deals.map((row) => row["ref"]), ["deal-1"]);
     });
   });
 });

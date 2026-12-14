@@ -4,6 +4,7 @@
  */
 
 /** @import { Project, Task, TodayItem } from "../../../contract.ts" */
+/** @import { Contributed } from "../models/contributed.js" */
 
 import { t } from "@lightstart/i18n";
 import { weekdayShort } from "./locale.js";
@@ -123,3 +124,35 @@ export const projectSummary = (project, tasks) => {
  * @returns {TodayItem[]}
  */
 export const itemsDone = (items, done) => items.filter((item) => item.done === done);
+
+/**
+ * An app's contributed tasks, grouped by app in the order the apps first appear.
+ * @param {Contributed[]} rows
+ * @param {(app: string) => string} nameOf
+ * @param {(app: string) => string} colorOf
+ * @returns {Array<{ app: string, name: string, color: string, tasks: Contributed[] }>}
+ */
+export const contributedGroups = (rows, nameOf, colorOf) => {
+  /** @type {Map<string, { app: string, name: string, color: string, tasks: Contributed[] }>} */
+  const groups = new Map();
+  for (const row of rows) {
+    if (row.done) continue;
+    const group = groups.get(row.app);
+    if (group === undefined) groups.set(row.app, { app: row.app, name: nameOf(row.app), color: colorOf(row.app), tasks: [row] });
+    else group.tasks.push(row);
+  }
+  return [...groups.values()];
+};
+
+/**
+ * When a contributed task is due, as words, or "" when it has no day.
+ * @param {string | null | undefined} due
+ * @returns {string}
+ */
+export const contributedWhen = (due) => {
+  if (typeof due !== "string") return "";
+  const day = due.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return "";
+  const time = /T(\d{2}:\d{2})/.exec(due);
+  return time === null ? day : day + " \u00b7 " + time[1];
+};

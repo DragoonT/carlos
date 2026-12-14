@@ -8,12 +8,14 @@ import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, signal } from "@lightstart/light/signals";
 import { act } from "../lib/actions.js";
+import contributed from "../models/contributed.js";
 import duty from "../models/duty.js";
 import project from "../models/project.js";
 import task from "../models/task.js";
 import { todayItems } from "@carlos/models/tasks-rules.ts";
+import apps from "./apps.js";
 import clock from "./clock.js";
-import { COLORS, nextOf, openCount, projectSummary, tasksOf, todayString, tomorrowString } from "../lib/tasks.js";
+import { COLORS, contributedGroups, nextOf, openCount, projectSummary, tasksOf, todayString, tomorrowString } from "../lib/tasks.js";
 import windows from "./windows.js";
 
 /** @import { Duty, Project, Task, TasksState, TodayItem } from "../../../contract.ts" */
@@ -67,6 +69,8 @@ class Tasks extends Controller {
   projectRows = /** @type {import("@lightstart/light/model/binder").LiveRows<Project>} */ (/** @type {unknown} */ (liveRows(this, project, () => ({ order: "created" }))));
   /** @type {import("@lightstart/light/model/binder").LiveRows<Duty>} */
   dutyRows = /** @type {import("@lightstart/light/model/binder").LiveRows<Duty>} */ (/** @type {unknown} */ (liveRows(this, duty, () => ({ order: "created" }))));
+  /** @type {import("@lightstart/light/model/binder").LiveRows<import("../models/contributed.js").Contributed>} */
+  contributedRows = /** @type {import("@lightstart/light/model/binder").LiveRows<import("../models/contributed.js").Contributed>} */ (/** @type {unknown} */ (liveRows(this, contributed, () => ({ order: "created" }))));
   /** @type {import("@lightstart/light/signals").Signal<TasksView>} */
   view = signal(/** @type {TasksView} */ ("projects"));
   /** @type {import("@lightstart/light/signals").Signal<string | null>} */
@@ -85,6 +89,8 @@ class Tasks extends Controller {
   done = computed(() => this.today.value.filter((row) => row.done).length);
   total = computed(() => this.today.value.length);
   projects = computed(() => this.projectRows.value.map((entry) => projectSummary(entry, this.taskRows.value)));
+  /** The open tasks apps contributed, one section per app. @type {import("@lightstart/light/signals").Computed<Array<{ app: string, name: string, color: string, tasks: Array<import("../models/contributed.js").Contributed> }>>} */
+  contributed = computed(() => contributedGroups(this.contributedRows.value, (id) => apps.byId(id)?.name ?? id, (id) => apps.byId(id)?.color ?? ""));
   /** The whole of Tasks in the backend's shape, for the lock's and the home's lines. @type {import("@lightstart/light/signals").Computed<TasksState>} */
   state = computed(() => ({ projects: this.projectRows.value, tasks: this.taskRows.value, duties: this.dutyRows.value, today: this.today.value, done: this.done.value, total: this.total.value }));
 
@@ -126,6 +132,7 @@ class Tasks extends Controller {
     if (this.active) return;
     this.active = true;
     void this.taskRows.refresh();
+    void this.contributedRows.refresh();
   }
 
   detach() {
@@ -209,6 +216,27 @@ class Tasks extends Controller {
   /** @param {string} id */
   toggleDuty(id) {
     void act("tasks.toggleDuty", { id }).catch(() => undefined);
+  }
+
+  /**
+   * Ticks or unticks an app's contributed task; the host API tells the app.
+   * @param {string} id
+   */
+  toggleContributed(id) {
+    const row = this.contributedRows.value.find((entry) => entry.id === id);
+    if (row === undefined) return;
+    void contributed.edit(id, { done: !row.done }).catch(() => undefined);
+  }
+
+  /**
+   * Opens the app that contributed a task, at its route when it names one.
+   * @param {string} id
+   */
+  openContributed(id) {
+    const row = this.contributedRows.value.find((entry) => entry.id === id);
+    if (row === undefined) return;
+    if (typeof row.route === "string" && row.route.length > 0) apps.open(row.app, row.route);
+    else apps.launch(row.app);
   }
 
   /** @param {Sheet} sheet */

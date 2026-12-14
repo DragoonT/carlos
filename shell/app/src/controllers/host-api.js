@@ -29,6 +29,7 @@ import {
   readCaptureStart,
   readChannelFrame,
   readCompose,
+  readContribute,
   readDial,
   readGameProgress,
   readGameSave,
@@ -98,6 +99,7 @@ import { lockLines } from "../lib/lock-lines.js";
 import { lockMusic, musicChanged, expectedPosition, SEEK_SLACK } from "../lib/lock-music.js";
 import { act } from "../lib/actions.js";
 import personModel from "../models/person.js";
+import contributedModel from "../models/contributed.js";
 import recordModel from "../models/record.js";
 import appearance from "./appearance.js";
 import { compose, confirmDial, pickPeople } from "./people-sheets.js";
@@ -146,7 +148,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, tasksDone?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -410,6 +412,18 @@ class HostApi extends Controller {
     });
     this.$own(() => rowChanges());
 
+    // The person ticked one of an app's contributed tasks: only that app hears it, with its own id.
+    const contributedDone = modelChanged.on((change) => {
+      if (change.model !== "contributed" || change.action !== "edit") return;
+      const row = change.row;
+      if (typeof row !== "object" || row === null || row["done"] !== true) return;
+      const app = row["app"];
+      const ref = row["ref"];
+      if (typeof app !== "string" || typeof ref !== "string") return;
+      this._sessions.get(app)?.events?.tasksDone?.emit({ id: ref });
+    });
+    this.$own(() => contributedDone());
+
     const pinChanges = effect(() => {
       const value = lock.pinEvent.value;
       if (value === null) return;
@@ -536,8 +550,9 @@ class HostApi extends Controller {
       const libraryChanged = /** @type {Emitter<unknown>} */ (event());
       const transcribe = /** @type {Emitter<unknown>} */ (event());
       const captureState = /** @type {Emitter<unknown>} */ (event());
-      session.events = { ...(session.events ?? {}), libraryChanged, transcribe, captureState };
-      session.stops.push(relay(port, { "library.changed": libraryChanged, "library.transcribe": transcribe, "capture.state": captureState }));
+      const tasksDone = /** @type {Emitter<unknown>} */ (event());
+      session.events = { ...(session.events ?? {}), libraryChanged, transcribe, captureState, tasksDone };
+      session.stops.push(relay(port, { "library.changed": libraryChanged, "library.transcribe": transcribe, "capture.state": captureState, "tasks.done": tasksDone }));
     }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
@@ -1686,6 +1701,28 @@ class HostApi extends Controller {
       else this._live.set(session.record.id, read.value);
       this._liveChanged.value += 1;
       value = true;
+    } else if (method === "tasks.contribute") {
+      const read = readContribute(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      const app = session.record.id;
+      await contributedModel.removeAll({ app });
+      if (read.value.length > 0) await contributedModel.addMany(read.value.map((task) => ({ ...task, app })));
+      value = true;
+    } else if (method === "tasks.contributed") {
+      const rows = await contributedModel.getAll({ where: { app: session.record.id }, order: [{ field: "created", direction: "asc" }] });
+      value = {
+        tasks: rows.map((row) => ({
+          id: String(row.ref),
+          title: String(row.title),
+          due: typeof row.due === "string" ? row.due : null,
+          note: typeof row.note === "string" ? row.note : null,
+          route: typeof row.route === "string" ? row.route : null,
+          done: row.done === true,
+        })),
+      };
     } else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     else if (method === "window.setTitle") {

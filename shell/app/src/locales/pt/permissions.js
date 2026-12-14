@@ -47,4 +47,5 @@ export default {
   "library:read": { name: "Sua biblioteca de mídia", sentence: "ver suas fotos, vídeos e sons" },
   "library:write": { name: "Sua biblioteca de mídia", sentence: "alterar títulos, tags e notas na sua biblioteca de mídia" },
   "library:all": { name: "Toda a sua mídia", sentence: "ler e alterar cada item da sua biblioteca de mídia" },
+  "tasks:contribute": { name: "Tarefas", sentence: "adicionar as tarefas dele às suas Tarefas" },
 };

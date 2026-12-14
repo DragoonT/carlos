@@ -71,6 +71,7 @@ import {
   readLibraryUpdate,
   readLibraryTranscribe,
   readLibraryTranscript,
+  readContribute,
   refusal,
 } from "../src/lib/host-api.js";
 
@@ -285,6 +286,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("library.update"), "library:write");
     for (const method of ["library.scan", "library.transcript"]) assert.equal(capabilityOf(method), "library:all", method);
     for (const method of ["library.transcribe", "library.transcribeState"]) assert.equal(capabilityOf(method), "library:write", method);
+    for (const method of ["tasks.contribute", "tasks.contributed"]) assert.equal(capabilityOf(method), "tasks:contribute", method);
     assert.equal(scopeOf("files:all"), "");
     assert.equal(scopeOf("files:videos"), "Videos");
     assert.equal(scopeOf("files:documents"), "Documents");
@@ -396,7 +398,7 @@ describe("the host API's methods and capabilities", () => {
       "home.live",
       "home.live.action",
     ]);
-    const level6 = new Set(["media.pick", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state"]);
+    const level6 = new Set(["media.pick", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
     assert.equal(API_LEVEL, 6);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
@@ -988,6 +990,21 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("library.update", [{ hash, title: "x".repeat(MAX_LIBRARY_TITLE + 1) }]), "library.update's title is text of at most " + String(MAX_LIBRARY_TITLE) + " characters");
     assert.equal(argumentError("library.update", [{ hash, tags: ["ok", ""] }]), "library.update's tags are 1 to 40 characters each");
     assert.equal(argumentError("library.scan", [1]), "library.scan takes no arguments");
+
+    assert.deepEqual(readContribute([{ tasks: [] }]), { value: [] });
+    assert.deepEqual(readContribute([{ tasks: [{ id: "deal-1", title: "Send the brief", due: "2026-12-14", note: "Today", route: "/deals/1", done: false }] }]), {
+      value: [{ ref: "deal-1", title: "Send the brief", due: "2026-12-14", note: "Today", route: "/deals/1", done: false }],
+    });
+    assert.deepEqual(readContribute([{ tasks: [{ id: "t1", title: "A", due: "2026-12-14T15:30:00Z" }] }]), { value: [{ ref: "t1", title: "A", due: "2026-12-14T15:30:00Z", note: null, route: null, done: false }] });
+    assert.equal(argumentError("tasks.contribute", [{}]), "tasks.contribute takes tasks as an array");
+    assert.equal(argumentError("tasks.contribute", [{ tasks: Array.from({ length: 201 }, (_, i) => ({ id: "t" + String(i), title: "T" })) }]), "tasks.contribute takes at most 200 tasks");
+    assert.equal(argumentError("tasks.contribute", [{ tasks: [{ id: "", title: "A" }] }]), "tasks.contribute's id is text of 1 to 80 characters");
+    assert.equal(argumentError("tasks.contribute", [{ tasks: [{ id: "t1", title: "" }] }]), "tasks.contribute's title is text of 1 to 120 characters");
+    assert.equal(argumentError("tasks.contribute", [{ tasks: [{ id: "t1", title: "A", due: "tomorrow" }] }]), "tasks.contribute's due is an ISO date or date-time");
+    assert.equal(argumentError("tasks.contribute", [{ tasks: [{ id: "t1", title: "A", note: "x".repeat(281) }] }]), "tasks.contribute's note is text of at most 280 characters");
+    assert.equal(argumentError("tasks.contribute", [{ tasks: [{ id: "t1", title: "A", route: "/" + "x".repeat(MAX_ROUTE) }] }]), "tasks.contribute's route is text of 1 to " + String(MAX_ROUTE) + " characters");
+    assert.equal(argumentError("tasks.contribute", [{ tasks: [{ id: "t1", title: "A", done: "yes" }] }]), "tasks.contribute's done is true or false");
+    assert.equal(argumentError("tasks.contributed", []), null);
 
     for (const method of ["lock.workout.control", "home.workout.control"]) {
       assert.equal(argumentError(method, ["pause"]), null, method);

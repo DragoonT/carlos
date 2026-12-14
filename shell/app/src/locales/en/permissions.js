@@ -47,4 +47,5 @@ export default {
   "library:read": { name: "Your media library", sentence: "see your photos, videos and sounds" },
   "library:write": { name: "Your media library", sentence: "change titles, tags and notes in your media library" },
   "library:all": { name: "All your media", sentence: "read and change every item in your media library" },
+  "tasks:contribute": { name: "Tasks", sentence: "add its tasks to your Tasks" },
 };

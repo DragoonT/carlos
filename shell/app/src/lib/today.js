@@ -12,9 +12,10 @@ import { t } from "@lightstart/i18n";
  * @typedef {{ number: string, name: string, unread: number, last: string, at: number }} ConversationRow
  * @typedef {{ number: string, text: string, at: number, mine: boolean }} MessageRow
  * @typedef {{ id: string, title: string, due: string | null, time: string | null, today: boolean, done: boolean, created: number }} TaskRow
+ * @typedef {{ id: string, app: string, ref: string, title: string, due: string | null, note: string | null, route: string | null, done: boolean, created: number }} ContributedRow
  * @typedef {{ key: string, state: string, label: string, title: string, at: number, undo: string }} CardRow
  * @typedef {{ id: string, label: string, main: boolean, risk: "safe" | "confirm", input: boolean }} CardAction
- * @typedef {{ id: string, source: "calls" | "messages" | "tasks", label: string, title: string, text: string, at: number, why: string, prepared: string, actions: CardAction[], open: { app: string, route: string } }} TodayCard
+ * @typedef {{ id: string, source: "calls" | "messages" | "tasks" | "contributed", label: string, title: string, text: string, at: number, why: string, prepared: string, actions: CardAction[], open: { app: string, route: string } }} TodayCard
  * @typedef {{ key: string, label: string, title: string, at: number, undo: boolean }} TodayDone
  */
 
@@ -116,6 +117,9 @@ export const conversationKey = (number, at) => "conversation:" + number + ":" + 
 /** @param {string} id @param {string} day @returns {string} */
 export const taskKey = (id, day) => "task:" + id + ":" + day;
 
+/** @param {string} id @param {string} day @returns {string} */
+export const contributedKey = (id, day) => "contributed:" + id + ":" + day;
+
 /**
  * The parts of a card's key: what made it, the row it names and the moment it carries.
  * @param {string} key
@@ -136,6 +140,28 @@ export const taskIdOf = (key) => {
   const rest = key.startsWith("task:") ? key.slice(5) : key;
   const cut = rest.lastIndexOf(":");
   return cut < 0 ? rest : rest.slice(0, cut);
+};
+
+/**
+ * The contributed row id a contributed card's key names.
+ * @param {string} key
+ * @returns {string}
+ */
+export const contributedIdOf = (key) => {
+  const rest = key.startsWith("contributed:") ? key.slice(12) : key;
+  const cut = rest.lastIndexOf(":");
+  return cut < 0 ? rest : rest.slice(0, cut);
+};
+
+/**
+ * The day a contributed task's due names, from an ISO date or date-time.
+ * @param {string | null} due
+ * @returns {string | null}
+ */
+export const contributedDay = (due) => {
+  if (typeof due !== "string") return null;
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(due);
+  return match === null ? null : match[1] ?? null;
 };
 
 /**
@@ -301,8 +327,40 @@ export const taskCards = (tasks, now) => {
 };
 
 /**
+ * The cards apps' contributed tasks make: open ones due today or overdue.
+ * @param {readonly ContributedRow[]} rows
+ * @param {number} now
+ * @param {(app: string) => string} nameOf
+ * @returns {TodayCard[]}
+ */
+export const contributedCards = (rows, now, nameOf) => {
+  const today = dayOf(now);
+  /** @type {TodayCard[]} */
+  const cards = [];
+  for (const row of rows) {
+    if (row.done) continue;
+    const day = contributedDay(row.due);
+    if (day === null || day > today) continue;
+    const at = day === today && row.due !== null && row.due.length > 10 ? Date.parse(row.due) : startOfDay(momentOf(day, "00:00") || now);
+    cards.push({
+      id: contributedKey(row.id, day),
+      source: "contributed",
+      label: nameOf(row.app),
+      title: row.title,
+      text: day < today ? word("today.text.overdue", "Overdue since " + day, { date: day }) : word("today.text.dueToday", "Due today"),
+      at: Number.isFinite(at) ? at : now,
+      why: "",
+      prepared: row.note ?? "",
+      actions: [{ id: "done", label: word("today.action.markDone", "Mark as done"), main: true, risk: "safe", input: false }],
+      open: { app: row.app, route: row.route ?? "" },
+    });
+  }
+  return cards.sort((left, right) => left.at - right.at);
+};
+
+/**
  * Every ready card, ordered: the newest messages and calls first, then tasks by their time.
- * @param {{ calls?: readonly CallRow[], conversations?: readonly ConversationRow[], messages?: readonly MessageRow[], tasks?: readonly TaskRow[], rows?: readonly CardRow[], now: number }} input
+ * @param {{ calls?: readonly CallRow[], conversations?: readonly ConversationRow[], messages?: readonly MessageRow[], tasks?: readonly TaskRow[], contributed?: readonly ContributedRow[], appName?: (app: string) => string, rows?: readonly CardRow[], now: number }} input
  * @returns {TodayCard[]}
  */
 export const buildCards = (input) => {
@@ -310,7 +368,10 @@ export const buildCards = (input) => {
   const first = [...conversationCards(input.conversations ?? [], input.messages ?? [], input.now), ...callCards(input.calls ?? [])]
     .filter((card) => !hidden.has(card.id))
     .sort((left, right) => right.at - left.at);
-  const last = taskCards(input.tasks ?? [], input.now).filter((card) => !hidden.has(card.id));
+  const nameOf = input.appName ?? ((app) => app);
+  const last = [...taskCards(input.tasks ?? [], input.now), ...contributedCards(input.contributed ?? [], input.now, nameOf)]
+    .filter((card) => !hidden.has(card.id))
+    .sort((left, right) => left.at - right.at);
   return [...first, ...last];
 };
 
@@ -373,7 +434,7 @@ export const readyLine = (cards) => {
   const kinds = [];
   if (cards.some((card) => card.source === "messages")) kinds.push(word("today.live.kind.messages", "messages"));
   if (cards.some((card) => card.source === "calls")) kinds.push(word("today.live.kind.calls", "a call"));
-  if (cards.some((card) => card.source === "tasks")) kinds.push(word("today.live.kind.tasks", "a task"));
+  if (cards.some((card) => card.source === "tasks" || card.source === "contributed")) kinds.push(word("today.live.kind.tasks", "a task"));
   return {
     label: word("today.live.label", "Ready"),
     text: things + " \u00b7 " + kinds.join(", "),

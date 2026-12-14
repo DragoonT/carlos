@@ -5,6 +5,9 @@ import {
   buildCards,
   callCards,
   callKey,
+  contributedCards,
+  contributedIdOf,
+  contributedKey,
   conversationCards,
   conversationKey,
   dayOf,
@@ -45,6 +48,12 @@ const message = (patch) => ({ number: "+55 11 90000-0001", text: "", at: now - h
  * @returns {import("../src/lib/today.js").TaskRow}
  */
 const task = (patch) => ({ id: "t1", title: "Task", due: null, time: null, today: false, done: false, created: 0, ...patch });
+
+/**
+ * @param {Partial<import("../src/lib/today.js").ContributedRow>} patch
+ * @returns {import("../src/lib/today.js").ContributedRow}
+ */
+const contributed = (patch) => ({ id: "c1", app: "posts", ref: "p1", title: "Post", due: dayOf(now), note: null, route: null, done: false, created: 0, ...patch });
 
 describe("today's cards", () => {
   it("makes one card for a number's missed calls, and none once a later call came", () => {
@@ -119,6 +128,24 @@ describe("today's cards", () => {
     assert.equal(cards[0]?.id, taskKey("b", "2026-12-10"));
     assert.equal(cards[1]?.id, taskKey("a", dayOf(now)));
     assert.equal(cards[1]?.actions[0]?.risk, "safe");
+  });
+
+  it("makes cards for apps' contributed tasks due today or overdue, opened at their app", () => {
+    const rows = [
+      contributed({ id: "c1", title: "Post due", due: dayOf(now), route: "/posts/1", note: "Send it" }),
+      contributed({ id: "c2", title: "Overdue", due: "2026-12-10", app: "deals" }),
+      contributed({ id: "c3", title: "Done", done: true }),
+      contributed({ id: "c4", title: "Tomorrow", due: "2026-12-14T15:30:00Z" }),
+    ];
+    const cards = contributedCards(rows, now, (app) => (app === "posts" ? "Posts" : "Deals"));
+    assert.deepEqual(cards.map((card) => card.title), ["Overdue", "Post due"]);
+    assert.equal(cards[0]?.label, "Deals");
+    assert.equal(cards[1]?.label, "Posts");
+    assert.equal(cards[1]?.id, contributedKey("c1", dayOf(now)));
+    assert.equal(cards[1]?.open.app, "posts");
+    assert.equal(cards[1]?.open.route, "/posts/1");
+    assert.equal(cards[1]?.prepared, "Send it");
+    assert.equal(contributedIdOf(cards[1]?.id ?? ""), "c1");
   });
 
   it("orders messages and calls newest first, then tasks by time", () => {

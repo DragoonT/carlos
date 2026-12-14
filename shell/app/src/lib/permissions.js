@@ -71,6 +71,7 @@ export const PERMISSIONS = Object.freeze({
   "library:read": Object.freeze({ id: "library:read", name: "Your media library", sentence: "see your photos, videos and sounds", kind: "asked", sign: false }),
   "library:write": Object.freeze({ id: "library:write", name: "Your media library", sentence: "change titles, tags and notes in your media library", kind: "asked", sign: false }),
   "library:all": Object.freeze({ id: "library:all", name: "All your media", sentence: "read and change every item in your media library", kind: "install", sign: false }),
+  "tasks:contribute": Object.freeze({ id: "tasks:contribute", name: "Tasks", sentence: "add its tasks to your Tasks", kind: "install", sign: false }),
 });
 
 /** The kinds of the shared fitness record; `day` is read only, written by the system. */
