@@ -237,8 +237,8 @@
         "vibrate",
         "notifications"
       ],
-      "version": "0.1.0",
-      "filesHash": "5b009ce671d40c12355e4679671d7bd06340635a47f21e80b0fbece4a7e295b4",
+      "version": "0.1.1",
+      "filesHash": "2b6d340d1f7987fc7f553425f3ebfa04d87281a6f33de9133683c73d4c7288b6",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -620,8 +620,8 @@
         "tile",
         "vibrate"
       ],
-      "version": "1.2.1",
-      "filesHash": "40fe3eb8bd2779e43df2b6de514208057f3a68749819b57c09f0fb8f27f5f4ac",
+      "version": "1.2.2",
+      "filesHash": "2f729440f4315f4f2a6b2b783ea4943e800aa6eb07e0d58058570df026d6d2fb",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -746,8 +746,8 @@
         "tile",
         "vibrate"
       ],
-      "version": "1.5.2",
-      "filesHash": "437fa5755849ed72a57fe27cad960da9a8203defbc7fa212a4099049463c5ba3",
+      "version": "1.5.3",
+      "filesHash": "a541bd63976261b7a30be440e699c271de008fc2aab4338c55bd7ee8a44a3f4c",
       "lock": null,
       "home": null,
       "source": "catalogue",
