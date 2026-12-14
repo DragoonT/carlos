@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { RunResult } from "../host/run.ts";
-import { Library } from "../src/library.ts";
+import { Library, parseMediaInfo } from "../src/library.ts";
 
 /** A JPEG header with its SOF0: enough for the size, which is read without decoding. */
 const makeJpeg = (width: number, height: number): Buffer => {
@@ -321,8 +321,73 @@ describe("the library's roots", () => {
   });
 });
 
+describe("the library's media facts", () => {
+  it("reads a video's and a sound's duration and a video's size from the discoverer", () => {
+    const info = parseMediaInfo(
+      [
+        "Properties:",
+        "  Duration: 0:00:12.500000000",
+        "  video:",
+        "    Width: 1920",
+        "    Height: 1080",
+      ].join("\n"),
+    );
+    assert.deepEqual(info, { duration: 12500, width: 1920, height: 1080 });
+    assert.deepEqual(parseMediaInfo("  Duration: 0:01:02.250000000"), { duration: 62250, width: 0, height: 0 });
+  });
+
+  it("keeps each file's facts in the index and probes a hash once", async () => {
+    await withLibrary(async (home, dir) => {
+      put(home, "Videos/clip.mp4", "a video");
+      put(home, "Music/song.mp3", "a sound");
+      let discovers = 0;
+      const run = async (command: string): Promise<RunResult> => {
+        if (command !== "gst-discoverer-1.0") return new RunResult(0, "", "", false);
+        discovers += 1;
+        return new RunResult(0, "  Duration: 0:00:12.500000000\n  Width: 1920\n  Height: 1080", "", false);
+      };
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000, run });
+      await library.scan();
+      await library.probe();
+
+      const video = library.list({ kind: "video" }).items[0];
+      const audio = library.list({ kind: "audio" }).items[0];
+      assert.ok(video !== undefined && audio !== undefined);
+      assert.equal(video.duration, 12500);
+      assert.equal(video.width, 1920);
+      assert.equal(video.height, 1080);
+      assert.equal(audio.duration, 12500);
+      assert.equal(audio.width, undefined);
+      assert.equal(discovers, 2);
+
+      await library.scan();
+      await library.probe();
+      assert.equal(discovers, 2, "a hash whose facts are known is never probed again");
+    });
+  });
+
+  it("leaves the facts absent when the discoverer is not installed", async () => {
+    await withLibrary(async (home, dir) => {
+      put(home, "Videos/clip.mp4", "a video");
+      let calls = 0;
+      const run = async (): Promise<RunResult> => {
+        calls += 1;
+        return new RunResult(-1, "", "", false);
+      };
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000, run });
+      await library.scan();
+      await library.probe();
+      const video = library.list({ kind: "video" }).items[0];
+      assert.ok(video !== undefined);
+      assert.equal(video.duration, undefined);
+      assert.equal(video.width, undefined);
+      assert.equal(calls, 1, "a missing tool is not run for every file");
+    });
+  });
+});
+
 describe("the library's thumbnails", () => {
-  it("makes a small JPEG for an image, caches it, and answers none for a video or a sound", async () => {
+  it("makes a small JPEG for an image, a poster for a video, and none for a sound", async () => {
     await withLibrary(async (home, dir) => {
       const now = 1_700_000_000_000;
       put(home, "Pictures/one.jpg", makeJpeg(64, 48));
@@ -331,12 +396,19 @@ describe("the library's thumbnails", () => {
       const calls: string[][] = [];
       const run = async (command: string, args: string[]): Promise<RunResult> => {
         calls.push([command, ...args]);
-        const output = [...args].reverse().find((arg) => arg.startsWith("location=") && arg.endsWith(".jpg\""));
-        if (output !== undefined) writeFileSync(output.slice("location=\"".length, -1), makeJpeg(8, 8));
+        if (command === "gst-discoverer-1.0")
+          return new RunResult(0, "  Duration: 0:00:10.000000000\n  Width: 320\n  Height: 240", "", false);
+        const output = /location="([^"]+)"/g;
+        const joined = args.join(" ");
+        for (let match = output.exec(joined); match !== null; match = output.exec(joined)) {
+          const target = match[1] ?? "";
+          if (target.includes("/.cache/") || target.endsWith(".poster.jpg")) writeFileSync(target, makeJpeg(8, 8));
+        }
         return new RunResult(0, "", "", false);
       };
       const library = new Library({ home, dir, now: () => now, run });
       await library.scan();
+      await library.probe();
       const image = library.list({ kind: "image" }).items[0];
       const video = library.list({ kind: "video" }).items[0];
       const audio = library.list({ kind: "audio" }).items[0];
@@ -346,16 +418,20 @@ describe("the library's thumbnails", () => {
 
       const thumbs = await library.thumbs([image.hash, video.hash, audio.hash, "000000000000000000000000"]);
 
-      assert.equal(thumbs.length, 1);
-      assert.equal(thumbs[0]?.name, image.hash);
-      assert.match(thumbs[0]?.data ?? "", /^data:image\/jpeg;base64,/);
+      assert.deepEqual(thumbs.map((thumb) => thumb.name).sort(), [image.hash, video.hash].sort());
+      assert.match(thumbs[0]?.data ?? "", /^data:image\/jpeg,|^data:image\/jpeg;base64,/);
       assert.ok(calls.some((args) => args.includes("video/x-raw,width=64,height=48") && args.includes("quality=80")));
       const mtime = statSync(join(home, "Pictures/one.jpg")).mtimeMs;
       assert.equal(existsSync(join(home, ".cache/carlos/thumbs/256", image.hash + "-" + String(mtime) + ".jpg")), true);
+      assert.equal(existsSync(join(dir, "library", video.hash + ".poster.jpg")), true);
 
-      const first = calls.length;
-      await library.thumbs([image.hash]);
-      assert.equal(calls.length, first, "the second call answers from the cache");
+      const first = calls.filter((args) => args[0] === "gst-play-1.0").length;
+      await library.thumbs([image.hash, video.hash]);
+      assert.equal(
+        calls.filter((args) => args[0] === "gst-play-1.0").length,
+        first,
+        "the poster is made once and then answered from the state folder",
+      );
     });
   });
 });

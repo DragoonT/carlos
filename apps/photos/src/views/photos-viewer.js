@@ -12,7 +12,7 @@ import { navigate } from "@lightstart/app/web";
 import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 import photos from "../controllers/photos.js";
 import photosState from "../controllers/photos-state.js";
-import { dayLabel, megabytes, nameFromParam, photoCaption, photoRoute, sizeText, timeLabel, fullDate } from "../lib/photos.js";
+import { dayLabel, durationLabel, megabytes, nameFromParam, photoCaption, photoRoute, sizeText, timeLabel, fullDate } from "../lib/photos.js";
 
 /** @typedef {{ type: "next" } | { type: "previous" } | { type: "toggle-bars" } } ViewerGesture */
 /** @typedef {{ x: number, y: number, at: number, moved: boolean, multi: boolean }} Gesture */
@@ -26,6 +26,7 @@ const ViewerProps = View.props({
 const ViewerBase = /** @type {typeof ViewerProps} */ (View.createClass("photos-viewer", { mixins: [withPointerDrag({ handle: ".pv-stage", enabled: "_gesturesEnabled", multiple: true })] }, ViewerProps));
 
 class PhotosViewer extends ViewerBase {
+  static $trackRender = true;
   static $methodHooks = true;
 
   barsHidden = signal(false);
@@ -42,6 +43,9 @@ class PhotosViewer extends ViewerBase {
   _tapTimer = null;
   _shownName = "";
   _previousName = "";
+  _editHash = "";
+  _editTitle = "";
+  _editTags = "";
 
   get _gesturesEnabled() {
     return photosState.sheet === "";
@@ -239,10 +243,27 @@ class PhotosViewer extends ViewerBase {
   }
 
   commandItems() {
-    return [
-      { id: "info", icon: "info", short: t("photos.command.info"), long: t("photos.command.info") },
-      { id: "delete", icon: "trash-2", short: t("photos.command.delete"), long: t("photos.command.delete") },
-    ];
+    const entry = photos.entryFor(nameFromParam(this.name));
+    const items = [{ id: "info", icon: "info", short: t("photos.command.info"), long: t("photos.command.info") }];
+    if (entry === null || entry.kind !== "video")
+      items.push({ id: "delete", icon: "trash-2", short: t("photos.command.delete"), long: t("photos.command.delete") });
+    return items;
+  }
+
+  /**
+   * Set the open item's title and tags through the library.
+   * @param {string} hash
+   */
+  async _saveInfo(hash) {
+    const tags = this._editTags
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0);
+    try {
+      await photos.updateItem(hash, { title: this._editTitle.trim(), tags });
+    } catch {
+      // The sheet keeps what was typed, so the person can try again.
+    }
   }
 
   /**
@@ -255,18 +276,46 @@ class PhotosViewer extends ViewerBase {
 
   renderSheet() {
     const sheet = photosState.sheet;
-    const photo = photos.rowFor(nameFromParam(this.name));
+    const photo = photos.entryFor(nameFromParam(this.name));
     if (sheet === "" || photo === null) return nothing;
     if (sheet === "info") {
       const camera = typeof photo.camera === "string" ? photo.camera : "";
-      return html`<carlos-sheet ?open=${true} ?grip=${true} title=${photo.name} @close=${() => photosState.closeSheet()}>
+      const inLibrary = photo.inLibrary === true && typeof photo.hash === "string" && photo.hash.length > 0;
+      if (inLibrary) {
+        if (this._editHash !== photo.hash) {
+          this._editHash = photo.hash ?? "";
+          this._editTitle = photo.title ?? photo.name;
+          this._editTags = (photo.tags ?? []).join(", ");
+        }
+      }
+      return html`<carlos-sheet ?open=${true} ?grip=${true} title=${photo.title ?? photo.name} @close=${() => photosState.closeSheet()}>
         <div class="pv-info">
+          ${inLibrary
+            ? html`<label class="pv-field"><span class="pv-label">${t("photos.info.title")}</span>
+                <input class="pv-input" type="text" .value=${this._editTitle}
+                  @input=${(/** @type {Event} */ event) => {
+                    const target = event.target;
+                    if (target instanceof HTMLInputElement) this._editTitle = target.value;
+                  }}></label>
+              <label class="pv-field"><span class="pv-label">${t("photos.info.tags")}</span>
+                <input class="pv-input" type="text" spellcheck="false" placeholder=${t("photos.info.tagsHint")} .value=${this._editTags}
+                  @input=${(/** @type {Event} */ event) => {
+                    const target = event.target;
+                    if (target instanceof HTMLInputElement) this._editTags = target.value;
+                  }}></label>`
+            : nothing}
           ${this._infoRow(t("photos.info.taken"), fullDate(photo.takenAt))}
           ${camera.length > 0 ? this._infoRow(t("photos.info.camera"), camera) : nothing}
+          ${photo.kind === "video" ? this._infoRow(t("photos.info.duration"), durationLabel(photo.duration)) : nothing}
           ${this._infoRow(t("photos.info.size"), sizeText(photo))}
           ${this._infoRow(t("photos.info.file"), megabytes(photo.bytes) + " MB")}
         </div>
-        <div slot="actions" class="pv-actions"><button type="button" class="pv-btn" @click=${() => photosState.closeSheet()}>${t("photos.info.done")}</button></div>
+        <div slot="actions" class="pv-actions">
+          <button type="button" class="pv-btn" @click=${() => photosState.closeSheet()}>${t("photos.info.done")}</button>
+          ${inLibrary
+            ? html`<button type="button" class="pv-btn primary" @click=${() => this._saveInfo(photo.hash ?? "")}>${t("photos.info.save")}</button>`
+            : nothing}
+        </div>
       </carlos-sheet>`;
     }
     return html`<carlos-sheet ?open=${true} ?grip=${true} title=${t("photos.delete.title")} caption=${t("photos.delete.caption")} @close=${() => photosState.closeSheet()}>
@@ -279,16 +328,20 @@ class PhotosViewer extends ViewerBase {
 
   render() {
     const name = nameFromParam(this.name);
-    const photo = photos.rowFor(name);
+    const photo = photos.entryFor(name);
     const src = photos.sourceFor(name);
     const when = photo === null ? "" : dayLabel(photo.takenAt) + ", " + timeLabel(photo.takenAt);
-    const caption = photo === null ? "" : photoCaption(photo);
+    const caption = photo === null ? "" : photo.kind === "video" ? durationLabel(photo.duration) : photoCaption(photo);
     const compact = photos.compact.value;
     return html`<div class="photos-viewer-view">
       <div class="photos-underlay"><photos-grid></photos-grid></div>
       <div class=${"photos-viewer" + (this.barsHidden.value ? " bars-hidden" : "")}>
         <div class="pv-stage">
-          ${photo === null ? nothing : html`<div class="pv-slide"><img class="pv-img" alt="" .draggable=${false} src=${src} /></div>`}
+          ${photo === null
+            ? nothing
+            : photo.kind === "video" && typeof photo.url === "string" && photo.url.length > 0
+              ? html`<div class="pv-slide"><video class="pv-video" src=${photo.url} controls autoplay playsinline></video></div>`
+              : html`<div class="pv-slide"><img class="pv-img" alt="" .draggable=${false} src=${src} /></div>`}
         </div>
         ${photo === null
           ? nothing

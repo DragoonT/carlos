@@ -66,6 +66,23 @@ body {
   text-transform: lowercase;
 }
 
+:where(photos-grid, photos-grid *).photos-search {
+  width: 100%;
+  height: 38px;
+  margin: 10px 0 2px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-raised, #20242c);
+  color: var(--text-color, #eef0f4);
+  font: 400 14px/1.2 var(--font-family-base, inherit);
+  outline: none;
+}
+
+:where(photos-grid, photos-grid *).photos-search:focus {
+  box-shadow: 0 0 0 2px var(--color-primary, #5b4ee8);
+}
+
 :where(photos-grid, photos-grid *).photos-scroll {
   flex: 1;
   min-height: 0;
@@ -98,6 +115,30 @@ body {
 
 :where(photos-grid, photos-grid *).photos-cell.loading {
   background-color: var(--color-pane, #151920);
+}
+
+:where(photos-grid, photos-grid *).photos-cell.video {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+
+:where(photos-grid, photos-grid *).photos-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+:where(photos-grid, photos-grid *).photos-duration {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.66);
+  color: #fff;
+  font: 500 11px/1.3 var(--font-family-base, inherit);
 }
 
 :where(photos-grid, photos-grid *) lc-empty-state {
@@ -154,6 +195,13 @@ body {
   transform-origin: center center;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+:where(photos-viewer, photos-viewer *).pv-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
 }
 
 :where(photos-viewer, photos-viewer *).pv-top {
@@ -234,6 +282,35 @@ body {
   overflow-wrap: anywhere;
   line-height: 1.3;
   color: inherit;
+}
+
+:where(photos-viewer, photos-viewer *).pv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 0;
+  box-shadow: inset 0 -1px 0 var(--photos-line);
+}
+
+:where(photos-viewer, photos-viewer *).pv-label {
+  color: var(--text-secondary, #9aa0aa);
+  font: 400 13px/1.3 var(--font-family-base, inherit);
+}
+
+:where(photos-viewer, photos-viewer *).pv-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: 400 14px/1.2 var(--font-family-base, inherit);
+  outline: none;
+}
+
+:where(photos-viewer, photos-viewer *).pv-input:focus {
+  box-shadow: 0 0 0 2px var(--color-primary, #5b4ee8);
 }
 
 :where(photos-viewer, photos-viewer *).pv-actions {

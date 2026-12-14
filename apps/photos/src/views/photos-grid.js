@@ -5,14 +5,20 @@
  * where the person left it.
  */
 import View from "@lightstart/light";
-import { html } from "@lightstart/light/html";
+import { html, nothing } from "@lightstart/light/html";
 import { key } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { navigate } from "@lightstart/app/web";
 import { withPullToRefresh } from "@lightstart/components/mixins/pull-to-refresh.js";
 import photos from "../controllers/photos.js";
 import photosState from "../controllers/photos-state.js";
-import { groupByDay, photoRoute } from "../lib/photos.js";
+import { durationLabel, groupByDay, photoRoute } from "../lib/photos.js";
+
+/** @param {Event} event @returns {string} */
+const inputValue = (event) => {
+  const target = event.target;
+  return target instanceof HTMLInputElement ? target.value : "";
+};
 
 const PhotosGridBase = View.createClass("photos-grid", {
   mixins: [withPullToRefresh({ enabled: "pullable" })],
@@ -105,18 +111,24 @@ class PhotosGrid extends PhotosGridBase {
   }
 
   render() {
-    const rows = photos.rows.value;
+    const rows = photos.entries.value;
     const thumbs = photos.thumbs.value;
+    const searching = photos.libraryMode.value && photos.query.value.trim().length > 0;
     let start = 0;
     return html`<div class="photos-app">
       <div class="photos-head">
         <div class="photos-eyebrow">${t("photos.eyebrow")}</div>
         <div class="photos-title">${t("photos.title")}</div>
+        ${photos.libraryMode.value
+          ? html`<input class="photos-search" type="search" spellcheck="false" autocomplete="off"
+              placeholder=${t("photos.search.placeholder")} aria-label=${t("photos.search.placeholder")}
+              .value=${photos.query.value} @input=${(/** @type {Event} */ event) => photos.setQuery(inputValue(event))}>`
+          : nothing}
       </div>
       <div class="photos-scroll" @scroll=${(/** @type {Event} */ event) => this._onScroll(event)}>
         ${this._indicator()}
         ${rows.length === 0
-          ? html`<lc-empty-state description=${t("photos.empty")}></lc-empty-state>`
+          ? html`<lc-empty-state description=${searching ? t("photos.search.empty") : t("photos.empty")}></lc-empty-state>`
           : groupByDay(rows).map((group) => {
               const offset = start;
               start += group.photos.length;
@@ -125,10 +137,17 @@ class PhotosGrid extends PhotosGridBase {
                 <div class="photos-grid">
                   ${group.photos.map((photo, index) => {
                     const data = thumbs.get(photo.name);
-                    return html`<button type="button" class=${data === undefined ? "photos-cell loading" : "photos-cell"}
-                      style=${data === undefined ? "" : 'background-image:url("' + data + '")'}
-                      data-name=${photo.name} data-index=${offset + index} aria-label=${photo.name}
-                      @click=${() => this._open(photo.name)}></button>`;
+                    const video = photo.kind === "video";
+                    return html`<button type="button"
+                      class=${"photos-cell" + (video ? " video" : "") + (!video && data === undefined ? " loading" : "")}
+                      style=${video || data === undefined ? "" : 'background-image:url("' + data + '")'}
+                      data-name=${photo.name} data-index=${offset + index} aria-label=${photo.title || photo.name}
+                      @click=${() => this._open(photo.name)}>
+                      ${video
+                        ? html`<video class="photos-video" muted playsinline preload="metadata" src=${photo.url}></video>
+                            <span class="photos-duration">${durationLabel(photo.duration)}</span>`
+                        : nothing}
+                    </button>`;
                   })}
                 </div>
               </section>`);

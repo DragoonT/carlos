@@ -3,17 +3,26 @@ export default {
     eyebrow: "Photos",
     title: "photos",
     empty: "No photos yet. The Camera app saves here.",
+    search: {
+      placeholder: "Search titles, tags and transcripts",
+      empty: "No matches in your library.",
+    },
     command: {
       refresh: "Refresh",
       info: "Info",
       delete: "Delete",
     },
     info: {
+      title: "Title",
+      tags: "Tags",
+      tagsHint: "Comma separated",
       taken: "Taken",
       camera: "Camera",
+      duration: "Duration",
       size: "Size",
       file: "File",
       done: "Done",
+      save: "Save",
     },
     delete: {
       title: "Delete this photo?",

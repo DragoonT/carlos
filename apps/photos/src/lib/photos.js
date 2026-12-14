@@ -7,7 +7,7 @@
 
 /** @import { PhotoRow } from "../models/photo.js" */
 
-/** @typedef {PhotoRow & { name: string, takenAt: number, width: number, height: number, camera: string, bytes: number }} PhotoEntry */
+/** @typedef {PhotoRow & { name: string, takenAt: number, width: number, height: number, camera: string, bytes: number, title?: string, kind?: "image" | "video", duration?: number, hash?: string, url?: string, tags?: string[], inLibrary?: boolean }} PhotoEntry */
 
 /** The most names one `photos.thumbs` call may carry. */
 export const THUMB_BATCH = 60;
@@ -65,6 +65,19 @@ export const fullDate = (ms) => {
   const then = new Date(ms);
   if (Number.isNaN(then.getTime())) return "";
   return longDay(ms) + ", " + timeLabel(ms);
+};
+
+/**
+ * A duration in milliseconds as `M:SS`, or `H:MM:SS` from an hour on.
+ * @param {unknown} ms
+ * @returns {string}
+ */
+export const durationLabel = (ms) => {
+  const total = typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? Math.round(ms / 1000) : 0;
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return hours > 0 ? String(hours) + ":" + pad(minutes) + ":" + pad(seconds) : String(minutes) + ":" + pad(seconds);
 };
 
 /**
@@ -134,6 +147,53 @@ export const batchNames = (names, size = THUMB_BATCH) => {
   const batches = [];
   for (let index = 0; index < names.length; index += width) batches.push(names.slice(index, index + width));
   return batches;
+};
+
+/**
+ * @typedef {{ hash: string, kind: "image" | "video" | "audio", name: string, title: string, tags: string[], width?: number, height?: number, duration?: number, size: number, added: number, url: string }} LibraryItem
+ */
+
+/**
+ * A library item as the grid draws it: its own name, title, tags, hash and address, an image
+ * keeping the date and camera its Pictures row has. A sound has no place in Photos.
+ * @param {LibraryItem} item
+ * @param {PhotoEntry | undefined} row
+ * @returns {PhotoEntry | null}
+ */
+export const gridEntry = (item, row) => {
+  if (item.kind !== "image" && item.kind !== "video") return null;
+  return {
+    id: item.name,
+    name: item.name,
+    kind: item.kind,
+    title: item.title || item.name,
+    takenAt: item.kind === "video" ? item.added : row?.takenAt ?? item.added,
+    width: item.width ?? row?.width ?? 0,
+    height: item.height ?? row?.height ?? 0,
+    camera: row?.camera ?? "",
+    bytes: item.size,
+    duration: item.duration ?? 0,
+    hash: item.hash,
+    url: item.url ?? "",
+    tags: Array.isArray(item.tags) ? item.tags : [],
+    inLibrary: true,
+  };
+};
+
+/**
+ * The library's items (a search's matches included) as grid entries, skipping sounds.
+ * @param {LibraryItem[]} items
+ * @param {PhotoEntry[]} rows
+ * @returns {PhotoEntry[]}
+ */
+export const gridEntries = (items, rows) => {
+  const byName = new Map(rows.map((row) => [row.name, row]));
+  const entries = [];
+  for (const item of items) {
+    const entry = gridEntry(item, byName.get(item.name));
+    if (entry !== null) entries.push(entry);
+  }
+  return entries;
 };
 
 /**

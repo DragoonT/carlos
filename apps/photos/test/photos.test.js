@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { batchNames, dayLabel, groupByDay, nameFromParam, photoRoute, THUMB_BATCH } from "../src/lib/photos.js";
+import { batchNames, dayLabel, durationLabel, gridEntries, groupByDay, nameFromParam, photoRoute, THUMB_BATCH } from "../src/lib/photos.js";
 
 /** @param {number} day @param {number} hour @returns {number} */
 const at = (day, hour) => new Date(2026, 11, day, hour, 0, 0).getTime();
@@ -59,5 +59,53 @@ describe("thumbnail batches", () => {
 
   it("keeps an empty list empty", () => {
     assert.deepEqual(batchNames([]), []);
+  });
+});
+
+describe("the grid's library entries", () => {
+  /** @param {Partial<import("../src/lib/photos.js").LibraryItem>} [item] @returns {import("../src/lib/photos.js").LibraryItem} */
+  const libraryItem = (item) => ({
+    hash: "0123456789abcdef01234567",
+    kind: "image",
+    name: "dunes.png",
+    title: "Dunes",
+    tags: ["desert"],
+    size: 1000,
+    added: at(7, 12),
+    url: "/.carlos/media/0123456789abcdef01234567",
+    ...item,
+  });
+
+  it("draws an image with its Pictures row's date and camera", () => {
+    const rows = [photo("dunes.png", at(6, 9))];
+    rows[0].camera = "Ultrawide";
+    const entries = gridEntries([libraryItem()], rows);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].kind, "image");
+    assert.equal(entries[0].title, "Dunes");
+    assert.deepEqual(entries[0].tags, ["desert"]);
+    assert.equal(entries[0].takenAt, at(6, 9), "the photo row's date wins");
+    assert.equal(entries[0].camera, "Ultrawide");
+    assert.equal(entries[0].hash, "0123456789abcdef01234567");
+  });
+
+  it("draws a video with its duration and address, in the order a search ranked them", () => {
+    const matches = [
+      libraryItem({ hash: "89abcdef0123456789abcdef", kind: "video", name: "clip.mp4", title: "Golden clip", duration: 125000, added: at(7, 15) }),
+      libraryItem(),
+      libraryItem({ hash: "abcdef0123456789abcdef01", kind: "audio", name: "song.mp3", title: "Golden song" }),
+    ];
+    const entries = gridEntries(matches, []);
+    assert.deepEqual(entries.map((entry) => entry.name), ["clip.mp4", "dunes.png"], "a sound is left out");
+    assert.equal(entries[0].kind, "video");
+    assert.equal(entries[0].duration, 125000);
+    assert.equal(durationLabel(entries[0].duration), "2:05");
+    assert.equal(entries[0].takenAt, at(7, 15));
+  });
+
+  it("writes a duration as minutes and seconds, and an hour from an hour on", () => {
+    assert.equal(durationLabel(0), "0:00");
+    assert.equal(durationLabel(84000), "1:24");
+    assert.equal(durationLabel(3723000), "1:02:03");
   });
 });

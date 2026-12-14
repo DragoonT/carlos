@@ -8,9 +8,11 @@
  * old `_library` folder can be imported by hash later without conversion.
  *
  * A file moved or renamed keeps its hash, its sidecar and its tags; a hash whose paths are all
- * gone stays in the index for 30 days marked missing, then is dropped with its sidecars. Widths and
- * heights are read from JPEG and PNG headers (no decoding); a video's or a sound's duration is left
- * absent, because the backend's only probe (gst-discoverer) costs a process per file.
+ * gone stays in the index for 30 days marked missing, then is dropped with its sidecars. A
+ * picture's width and height are read from its JPEG or PNG header (no decoding). A video's or a
+ * sound's facts (its duration, and a video's width and height) are read once per hash with
+ * `gst-discoverer-1.0`, in the background after the scan, two at a time and with a short timeout
+ * each; when the tool is not installed (a laptop without GStreamer) they stay absent.
  */
 import { createHash } from "node:crypto";
 import {
@@ -51,6 +53,15 @@ const YIELD_EVERY = 8;
 const MAX_LIMIT = 200;
 /** The most hashes one app's grants keep, the wildcard aside. */
 const MAX_GRANTS = 2000;
+/** How long the discoverer may take over one file before it is killed. */
+const DISCOVER_TIMEOUT_MS = 8000;
+/** How many files are probed at once, so a scan's facts do not saturate the phone. */
+const PROBE_WORKERS = 2;
+/** How long a poster frame's pipeline may take before it is killed. */
+const POSTER_TIMEOUT_MS = 15000;
+/** A poster's long side, in pixels, and its JPEG quality. */
+const POSTER_LONG_SIDE = 256;
+const POSTER_QUALITY = 80;
 
 const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
@@ -261,6 +272,43 @@ const pngSize = (bytes: Uint8Array): Size | null => {
   const height =
     (bytes[20] ?? 0) * 0x1000000 + (bytes[21] ?? 0) * 0x10000 + (bytes[22] ?? 0) * 0x100 + (bytes[23] ?? 0);
   return { width, height };
+};
+
+interface MediaInfo {
+  duration: number;
+  width: number;
+  height: number;
+}
+
+/** The seconds a `gst-discoverer` duration such as `0:00:12.500000000` names. */
+const secondsOf = (text: string): number => {
+  const match = /(\d+):(\d{1,2}):(\d{2})(?:\.(\d+))?/.exec(text);
+  if (match === null) return 0;
+  const fraction = match[4] === undefined ? 0 : Number("0." + match[4]);
+  return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) + fraction;
+};
+
+/**
+ * The duration and, for a video, the size in `gst-discoverer-1.0 -v`'s output. The first value of
+ * each key wins, so a stream's own duration does not replace the container's.
+ */
+export const parseMediaInfo = (stdout: string): MediaInfo => {
+  const info: MediaInfo = { duration: 0, width: 0, height: 0 };
+  for (const line of stdout.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    const at = trimmed.indexOf(":");
+    if (at <= 0) continue;
+    const key = trimmed.slice(0, at).trim().toLowerCase();
+    if (key !== "duration" && key !== "width" && key !== "height") continue;
+    const value = trimmed.slice(at + 1).trim();
+    if (key === "duration") {
+      if (info.duration === 0) info.duration = Math.round(secondsOf(value) * 1000);
+    } else {
+      const size = Number.parseInt(value, 10);
+      if (size > 0 && info[key] === 0) info[key] = size;
+    }
+  }
+  return info;
 };
 
 const DANGEROUS_KEYS = ["__proto__", "constructor", "prototype"];
@@ -513,6 +561,8 @@ export class Library {
   private cache: Map<string, CacheEntry>;
   private allowed: Map<string, string[]>;
   private scanning: Promise<LibraryChange> | null;
+  private probing: Promise<void> | null;
+  private discovererMissing: boolean;
 
   constructor(options: LibraryOptions) {
     const absolute = resolve(options.home);
@@ -527,6 +577,8 @@ export class Library {
     this.cache = new Map();
     this.allowed = new Map();
     this.scanning = null;
+    this.probing = null;
+    this.discovererMissing = false;
     this.load();
     this.loadGrants();
   }
@@ -545,6 +597,23 @@ export class Library {
       this.scanning = null;
     });
     return running;
+  }
+
+  /**
+   * Read the facts the index is missing (a video's or a sound's duration, a video's size) with
+   * `gst-discoverer-1.0`, two files at a time. The scan starts it in the background; a test awaits
+   * it. Once the tool is found missing (a laptop without GStreamer) nothing else is run, and the
+   * facts stay absent.
+   */
+  async probe(): Promise<void> {
+    if (this.probing !== null) return this.probing;
+    const running = this.probeNow();
+    this.probing = running;
+    try {
+      await running;
+    } finally {
+      this.probing = null;
+    }
   }
 
   /**
@@ -587,6 +656,7 @@ export class Library {
       }
       this.save();
       this.announce(counts);
+      void this.probe();
     }
     return counts;
   }
@@ -712,20 +782,26 @@ export class Library {
   }
 
   /**
-   * Small JPEG thumbnails (long side 256 px) for these hashes, for images only: a video's or a
-   * sound's frame is not made yet.
+   * Small JPEG thumbnails (long side 256 px) for these hashes: a picture's thumbnail by GStreamer,
+   * a video's poster frame (made once and kept as `<hash>.poster.jpg` beside the index). A sound
+   * keeps no thumbnail.
    */
   async thumbs(hashes: string[]): Promise<PhotoThumb[]> {
     const thumbs: PhotoThumb[] = [];
     for (const hash of hashes) {
       const entry = this.items.get(hash);
-      if (entry === undefined || entry.kind !== "image") continue;
-      const path = this.absoluteOf(hash);
-      if (path === null) continue;
+      if (entry === undefined || entry.kind === "audio") continue;
       try {
-        thumbs.push({ name: hash, data: await thumbDataUrl(this.home, path, hash, entry.mtime, this.run) });
+        if (entry.kind === "image") {
+          const path = this.absoluteOf(hash);
+          if (path === null) continue;
+          thumbs.push({ name: hash, data: await thumbDataUrl(this.home, path, hash, entry.mtime, this.run) });
+        } else {
+          const data = await this.posterDataUrl(hash, entry);
+          if (data !== null) thumbs.push({ name: hash, data });
+        }
       } catch {
-        // A picture whose thumbnail cannot be made is drawn as a neutral tile by the page.
+        // A picture or video whose thumbnail cannot be made is drawn as a neutral tile by the page.
       }
     }
     return thumbs;
@@ -970,6 +1046,8 @@ export class Library {
     this.cache = cache;
     this.save();
     this.announce(counts);
+    // The facts cost a process per file, so they are read after the scan has answered.
+    void this.probe();
     return counts;
   }
 
@@ -1170,6 +1248,138 @@ export class Library {
       entry.paths = paths;
       counts.changed += 1;
     }
+  }
+
+  /** Read the missing facts of every video and sound, two files at a time. */
+  private async probeNow(): Promise<void> {
+    const pending: Entry[] = [];
+    for (const entry of this.items.values()) {
+      if (entry.kind === "image" || entry.duration > 0) continue;
+      pending.push(entry);
+    }
+    if (pending.length === 0 || this.discovererMissing) return;
+    let cursor = 0;
+    let changed = false;
+    const worker = async (): Promise<void> => {
+      for (;;) {
+        if (this.discovererMissing) return;
+        const at = cursor;
+        cursor += 1;
+        const entry = pending[at];
+        if (entry === undefined) return;
+        const path = this.absoluteOf(entry.hash);
+        if (path === null) continue;
+        const info = await this.readFacts(path);
+        if (info === null) continue;
+        if (this.applyFacts(entry, info)) changed = true;
+      }
+    };
+    const workers: Promise<void>[] = [];
+    for (let i = 0; i < PROBE_WORKERS; i += 1) workers.push(worker());
+    await Promise.all(workers);
+    if (changed) this.save();
+  }
+
+  /** `gst-discoverer-1.0`'s facts for one file; null when it could not read it or is not installed. */
+  private async readFacts(path: string): Promise<MediaInfo | null> {
+    const result = await this.run("gst-discoverer-1.0", ["-v", path], { timeoutMs: DISCOVER_TIMEOUT_MS });
+    // A spawn that failed without timing out means the tool is not installed: nothing else is tried.
+    if (result.code === -1 && !result.timedOut) {
+      this.discovererMissing = true;
+      return null;
+    }
+    if (result.code !== 0) return null;
+    return parseMediaInfo(result.stdout);
+  }
+
+  /** Keep what the discoverer read, answering whether any of it was new. */
+  private applyFacts(entry: Entry, info: MediaInfo): boolean {
+    let changed = false;
+    if (info.duration > 0 && entry.duration !== info.duration) {
+      entry.duration = info.duration;
+      changed = true;
+    }
+    if (entry.kind === "video") {
+      if (info.width > 0 && entry.width !== info.width) {
+        entry.width = info.width;
+        changed = true;
+      }
+      if (info.height > 0 && entry.height !== info.height) {
+        entry.height = info.height;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  private posterPath(hash: string): string {
+    return join(this.sidecarDir, hash + ".poster.jpg");
+  }
+
+  /** A video's poster as a data URL, made at 10% of its length (or 1 s) once and kept. */
+  private async posterDataUrl(hash: string, entry: Entry): Promise<string | null> {
+    const file = this.posterPath(hash);
+    if (existsSync(file)) {
+      try {
+        return "data:image/jpeg;base64," + readFileSync(file).toString("base64");
+      } catch {
+        return null;
+      }
+    }
+    const path = this.absoluteOf(hash);
+    if (path === null) return null;
+    if (entry.duration === 0 || entry.width === 0 || entry.height === 0) {
+      const info = await this.readFacts(path);
+      if (info !== null && this.applyFacts(entry, info)) this.save();
+    }
+    const seconds = entry.duration > 0 ? (entry.duration / 1000) * 0.1 : 1;
+    let made = await this.makePoster(path, file, entry, seconds);
+    // A video shorter than the chosen moment has no frame there: its first frame will do.
+    if (!made && seconds > 0) made = await this.makePoster(path, file, entry, 0);
+    if (!made) {
+      rmSync(file, { force: true });
+      return null;
+    }
+    try {
+      return "data:image/jpeg;base64," + readFileSync(file).toString("base64");
+    } catch {
+      return null;
+    }
+  }
+
+  private async makePoster(path: string, file: string, entry: Entry, seconds: number): Promise<boolean> {
+    mkdirSync(this.sidecarDir, { recursive: true });
+    const size = this.posterSize(entry);
+    const sink =
+      "videoconvert ! videoscale ! video/x-raw,width=" +
+      String(size.width) +
+      ",height=" +
+      String(size.height) +
+      " ! jpegenc quality=" +
+      String(POSTER_QUALITY) +
+      ' ! identity eos-after=3 ! filesink location="' +
+      file +
+      '"';
+    const result = await this.run(
+      "gst-play-1.0",
+      ["-q", "--no-interactive", "--start-position", String(seconds), "--videosink", sink, path],
+      { timeoutMs: POSTER_TIMEOUT_MS },
+    );
+    if (result.code !== 0 || !existsSync(file)) return false;
+    try {
+      return statSync(file).size > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  private posterSize(entry: Entry): Size {
+    if (entry.width <= 0 || entry.height <= 0) return { width: POSTER_LONG_SIDE, height: POSTER_LONG_SIDE };
+    const factor = Math.min(1, POSTER_LONG_SIDE / Math.max(entry.width, entry.height));
+    return {
+      width: Math.max(1, Math.round(entry.width * factor)),
+      height: Math.max(1, Math.round(entry.height * factor)),
+    };
   }
 
   private freshEntry(hash: string, found: Found, now: number): Entry {

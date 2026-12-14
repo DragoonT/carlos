@@ -42,6 +42,8 @@ describe("Photos' pull to refresh", () => {
     try {
       globalThis.dispatchEvent(new Event("resize"));
       await until(() => document.documentElement.dataset.size === "compact");
+      photos.libraryItems.value = [];
+      photos.searchResults.value = null;
       await page.shows("No photos yet");
       const scroll = await page.find(".photos-scroll");
       scroll.scrollTop = 0;
