@@ -8,7 +8,7 @@
 # under /usr/lib/carlos with the session that starts them (phone/session.sh).
 pkgname=carlos
 pkgver=0.6.0
-pkgrel=0
+pkgrel=1
 pkgdesc="carlOS, a Linux distribution for phones and PCs: live tiles, its own apps and a browser (experimental)"
 url="https://trycarlos.dev"
 arch="aarch64 x86_64"
@@ -22,6 +22,11 @@ license="MIT"
 # with every program's translations. !sway-wallpapers: sway's wallpapers, 4.8 MB carlOS never shows
 # (its background is a colour), would come with sway. Chromium at least the build carlOS 0.2.0 was
 # tried with, so an upgrade brings it.
+# The creator apps' tools (docs/creator-apps.md), shipped by default: wf-recorder (and grim) for
+# screen capture; gst-libav and gst-plugins-bad for AAC (a video's sound re-encoded for posting) and
+# the formats GStreamer decodes; ffmpeg the transcoder's fallback, which yt-dlp also merges with;
+# whisper.cpp for transcription (its model is downloaded in Settings › Speech); yt-dlp for the
+# media picker's YouTube and page imports.
 depends="
 	alsa-utils
 	alsa-utils-udev
@@ -34,9 +39,12 @@ depends="
 	elogind-openrc
 	eudev
 	feedbackd
+	ffmpeg
 	greetd
 	greetd-openrc
 	grim
+	gst-libav
+	gst-plugins-bad
 	gst-plugins-good
 	gstreamer-tools
 	libcamera-gstreamer
@@ -49,9 +57,12 @@ depends="
 	sway
 	udev-init-scripts
 	udev-init-scripts-openrc
+	wf-recorder
+	whisper.cpp
 	wireplumber
 	xdg-desktop-portal
 	xdg-desktop-portal-wlr
+	yt-dlp
 	!sway-wallpapers
 	$pkgname-release=$pkgver-r$pkgrel
 	"
