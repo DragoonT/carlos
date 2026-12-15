@@ -1,0 +1,349 @@
+{
+  "v": 3,
+  "title": "carlOS · Streaming",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "MetroHome.dc.html": {
+      "x": 0,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "Home: for you, as tiles and a grid"
+    },
+    "MetroFilms.dc.html": {
+      "x": 510,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "Films: every film, by genre"
+    },
+    "MetroSearch.dc.html": {
+      "x": 1020,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "Search: every provider at once"
+    },
+    "MetroFilm.dc.html": {
+      "x": 1530,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "A film from the Archive: Detour, part watched"
+    },
+    "MetroFilmYouTube.dc.html": {
+      "x": 2040,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "A film from YouTube: Sprite Fright"
+    },
+    "MetroPlayer.dc.html": {
+      "x": 2550,
+      "y": 239,
+      "w": 844,
+      "h": 390,
+      "title": "The player, on its side"
+    },
+    "MetroProviders.dc.html": {
+      "x": 3514,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "Providers: what each offers and how it plays"
+    },
+    "MetroOffline.dc.html": {
+      "x": 4024,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "Offline: what was downloaded still plays"
+    },
+    "MetroDesktop.dc.html": {
+      "x": 4534,
+      "y": 239,
+      "w": 1920,
+      "h": 1200,
+      "title": "Desktop: the nav pane and the tiles"
+    },
+    "MetroDesktopFilm.dc.html": {
+      "x": 6574,
+      "y": 239,
+      "w": 1920,
+      "h": 1200,
+      "title": "Desktop: a film, The General"
+    },
+    "MetroDesktopPlayer.dc.html": {
+      "x": 8614,
+      "y": 239,
+      "w": 1920,
+      "h": 1200,
+      "title": "Desktop: the player"
+    },
+    "MustacheHome.dc.html": {
+      "x": 0,
+      "y": 2036,
+      "w": 390,
+      "h": 844,
+      "title": "Home: tonight, the lines, films as words"
+    },
+    "MustacheBlock.dc.html": {
+      "x": 510,
+      "y": 2036,
+      "w": 390,
+      "h": 844,
+      "title": "A block opened: Noir"
+    },
+    "MustacheSearch.dc.html": {
+      "x": 1020,
+      "y": 2036,
+      "w": 390,
+      "h": 844,
+      "title": "Search: one line, every provider"
+    },
+    "MustacheFilm.dc.html": {
+      "x": 1530,
+      "y": 2036,
+      "w": 390,
+      "h": 844,
+      "title": "A film from the Archive: His Girl Friday"
+    },
+    "MustacheFilmYouTube.dc.html": {
+      "x": 2040,
+      "y": 2036,
+      "w": 390,
+      "h": 844,
+      "title": "A film from YouTube: Agent 327"
+    },
+    "MustachePlayer.dc.html": {
+      "x": 2550,
+      "y": 2036,
+      "w": 844,
+      "h": 390,
+      "title": "The player, on its side"
+    },
+    "MustacheProviders.dc.html": {
+      "x": 3514,
+      "y": 2036,
+      "w": 390,
+      "h": 844,
+      "title": "Providers: a list of words and switches"
+    },
+    "MustacheOffline.dc.html": {
+      "x": 4024,
+      "y": 2036,
+      "w": 390,
+      "h": 844,
+      "title": "Offline: the headline says what is left"
+    },
+    "MustacheDesktop.dc.html": {
+      "x": 4534,
+      "y": 2036,
+      "w": 1920,
+      "h": 1200,
+      "title": "Desktop: the lines and every block"
+    },
+    "MustacheDesktopFilm.dc.html": {
+      "x": 6574,
+      "y": 2036,
+      "w": 1920,
+      "h": 1200,
+      "title": "Desktop: a film, Night of the Living Dead"
+    },
+    "MustacheDesktopPlayer.dc.html": {
+      "x": 8614,
+      "y": 2036,
+      "w": 1920,
+      "h": 1200,
+      "title": "Desktop: the player"
+    }
+  },
+  "order": [
+    "MetroHome.dc.html",
+    "MetroFilms.dc.html",
+    "MetroSearch.dc.html",
+    "MetroFilm.dc.html",
+    "MetroFilmYouTube.dc.html",
+    "MetroPlayer.dc.html",
+    "MetroProviders.dc.html",
+    "MetroOffline.dc.html",
+    "MetroDesktop.dc.html",
+    "MetroDesktopFilm.dc.html",
+    "MetroDesktopPlayer.dc.html",
+    "MustacheHome.dc.html",
+    "MustacheBlock.dc.html",
+    "MustacheSearch.dc.html",
+    "MustacheFilm.dc.html",
+    "MustacheFilmYouTube.dc.html",
+    "MustachePlayer.dc.html",
+    "MustacheProviders.dc.html",
+    "MustacheOffline.dc.html",
+    "MustacheDesktop.dc.html",
+    "MustacheDesktopFilm.dc.html",
+    "MustacheDesktopPlayer.dc.html"
+  ],
+  "notes": {
+    "band-0": {
+      "x": 0,
+      "y": 0,
+      "text": "Metro · Dec 15",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-0-note": {
+      "x": 0,
+      "y": 80,
+      "w": 900,
+      "text": "Streaming as carlOS's own apps are: pivots in big light words, tiles, a command bar. Providers are tiles beside what you were watching, so adding YouTube or PeerTube is adding a tile. Indigo is its colour on Start, free in the palette. The most coherent with the system and the least like a TV; the art is a tile's worth."
+    },
+    "MetroHome": {
+      "x": 0,
+      "y": 1113,
+      "w": 390,
+      "text": "The first tile is the film you were watching, 2×2 with where you stopped; the providers are 1×1 in their colours with Add after them; new films from the channels you follow are wide tiles. Shelves are grids of three posters with the name under each."
+    },
+    "MetroFilms": {
+      "x": 510,
+      "y": 1113,
+      "w": 390,
+      "text": "The films pivot is the whole catalogue of the providers that are on, most watched first; the chips narrow it to a genre. The count is the provider's, honest about how much there is."
+    },
+    "MetroSearch": {
+      "x": 1020,
+      "y": 1113,
+      "w": 390,
+      "text": "One field searches every provider that is on; the chips narrow it to one. A result says where it is from. With one provider on, the chips are gone."
+    },
+    "MetroFilm": {
+      "x": 1530,
+      "y": 1113,
+      "w": 390,
+      "text": "The poster, three facts, where you stopped, the description, then the command bar: Resume, Restart, Download, Share. Download keeps a copy in Files › Videos, for the Archive, which allows it."
+    },
+    "MetroFilmYouTube": {
+      "x": 2040,
+      "y": 1113,
+      "w": 390,
+      "text": "A YouTube film has a frame, not a poster, so it leads the page. It plays in YouTube's player; the notice says why there is no Download and where the file can be had. Follow adds the channel's new films to for you."
+    },
+    "MetroPlayer": {
+      "x": 2550,
+      "y": 659,
+      "w": 620,
+      "text": "Landscape, the frame edge to edge; the controls show on a tap and go after three seconds. Ten seconds back and on beside Pause; cast to a screen and captions at the top. Near the end, the next film from the same channel or shelf."
+    },
+    "MetroProviders": {
+      "x": 3514,
+      "y": 1113,
+      "w": 390,
+      "text": "A provider is a plug-in: it lists shelves, searches, gives a film's details and says how it plays. Each row says what it offers and how it plays, because they differ: the Archive's films can be downloaded, YouTube's play only in YouTube's player."
+    },
+    "MetroOffline": {
+      "x": 4024,
+      "y": 1113,
+      "w": 390,
+      "text": "Without the network the downloads lead, outlined; the shelves wait, dimmed, and come back by themselves when the network does."
+    },
+    "MetroDesktop": {
+      "x": 4534,
+      "y": 1469,
+      "w": 620,
+      "text": "The nav pane holds the places and, under Providers, each provider in its colour, then Add a provider. The tiles take the width; the shelves are rows of posters. The bar along the bottom resumes the last film."
+    },
+    "MetroDesktopFilm": {
+      "x": 6574,
+      "y": 1469,
+      "w": 620,
+      "text": "The poster large on the left, the commands as a row of flat labelled buttons under the title, as on every desktop page; the facts in four columns, then more from the same shelf."
+    },
+    "MetroDesktopPlayer": {
+      "x": 8614,
+      "y": 1469,
+      "w": 620,
+      "text": "The same player at full screen; the frame is a still from the film (Wikimedia Commons)."
+    },
+    "band-1": {
+      "x": 0,
+      "y": 1778,
+      "text": "Mustache · Dec 15",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-1-note": {
+      "x": 0,
+      "y": 1858,
+      "w": 900,
+      "text": "Streaming in the Mustache home's grammar, on the theme's cobalt and cream: a greeting, what waits in a few lines, and films as words in blocks with their posters as the small squares. It is the calmest and the most carlOS; it is also the one that shows the least art, which suits someone who knows what they want to watch and less someone browsing. It follows the theme: on Forest or Plum it takes those colours."
+    },
+    "MustacheHome": {
+      "x": 0,
+      "y": 2910,
+      "w": 390,
+      "text": "The headline names one film, the next one to watch. The lines are the home's own: continue, new, picked. The blocks are shelves as the home's blocks of apps, each film a word with its poster as the square."
+    },
+    "MustacheBlock": {
+      "x": 510,
+      "y": 2910,
+      "w": 390,
+      "text": "A block's name opens it: every film in it as a word, the year at the end of the line. The count above is the provider's."
+    },
+    "MustacheSearch": {
+      "x": 1020,
+      "y": 2910,
+      "w": 390,
+      "text": "The query is set in the headline's light face on a cream rule, not in a field. Results group by provider; a provider with nothing says so in one line rather than vanishing."
+    },
+    "MustacheFilm": {
+      "x": 1530,
+      "y": 2910,
+      "w": 390,
+      "text": "The poster in a cream frame, the lines (directed, with, length), and Play as the lock's cream bar. Nothing else on the page."
+    },
+    "MustacheFilmYouTube": {
+      "x": 2040,
+      "y": 2910,
+      "w": 390,
+      "text": "A YouTube film leads with its frame; the lines say it plays in YouTube's player. Follow adds the channel's new films to the home's New line."
+    },
+    "MustachePlayer": {
+      "x": 2550,
+      "y": 2456,
+      "w": 620,
+      "text": "The same player as every concept, its line and knob in the theme's cream. Next is the next film in the same block."
+    },
+    "MustacheProviders": {
+      "x": 3514,
+      "y": 2910,
+      "w": 390,
+      "text": "Each provider in one line: its letter in its colour, its name, how it plays, a switch. Adding a PeerTube instance is the last word."
+    },
+    "MustacheOffline": {
+      "x": 4024,
+      "y": 2910,
+      "w": 390,
+      "text": "Offline, the headline says how many films are on the phone; the lines say why the shelves wait. Downloads lead; the other blocks are dimmed until the network is back."
+    },
+    "MustacheDesktop": {
+      "x": 4534,
+      "y": 3266,
+      "w": 620,
+      "text": "On a desktop the blocks take the width: every shelf at once, providers as one more block. The resume bar is cream on cobalt, as the lock's slide is."
+    },
+    "MustacheDesktopFilm": {
+      "x": 6574,
+      "y": 3266,
+      "w": 620,
+      "text": "The poster at 400 px in its cream frame, the title at 72 px, the lines, Resume as the cream bar and Download beside it; more of the same block down the right."
+    },
+    "MustacheDesktopPlayer": {
+      "x": 8614,
+      "y": 3266,
+      "w": 620,
+      "text": "Full screen, the still from Commons; the line and knob in cream."
+    }
+  },
+  "designSystems": []
+}
