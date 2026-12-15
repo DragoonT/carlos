@@ -411,6 +411,29 @@ describe("the system's Bluetooth", () => {
     assert.deepEqual(await bluetooth.connect(HEADSET), { ok: true, reason: "" });
   });
 
+  it("answers a Connect as soon as BlueZ shows the device connected, without waiting for every profile", async () => {
+    const bus = new FakeBus();
+    const headset = interfaceProps(bus.objects, HEADSET_PATH, "org.bluez.Device1");
+    assert.ok(headset !== undefined);
+    headset["Connected"] = prop("b", false);
+    let pending = 0;
+    const answer = bus.call;
+    const call: BusCall = (service, path, iface, method, signature, args, timeout) => {
+      if (method !== "Connect") return answer(service, path, iface, method, signature, args, timeout);
+      pending += 1;
+      return new Promise(() => undefined);
+    };
+    const bluetooth = new Bluetooth({ call, read: bus.read, monitor: bus.monitor, agent: new FakeAgent(bus) });
+    await bluetooth.state();
+    const connecting = bluetooth.connect(HEADSET);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    headset["Connected"] = prop("b", true);
+    bus.fire();
+    assert.deepEqual(await connecting, { ok: true, reason: "" });
+    assert.equal(pending, 1, "BlueZ's Connect is still running");
+    bluetooth.stop();
+  });
+
   it("connecting after pairing answers a failed connect as a good pairing", async () => {
     const bus = new FakeBus();
     const bluetooth = new Bluetooth({ call: bus.call, read: bus.read, monitor: bus.monitor, agent: new FakeAgent(bus) });

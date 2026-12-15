@@ -117,6 +117,8 @@ export class Bluetooth {
   private nameChecked = false;
   private refreshing = false;
   private refreshAgain = false;
+  /** Connects waiting for their device to show connected, by address. */
+  private connectWaiters: Map<string, () => void> = new Map();
 
   constructor(options: BluetoothOptions = {}) {
     this.call = options.call ?? defaultCall;
@@ -229,7 +231,7 @@ export class Bluetooth {
       return { ok: false, reason };
     }
     if (isConnectable(kind)) {
-      const connected = await this.call("org.bluez", device, DEVICE, "Connect", "", [], TIMEOUT_MS.connect);
+      const connected = await this.connectCall(device, props === null ? "" : stringOf(props, "Address"), name);
       await this.refreshNow();
       if (!connected.ok) {
         const reason = connected.timedOut === true ? this.timeoutReason(name) : plainError(connected.error);
@@ -298,7 +300,11 @@ export class Bluetooth {
     const objects = await this.objects();
     const props = objects === null ? null : interfaceAt(objects, device, DEVICE);
     const name = props === null ? "" : stringOf(props, "Alias") || stringOf(props, "Name");
-    const reply = await this.call("org.bluez", device, DEVICE, method, "", [], timeoutMs);
+    const address = props === null ? "" : stringOf(props, "Address");
+    const reply =
+      method === "Connect"
+        ? await this.connectCall(device, address, name)
+        : await this.call("org.bluez", device, DEVICE, method, "", [], timeoutMs);
     if (!reply.ok && method === "Connect" && (await this.isConnected(device))) {
       // BlueZ answers Connect once every profile has; a phone's audio and hands-free profiles may
       // never answer, while the link is up and the device in use: connected, not a failure.
@@ -312,6 +318,26 @@ export class Bluetooth {
     }
     await this.refreshNow();
     return { ok: true, reason: "" };
+  }
+
+  /**
+   * BlueZ's Connect, answered as soon as the device shows connected: BlueZ answers only once
+   * every profile has, which with a phone takes up to the whole timeout while the link is up and
+   * in use. A call that fails after that, with the device no longer connected, is journalled.
+   */
+  private async connectCall(device: string, address: string, name: string): Promise<BusReply> {
+    const call = this.call("org.bluez", device, DEVICE, "Connect", "", [], TIMEOUT_MS.connect);
+    if (address.length === 0) return call;
+    const linked = new Promise<null>((resolve) => this.connectWaiters.set(address, () => resolve(null)));
+    const first = await Promise.race([call, linked]);
+    this.connectWaiters.delete(address);
+    if (first !== null) return first;
+    void call.then(async (late) => {
+      if (late.ok || (await this.isConnected(device))) return;
+      this.noteFailure("connecting", late.timedOut === true ? this.timeoutReason(name) : plainError(late.error));
+      await this.refreshNow();
+    });
+    return { ok: true, data: null, error: "" };
   }
 
   /** Whether BlueZ holds the device at `path` connected now. */
@@ -337,6 +363,11 @@ export class Bluetooth {
     if (state.available && state.powered) this.agent.start();
     else this.agent.stop();
     if (!state.powered) this.clearScanTimer();
+    for (const device of state.devices)
+      if (device.connected) {
+        const waiter = this.connectWaiters.get(device.id);
+        if (waiter !== undefined) waiter();
+      }
     this.publish(state);
     return state;
   }
