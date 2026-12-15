@@ -18,39 +18,57 @@ const withState = (run: (dir: string) => void): void => {
 };
 
 /** Source session.sh just for its guard functions (CARLOS_GUARD_ONLY) and run a snippet. */
-const guard = (dir: string, script: string): string =>
+const guard = (dir: string, script: string, env: Record<string, string> = {}): string =>
   execFileSync("sh", ["-c", 'set -e; . "$SESSION"; ' + script], {
     encoding: "utf8",
-    env: { ...process.env, CARLOS_GUARD_ONLY: "1", CARLOS_STATE_DIR: dir, SESSION: session },
+    env: { ...process.env, CARLOS_GUARD_ONLY: "1", CARLOS_STATE_DIR: dir, SESSION: session, ...env },
   });
+
+/** This boot, as the guard sees it in a test: its id and the seconds since it booted. */
+const boot = { CARLOS_BOOT_ID: "boot-now", CARLOS_UPTIME: "600" };
 
 const linesOf = (file: string): string[] => readFileSync(file, "utf8").split("\n").filter((line) => line.length > 0);
 
 describe("the session's crash guard", () => {
   it("keeps the last ten starts", () => {
     withState((dir) => {
-      writeFileSync(join(dir, "starts"), Array.from({ length: 12 }, (_, index) => String(index)).join("\n") + "\n");
-      guard(dir, "guard_record_start");
+      writeFileSync(join(dir, "starts"), Array.from({ length: 12 }, (_, index) => "boot-old " + String(index)).join("\n") + "\n");
+      guard(dir, "guard_record_start", boot);
       const lines = linesOf(join(dir, "starts"));
       assert.equal(lines.length, 10);
-      assert.equal(lines[0], "3");
-      assert.ok(Number(lines[9]) > 1_000_000_000, "the newest line is this start's time");
+      assert.equal(lines[0], "boot-old 3");
+      assert.equal(lines[9], "boot-now 600", "the newest line is this boot and its uptime");
     });
   });
 
   it("is safe mode when this start is the third within two minutes", () => {
     withState((dir) => {
-      const now = Math.floor(Date.now() / 1000);
-      writeFileSync(join(dir, "starts"), now - 10 + "\n" + (now - 20) + "\n");
-      assert.equal(guard(dir, "guard_record_start; guard_safe && echo yes || echo no").trim(), "yes");
+      writeFileSync(join(dir, "starts"), "boot-now 590\nboot-now 580\n");
+      assert.equal(guard(dir, "guard_record_start; guard_safe && echo yes || echo no", boot).trim(), "yes");
     });
   });
 
   it("is not safe mode when the earlier starts are older than two minutes", () => {
     withState((dir) => {
+      writeFileSync(join(dir, "starts"), "boot-now 400\nboot-now 300\n");
+      assert.equal(guard(dir, "guard_record_start; guard_safe && echo yes || echo no", boot).trim(), "no");
+    });
+  });
+
+  it("counts no start from an earlier boot, however its clock read: a phone with no hardware clock", () => {
+    withState((dir) => {
+      // Each boot of a phone with no working hardware clock starts at its image's time, so earlier
+      // boots' starts had the same seconds since boot and, by the wall clock, looked recent.
+      writeFileSync(join(dir, "starts"), "boot-a 40\nboot-b 41\nboot-c 40\nboot-d 42\n");
+      assert.equal(guard(dir, "guard_record_start; guard_safe && echo yes || echo no", { CARLOS_BOOT_ID: "boot-e", CARLOS_UPTIME: "41" }).trim(), "no");
+    });
+  });
+
+  it("ignores the wall-clock starts written before boot ids, even ones in the future", () => {
+    withState((dir) => {
       const now = Math.floor(Date.now() / 1000);
-      writeFileSync(join(dir, "starts"), now - 200 + "\n" + (now - 300) + "\n");
-      assert.equal(guard(dir, "guard_record_start; guard_safe && echo yes || echo no").trim(), "no");
+      writeFileSync(join(dir, "starts"), now + 3600 + "\n" + (now - 5) + "\n" + (now + 10) + "\n");
+      assert.equal(guard(dir, "guard_record_start; guard_safe && echo yes || echo no", boot).trim(), "no");
     });
   });
 
@@ -89,8 +107,8 @@ const writeAt = (path: string, text = "x"): void => {
 describe("the session's sleep guard", () => {
   it("turns a pending sleep marker into the backend's flag and removes the marker", () => {
     withState((dir) => {
-      writeFileSync(join(dir, "sleep-pending"), String(Math.floor(Date.now() / 1000) - 120) + " 4\n");
-      assert.equal(guard(dir, 'CARLOS_RUNTIME_DIR="$CARLOS_STATE_DIR/run" guard_sleep_failed && echo yes || echo no').trim(), "yes");
+      writeFileSync(join(dir, "sleep-pending"), String(Math.floor(Date.now() / 1000) - 120) + " 4 80 boot-before\n");
+      assert.equal(guard(dir, 'CARLOS_RUNTIME_DIR="$CARLOS_STATE_DIR/run" guard_sleep_failed && echo yes || echo no', boot).trim(), "yes");
       assert.equal(existsSync(join(dir, "sleep-pending")), false, "the marker is gone");
       assert.equal(readFileSync(join(dir, "run", "sleep-did-not-wake"), "utf8").trim(), "1");
       assert.equal(guard(dir, 'CARLOS_RUNTIME_DIR="$CARLOS_STATE_DIR/run" guard_sleep_failed && echo yes || echo no').trim(), "no");
@@ -99,10 +117,28 @@ describe("the session's sleep guard", () => {
 
   it("leaves sleep on when the marker is hours old: a battery that ran flat asleep, not a freeze", () => {
     withState((dir) => {
-      writeFileSync(join(dir, "sleep-pending"), String(Math.floor(Date.now() / 1000) - 8 * 3600) + " 4\n");
-      assert.equal(guard(dir, 'CARLOS_RUNTIME_DIR="$CARLOS_STATE_DIR/run" guard_sleep_failed && echo yes || echo no').trim(), "no");
+      writeFileSync(join(dir, "sleep-pending"), String(Math.floor(Date.now() / 1000) - 8 * 3600) + " 4 80 boot-before\n");
+      assert.equal(guard(dir, 'CARLOS_RUNTIME_DIR="$CARLOS_STATE_DIR/run" guard_sleep_failed && echo yes || echo no', boot).trim(), "no");
       assert.equal(existsSync(join(dir, "sleep-pending")), false, "the stale marker is gone");
       assert.equal(existsSync(join(dir, "run", "sleep-did-not-wake")), false, "and no flag is left");
+    });
+  });
+
+  it("tells a sleep that froze from a flat battery and a session restart when the clock went back", () => {
+    const flag = 'CARLOS_RUNTIME_DIR="$CARLOS_STATE_DIR/run" guard_sleep_failed && echo yes || echo no';
+    const future = String(Math.floor(Date.now() / 1000) + 30 * 24 * 3600);
+    withState((dir) => {
+      // No hardware clock: the sleep's time is ahead of this boot's clock. Battery fine: it froze.
+      writeFileSync(join(dir, "sleep-pending"), future + " 4 80 boot-before\n");
+      assert.equal(guard(dir, flag, boot).trim(), "yes");
+    });
+    withState((dir) => {
+      writeFileSync(join(dir, "sleep-pending"), future + " 4 6 boot-before\n");
+      assert.equal(guard(dir, flag, boot).trim(), "no", "a battery at 6% ran out asleep");
+    });
+    withState((dir) => {
+      writeFileSync(join(dir, "sleep-pending"), future + " 4 80 boot-now\n");
+      assert.equal(guard(dir, flag, boot).trim(), "no", "the same boot: only the session restarted");
     });
   });
 

@@ -20,10 +20,22 @@ guard_dir() {
   printf '%s\n' "${CARLOS_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/carlos}"
 }
 
+# A start is this kernel boot's id and the seconds since it booted, not the wall clock: a phone with
+# no working hardware clock starts each boot at the same time (its image's), and wall-clock starts
+# from earlier boots then looked recent or in the future and brought safe mode on after a plain
+# reboot (a Galaxy S21's mainline port). Only this boot's starts within two minutes count.
+guard_boot_id() {
+  printf '%s\n' "${CARLOS_BOOT_ID:-$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)}"
+}
+
+guard_uptime() {
+  printf '%s\n' "${CARLOS_UPTIME:-$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)}"
+}
+
 guard_record_start() {
   dir=$(guard_dir)
   mkdir -p "$dir" 2>/dev/null || true
-  date +%s >> "$dir/starts" 2>/dev/null || true
+  printf '%s %s\n' "$(guard_boot_id)" "$(guard_uptime)" >> "$dir/starts" 2>/dev/null || true
   [ "$(wc -l < "$dir/starts" 2>/dev/null || echo 0)" -gt 10 ] || return 0
   tail -n 10 "$dir/starts" > "$dir/starts.new" 2>/dev/null && mv "$dir/starts.new" "$dir/starts" 2>/dev/null || true
 }
@@ -31,11 +43,14 @@ guard_record_start() {
 guard_recent_starts() {
   file=${1:-$(guard_dir)/starts}
   count=0
-  now=$(date +%s)
+  boot=$(guard_boot_id)
+  now=$(guard_uptime)
   if [ -f "$file" ]; then
-    while IFS= read -r at; do
+    # A line from before 2026-12-15 is a bare wall-clock time: no boot id, so it never counts.
+    while read -r id at; do
+      [ "$id" = "$boot" ] || continue
       case "$at" in ''|*[!0-9]*) continue ;; esac
-      [ $((now - at)) -le 120 ] && count=$((count + 1))
+      [ "$at" -le "$now" ] && [ $((now - at)) -le 120 ] && count=$((count + 1))
     done < "$file"
   fi
   printf '%s\n' "$count"
@@ -119,9 +134,14 @@ guard_sleep_flag() {
 guard_sleep_failed() {
   marker=$(guard_sleep_pending)
   [ -f "$marker" ] || return 1
-  read -r slept _ < "$marker" 2>/dev/null || slept=""
+  read -r slept _ battery boot < "$marker" 2>/dev/null || slept=""
   case "$slept" in ''|*[!0-9]*) slept=0 ;; esac
-  if [ $(( $(date +%s) - slept )) -gt "${CARLOS_SLEEP_FAIL_WINDOW:-1800}" ]; then
+  elapsed=$(( $(date +%s) - slept ))
+  # Not a sleep that froze: one from this same boot (the session restarted, the device did not), a
+  # battery nearly flat when it slept (it ran out asleep), or one hours ago by a clock that can be
+  # trusted to have moved forward. A clock that went backwards (no hardware clock) tells nothing.
+  case "$battery" in ''|*[!0-9]*) battery=100 ;; esac
+  if [ "$boot" = "$(guard_boot_id)" ] || [ "$battery" -lt 15 ] || [ "$elapsed" -gt "${CARLOS_SLEEP_FAIL_WINDOW:-1800}" ]; then
     rm -f "$marker" 2>/dev/null || true
     return 1
   fi
@@ -200,6 +220,16 @@ blocked_file=$runtime/sleep-blocked
 state=${CARLOS_STATE_DIR:-${CARLOS_GUARD_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/carlos}}
 pending=$state/sleep-pending
 sleep_success() { cat /sys/power/suspend_stats/success 2>/dev/null || true; }
+# The battery's charge in percent, and this boot's id: the next start tells a flat battery and a
+# session restart from a sleep that froze.
+sleep_battery() {
+  for supply in /sys/class/power_supply/*; do
+    [ "$(cat "$supply/type" 2>/dev/null)" = Battery ] || continue
+    cat "$supply/capacity" 2>/dev/null && return 0
+  done
+  printf '100\n'
+}
+sleep_boot() { cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown; }
 
 while sleep 5; do
   now=$(date +%s)
@@ -208,7 +238,7 @@ while sleep 5; do
     rm -f "$pending" 2>/dev/null || true
   fi
   if [ -f "$pending" ]; then
-    read -r started before < "$pending" 2>/dev/null || true
+    read -r started before _ < "$pending" 2>/dev/null || true
     mark_state=$(sleep_pending_state "$started" "$now" "$before" "$(sleep_success)")
     case "$mark_state" in
       success) rm -f "$pending" 2>/dev/null || true; off_since="" ;;
@@ -254,7 +284,7 @@ while sleep 5; do
     rm -f "$blocked_file" 2>/dev/null || true
   fi
   mkdir -p "$state" 2>/dev/null || true
-  printf '%s %s\n' "$now" "$(sleep_success)" > "$pending" 2>/dev/null || true
+  printf '%s %s %s %s\n' "$now" "$(sleep_success)" "$(sleep_battery)" "$(sleep_boot)" > "$pending" 2>/dev/null || true
   sync
   loginctl suspend >/dev/null 2>&1
   # An attempt an inhibitor refused waits again.
