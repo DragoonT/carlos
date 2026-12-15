@@ -1,0 +1,26 @@
+#!/bin/sh
+# distribution/scripts/publish-web: publishes carlOS in a browser, the shell's page on its demo
+# backend, to trycarlos/os on GitHub Pages (https://os.trycarlos.dev), where trycarlos.dev's phone
+# frames load it by that address. The repository holds only the latest build, as its one commit: a
+# publish replaces the history, so nothing an old build carried stays public.
+#
+# The page is carlOS's own, so carlOS publishes it; the website (github.com/trycarlos/website)
+# publishes only the site.
+set -eu
+root=$(cd "$(dirname "$0")/../.." && pwd)
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+
+"$root/system/shell/build.sh" "$out/build" >/dev/null
+commit=$(git -C "$root" log -1 --format=%h -- system/shell 2>/dev/null || echo local)
+
+work=$out/os
+mkdir -p "$work"
+cp -R "$out/build"/. "$work"/
+printf 'os.trycarlos.dev\n' > "$work/CNAME"
+touch "$work/.nojekyll"
+git -C "$work" init -q -b main
+git -C "$work" add -A
+git -C "$work" commit -q -m "Deploy os $commit"
+git -C "$work" push -q -f git@github.com:trycarlos/os.git main
+echo "trycarlos/os: published carlOS $commit -> https://os.trycarlos.dev/"

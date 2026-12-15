@@ -126,6 +126,9 @@ The VM gets the desktop mode automatically: movement over the shell comes from i
 The website is its own repository, [trycarlos/website](https://github.com/trycarlos/website), published
 at [trycarlos.dev](https://trycarlos.dev); its live phone frames the interface's own build, served
 at [os.trycarlos.dev](https://os.trycarlos.dev). Work on it in that checkout, not in this one.
+That build is carlOS's, so carlOS publishes it: `distribution/scripts/publish-web` builds the
+interface on its demo backend and pushes it to trycarlos/os. The website only loads it by its
+address; neither repository reads the other's files.
 
 ## The design
 
