@@ -10,7 +10,9 @@ describe("the page's stylesheet", () => {
   // A broken line here (an @import pasted twice when another was taken out) drops every sheet after
   // it without an error anywhere: the keyboard was laid out below the screen until a test typed on it.
   it("is one @import per line, each of a sheet that exists", () => {
-    const lines = readFileSync(join(src, "styles.css"), "utf8").split("\n").filter((line) => line.trim().length > 0);
+    // Comments say why a sheet is there; only what is left of them must be @imports.
+    const text = readFileSync(join(src, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const lines = text.split("\n").filter((line) => line.trim().length > 0);
     for (const line of lines) {
       const match = /^@import "([^"]+)";$/.exec(line.trim());
       assert.ok(match !== null, "not an @import: " + line);
