@@ -105,6 +105,9 @@ bare-metal firmware, disk and network drivers, no cloud-init, and a writable or 
 - [ ] Create the change to the Android style.
 - [ ] Get or generate a song to play.
 - [ ] Make a demo video: change the theme, play a song, then start using it.
+- [ ] Evaluate building Undo (`docs/undo.md`): the held kind (the Undo window and `undo.hold`) is
+      small and Send needs it; the reversible steps pay off once Carlos changes data (the feed,
+      WebMCP), so they belong with that work and its API level, not level 6 in a rush.
 
 ## Suggested order
 
