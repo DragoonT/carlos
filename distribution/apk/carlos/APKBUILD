@@ -24,9 +24,11 @@ license="AGPL-3.0-or-later"
 # tried with, so an upgrade brings it.
 # The creator apps' tools (docs/creator-apps.md), shipped by default: wf-recorder (and grim) for
 # screen capture; gst-libav and gst-plugins-bad for AAC (a video's sound re-encoded for posting) and
-# the formats GStreamer decodes; ffmpeg the transcoder's fallback, which yt-dlp also merges with;
-# whisper.cpp for transcription (its model is downloaded in Settings › Speech); yt-dlp for the
-# media picker's YouTube and page imports. pipewire-spa-bluez: PipeWire's Bluetooth audio and its
+# the formats GStreamer decodes; ffmpeg the transcoder's fallback and the maker of a video's playable
+# copy; whisper.cpp for transcription (its model is downloaded in Settings › Speech). Not yt-dlp,
+# the media picker's YouTube and page importer: Python and Deno came with it, some 160 MB on every
+# carlOS for one importer (the backend finds it on the PATH when a person installs it), until a
+# replacement without Python takes its place (docs/TODO.md). pipewire-spa-bluez: PipeWire's Bluetooth audio and its
 # codecs (LC3, AAC, aptX, LDAC), on every carlOS, a phone or a PC: without it a desktop paired
 # headphones that never played (carlos-desktop had bluez, and only carlos-phone this).
 # The programs the backend runs itself, named here rather than left to what a base brings:
@@ -83,7 +85,6 @@ depends="
 	wireplumber
 	xdg-desktop-portal
 	xdg-desktop-portal-wlr
-	yt-dlp
 	!sway-wallpapers
 	$pkgname-release=$pkgver-r$pkgrel
 	"

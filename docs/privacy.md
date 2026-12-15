@@ -221,7 +221,7 @@ library. A search sends the words typed, and the phone's IP address, to that pro
 - **Tenor:** `tenor.googleapis.com`; the GIF files come from `media.tenor.com`.
 - **Jamendo:** `api.jamendo.com`; tracks, images and pages come from `www.jamendo.com`.
 - **Freesound:** `freesound.org`; the preview sounds come from `cdn.freesound.org`.
-- **YouTube:** `www.youtube.com`, downloaded with `yt-dlp`; thumbnails come from `i.ytimg.com`.
+- **YouTube:** `www.youtube.com`, downloaded with `yt-dlp` when the person has installed it (carlOS does not ship it since 0.6.6); thumbnails come from `i.ytimg.com`.
 
 A direct URL import reaches any HTTPS host the person names, and `yt-dlp` reaches the sites it
 supports; a file is downloaded only after the person picks it and chooses Add. Every import is

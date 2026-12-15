@@ -108,6 +108,12 @@ bare-metal firmware, disk and network drivers, no cloud-init, and a writable or 
 - [ ] Evaluate building Undo (`docs/undo.md`): the held kind (the Undo window and `undo.hold`) is
       small and Send needs it; the reversible steps pay off once Carlos changes data (the feed,
       WebMCP), so they belong with that work and its API level, not level 6 in a rush.
+- [ ] Replace yt-dlp for the media picker's YouTube and page imports with something without Python
+      (carlOS stopped shipping yt-dlp in 0.6.6: with Python and Deno it was some 160 MB on every
+      phone): an existing tool that fits, or our own importer in the backend (YouTube needs its
+      player's JavaScript run to sign a download, which is why yt-dlp pulls in Deno; the page
+      already has a JavaScript engine). Until then the importer works when a person installs
+      yt-dlp themselves.
 
 ## Suggested order
 
