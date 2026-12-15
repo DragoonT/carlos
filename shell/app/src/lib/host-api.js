@@ -125,7 +125,7 @@ export const LEVELS = Object.freeze({
     summary: "Fitness: a workout that keeps running with the screen off, the route, steps, a heart-rate sensor, the app's live state and the shared fitness record. Apps use a Bluetooth device with the `bluetooth` use through the carlOS `bluetooth.*` API or the `navigator.bluetooth` layer over it: carlOS shows its own picker, and a request from an app that did not declare it is refused silently.",
   }),
   6: Object.freeze({
-    released: null,
+    released: "0.6.5",
     summary: "The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event. Media: a video's sound re-encoded to AAC through the backend. Tasks: an app's tasks contributed to Tasks, and the person's ticks relayed to it.",
   }),
 });
