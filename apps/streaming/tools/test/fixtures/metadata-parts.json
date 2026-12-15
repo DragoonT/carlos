@@ -1,0 +1,16 @@
+{
+  "metadata": {
+    "identifier": "fixture-film",
+    "title": "Fixture Film",
+    "description": "<p>A short <b>description</b> &amp; more.</p>",
+    "collection": ["feature_films"]
+  },
+  "files": [
+    {"name": "film_part2.mp4", "format": "h.264", "length": "1800.2", "title": "Part 2"},
+    {"name": "film_part1.mp4", "format": "h.264", "length": "00:30:00", "title": ""},
+    {"name": "film.mp4", "format": "MPEG4", "length": "3600", "title": ""},
+    {"name": "film_512kb.mp4", "format": "512Kb MPEG4", "length": "3600", "title": ""},
+    {"name": "film.avi", "format": "h.264", "length": "3600", "title": ""},
+    {"name": "notes.txt", "format": "Text", "length": "1", "title": ""}
+  ]
+}

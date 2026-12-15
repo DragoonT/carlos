@@ -1,0 +1,7 @@
+[
+  {"identifier": "film_ipod", "title": "Fixture Film", "year": 1959, "downloads": 100000, "avg_rating": 4.2, "num_reviews": 10, "collection": ["feature_films"], "formats": ["MPEG4"]},
+  {"identifier": "fixture_film_avi", "title": "Fixture Film", "year": 1959, "downloads": 60000, "avg_rating": 4.5, "num_reviews": 8, "collection": ["feature_films"], "formats": ["h.264"]},
+  {"identifier": "Fixture_Film_HQ", "title": "Fixture Film", "year": 1959, "downloads": 40000, "avg_rating": 4.4, "num_reviews": 5, "collection": ["feature_films"], "formats": ["h.264"]},
+  {"identifier": "unmatched_low", "title": "Low", "year": 2000, "downloads": 100, "avg_rating": null, "num_reviews": 0, "collection": [], "formats": ["MPEG4"]},
+  {"identifier": "unmatched_high", "title": "High", "year": 2001, "downloads": 60000, "avg_rating": 3.5, "num_reviews": 4, "collection": [], "formats": ["MPEG4"]}
+]

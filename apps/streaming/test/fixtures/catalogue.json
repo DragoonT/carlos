@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "generated": "2026-12-14T00:00:00.000Z",
+  "provider": "archive",
+  "shelves": [
+    {
+      "id": "top",
+      "title": { "en": "The best", "pt": "Os melhores" },
+      "films": ["Q1066714", "Q550814", "Q1142246", "Q1167326", "Q1141147", "Q179858", "Q1942", "Q184843"]
+    },
+    {
+      "id": "comedy",
+      "title": { "en": "Comedy", "pt": "Comédia" },
+      "films": ["Q1066714", "Q1942", "Q184843", "Q193101", "ia:cafe-chantant"]
+    },
+    {
+      "id": "noir",
+      "title": { "en": "Film noir", "pt": "Film noir" },
+      "films": ["Q550814", "Q1142246"]
+    },
+    {
+      "id": "science-fiction",
+      "title": { "en": "Science fiction", "pt": "Ficção científica" },
+      "films": ["Q1167326", "Q1141147", "Q179858", "Q732925", "Q216378"]
+    }
+  ],
+  "films": [
+    {
+      "id": "Q1066714",
+      "title": "His Girl Friday",
+      "year": 1940,
+      "minutes": 92,
+      "genres": ["comedy", "romance"],
+      "directors": ["Howard Hawks"],
+      "cast": ["Cary Grant", "Rosalind Russell"],
+      "poster": "https://commons.wikimedia.org/wiki/Special:FilePath/His_Girl_Friday.jpg?width=480",
+      "description": "A newspaper editor tries to keep his star reporter from remarrying.",
+      "publicDomain": true,
+      "archive": "his_girl_friday",
+      "parts": [
+        { "url": "https://archive.org/download/his_girl_friday/his_girl_friday.mp4", "label": "", "seconds": 5523 }
+      ],
+      "score": 0.873,
+      "signals": { "sitelinks": 42, "downloads": 1483174, "rating": 4.6, "reviews": 31, "awards": 0 }
+    },
+    {
+      "id": "Q550814",
+      "title": "Suddenly",
+      "year": 1954,
+      "minutes": 75,
+      "genres": ["noir", "thriller"],
+      "directors": ["Lewis Allen"],
+      "cast": ["Frank Sinatra", "Sterling Hayden"],
+      "poster": null,
+      "description": "Gunmen take over a house overlooking a presidential motorcade.",
+      "publicDomain": true,
+      "archive": "suddenly",
+      "parts": [
+        { "url": "https://archive.org/download/suddenly/suddenly.mp4", "label": "Full film", "seconds": 4500 }
+      ],
+      "score": 0.81,
+      "signals": { "sitelinks": 20, "downloads": 210000, "rating": 4.2, "reviews": 12, "awards": 0 }
+    },
+    {
+      "id": "Q1142246",
+      "title": "The Stranger",
+      "year": 1946,
+      "minutes": 95,
+      "genres": ["noir"],
+      "directors": ["Orson Welles"],
+      "cast": ["Orson Welles", "Loretta Young"],
+      "poster": "https://commons.wikimedia.org/wiki/Special:FilePath/The_Stranger.jpg?width=480",
+      "description": "A war crimes investigator tracks a fugitive in a small town.",
+      "publicDomain": true,
+      "archive": "the_stranger",
+      "parts": [
+        { "url": "https://archive.org/download/the_stranger/the_stranger.mp4", "label": "", "seconds": 5700 }
+      ],
+      "score": 0.79,
+      "signals": { "sitelinks": 31, "downloads": 180000, "rating": 4.1, "reviews": 18, "awards": 0 }
+    },
+    {
+      "id": "Q1167326",
+      "title": "Metropolis",
+      "year": 1927,
+      "minutes": 148,
+      "genres": ["science-fiction", "drama"],
+      "directors": ["Fritz Lang"],
+      "cast": ["Brigitte Helm", "Alfred Abel"],
+      "poster": "https://commons.wikimedia.org/wiki/Special:FilePath/Metropolis.jpg?width=480",
+      "description": "In a futuristic city, a factory owner's son falls for a worker's prophet.",
+      "publicDomain": true,
+      "archive": "metropolis",
+      "parts": [
+        { "url": "https://archive.org/download/metropolis/metropolis.mp4", "label": "", "seconds": 8880 }
+      ],
+      "score": 0.902,
+      "signals": { "sitelinks": 88, "downloads": 600000, "rating": 4.8, "reviews": 50, "awards": 1 }
+    },
+    {
+      "id": "Q1141147",
+      "title": "Le Voyage dans la Lune",
+      "year": 1902,
+      "minutes": 13,
+      "genres": ["science-fiction", "silent"],
+      "directors": ["Georges Méliès"],
+      "cast": ["Georges Méliès"],
+      "poster": "https://commons.wikimedia.org/wiki/Special:FilePath/Le_Voyage.jpg?width=480",
+      "description": "A group of astronomers travels to the Moon.",
+      "publicDomain": true,
+      "archive": "le_voyage_dans_la_lune",
+      "parts": [
+        { "url": "https://archive.org/download/le_voyage_dans_la_lune/le_voyage.mp4", "label": "", "seconds": 780 }
+      ],
+      "score": 0.88,
+      "signals": { "sitelinks": 64, "downloads": 400000, "rating": 4.7, "reviews": 40, "awards": 0 }
+    },
+    {
+      "id": "Q179858",
+      "title": "Nosferatu",
+      "year": 1922,
+      "minutes": 94,
+      "genres": ["horror", "silent"],
+      "directors": ["F. W. Murnau"],
+      "cast": ["Max Schreck"],
+      "poster": null,
+      "description": "A vampire moves into a town after a strange property sale.",
+      "publicDomain": true,
+      "archive": "nosferatu",
+      "parts": [
+        { "url": "https://archive.org/download/nosferatu/nosferatu.mp4", "label": "", "seconds": 5640 }
+      ],
+      "score": 0.86,
+      "signals": { "sitelinks": 55, "downloads": 350000, "rating": 4.5, "reviews": 33, "awards": 0 }
+    },
+    {
+      "id": "Q1942",
+      "title": "Modern Times",
+      "year": 1936,
+      "minutes": 87,
+      "genres": ["comedy"],
+      "directors": ["Charlie Chaplin"],
+      "cast": ["Charlie Chaplin", "Paulette Goddard"],
+      "poster": "https://commons.wikimedia.org/wiki/Special:FilePath/Modern_Times.jpg?width=480",
+      "description": "A factory worker struggles to survive in the machine age.",
+      "publicDomain": true,
+      "archive": "modern_times",
+      "parts": [
+        { "url": "https://archive.org/download/modern_times/modern_times.mp4", "label": "", "seconds": 5220 }
+      ],
+      "score": 0.85,
+      "signals": { "sitelinks": 70, "downloads": 500000, "rating": 4.7, "reviews": 44, "awards": 0 }
+    },
+    {
+      "id": "Q184843",
+      "title": "The General",
+      "year": 1926,
+      "minutes": 67,
+      "genres": ["comedy"],
+      "directors": ["Buster Keaton"],
+      "cast": ["Buster Keaton"],
+      "poster": "https://commons.wikimedia.org/wiki/Special:FilePath/The_General.jpg?width=480",
+      "description": "A train engineer pursues the hijackers of his locomotive.",
+      "publicDomain": true,
+      "archive": "the_general",
+      "parts": [
+        { "url": "https://archive.org/download/the_general/the_general.mp4", "label": "", "seconds": 4020 }
+      ],
+      "score": 0.82,
+      "signals": { "sitelinks": 48, "downloads": 290000, "rating": 4.6, "reviews": 25, "awards": 0 }
+    },
+    {
+      "id": "Q193101",
+      "title": "The Kid",
+      "year": 1921,
+      "minutes": 68,
+      "genres": ["comedy", "drama"],
+      "directors": ["Charlie Chaplin"],
+      "cast": ["Charlie Chaplin", "Jackie Coogan"],
+      "poster": null,
+      "description": "A tramp raises an abandoned child as his own.",
+      "publicDomain": true,
+      "archive": "the_kid",
+      "parts": [
+        { "url": "https://archive.org/download/the_kid/the_kid.mp4", "label": "", "seconds": 4080 }
+      ],
+      "score": 0.8,
+      "signals": { "sitelinks": 51, "downloads": 240000, "rating": 4.4, "reviews": 21, "awards": 0 }
+    },
+    {
+      "id": "Q732925",
+      "title": "The Cabinet of Dr. Caligari",
+      "year": 1920,
+      "minutes": 76,
+      "genres": ["horror", "silent"],
+      "directors": ["Robert Wiene"],
+      "cast": ["Werner Krauss"],
+      "poster": "https://commons.wikimedia.org/wiki/Special:FilePath/Caligari.jpg?width=480",
+      "description": "A hypnotist uses a sleepwalker to commit murders.",
+      "publicDomain": true,
+      "archive": "the_cabinet_of_dr_caligari",
+      "parts": [
+        { "url": "https://archive.org/download/the_cabinet_of_dr_caligari/caligari.mp4", "label": "", "seconds": 4560 }
+      ],
+      "score": 0.78,
+      "signals": { "sitelinks": 45, "downloads": 190000, "rating": 4.3, "reviews": 19, "awards": 0 }
+    },
+    {
+      "id": "Q216378",
+      "title": "The Phantom of the Opera",
+      "year": 1925,
+      "minutes": 93,
+      "genres": ["horror", "silent"],
+      "directors": ["Rupert Julian"],
+      "cast": ["Lon Chaney"],
+      "poster": null,
+      "description": "A masked figure haunts the Paris Opera House.",
+      "publicDomain": true,
+      "archive": "the_phantom_of_the_opera",
+      "parts": [
+        { "url": "https://archive.org/download/the_phantom_of_the_opera/phantom.mp4", "label": "", "seconds": 5580 }
+      ],
+      "score": 0.77,
+      "signals": { "sitelinks": 38, "downloads": 150000, "rating": 4.0, "reviews": 14, "awards": 0 }
+    },
+    {
+      "id": "ia:cafe-chantant",
+      "title": "Café Chantant",
+      "year": 1896,
+      "minutes": null,
+      "genres": ["documentary", "shorts"],
+      "directors": ["Eugène Pirou"],
+      "cast": [],
+      "poster": null,
+      "description": "Short views of a Paris cafe-concert.",
+      "publicDomain": null,
+      "archive": "cafe_chantant",
+      "parts": [
+        { "url": "https://archive.org/download/cafe_chantant/cafe_chantant.mp4", "label": "", "seconds": null }
+      ],
+      "score": 0.5,
+      "signals": { "sitelinks": 3, "downloads": 1000, "rating": null, "reviews": 0, "awards": 0 }
+    }
+  ]
+}
