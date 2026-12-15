@@ -56,6 +56,10 @@ export interface SettingsOptions {
   osRelease?: string;
   /** Where the setting that survives restarts lives. */
   settingsFile?: string;
+  /** Where the session's helper and the backend share sleep files; empty disables them. */
+  runtimeDir?: string;
+  /** Where a notice for the person goes (the backend relays it to the page). */
+  notice?: (text: string) => void;
   /** Where root-run requests are left for the update runner. */
   requestsDir?: string;
   /** What the update runner last reported. */
@@ -218,6 +222,16 @@ export const SCREEN_OFF_SECONDS: readonly number[] = [0, 30, 60, 120, 300, 600];
 /** The screen turns off after a minute unless the settings file says otherwise. */
 const DEFAULT_SCREEN_OFF_SECONDS = 60;
 
+/** The seconds "Sleep after the screen turns off" offers; 0 is never. */
+export const SLEEP_AFTER_SECONDS: readonly number[] = [0, 30, 60, 300, 900];
+
+/** The device sleeps 30 seconds after the screen goes off unless the person chose otherwise. */
+const DEFAULT_SLEEP_AFTER_SECONDS = 30;
+
+/** The notice when the last sleep never woke the device. */
+export const SLEEP_DID_NOT_WAKE_NOTICE =
+  "Automatic sleep is off: this device did not wake from it last time. Settings › Display can turn it back on.";
+
 /** A desktop on battery turns the screen off after ten minutes. */
 export const BATTERY_SCREEN_OFF_SECONDS = 600;
 
@@ -252,6 +266,8 @@ export const readScreenSettings = (path: string): ScreenSettings => {
   return {
     screenOffSeconds:
       typeof seconds === "number" && SCREEN_OFF_SECONDS.includes(seconds) ? seconds : DEFAULT_SCREEN_OFF_SECONDS,
+    sleepAfterSeconds: DEFAULT_SLEEP_AFTER_SECONDS,
+    sleepBlocked: "",
     screenOffAuto: isScreenOffAuto(record),
     lockOn: lockOn === "screen-off" || lockOn === "power-key" ? lockOn : DEFAULT_LOCK_ON,
     mode: mode === "auto" || mode === "phone" || mode === "desktop" ? mode : DEFAULT_MODE,
@@ -333,6 +349,8 @@ export class Settings {
   private runningRelease: Record<string, string> | null = null;
   /** The old file the blocking, the screen's timeout and when to lock were kept in. */
   settingsFile: string;
+  runtimeDir: string;
+  private notice: (text: string) => void;
   /** The person's `setting` row as last read. */
   private row: Record<string, unknown>;
   private stopWatching: (() => void) | null;
@@ -366,6 +384,8 @@ export class Settings {
     this.meminfo = options.meminfo ?? "/proc/meminfo";
     this.osRelease = options.osRelease ?? "/etc/os-release";
     this.settingsFile = options.settingsFile ?? "/var/lib/carlos/settings.json";
+    this.runtimeDir = options.runtimeDir ?? "";
+    this.notice = options.notice ?? ((text) => this.log("notice: " + text));
     this.row = {};
     this.stopWatching = null;
     this.requestsDir = options.requestsDir ?? "/run/carlos-root/requests";
@@ -525,11 +545,56 @@ export class Settings {
       }
     }
     await this.reload();
+    await this.consumeSleepFailed();
     if (this.stopWatching === null) this.stopWatching = onChange("setting", undefined, () => void this.reload());
   }
 
   private async reload(): Promise<void> {
     this.row = (await settingModel.get(SETTINGS_ID)) ?? {};
+    this.writeSleepAfter();
+  }
+
+  /** The runtime file the auto-suspend helper reads each look; a missing file means 30 s. */
+  private runtimeFile(name: string): string {
+    return this.runtimeDir.length > 0 ? join(this.runtimeDir, name) : "";
+  }
+
+  private sleepAfterValue(): number {
+    const value = this.row["sleepAfterSeconds"];
+    return typeof value === "number" && SLEEP_AFTER_SECONDS.includes(value) ? value : DEFAULT_SLEEP_AFTER_SECONDS;
+  }
+
+  private writeSleepAfter(): void {
+    const file = this.runtimeFile("sleep-after");
+    if (file.length === 0) return;
+    try {
+      mkdirSync(this.runtimeDir, { recursive: true });
+      writeFileSync(file, String(this.sleepAfterValue()) + "\n");
+    } catch (error) {
+      this.log("could not write the sleep setting: " + messageOf(error));
+    }
+  }
+
+  private sleepBlockedReason(): string {
+    const file = this.runtimeFile("sleep-blocked");
+    return file.length > 0 ? readText(file).trim() : "";
+  }
+
+  /**
+   * When the session starts with the auto-suspend loop's marker still there, its last sleep never
+   * woke: turn automatic sleep off and tell the person. The session left the flag in the runtime
+   * folder (and removed its own marker); the flag is taken once.
+   */
+  private async consumeSleepFailed(): Promise<void> {
+    const file = this.runtimeFile("sleep-did-not-wake");
+    if (file.length === 0 || !existsSync(file)) return;
+    await this.write({ sleepAfterSeconds: 0 });
+    try {
+      rmSync(file, { force: true });
+    } catch {
+      // Taken anyway; a flag that cannot be removed is read again next time.
+    }
+    this.notice(SLEEP_DID_NOT_WAKE_NOTICE);
   }
 
   /** Change the person's row (made the first time). */
@@ -641,6 +706,8 @@ export class Settings {
     const mode = this.row["mode"];
     return {
       screenOffSeconds: typeof seconds === "number" && SCREEN_OFF_SECONDS.includes(seconds) ? seconds : DEFAULT_SCREEN_OFF_SECONDS,
+      sleepAfterSeconds: this.sleepAfterValue(),
+      sleepBlocked: this.sleepBlockedReason(),
       screenOffAuto: isScreenOffAuto(this.row),
       lockOn: lockOn === "screen-off" || lockOn === "power-key" ? lockOn : DEFAULT_LOCK_ON,
       mode: mode === "auto" || mode === "phone" || mode === "desktop" ? mode : DEFAULT_MODE,
@@ -652,6 +719,14 @@ export class Settings {
       throw new Error("screen off must be 0, 30, 60, 120, 300 or 600 seconds");
     }
     await this.write({ screenOffSeconds: seconds, screenOffAuto: false });
+    return this.screenSettings();
+  }
+
+  async setSleepAfterSeconds(seconds: number): Promise<ScreenSettings> {
+    if (!SLEEP_AFTER_SECONDS.includes(seconds)) {
+      throw new Error("sleep after must be 0, 30, 60, 300 or 900 seconds");
+    }
+    await this.write({ sleepAfterSeconds: seconds });
     return this.screenSettings();
   }
 
@@ -1128,6 +1203,7 @@ export const settingsService = (settings: Settings): Service =>
       method("setMode", ["string", "number", "number"], (args) => settings.setMode(args.str(0), args.num(1), args.num(2))),
       method("screenSettings", [], () => settings.screenSettings()),
       asyncMethod("setScreenOffSeconds", ["number"], (args) => settings.setScreenOffSeconds(args.num(0))),
+      asyncMethod("setSleepAfterSeconds", ["number"], (args) => settings.setSleepAfterSeconds(args.num(0))),
       asyncMethod("setScreenOffAuto", ["boolean"], (args) => settings.setScreenOffAuto(args.bool(0))),
       asyncMethod("setLockOn", ["string"], (args) => settings.setLockOn(args.str(0))),
       asyncMethod("setDeviceMode", ["string"], (args) => settings.setDeviceMode(args.str(0))),
@@ -1139,5 +1215,5 @@ export const settingsService = (settings: Settings): Service =>
       method("setUpdateChannel", ["string"], (args) => settings.setUpdateChannel(args.str(0))),
       method("about", [], () => settings.about()),
     ],
-    events: [],
+    events: ["sleepNotice"],
   });

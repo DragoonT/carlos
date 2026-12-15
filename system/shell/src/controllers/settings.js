@@ -16,6 +16,7 @@ import alerts from "./alerts.js";
 import { backend } from "../lib/backend/index.js";
 import device from "./device.js";
 import fitness from "./fitness.js";
+import notifications from "./notifications.js";
 import permissions from "./permissions.js";
 import preferences from "./preferences.js";
 import system from "./system.js";
@@ -143,6 +144,19 @@ class Settings extends Controller {
   connected() {
     this.$own(windows.onBack("settings", () => this.back()));
     this.$own(windows.onHome("settings", () => this.open()));
+    this.$own(backend().on("sleepNotice", (value) => {
+      const text = typeof value === "string" && value.length > 0
+        ? value
+        : "Automatic sleep is off: this device did not wake from it last time. Settings › Display can turn it back on.";
+      notifications.notify({
+        app: "settings",
+        appName: "Settings",
+        title: "Sleep",
+        text,
+        onOpen: () => this.openPage("display"),
+      });
+      void this.reread(this.screenInfo);
+    }));
     this.$own(() => this.stopTimers());
     return null;
   }
@@ -780,6 +794,11 @@ class Settings extends Controller {
   /** @param {number} seconds */
   async changeScreenOff(seconds) {
     await this.change("screen", () => backend().call.setScreenOffSeconds(seconds), (answer) => this.screenInfo.mutate(() => answer));
+  }
+
+  /** @param {number} seconds */
+  async changeSleepAfter(seconds) {
+    await this.change("screen", () => backend().call.setSleepAfterSeconds(seconds), (answer) => this.screenInfo.mutate(() => answer));
   }
 
   /** @param {boolean} automatic */

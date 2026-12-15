@@ -101,6 +101,168 @@ erase_now() {
   return 0
 }
 
+# A sleep that never ended: the auto-suspend loop writes sleep-pending (its time and the kernel's
+# suspend count) before it suspends, and removes it when the device comes back. If the session
+# starts with it still there, the last sleep never woke: guard_sleep_failed leaves a flag in the
+# runtime folder for the backend, which turns automatic sleep off and tells the person, and removes
+# the marker. Only a start within half an hour of that sleep counts: a device that froze is forced
+# to restart within minutes, while a battery that ran flat asleep (a phone left overnight) leaves the
+# marker for hours, and its sleep was fine. Sourced alone with the guard functions.
+guard_sleep_pending() {
+  printf '%s\n' "$(guard_dir)/sleep-pending"
+}
+
+guard_sleep_flag() {
+  printf '%s\n' "${CARLOS_RUNTIME_DIR:-${XDG_RUNTIME_DIR:-/tmp}/carlos}/sleep-did-not-wake"
+}
+
+guard_sleep_failed() {
+  marker=$(guard_sleep_pending)
+  [ -f "$marker" ] || return 1
+  read -r slept _ < "$marker" 2>/dev/null || slept=""
+  case "$slept" in ''|*[!0-9]*) slept=0 ;; esac
+  if [ $(( $(date +%s) - slept )) -gt "${CARLOS_SLEEP_FAIL_WINDOW:-1800}" ]; then
+    rm -f "$marker" 2>/dev/null || true
+    return 1
+  fi
+  flag=$(guard_sleep_flag)
+  mkdir -p "${flag%/*}" 2>/dev/null || true
+  printf '1\n' > "$flag" 2>/dev/null || true
+  rm -f "$marker" 2>/dev/null || true
+  return 0
+}
+
+# The auto-suspend loop sway starts on a machine with a battery. It is written to its own file so
+# tests can sh -n it and source its pure parts (CARLOS_AUTOSUSPEND_ONLY=1).
+autosuspend_script() {
+  cat <<'SLEEP'
+#!/bin/sh
+# Automatic sleep: once every screen has been off for the chosen time (sleep-after in the runtime
+# folder, 30 s when missing; 0 never) and nothing holds the device awake, suspend. Before trying,
+# ask elogind and the kernel whether this device can sleep; a device that cannot gets the reason in
+# sleep-blocked, never a suspend attempt. A marker under the state folder stays across a suspend
+# until the device comes back; if the session starts with it, the last sleep never woke.
+
+# The seconds the screen stays off before sleeping: the runtime file's number, else 30.
+sleep_after_seconds() {
+  value=$(cat "$1" 2>/dev/null || true)
+  case "$value" in
+    ''|*[!0-9]*) printf '30\n' ;;
+    *) printf '%s\n' "$value" ;;
+  esac
+}
+
+# Why suspend is not possible from elogind's CanSuspend answer and /sys/power/state: "" when it can.
+sleep_blocked_reason() {
+  answer=$1
+  states=$2
+  case "$states" in
+    *mem*|*freeze*) ;;
+    *) printf '%s\n' 'the kernel offers no sleep state'; return 0 ;;
+  esac
+  case "$answer" in
+    *'"yes"'*|*'"challenge"'*) ;;
+    *'"no"'*|*'"na"'*) printf '%s\n' 'elogind does not allow suspend (AllowSuspend=no)'; return 0 ;;
+    *) printf '%s\n' 'elogind did not answer whether it can suspend'; return 0 ;;
+  esac
+  printf '\n'
+}
+
+# Whether a pending sleep marker stays or goes: "success" when the kernel's suspend count grew,
+# "timeout" after a minute with no sleep (an inhibitor refused), else "".
+sleep_pending_state() {
+  started=$1
+  now=$2
+  before=$3
+  after=$4
+  case "$started" in ''|*[!0-9]*) return 0 ;; esac
+  case "$before$after" in
+    *[!0-9]*) ;;
+    *)
+      if [ -n "$before" ] && [ -n "$after" ] && [ "$after" -gt "$before" ]; then printf 'success\n'; return 0; fi
+      ;;
+  esac
+  if [ $((now - started)) -ge 60 ]; then printf 'timeout\n'; return 0; fi
+  printf '\n'
+}
+
+if [ "${CARLOS_AUTOSUSPEND_ONLY:-}" = 1 ]; then
+  return 0 2>/dev/null || exit 0
+fi
+
+off_since=""
+last=$(date +%s)
+fails=0
+checked_at=0
+runtime=${CARLOS_RUNTIME_DIR:-${XDG_RUNTIME_DIR:-/tmp}/carlos}
+after_file=$runtime/sleep-after
+blocked_file=$runtime/sleep-blocked
+state=${CARLOS_STATE_DIR:-${CARLOS_GUARD_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/carlos}}
+pending=$state/sleep-pending
+sleep_success() { cat /sys/power/suspend_stats/success 2>/dev/null || true; }
+
+while sleep 5; do
+  now=$(date +%s)
+  if [ $((now - last)) -gt 20 ]; then
+    off_since=""
+    rm -f "$pending" 2>/dev/null || true
+  fi
+  if [ -f "$pending" ]; then
+    read -r started before < "$pending" 2>/dev/null || true
+    mark_state=$(sleep_pending_state "$started" "$now" "$before" "$(sleep_success)")
+    case "$mark_state" in
+      success) rm -f "$pending" 2>/dev/null || true; off_since="" ;;
+      timeout) rm -f "$pending" 2>/dev/null || true ;;
+    esac
+  fi
+  last=$now
+  if output=$(swaymsg -r -t get_outputs 2>/dev/null); then
+    fails=0
+    if printf '%s\n' "$output" | grep -q '"power": true'; then
+      off_since=""
+      continue
+    fi
+  else
+    # sway is gone (a session that ended or was restarted): this loop is an orphan, so leave.
+    fails=$((fails + 1))
+    [ "$fails" -ge 3 ] && exit 0
+    continue
+  fi
+  sleep_after=$(sleep_after_seconds "$after_file")
+  [ "$sleep_after" -gt 0 ] || { off_since=""; continue; }
+  [ -n "$off_since" ] || off_since=$now
+  [ $((now - off_since)) -ge "$sleep_after" ] || continue
+  if [ -f "$blocked_file" ] && [ $((now - checked_at)) -lt 180 ]; then
+    continue
+  fi
+  pactl list sink-inputs 2>/dev/null | grep -q "Corked: no" && continue
+  pactl list source-outputs 2>/dev/null | grep -q "Corked: no" && continue
+  mmcli -m any --voice-list-calls 2>/dev/null | grep -q /Call/ && continue
+  # An upgrade under way, or someone logged in over ssh (a terminal or a command).
+  pgrep -x apk >/dev/null && continue
+  pgrep -f 'sshd[^ :]*: [^ ]+@' >/dev/null && continue
+  if [ $((now - checked_at)) -ge 180 ]; then
+    answer=$(SYSTEMD_LOG_TARGET=console busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanSuspend 2>/dev/null || true)
+    states=$(cat /sys/power/state 2>/dev/null || true)
+    reason=$(sleep_blocked_reason "$answer" "$states")
+    checked_at=$now
+    mkdir -p "$runtime" 2>/dev/null || true
+    if [ -n "$reason" ]; then
+      printf '%s\n' "$reason" > "$blocked_file" 2>/dev/null || true
+      continue
+    fi
+    rm -f "$blocked_file" 2>/dev/null || true
+  fi
+  mkdir -p "$state" 2>/dev/null || true
+  printf '%s %s\n' "$now" "$(sleep_success)" > "$pending" 2>/dev/null || true
+  sync
+  loginctl suspend >/dev/null 2>&1
+  # An attempt an inhibitor refused waits again.
+  off_since=$now
+done
+SLEEP
+}
+
 if [ "${CARLOS_GUARD_ONLY:-}" = 1 ]; then
   return 0 2>/dev/null || exit 0
 fi
@@ -166,6 +328,10 @@ safe=0
 guard_safe && safe=1
 CARLOS_GUARD_STATE=$(guard_dir)
 export CARLOS_GUARD_STATE
+
+# A pending sleep marker from the last session: that sleep never woke the device. The backend
+# turns automatic sleep off and tells the person, and the marker is gone.
+guard_sleep_failed || true
 
 # Files shows the person's home and downloads land in ~/Downloads; a /tmp test install keeps its
 # own throwaway home instead.
@@ -650,50 +816,19 @@ bindsym --locked --release XF86PowerOff exec $power release
 bindsym --locked --no-repeat XF86WakeUp exec $power press
 bindsym --locked --release XF86WakeUp exec $power release
 CONF
-  # Sleep: on a device with a battery (a phone, a laptop), once every screen has been off for 30 s
-  # and nothing holds it awake, it suspends; a call, a text or the power key wakes it. What holds it:
-  # sound playing or recording (a PipeWire stream not corked, Bluetooth's too), a call on the modem
-  # (one ringing turns the screen on; one whose screen the power key turned off still holds), an
-  # upgrade (apk), an ssh login (in place of postmarketOS's sleep-inhibitor, a Python daemon), and
-  # elogind's sleep inhibitors, which loginctl itself honours. A long gap between two looks is a
-  # sleep that just ended: the 30 s start again, so what woke it (a call ringing) has time to
+  # Sleep: on a device with a battery (a phone, a laptop), once every screen has been off for the
+  # chosen time (Settings › Display, 30 s by default, never at 0) and nothing holds it awake, it
+  # suspends; a call, a text or the power key wakes it. What holds it: sound playing or recording (a
+  # PipeWire stream not corked, Bluetooth's too), a call on the modem (one ringing turns the screen
+  # on; one whose screen the power key turned off still holds), an upgrade (apk), an ssh login (in
+  # place of postmarketOS's sleep-inhibitor, a Python daemon), and elogind's sleep inhibitors, which
+  # loginctl itself honours. Before trying, it asks elogind and the kernel whether this device can
+  # sleep, and leaves the reason in the runtime folder when it cannot. A long gap between two looks
+  # is a sleep that just ended: the wait starts again, so what woke it (a call ringing) has time to
   # turn the screen on.
   if grep -qs Battery /sys/class/power_supply/*/type; then
     autosuspend=$XDG_RUNTIME_DIR/carlos-autosuspend
-    cat > "$autosuspend" <<'SLEEP'
-#!/bin/sh
-off_since=""
-last=$(date +%s)
-fails=0
-while sleep 5; do
-  now=$(date +%s)
-  [ $((now - last)) -gt 20 ] && off_since=""
-  last=$now
-  if output=$(swaymsg -r -t get_outputs); then
-    fails=0
-    if printf '%s\n' "$output" | grep -q '"power": true'; then
-      off_since=""
-      continue
-    fi
-  else
-    # sway is gone (a session that ended or was restarted): this loop is an orphan, so leave.
-    fails=$((fails + 1))
-    [ "$fails" -ge 3 ] && exit 0
-    continue
-  fi
-  [ -n "$off_since" ] || off_since=$now
-  [ $((now - off_since)) -ge 30 ] || continue
-  pactl list sink-inputs 2>/dev/null | grep -q "Corked: no" && continue
-  pactl list source-outputs 2>/dev/null | grep -q "Corked: no" && continue
-  mmcli -m any --voice-list-calls 2>/dev/null | grep -q /Call/ && continue
-  # An upgrade under way, or someone logged in over ssh (a terminal or a command).
-  pgrep -x apk >/dev/null && continue
-  pgrep -f 'sshd[^ :]*: [^ ]+@' >/dev/null && continue
-  # An attempt an inhibitor refused waits another 30 s.
-  loginctl suspend >/dev/null 2>&1
-  off_since=$now
-done
-SLEEP
+    autosuspend_script > "$autosuspend"
     chmod +x "$autosuspend"
     echo "exec $autosuspend" >> "$config"
   fi

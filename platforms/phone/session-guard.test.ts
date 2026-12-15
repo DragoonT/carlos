@@ -86,6 +86,72 @@ const writeAt = (path: string, text = "x"): void => {
   writeFileSync(path, text);
 };
 
+describe("the session's sleep guard", () => {
+  it("turns a pending sleep marker into the backend's flag and removes the marker", () => {
+    withState((dir) => {
+      writeFileSync(join(dir, "sleep-pending"), String(Math.floor(Date.now() / 1000) - 120) + " 4\n");
+      assert.equal(guard(dir, 'CARLOS_RUNTIME_DIR="$CARLOS_STATE_DIR/run" guard_sleep_failed && echo yes || echo no').trim(), "yes");
+      assert.equal(existsSync(join(dir, "sleep-pending")), false, "the marker is gone");
+      assert.equal(readFileSync(join(dir, "run", "sleep-did-not-wake"), "utf8").trim(), "1");
+      assert.equal(guard(dir, 'CARLOS_RUNTIME_DIR="$CARLOS_STATE_DIR/run" guard_sleep_failed && echo yes || echo no').trim(), "no");
+    });
+  });
+
+  it("leaves sleep on when the marker is hours old: a battery that ran flat asleep, not a freeze", () => {
+    withState((dir) => {
+      writeFileSync(join(dir, "sleep-pending"), String(Math.floor(Date.now() / 1000) - 8 * 3600) + " 4\n");
+      assert.equal(guard(dir, 'CARLOS_RUNTIME_DIR="$CARLOS_STATE_DIR/run" guard_sleep_failed && echo yes || echo no').trim(), "no");
+      assert.equal(existsSync(join(dir, "sleep-pending")), false, "the stale marker is gone");
+      assert.equal(existsSync(join(dir, "run", "sleep-did-not-wake")), false, "and no flag is left");
+    });
+  });
+
+  it("generates a valid auto-suspend helper whose pure parts read the setting and the sleep checks", () => {
+    withState((dir) => {
+      const output = guard(dir, [
+        'autosuspend_script > "$CARLOS_STATE_DIR/helper"',
+        'sh -n "$CARLOS_STATE_DIR/helper"',
+        'export CARLOS_AUTOSUSPEND_ONLY=1',
+        '. "$CARLOS_STATE_DIR/helper"',
+        'sleep_after_seconds "$CARLOS_STATE_DIR/missing"',
+        'printf "0\\n" > "$CARLOS_STATE_DIR/zero"',
+        'sleep_after_seconds "$CARLOS_STATE_DIR/zero"',
+        'printf "300\\n" > "$CARLOS_STATE_DIR/300"',
+        'sleep_after_seconds "$CARLOS_STATE_DIR/300"',
+        'printf "bad\\n" > "$CARLOS_STATE_DIR/bad"',
+        'sleep_after_seconds "$CARLOS_STATE_DIR/bad"',
+      ].join("; ")).trim().split("\n");
+      assert.deepEqual(output, ["30", "0", "300", "30"]);
+
+      const reasons = guard(dir, [
+        'export CARLOS_AUTOSUSPEND_ONLY=1',
+        '. "$CARLOS_STATE_DIR/helper"',
+        'printf "[%s]\\n" "$(sleep_blocked_reason \'s "yes"\' \'freeze mem\')"',
+        'printf "[%s]\\n" "$(sleep_blocked_reason \'s "challenge"\' \'mem\')"',
+        'printf "[%s]\\n" "$(sleep_blocked_reason \'s "no"\' \'mem standby\')"',
+        'printf "[%s]\\n" "$(sleep_blocked_reason \'s "na"\' \'mem\')"',
+        'printf "[%s]\\n" "$(sleep_blocked_reason \'s "yes"\' \'standby\')"',
+      ].join("; ")).trim().split("\n");
+      assert.deepEqual(reasons, [
+        "[]",
+        "[]",
+        "[elogind does not allow suspend (AllowSuspend=no)]",
+        "[elogind does not allow suspend (AllowSuspend=no)]",
+        "[the kernel offers no sleep state]",
+      ]);
+
+      const pending = guard(dir, [
+        'export CARLOS_AUTOSUSPEND_ONLY=1',
+        '. "$CARLOS_STATE_DIR/helper"',
+        'printf "[%s]\\n" "$(sleep_pending_state 100 110 2 2)"',
+        'printf "[%s]\\n" "$(sleep_pending_state 100 110 2 3)"',
+        'printf "[%s]\\n" "$(sleep_pending_state 100 160 2 2)"',
+      ].join("; ")).trim().split("\n");
+      assert.deepEqual(pending, ["[]", "[success]", "[timeout]"]);
+    });
+  });
+});
+
 describe("the session's erase step", () => {
   it("removes carlOS's folders but the crash record, and keeps the person's files unless asked", () => {
     withState((dir) => {

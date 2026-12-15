@@ -40,6 +40,13 @@ export default {
       automaticBattery: "Automatic (10 minutes on battery)",
       automaticPhone: "Automatic (1 minute)",
     },
+    sleepAfter: {
+      seconds30: "30 seconds",
+      minute1: "1 minute",
+      minutes5: "5 minutes",
+      minutes15: "15 minutes",
+      never: "Never",
+    },
     lock: {
       screenOff: "When the screen turns off",
       powerKey: "Only with the power key",
@@ -129,6 +136,9 @@ export default {
     screenGroup: "Screen",
     screenOff: "Screen off after",
     screenOffCaption: "Untouched this long, the screen turns off",
+    sleepAfter: "Sleep after the screen turns off",
+    sleepAfterCaption: "Sleep saves the battery. A call, a message or the power key wakes the device.",
+    sleepBlocked: "This device cannot sleep: {reason}",
     lockOn: "Lock",
     lockOnCaption: "When the phone locks itself",
     mode: "Mode",

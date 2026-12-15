@@ -105,6 +105,15 @@ export const SCREEN_OFF_CHOICES = /** @type {Choices} */ (Object.freeze([
   [600, "10 minutes", "settings.choices.screenOff.minutes10"],
 ]));
 
+/** Sleep after the screen turns off (seconds; 0 is never). */
+export const SLEEP_AFTER_CHOICES = /** @type {Choices} */ (Object.freeze([
+  [30, "30 seconds", "settings.choices.sleepAfter.seconds30"],
+  [60, "1 minute", "settings.choices.sleepAfter.minute1"],
+  [300, "5 minutes", "settings.choices.sleepAfter.minutes5"],
+  [900, "15 minutes", "settings.choices.sleepAfter.minutes15"],
+  [0, "Never", "settings.choices.sleepAfter.never"],
+]));
+
 export const LOCK_CHOICES = /** @type {Choices} */ (Object.freeze([
   ["screen-off", "When the screen turns off", "settings.choices.lock.screenOff"],
   ["power-key", "Only with the power key", "settings.choices.lock.powerKey"],

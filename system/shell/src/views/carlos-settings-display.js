@@ -11,7 +11,7 @@ import { FONTS } from "../lib/appearance.js";
 import { NAV_BUTTONS } from "../lib/navbar.js";
 import { screenOffAutomaticKey } from "../lib/power.js";
 import { TEXT_SIZES } from "../lib/size.js";
-import { LANGUAGE_CHOICES, LOCK_CHOICES, SCALES, SCREEN_OFF_CHOICES, choiceLabel, choiceOptions } from "../lib/settings.js";
+import { LANGUAGE_CHOICES, LOCK_CHOICES, SCALES, SCREEN_OFF_CHOICES, SLEEP_AFTER_CHOICES, choiceLabel, choiceOptions } from "../lib/settings.js";
 import { actionItem, choices, endBox, group, item, slider, valueText } from "./carlos-settings-parts.js";
 /** @import { Output, ScreenSettings } from "../../../backend/contract.ts" */
 
@@ -46,6 +46,21 @@ class SettingsDisplay extends View {
         },
       ),
       settings.screenBusy.value,
+    );
+  }
+
+  /** @param {ScreenSettings} screen */
+  sleepAfter(screen) {
+    if (device.now("battery")?.present !== true) return nothing;
+    const label = t("settings.display.sleepAfter");
+    const blocked = typeof screen.sleepBlocked === "string" ? screen.sleepBlocked : "";
+    const disabled = blocked.length > 0 || settings.screenBusy.value;
+    const options = choiceOptions(SLEEP_AFTER_CHOICES).map(([value, text]) => ({ value: String(value), label: text }));
+    return item(
+      label,
+      t("settings.display.sleepAfterCaption"),
+      choices(label, options, String(screen.sleepAfterSeconds), (value) => { void settings.changeSleepAfter(Number(value)); }, disabled),
+      blocked.length > 0 ? t("settings.display.sleepBlocked", { reason: blocked }) : "",
     );
   }
 
@@ -129,6 +144,7 @@ class SettingsDisplay extends View {
           ? settings.screenError.value.length === 0 ? html`<p class="settings-note">${t("settings.display.checking")}</p>` : nothing
           : group(t("settings.display.screenGroup"), [
             this.screenOff(screen),
+            this.sleepAfter(screen),
             actionItem(
               t("settings.display.lockOn"),
               t("settings.display.lockOnCaption"),

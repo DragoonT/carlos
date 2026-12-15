@@ -13,6 +13,7 @@ export const BACKEND_EVENTS = [
   "download",
   "siteNotification",
   "screen",
+  "sleepNotice",
   "powerHold",
   "volumeKey",
   "screenshot",

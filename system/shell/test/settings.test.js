@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   LOCK_CHOICES,
   SCREEN_OFF_CHOICES,
+  SLEEP_AFTER_CHOICES,
   carlosPackage,
   choiceLabel,
   clampLevel,
@@ -62,6 +63,12 @@ test("choice labels fall back for a value the list does not know", () => {
   assert.equal(choiceLabel(SCREEN_OFF_CHOICES, 60, "never"), "1 minute");
   assert.equal(choiceLabel(LOCK_CHOICES, "power-key", "never"), "Only with the power key");
   assert.equal(choiceLabel(LOCK_CHOICES, "nope", "fallback"), "fallback");
+});
+
+test("sleep after offers 30 seconds, a minute, five, fifteen, or never", () => {
+  assert.deepEqual(SLEEP_AFTER_CHOICES.map((choice) => choice[0]), [30, 60, 300, 900, 0]);
+  assert.equal(choiceLabel(SLEEP_AFTER_CHOICES, 30, "fallback"), "30 seconds");
+  assert.equal(choiceLabel(SLEEP_AFTER_CHOICES, 0, "fallback"), "Never");
 });
 
 test("a level is rounded and kept inside its range", () => {

@@ -336,6 +336,8 @@ export interface Api {
   screenSettings(): ScreenSettings;
   /** Screen off after this many seconds untouched (0, 30, 60, 120, 300 or 600); answers the new state. */
   setScreenOffSeconds(seconds: number): ScreenSettings;
+  /** Sleep after the screen has been off this many seconds (0, 30, 60, 300 or 900; 0 is never); answers the new state. */
+  setSleepAfterSeconds(seconds: number): ScreenSettings;
   /** Follow the machine's own timeout (a phone's minute, a desktop's never while plugged in and ten minutes on battery). */
   setScreenOffAuto(automatic: boolean): ScreenSettings;
   /** Lock when the screen turns off ("screen-off") or only with the power key ("power-key"); answers the new state. */
@@ -432,6 +434,10 @@ export interface Display {
 export interface ScreenSettings {
   /** Seconds untouched before the screen turns off by itself; 0 is never. */
   screenOffSeconds: number;
+  /** Seconds every screen stays off before the device sleeps; 0 is never. */
+  sleepAfterSeconds: number;
+  /** Why this device cannot sleep, "" when it can or has not said yet. */
+  sleepBlocked: string;
   /** Whether `screenOffSeconds` is the machine's own: a phone's minute, a desktop's by power source. */
   screenOffAuto: boolean;
   /** "screen-off" locks whenever the screen goes off; "power-key" only with the power key. */
@@ -1691,6 +1697,8 @@ export interface Events {
   siteNotification: SiteNotificationEvent;
   /** The screen went off (false) or on (true): the power key or idle. */
   screen: boolean;
+  /** Automatic sleep was turned off because the last sleep did not wake the device. */
+  sleepNotice: string;
   /** The power key was held: the session's power-key script sends it. */
   powerHold: boolean;
   /** A volume key changed the volume: the session's volume-key script asks for it, the page shows the level. */

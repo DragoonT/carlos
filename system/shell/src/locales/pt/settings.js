@@ -40,6 +40,13 @@ export default {
       automaticBattery: "Automático (10 minutos na bateria)",
       automaticPhone: "Automático (1 minuto)",
     },
+    sleepAfter: {
+      seconds30: "30 segundos",
+      minute1: "1 minuto",
+      minutes5: "5 minutos",
+      minutes15: "15 minutos",
+      never: "Nunca",
+    },
     lock: {
       screenOff: "Quando a tela desliga",
       powerKey: "Só com o botão de energia",
@@ -129,6 +136,9 @@ export default {
     screenGroup: "Tela",
     screenOff: "Tela desliga após",
     screenOffCaption: "Sem toque por este tempo, a tela desliga",
+    sleepAfter: "Dormir após a tela desligar",
+    sleepAfterCaption: "Dormir economiza a bateria. Uma chamada, uma mensagem ou o botão de energia acorda o dispositivo.",
+    sleepBlocked: "Este dispositivo não pode dormir: {reason}",
     lockOn: "Bloqueio",
     lockOnCaption: "Quando o telefone se bloqueia",
     mode: "Modo",

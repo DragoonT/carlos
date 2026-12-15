@@ -1839,12 +1839,18 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
 
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.
-  let screenSettings: { screenOffSeconds: number, screenOffAuto: boolean, lockOn: "screen-off" | "power-key", mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, screenOffAuto: false, lockOn: "power-key", mode: "auto" };
+  let screenSettings: { screenOffSeconds: number, sleepAfterSeconds: number, sleepBlocked: string, screenOffAuto: boolean, lockOn: "screen-off" | "power-key", mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "power-key", mode: "auto" };
   app.handle("screenSettings", () => Promise.resolve({ ...screenSettings }));
   app.handle("setScreenOffSeconds", (args: unknown[]) => {
     const seconds = typeof args[0] === "number" ? args[0] : Number(args[0]);
     if (![0, 30, 60, 120, 300, 600].includes(seconds)) return Promise.reject(new Error("screen off must be 0, 30, 60, 120, 300 or 600 seconds"));
     screenSettings = { ...screenSettings, screenOffSeconds: seconds, screenOffAuto: false };
+    return Promise.resolve({ ...screenSettings });
+  });
+  app.handle("setSleepAfterSeconds", (args: unknown[]) => {
+    const seconds = typeof args[0] === "number" ? args[0] : Number(args[0]);
+    if (![0, 30, 60, 300, 900].includes(seconds)) return Promise.reject(new Error("sleep after must be 0, 30, 60, 300 or 900 seconds"));
+    screenSettings = { ...screenSettings, sleepAfterSeconds: seconds };
     return Promise.resolve({ ...screenSettings });
   });
   app.handle("setScreenOffAuto", (args: unknown[]) => {

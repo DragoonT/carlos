@@ -141,12 +141,6 @@ const camera = new Camera();
 const musicSystemArg = valueAfter(args, "--music-system");
 const music = new Music(home, { system: musicSystemArg.length > 0 ? musicSystemArg : "/usr/share/carlos/music" });
 const app = new ChromiumApp({ web, launcher, chromium, userDataDir, downloads: downloadsArg.length > 0 ? downloadsArg : undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, settings: settingsArg, flags, iwa, iwaPort, camera, music, windowed });
-const settings = new Settings({ settingsFile: settingsArg, requestsDir: updateRequestsArg || undefined, updateState: updateStateArg || undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, home });
-app.blocking = () => settings.blocking();
-const devices = new Devices();
-const network = new Network({ stateFile: join(stateDir, "mobile-apn.json") });
-const auth = new Auth();
-const me = new Me({ home, stateDir });
 
 // The modules are built before the host exists; their emit callbacks look it up when an event
 // actually happens, and the host checks the service declares that event.
@@ -155,6 +149,28 @@ const route = (service: string, name: string, value: unknown): void => {
   if (host === null) return;
   host.emitter(service, (event, payload) => app.emit(event, payload))(name, value);
 };
+
+// A notice from the settings backend waits until the page is ready to hear it.
+let pendingSleepNotice = "";
+const postSleepNotice = (text: string): void => {
+  if (app.ready && app.running) route("settings", "sleepNotice", text);
+  else pendingSleepNotice = text;
+};
+const runtimeArg = process.env["XDG_RUNTIME_DIR"] ?? "";
+const settings = new Settings({
+  settingsFile: settingsArg,
+  requestsDir: updateRequestsArg || undefined,
+  updateState: updateStateArg || undefined,
+  blocklist: blocklistArg.length > 0 ? blocklistArg : undefined,
+  home,
+  runtimeDir: runtimeArg.length > 0 ? join(runtimeArg, "carlos") : "",
+  notice: postSleepNotice,
+});
+app.blocking = () => settings.blocking();
+const devices = new Devices();
+const network = new Network({ stateFile: join(stateDir, "mobile-apn.json") });
+const auth = new Auth();
+const me = new Me({ home, stateDir });
 
 // The one workout and the step counter: the workout keeps the route under the state folder and
 // holds suspend while it runs; the counter reads the phone's IIO steps channel every minute.
@@ -428,6 +444,11 @@ app.onConnect = () => {
   if (prepare) {
     setTimeout(() => shutdown("prepared"), 3000);
     return;
+  }
+  if (pendingSleepNotice.length > 0) {
+    const text = pendingSleepNotice;
+    pendingSleepNotice = "";
+    route("settings", "sleepNotice", text);
   }
   if (!gpuReported) {
     gpuReported = true;

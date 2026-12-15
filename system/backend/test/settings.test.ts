@@ -10,7 +10,7 @@ import { models } from "@carlos/models/index.ts";
 import settingModel from "@carlos/models/setting.ts";
 import { stores } from "@carlos/models/stores.ts";
 import { RunResult } from "../host/run.ts";
-import { countBlocklistHosts, isScreenOffAuto, readBlocking, readScreenSettings, readUpdateRepository, needsRestart, Settings, settingsService, type Run, type RunAsync, type Timers } from "../src/settings.ts";
+import { countBlocklistHosts, isScreenOffAuto, readBlocking, readScreenSettings, readUpdateRepository, needsRestart, Settings, settingsService, SLEEP_DID_NOT_WAKE_NOTICE, type Run, type RunAsync, type Timers } from "../src/settings.ts";
 import { Devices, type Run as DeviceRun } from "../src/devices.ts";
 
 const result = (stdout: string, status = 0, stderr = ""): RunResult => new RunResult(status, stdout, stderr, false);
@@ -319,22 +319,69 @@ describe("settings", () => {
       const settingsFile = join(root, "config", "settings.json");
       const settings = new Settings({ settingsFile, now: () => 42 });
       await settings.open();
-      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 60, screenOffAuto: true, lockOn: "power-key", mode: "auto" });
+      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 60, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: true, lockOn: "power-key", mode: "auto" });
 
-      assert.deepEqual(await settings.setScreenOffSeconds(300), { screenOffSeconds: 300, screenOffAuto: false, lockOn: "power-key", mode: "auto" });
-      assert.deepEqual(await settings.setLockOn("screen-off"), { screenOffSeconds: 300, screenOffAuto: false, lockOn: "screen-off", mode: "auto" });
-      assert.deepEqual(await settings.setDeviceMode("desktop"), { screenOffSeconds: 300, screenOffAuto: false, lockOn: "screen-off", mode: "desktop" });
+      assert.deepEqual(await settings.setScreenOffSeconds(300), { screenOffSeconds: 300, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "power-key", mode: "auto" });
+      assert.deepEqual(await settings.setLockOn("screen-off"), { screenOffSeconds: 300, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "screen-off", mode: "auto" });
+      assert.deepEqual(await settings.setDeviceMode("desktop"), { screenOffSeconds: 300, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "screen-off", mode: "desktop" });
       const row = await settingModel.get("device");
       assert.deepEqual([row?.["screenOffSeconds"], row?.["lockOn"], row?.["mode"]], [300, "screen-off", "desktop"]);
 
       await assert.rejects(() => settings.setScreenOffSeconds(45), /screen off must be/);
       await assert.rejects(() => settings.setLockOn("never"), /lock must be/);
       await assert.rejects(() => settings.setDeviceMode("tablet"), /mode must be/);
-      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 300, screenOffAuto: false, lockOn: "screen-off", mode: "desktop" }, "a refused change leaves the row as it was");
+      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 300, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "screen-off", mode: "desktop" }, "a refused change leaves the row as it was");
 
       await settingModel.edit("device", { screenOffSeconds: 45, lockOn: "never", mode: "tablet" });
       await new Promise((resolve) => setTimeout(resolve, 10));
-      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 60, screenOffAuto: false, lockOn: "power-key", mode: "auto" }, "values outside the list fall back to the defaults");
+      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 60, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "power-key", mode: "auto" }, "values outside the list fall back to the defaults");
+    });
+  });
+
+  it("writes the sleep setting to the runtime file, and passes the helper's reason back", async () => {
+    await withRoot(async (root) => {
+      const runtime = join(root, "run", "carlos");
+      const settings = new Settings({ settingsFile: join(root, "settings.json"), runtimeDir: runtime });
+      await settings.open();
+      assert.equal(readFileSync(join(runtime, "sleep-after"), "utf8").trim(), "30", "the helper's default until chosen");
+      assert.equal(settings.screenSettings().sleepAfterSeconds, 30);
+      assert.equal(settings.screenSettings().sleepBlocked, "");
+
+      assert.equal((await settings.setSleepAfterSeconds(300)).sleepAfterSeconds, 300);
+      assert.equal(readFileSync(join(runtime, "sleep-after"), "utf8").trim(), "300");
+      assert.equal((await settingModel.get("device"))?.["sleepAfterSeconds"], 300);
+      await assert.rejects(() => settings.setSleepAfterSeconds(45), /sleep after must be/);
+      await settings.setSleepAfterSeconds(0);
+      assert.equal(readFileSync(join(runtime, "sleep-after"), "utf8").trim(), "0", "never sleeps");
+
+      const reason = "elogind does not allow suspend (AllowSuspend=no)";
+      writeFileSync(join(runtime, "sleep-blocked"), reason + "\n");
+      assert.equal(settings.screenSettings().sleepBlocked, reason);
+      assert.equal((await settings.setSleepAfterSeconds(30)).sleepBlocked, reason);
+      rmSync(join(runtime, "sleep-blocked"));
+      assert.equal(settings.screenSettings().sleepBlocked, "");
+    });
+  });
+
+  it("turns automatic sleep off and posts the notice when the last sleep never woke", async () => {
+    await withRoot(async (root) => {
+      const runtime = join(root, "run", "carlos");
+      mkdirSync(runtime, { recursive: true });
+      writeFileSync(join(runtime, "sleep-after"), "300\n");
+      writeFileSync(join(runtime, "sleep-did-not-wake"), "1\n");
+      const notices: string[] = [];
+      const settings = new Settings({ settingsFile: join(root, "settings.json"), runtimeDir: runtime, notice: (text) => notices.push(text) });
+      await settingModel.add({ id: "device", sleepAfterSeconds: 300 });
+      await settings.open();
+      assert.equal((await settingModel.get("device"))?.["sleepAfterSeconds"], 0);
+      assert.equal(settings.screenSettings().sleepAfterSeconds, 0);
+      assert.equal(readFileSync(join(runtime, "sleep-after"), "utf8").trim(), "0");
+      assert.equal(existsSync(join(runtime, "sleep-did-not-wake")), false, "the flag is taken once");
+      assert.deepEqual(notices, [SLEEP_DID_NOT_WAKE_NOTICE]);
+
+      const again = new Settings({ settingsFile: join(root, "settings.json"), runtimeDir: runtime, notice: (text) => notices.push(text) });
+      await again.open();
+      assert.equal(notices.length, 1, "no notice on the next start");
     });
   });
 
@@ -343,8 +390,8 @@ describe("settings", () => {
       const settings = new Settings({ settingsFile: join(root, "settings.json") });
       await settings.open();
       assert.equal(settings.screenSettings().screenOffAuto, true, "a row with no choice follows the machine");
-      assert.deepEqual(await settings.setScreenOffAuto(false), { screenOffSeconds: 60, screenOffAuto: false, lockOn: "power-key", mode: "auto" });
-      assert.deepEqual(await settings.setScreenOffAuto(true), { screenOffSeconds: 60, screenOffAuto: true, lockOn: "power-key", mode: "auto" });
+      assert.deepEqual(await settings.setScreenOffAuto(false), { screenOffSeconds: 60, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "power-key", mode: "auto" });
+      assert.deepEqual(await settings.setScreenOffAuto(true), { screenOffSeconds: 60, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: true, lockOn: "power-key", mode: "auto" });
       assert.equal(isScreenOffAuto({}), true, "an empty row is automatic");
       assert.equal(isScreenOffAuto({ screenOffSeconds: 60 }), true, "the old default was never a choice");
       assert.equal(isScreenOffAuto({ screenOffSeconds: 300 }), false, "another value was a choice");
@@ -363,11 +410,11 @@ describe("settings", () => {
       mkdirSync(join(root, "config"), { recursive: true });
       writeFileSync(settingsFile, JSON.stringify({ blocking: false, screenOffSeconds: 120, lockOn: "screen-off" }));
       assert.equal(readBlocking(settingsFile), false);
-      assert.deepEqual(readScreenSettings(settingsFile), { screenOffSeconds: 120, screenOffAuto: false, lockOn: "screen-off", mode: "auto" });
+      assert.deepEqual(readScreenSettings(settingsFile), { screenOffSeconds: 120, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "screen-off", mode: "auto" });
       const settings = new Settings({ settingsFile, now: () => 42 });
       await settings.open();
       assert.equal(settings.blocking(), false);
-      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 120, screenOffAuto: false, lockOn: "screen-off", mode: "auto" });
+      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 120, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "screen-off", mode: "auto" });
       assert.equal(existsSync(settingsFile), false);
       assert.equal(existsSync(settingsFile + ".bak"), true);
     });
@@ -761,12 +808,14 @@ describe("settings", () => {
       const settings = new Settings({ settingsFile: join(root, "settings.json") });
       const service = settingsService(settings);
       assert.equal(service.name, "settings");
+      assert.deepEqual(service.events, ["sleepNotice"]);
       assert.deepEqual(service.methods.map((entry) => entry.name), [
         "display",
         "setScale",
         "setMode",
         "screenSettings",
         "setScreenOffSeconds",
+        "setSleepAfterSeconds",
         "setScreenOffAuto",
         "setLockOn",
         "setDeviceMode",
