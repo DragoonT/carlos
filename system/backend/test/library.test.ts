@@ -420,6 +420,53 @@ describe("the library's media facts", () => {
     });
   });
 
+  it("lists a HEIC picture with its size and thumbnail from the converted JPEG", async () => {
+    await withLibrary(async (home, dir) => {
+      const heicPath = put(home, "Pictures/IMG_0001.HEIC", "an iphone HEIC picture");
+      const hash = sha(heicPath);
+      const calls: string[][] = [];
+      let heifCalls = 0;
+      const run = async (command: string, args: string[]): Promise<RunResult> => {
+        calls.push([command, ...args]);
+        if (command === "heif-dec") {
+          heifCalls += 1;
+          assert.deepEqual(args.slice(0, 2), ["-q", "90"]);
+          assert.equal(args[args.length - 2], heicPath);
+          writeFileSync(args[args.length - 1] ?? "", makeJpeg(80, 60));
+          return new RunResult(0, "", "", false);
+        }
+        if (command === "gst-launch-1.0") {
+          const output = [...args].reverse().find((arg) => arg.startsWith("location=") && arg.endsWith(".jpg\""));
+          if (output !== undefined) writeFileSync(output.slice("location=\"".length, -1), makeJpeg(8, 8));
+          return new RunResult(0, "", "", false);
+        }
+        return new RunResult(1, "", "", false);
+      };
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000, run });
+      await library.scan();
+      await library.probe();
+      const item = library.list({ kind: "image" }).items[0];
+      assert.ok(item !== undefined);
+      assert.equal(item.name, "IMG_0001.HEIC");
+      assert.equal(item.mime, "image/heic");
+      assert.equal(item.width, 80);
+      assert.equal(item.height, 60);
+      const copy = join(dir, "library", "playable", hash + ".jpg");
+      assert.equal(existsSync(copy), true);
+      assert.equal(heifCalls, 1);
+
+      const thumbs = await library.thumbs([hash]);
+      assert.equal(thumbs.length, 1);
+      assert.match(thumbs[0]?.data ?? "", /^data:image\/jpeg;base64,/);
+      assert.equal(heifCalls, 1, "the copy is converted once");
+      const gst = calls.find((args) => args[0] === "gst-launch-1.0");
+      assert.ok(gst !== undefined);
+      const joined = gst.join(" ");
+      assert.ok(joined.includes('location="' + copy + '"'));
+      assert.ok(joined.includes("video/x-raw,width=80,height=60"));
+    });
+  });
+
   it("leaves the facts absent when the discoverer is not installed", async () => {
     await withLibrary(async (home, dir) => {
       put(home, "Videos/clip.mp4", "a video");

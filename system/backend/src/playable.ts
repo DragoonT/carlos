@@ -1,13 +1,15 @@
 /**
- * @file Playable copies of videos Chromium cannot decode: an HEVC (or other unsupported) video is
- * re-encoded once with ffmpeg into a fragmented H.264 MP4 under `<state>/library/playable/<hash>.mp4`,
- * one job at a time, while the page watches its progress and plays the part written so far. A newly
- * asked hash goes to the front of the queue; a timeout grows with the video's duration; a failed
- * hash is not tried again until the next start. The folder is kept under a size cap by dropping the
- * least recently served copies.
+ * @file Converted copies of media Chromium cannot show: every conversion carlOS makes is an entry
+ * in `CONVERSIONS`, and a copy lives under `<state>/library/playable/<hash>.<ext>`. An HEVC (or
+ * other unsupported) video becomes a fragmented H.264 MP4 with ffmpeg; an HEIC/HEIF picture
+ * becomes a JPEG with heif-dec. Jobs run one at a time; a newly asked hash goes to the front of
+ * the queue; a video's timeout grows with its duration; a failed hash is not tried again until
+ * the next start. The folder is kept under a size cap by dropping the least recently served
+ * copies.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
+import type { LibraryKind } from "../contract.ts";
 import { run as defaultRun, type Runner } from "../host/run.ts";
 import type { Library } from "./library.ts";
 
@@ -19,6 +21,8 @@ const TIMEOUT_FLOOR_MS = 60000;
 const TIMEOUT_PER_SECOND_MS = 6000;
 /** A job's timeout keeps this much room for the last pass. */
 const TIMEOUT_MARGIN_MS = 30000;
+/** How long a picture decode may take before it is killed. */
+const PICTURE_TIMEOUT_MS = 60000;
 /** The longest side of a playable copy, in pixels. */
 const MAX_LONG_SIDE = 1920;
 /** The scale filter: the longer side at most 1920, aspect kept, even dimensions, never upscaled. */
@@ -43,6 +47,37 @@ export const playableCodec = (codec: string): boolean => {
 /** How long a job of this video may take before it is killed. */
 export const playableTimeoutMs = (durationMs: number): number =>
   TIMEOUT_FLOOR_MS + Math.round((Math.max(0, durationMs) / 1000) * TIMEOUT_PER_SECOND_MS) + TIMEOUT_MARGIN_MS;
+
+/** What a conversion looks at: the source item's kind, extension, codec and length. */
+export interface PlayableSource {
+  kind: LibraryKind;
+  ext: string;
+  path: string;
+  codec: string;
+  duration: number;
+}
+
+/** One format carlOS converts into what Chromium shows. */
+export interface Conversion {
+  /** A name for the conversion, for tests and logs. */
+  id: string;
+  /** The items it applies to, by kind, extension and/or codec. */
+  matches: (source: PlayableSource) => boolean;
+  /** The extension of the copy it makes, without the dot. */
+  targetExt: string;
+  /** The MIME type of the copy it makes. */
+  targetMime: string;
+  /** The tool that makes the copy. */
+  command: string;
+  /** The tool's arguments for a source, the temporary target and, when it reports progress, the progress file. */
+  args: (source: string, target: string, progress: string) => string[];
+  /** Whether the tool reports progress in a file beside the copy. */
+  progress: boolean;
+  /** Whether the copy can be streamed while it is still being written. */
+  streamable: boolean;
+  /** How long a job of this source may take before it is killed. */
+  timeoutMs: (durationMs: number) => number;
+}
 
 /** A progress report parsed from ffmpeg's `-progress` file. */
 export interface PlayableProgress {
@@ -152,6 +187,51 @@ export const playableArgs = (source: string, target: string, progress: string): 
   target,
 ];
 
+/** The HEIC/HEIF arguments that decode the primary picture to a quality-90 JPEG at `target`. */
+export const heicArgs = (source: string, target: string): string[] => ["-q", "90", source, target];
+
+/** Every format carlOS converts, each with what it matches, makes, runs and how long it may take. */
+export const CONVERSIONS: Conversion[] = [
+  {
+    id: "video-h264",
+    matches: (source) => source.kind === "video" && !playableCodec(source.codec),
+    targetExt: "mp4",
+    targetMime: "video/mp4",
+    command: "ffmpeg",
+    args: (source, target, progress) => playableArgs(source, target, progress),
+    progress: true,
+    streamable: true,
+    timeoutMs: playableTimeoutMs,
+  },
+  {
+    id: "heic-jpeg",
+    matches: (source) => {
+      if (source.kind !== "image") return false;
+      const ext = source.ext.toLowerCase();
+      return ext === "heic" || ext === "heif";
+    },
+    targetExt: "jpg",
+    targetMime: "image/jpeg",
+    command: "heif-dec",
+    args: (source, target) => heicArgs(source, target),
+    progress: false,
+    streamable: false,
+    timeoutMs: () => PICTURE_TIMEOUT_MS,
+  },
+];
+
+/** The conversion for an item, or null when Chromium shows it as it is. */
+export const conversionFor = (source: PlayableSource): Conversion | null => {
+  for (const conversion of CONVERSIONS) if (conversion.matches(source)) return conversion;
+  return null;
+};
+
+const copyNames: string[] = [];
+for (const conversion of CONVERSIONS) {
+  if (copyNames.indexOf(conversion.targetExt) < 0) copyNames.push(conversion.targetExt);
+}
+const COPY_NAME = new RegExp("^[0-9a-f]{24}\\.(" + copyNames.join("|") + ")$");
+
 export interface PlayableOptions {
   /** The state folder; copies live under `<dir>/library/playable`. */
   dir: string;
@@ -168,12 +248,15 @@ export class Playable {
   private folder: string;
   private maxBytes: number;
   private log: (text: string) => void;
-  private queue: string[];
+  /** Each conversion's own lane, by its id: a picture never waits behind a video's long job. */
+  private queues: Map<string, string[]>;
   private failed: Set<string>;
-  private running: boolean;
+  private running: Set<string>;
   private served: Map<string, number>;
   private servedSeq: number;
-  private active: string | null;
+  private active: Set<string>;
+  private extraSources: Map<string, PlayableSource>;
+  private waiters: Map<string, Array<() => void>>;
 
   constructor(options: PlayableOptions) {
     this.library = options.library;
@@ -182,17 +265,25 @@ export class Playable {
     this.maxBytes = options.maxBytes ?? PLAYABLE_MAX_BYTES;
     this.log =
       options.log ?? ((text: string) => process.stderr.write("carlos-shell: playable: " + text + "\n"));
-    this.queue = [];
+    this.queues = new Map();
     this.failed = new Set();
-    this.running = false;
+    this.running = new Set();
     this.served = new Map();
     this.servedSeq = 0;
-    this.active = null;
+    this.active = new Set();
+    this.extraSources = new Map();
+    this.waiters = new Map();
   }
 
   /** The copy's path when it is there, touched as recently served; null otherwise. */
   ready(hash: string): string | null {
-    const file = this.copyPath(hash);
+    const conversion = this.conversionOf(hash);
+    if (conversion === null) return null;
+    return this.readyCopy(hash, conversion);
+  }
+
+  private readyCopy(hash: string, conversion: Conversion): string | null {
+    const file = this.copyPath(hash, conversion.targetExt);
     try {
       if (!statSync(file).isFile()) return null;
     } catch {
@@ -209,13 +300,15 @@ export class Playable {
 
   /** The temporary file a job writes before renaming it into place. */
   partialPath(hash: string): string {
-    return this.tempPath(hash);
+    const conversion = this.conversionOf(hash);
+    const ext = conversion === null ? "mp4" : conversion.targetExt;
+    return join(this.folder, hash + ".tmp." + ext);
   }
 
   /** Where this hash's copy stands, reading ffmpeg's progress file when its job is running. */
   status(hash: string): PlayableStatus {
-    const video = this.library.videoOf(hash);
-    if (video === null) {
+    const source = this.sourceFor(hash);
+    if (source === null) {
       return {
         state: "native",
         codec: "",
@@ -226,11 +319,12 @@ export class Playable {
         streamable: true,
       };
     }
-    const duration = video.duration;
-    if (playableCodec(video.codec)) {
+    const duration = source.duration;
+    const conversion = conversionFor(source);
+    if (conversion === null) {
       return {
         state: "native",
-        codec: video.codec,
+        codec: source.codec,
         progress: 1,
         converted: duration,
         duration,
@@ -238,10 +332,10 @@ export class Playable {
         streamable: true,
       };
     }
-    if (this.ready(hash) !== null) {
+    if (this.readyCopy(hash, conversion) !== null) {
       return {
         state: "ready",
-        codec: video.codec,
+        codec: source.codec,
         progress: 1,
         converted: duration,
         duration,
@@ -252,7 +346,7 @@ export class Playable {
     if (this.failed.has(hash)) {
       return {
         state: "failed",
-        codec: video.codec,
+        codec: source.codec,
         progress: 0,
         converted: 0,
         duration,
@@ -260,22 +354,22 @@ export class Playable {
         streamable: false,
       };
     }
-    if (this.active === hash) {
+    if (this.active.has(hash)) {
       const parsed = this.readProgress(hash);
       const progress = duration > 0 ? Math.min(1, Math.max(0, parsed.converted / duration)) : 0;
       return {
         state: "converting",
-        codec: video.codec,
+        codec: source.codec,
         progress,
         converted: parsed.converted,
         duration,
         speed: parsed.speed,
-        streamable: playableStreamable(parsed.converted, duration, parsed.speed, false),
+        streamable: conversion.streamable && playableStreamable(parsed.converted, duration, parsed.speed, false),
       };
     }
     return {
       state: "waiting",
-      codec: video.codec,
+      codec: source.codec,
       progress: 0,
       converted: 0,
       duration,
@@ -284,20 +378,37 @@ export class Playable {
     };
   }
 
-  /** Ask for a playable copy: put the hash at the front of the queue and start the worker. */
-  request(hash: string): void {
+  /** Ask for a copy: put the hash at the front of the queue and start the worker. */
+  request(hash: string, source?: PlayableSource): void {
+    if (source !== undefined) this.extraSources.set(hash, source);
     if (this.failed.has(hash)) return;
-    if (this.active === hash) return;
+    if (this.active.has(hash)) return;
+    const conversion = this.conversionOf(hash);
+    if (conversion === null) return;
     if (this.ready(hash) !== null) return;
-    const at = this.queue.indexOf(hash);
-    if (at >= 0) this.queue.splice(at, 1);
-    this.queue.unshift(hash);
-    void this.drain();
+    const queue = this.queueOf(conversion.id);
+    const at = queue.indexOf(hash);
+    if (at >= 0) queue.splice(at, 1);
+    queue.unshift(hash);
+    void this.drain(conversion.id);
+  }
+
+  /** Ask for a copy and resolve when it is ready, or null when it could not be made. */
+  async ensure(hash: string, source?: PlayableSource): Promise<string | null> {
+    if (source !== undefined) this.extraSources.set(hash, source);
+    for (;;) {
+      const copy = this.ready(hash);
+      if (copy !== null) return copy;
+      if (this.failed.has(hash)) return null;
+      if (this.conversionOf(hash) === null) return null;
+      this.request(hash, source);
+      await this.waitFor(hash);
+    }
   }
 
   /** Resolves when no job is queued or running; a test awaits it. */
   async whenIdle(): Promise<void> {
-    while (this.running || this.queue.length > 0) {
+    while (this.running.size > 0 || this.pending().length > 0) {
       await new Promise<void>((resolveNext) => {
         setTimeout(resolveNext, 0);
       });
@@ -307,16 +418,27 @@ export class Playable {
   /** The hashes waiting for a job, front first; a test checks the order with it. */
   pending(): string[] {
     const copy: string[] = [];
-    for (const hash of this.queue) copy.push(hash);
+    for (const conversion of CONVERSIONS) for (const hash of this.queueOf(conversion.id)) copy.push(hash);
     return copy;
   }
 
-  private copyPath(hash: string): string {
-    return join(this.folder, hash + ".mp4");
+  private sourceFor(hash: string): PlayableSource | null {
+    const fromLibrary = this.library.sourceOf(hash);
+    if (fromLibrary !== null) return fromLibrary;
+    return this.extraSources.get(hash) ?? null;
   }
 
-  private tempPath(hash: string): string {
-    return join(this.folder, hash + ".tmp.mp4");
+  private conversionOf(hash: string): Conversion | null {
+    const source = this.sourceFor(hash);
+    return source === null ? null : conversionFor(source);
+  }
+
+  private copyPath(hash: string, ext: string): string {
+    return join(this.folder, hash + "." + ext);
+  }
+
+  private tempPath(hash: string, ext: string): string {
+    return join(this.folder, hash + ".tmp." + ext);
   }
 
   private progressPath(hash: string): string {
@@ -338,67 +460,140 @@ export class Playable {
     this.served.set(hash, this.servedSeq);
   }
 
-  private async drain(): Promise<void> {
-    if (this.running) return;
-    this.running = true;
+  private waitFor(hash: string): Promise<void> {
+    return new Promise<void>((resolveWait) => {
+      const list = this.waiters.get(hash) ?? [];
+      list.push(resolveWait);
+      this.waiters.set(hash, list);
+    });
+  }
+
+  private wake(hash: string): void {
+    const list = this.waiters.get(hash);
+    if (list === undefined) return;
+    this.waiters.delete(hash);
+    for (const resolveWait of list) resolveWait();
+  }
+
+  /** A conversion's lane, made when first used. */
+  private queueOf(id: string): string[] {
+    let queue = this.queues.get(id);
+    if (queue === undefined) {
+      queue = [];
+      this.queues.set(id, queue);
+    }
+    return queue;
+  }
+
+  /** One job at a time in a conversion's lane, the newest asked first. */
+  private async drain(id: string): Promise<void> {
+    if (this.running.has(id)) return;
+    this.running.add(id);
+    const queue = this.queueOf(id);
     try {
-      while (this.queue.length > 0) {
-        const hash = this.queue.shift() ?? "";
+      while (queue.length > 0) {
+        const hash = queue.shift() ?? "";
         if (hash.length === 0) continue;
         if (this.failed.has(hash) || this.ready(hash) !== null) continue;
         await this.make(hash);
       }
     } finally {
-      this.running = false;
+      this.running.delete(id);
     }
-    if (this.queue.length > 0) void this.drain();
+    if (queue.length > 0) void this.drain(id);
+  }
+
+  /** heif-dec writes numbered files when a file holds several top-level images; take the first as the primary. */
+  private adoptPrimary(temp: string, conversion: Conversion): void {
+    if (existsSync(temp)) return;
+    const suffix = "." + conversion.targetExt;
+    if (!temp.endsWith(suffix)) return;
+    const base = temp.slice(0, temp.length - suffix.length);
+    const first = base + "-1" + suffix;
+    if (!existsSync(first)) return;
+    renameSync(first, temp);
+    const prefix = base.slice(this.folder.length + 1) + "-";
+    let names: string[];
+    try {
+      names = readdirSync(this.folder);
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      if (!name.startsWith(prefix) || !name.endsWith(suffix)) continue;
+      rmSync(join(this.folder, name), { force: true });
+    }
+  }
+
+  private removeTemp(hash: string, conversion: Conversion): void {
+    const temp = this.tempPath(hash, conversion.targetExt);
+    rmSync(temp, { force: true });
+    const prefix = hash + ".tmp-";
+    const suffix = "." + conversion.targetExt;
+    let names: string[];
+    try {
+      names = readdirSync(this.folder);
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      if (!name.startsWith(prefix) || !name.endsWith(suffix)) continue;
+      rmSync(join(this.folder, name), { force: true });
+    }
   }
 
   private async make(hash: string): Promise<void> {
-    const video = this.library.videoOf(hash);
-    if (video === null) {
-      this.fail(hash, "the video has no file");
+    const source = this.sourceFor(hash);
+    const conversion = source === null ? null : conversionFor(source);
+    if (source === null || conversion === null) {
+      this.fail(hash, "the item has no file or no conversion");
       return;
     }
-    const target = this.copyPath(hash);
-    const temp = this.tempPath(hash);
+    const target = this.copyPath(hash, conversion.targetExt);
+    const temp = this.tempPath(hash, conversion.targetExt);
     const progress = this.progressPath(hash);
-    this.active = hash;
+    this.active.add(hash);
     try {
       mkdirSync(this.folder, { recursive: true });
-      rmSync(temp, { force: true });
-      rmSync(progress, { force: true });
-      const result = await this.run("ffmpeg", playableArgs(video.path, temp, progress), {
-        timeoutMs: playableTimeoutMs(video.duration),
+      this.removeTemp(hash, conversion);
+      if (conversion.progress) rmSync(progress, { force: true });
+      const result = await this.run(conversion.command, conversion.args(source.path, temp, progress), {
+        timeoutMs: conversion.timeoutMs(source.duration),
       });
       if (result.code !== 0) {
         const why = result.timedOut ? "timed out" : result.stderr.trim().slice(-300);
-        rmSync(temp, { force: true });
-        this.fail(hash, why.length > 0 ? "ffmpeg failed: " + why : "ffmpeg failed");
+        this.removeTemp(hash, conversion);
+        this.fail(hash, why.length > 0 ? conversion.command + " failed: " + why : conversion.command + " failed");
         return;
       }
+      this.adoptPrimary(temp, conversion);
       if (!existsSync(temp) || statSync(temp).size <= 0) {
-        rmSync(temp, { force: true });
-        this.fail(hash, "ffmpeg wrote no file");
+        this.removeTemp(hash, conversion);
+        this.fail(hash, conversion.command + " wrote no file");
         return;
       }
       renameSync(temp, target);
       this.touch(hash);
+      this.wake(hash);
       this.evict(hash);
     } catch (error) {
-      rmSync(temp, { force: true });
+      this.removeTemp(hash, conversion);
       const why = error instanceof Error ? error.message : String(error);
       this.fail(hash, why);
     } finally {
-      this.active = null;
-      rmSync(progress, { force: true });
+      this.active.delete(hash);
+      if (conversion.progress) rmSync(progress, { force: true });
+      this.removeTemp(hash, conversion);
+      this.wake(hash);
     }
   }
 
   private fail(hash: string, why: string): void {
-    if (this.failed.has(hash)) return;
-    this.failed.add(hash);
-    this.log("could not prepare " + hash + ": " + why);
+    if (!this.failed.has(hash)) {
+      this.failed.add(hash);
+      this.log("could not prepare " + hash + ": " + why);
+    }
+    this.wake(hash);
   }
 
   /** Delete the least recently served copies while the folder is over its cap. */
@@ -418,7 +613,7 @@ export class Playable {
     }
     let total = 0;
     for (const name of names) {
-      if (!/^[0-9a-f]{24}\.mp4$/.test(name)) continue;
+      if (!COPY_NAME.test(name)) continue;
       const hash = name.slice(0, 24);
       let bytes = 0;
       try {
@@ -454,10 +649,10 @@ export const setPlayable = (playable: Playable | null): void => {
 };
 
 /** The Playable for a library: the wired one, or one made from the library's state folder. */
-export const playableFor = (library: Library): Playable => {
+export const playableFor = (library: Library, run?: Runner): Playable => {
   if (overridePlayable !== null) return overridePlayable;
   if (defaultPlayable === null || defaultPlayable.library !== library) {
-    defaultPlayable = { library, service: new Playable({ dir: library.stateDir(), library }) };
+    defaultPlayable = { library, service: new Playable({ dir: library.stateDir(), library, run }) };
   }
   return defaultPlayable.service;
 };

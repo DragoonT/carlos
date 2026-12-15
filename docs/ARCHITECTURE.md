@@ -161,7 +161,10 @@ never reaches it: only the page's own context at the page's origin may post on i
   `library*` methods. The carlOS API's level 6 serves it as rows (`library.*`) to apps the person
   allows and `media.pick` through the system's picker, a seam until its sheet is drawn; the
   loopback server streams a picked or `library:read` app's files from `/.carlos/media/<hash>` on
-  its own origin, and answers anything else 404.
+  its own origin, and answers anything else 404. Formats Chromium cannot show (HEVC videos,
+  HEIC/HEIF pictures) are converted once into `<state>/library/playable/` by the table in
+  `playable.ts` (ffmpeg for videos, libheif's `heif-dec` for pictures), and the library, Photos and
+  the media route use those copies.
 - **Transcoding** (`system/backend/src/transcode.ts`): a video's sound becomes AAC in an MP4 with its video
   stream copied, so Studio's Opus output (which WhatsApp and iOS Photos reject) becomes one they
   take. The backend runs GStreamer (`qtdemux` or `matroskademux`, the sound decoded, the first AAC

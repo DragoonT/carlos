@@ -9,6 +9,20 @@ import { Library, hashFile } from "../src/library.ts";
 import { Playable } from "../src/playable.ts";
 import { RunResult } from "../host/run.ts";
 
+/** A JPEG header with its SOF0: enough for the size, which is read without decoding. */
+const makeJpeg = (width: number, height: number): Buffer => {
+  const bytes = [0xff, 0xd8];
+  bytes.push(
+    0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+    0xff, 0xc0, 0x00, 0x11, 0x08,
+    (height >> 8) & 0xff, height & 0xff,
+    (width >> 8) & 0xff, width & 0xff,
+    0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01,
+    0xff, 0xd9,
+  );
+  return Buffer.from(bytes);
+};
+
 interface Answer {
   status: number;
   headers: IncomingHttpHeaders;
@@ -38,12 +52,14 @@ describe("the loopback server's playable video copies", () => {
   let broken: string;
   let statusVideo: string;
   let streamVideo: string;
+  let heic: string;
 
   before(async () => {
     root = mkdtempSync(join(tmpdir(), "carlos-playable-route-"));
     home = join(root, "home");
     state = join(root, "state");
     mkdirSync(join(home, "Videos"), { recursive: true });
+    mkdirSync(join(home, "Pictures"), { recursive: true });
     const hevcFile = join(home, "Videos", "hevc.mp4");
     const h264File = join(home, "Videos", "h264.mp4");
     writeFileSync(hevcFile, "the original hevc bytes");
@@ -54,15 +70,22 @@ describe("the loopback server's playable video copies", () => {
     writeFileSync(statusFile, "the original status bytes");
     const streamFile = join(home, "Videos", "stream.mp4");
     writeFileSync(streamFile, "the original stream bytes");
+    const heicFile = join(home, "Pictures", "IMG_0001.HEIC");
+    writeFileSync(heicFile, "the original heic bytes");
     broken = hashFile(brokenFile);
     statusVideo = hashFile(statusFile);
     streamVideo = hashFile(streamFile);
+    heic = hashFile(heicFile);
     hevc = hashFile(hevcFile);
     h264 = hashFile(h264File);
     library = new Library({
       home,
       dir: state,
       run: async (command, args) => {
+        if (command === "heif-dec") {
+          writeFileSync(args[args.length - 1] ?? "", makeJpeg(40, 30));
+          return new RunResult(0, "", "", false);
+        }
         if (command !== "gst-discoverer-1.0") return new RunResult(1, "", "", false);
         const codec = (args[1] ?? "").endsWith("h264.mp4") ? "H.264 (High Profile)" : "H.265 / HEVC";
         return new RunResult(
@@ -75,7 +98,7 @@ describe("the loopback server's playable video copies", () => {
     });
     await library.scan();
     await library.probe();
-    library.setGrants("demo", [hevc, h264, broken, statusVideo, streamVideo]);
+    library.setGrants("demo", [hevc, h264, broken, statusVideo, streamVideo, heic]);
     playable = new Playable({
       dir: state,
       library,
@@ -167,6 +190,60 @@ describe("the loopback server's playable video copies", () => {
     const readyBody = JSON.parse(ready.body.toString("utf8")) as Record<string, unknown>;
     assert.equal(readyBody.state, "ready");
     assert.equal(readyBody.progress, 1);
+  });
+
+  it("waits for a HEIC picture's conversion and serves the JPEG, with ?status as for videos", async () => {
+    const host = "demo.apps.localhost:" + String(server.port);
+    const folder = join(state, "library", "playable");
+    const copy = join(folder, heic + ".jpg");
+    rmSync(copy, { force: true });
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((settle) => {
+      release = settle;
+    });
+    let started: () => void = () => undefined;
+    const jobStarted = new Promise<void>((settle) => {
+      started = settle;
+    });
+    const calls: string[][] = [];
+    const controlled = new Playable({
+      dir: state,
+      library,
+      run: async (command, args) => {
+        calls.push([command, ...args]);
+        assert.equal(command, "heif-dec");
+        started();
+        await gate;
+        writeFileSync(args[args.length - 1] ?? "", makeJpeg(40, 30));
+        return new RunResult(0, "", "", false);
+      },
+      log: () => undefined,
+    });
+    setPlayable(controlled);
+    try {
+      const pending = answer(server.port, host, "/.carlos/media/" + heic);
+      let settled = false;
+      void pending.then(() => {
+        settled = true;
+      });
+      await jobStarted;
+      assert.equal(settled, false, "the picture reply waits for the conversion");
+      const asked = await answer(server.port, host, "/.carlos/media/" + heic + "?status");
+      assert.equal(asked.status, 200);
+      const body = JSON.parse(asked.body.toString("utf8")) as Record<string, unknown>;
+      assert.ok(body.state === "converting" || body.state === "waiting");
+      assert.equal(body.streamable, false);
+      release();
+      const got = await pending;
+      assert.equal(got.status, 200);
+      assert.equal(got.headers["content-type"], "image/jpeg");
+      assert.equal(got.headers["cache-control"], "no-store");
+      assert.deepEqual(got.body, makeJpeg(40, 30));
+      assert.equal(calls.length, 1);
+      assert.deepEqual(calls[0]?.slice(1, 3), ["-q", "90"]);
+    } finally {
+      setPlayable(playable);
+    }
   });
 
   it("streams a copy from the temp file as bytes are appended, and ends when the job does", async () => {

@@ -13,7 +13,7 @@ import { Static } from "@lightstart/server/static";
 import { BOUNDARY, type Camera } from "./camera.ts";
 import type { Library } from "./library.ts";
 import type { Music } from "./music.ts";
-import { playableCodec, playableFor, setPlayable, type Playable, type PlayableStatus } from "./playable.ts";
+import { conversionFor, playableFor, setPlayable, type Playable, type PlayableStatus } from "./playable.ts";
 
 /** What an app host needs to serve an installed Light app's bundle. */
 export interface LightApps {
@@ -231,8 +231,8 @@ const readAvailable = (path: string, offset: number, max: number): Uint8Array =>
   }
 };
 
-/** A copy being written, streamed from its first byte as ffmpeg appends to the temp file. */
-const streamCopy = (hash: string, copies: Playable): Reply =>
+/** A copy being written, streamed from its first byte as the tool appends to the temp file. */
+const streamCopy = (hash: string, copies: Playable, type: string): Reply =>
   stream(async (out) => {
     let offset = 0;
     while (!out.closed) {
@@ -272,10 +272,10 @@ const streamCopy = (hash: string, copies: Playable): Reply =>
         setTimeout(resolveNext, MEDIA_STREAM_POLL_MS);
       });
     }
-  }, "video/mp4").header("cache-control", "no-store");
+  }, type).header("cache-control", "no-store");
 
 /** A range starting after the copy's first byte, answered from the temp file if those bytes are written. */
-const partialRange = (hash: string, copies: Playable, asked: string, status: PlayableStatus): Reply => {
+const partialRange = (hash: string, copies: Playable, asked: string, status: PlayableStatus, type: string): Reply => {
   const match = /^bytes=(\d*)-(\d*)$/.exec(asked.trim());
   if (match === null) return text("range not satisfiable", 416);
   const left = match[1] ?? "";
@@ -302,7 +302,7 @@ const partialRange = (hash: string, copies: Playable, asked: string, status: Pla
     return text("range not satisfiable", 416).header("content-range", "bytes */" + String(size));
   }
   end = Math.min(end, start + MEDIA_CHUNK - 1);
-  return bytes(readSlice(temp, start, end - start + 1), "video/mp4", 206)
+  return bytes(readSlice(temp, start, end - start + 1), type, 206)
     .header("accept-ranges", "bytes")
     .header("content-range", "bytes " + String(start) + "-" + String(end) + "/" + String(size))
     .header("cache-control", "no-store");
@@ -310,12 +310,14 @@ const partialRange = (hash: string, copies: Playable, asked: string, status: Pla
 
 /**
  * One library item on an app's own origin, with Range support so videos seek: only a hash the app
- * holds a grant for, through `libraryResolve`, is answered; anything else is a 404.
+ * holds a grant for, through `libraryResolve`, is answered; anything else is a 404. A video or
+ * HEIC picture whose format Chromium cannot show is answered from the converted copy; a picture's
+ * request waits for its short conversion, and a failed conversion answers 415.
  * @param c
  * @param id
  * @param library
  */
-const mediaFile = (c: Context, id: string, library: Library | null): Reply => {
+const mediaFile = async (c: Context, id: string, library: Library | null): Promise<Reply> => {
   if (library === null) return text("not found", 404);
   let hash: string;
   try {
@@ -327,33 +329,38 @@ const mediaFile = (c: Context, id: string, library: Library | null): Reply => {
   let path = library.resolve(hash);
   if (path === null) return text("not found", 404);
   let type = mimeOf(path);
-  const video = library.videoOf(hash);
-  const unplayable = video !== null && !playableCodec(video.codec);
-  const copies = unplayable ? playableFor(library) : null;
+  const source = library.sourceOf(hash);
+  const conversion = source !== null ? conversionFor(source) : null;
+  const copies = conversion !== null ? playableFor(library) : null;
   if (c.query("status") !== null) {
     if (copies !== null && copies.ready(hash) === null && !copies.hasFailed(hash)) copies.request(hash);
     return statusReply(copies !== null ? copies.status(hash) : playableFor(library).status(hash), 200);
   }
-  if (copies !== null) {
-    const copy = copies.ready(hash);
+  if (copies !== null && conversion !== null) {
+    let copy = copies.ready(hash);
     if (copy === null) {
-      // A copy ffmpeg could not make answers that it cannot be played, so the page says so at once.
+      // A copy the tool could not make answers that it cannot be shown, so the page says so at once.
       if (copies.hasFailed(hash)) return statusReply(copies.status(hash), 415);
       copies.request(hash);
-      const status = copies.status(hash);
-      if (status.state === "converting" && status.streamable) {
-        const asked = c.header("range");
-        if (asked !== null) {
-          const match = /^bytes=(\d*)-(\d*)$/.exec(asked.trim());
-          const left = match === null ? "" : match[1] ?? "";
-          if (left.length === 0 || Number(left) > 0) return partialRange(hash, copies, asked, status);
+      if (conversion.streamable) {
+        const status = copies.status(hash);
+        if (status.state === "converting" && status.streamable) {
+          const asked = c.header("range");
+          if (asked !== null) {
+            const match = /^bytes=(\d*)-(\d*)$/.exec(asked.trim());
+            const left = match === null ? "" : match[1] ?? "";
+            if (left.length === 0 || Number(left) > 0) return partialRange(hash, copies, asked, status, conversion.targetMime);
+          }
+          return streamCopy(hash, copies, conversion.targetMime);
         }
-        return streamCopy(hash, copies);
+        return statusReply(status, 503).header("retry-after", "1");
       }
-      return statusReply(status, 503).header("retry-after", "1");
+      // A picture converts in a second or two and an <img> cannot retry: wait for the copy.
+      copy = await copies.ensure(hash);
+      if (copy === null) return statusReply(copies.status(hash), 415);
     }
     path = copy;
-    type = "video/mp4";
+    type = conversion.targetMime;
   }
   let size: number;
   try {
@@ -503,6 +510,12 @@ export const createIwaServer = (webDir: string, lightDir: string, port: number, 
     return bytes(body, "application/manifest+json; charset=utf-8").header("cache-control", "no-store");
   };
   const handle = new IwaServer();
+  const media = (c: Context): Promise<Reply> => {
+    const host = c.header("host") ?? "";
+    const id = host.startsWith("127.0.0.1:") ? "" : appIdOf(host, handle.port);
+    if (id.length === 0) return Promise.resolve(text("not found", 404));
+    return mediaFile(c, id, mediaLibrary);
+  };
   const app = new App()
     .onRequest((c) => {
       const host = c.header("host") ?? "";
@@ -510,13 +523,15 @@ export const createIwaServer = (webDir: string, lightDir: string, port: number, 
       if (host.startsWith("127.0.0.1:")) return null;
       const id = appIdOf(host, handle.port);
       if (id.length > 0) {
-        if (c.path.startsWith(MEDIA_PATH)) return mediaFile(c, id, mediaLibrary);
+        if (c.path.startsWith(MEDIA_PATH)) return null;
         if (c.path.startsWith("/.carlos/")) return assetFile(c, webDir);
         const served = apps !== undefined ? apps : lightApps;
         if (served !== null) return appFile(c, id, served);
       }
       return text("not found", 404);
     })
+    .on("GET", MEDIA_PATH + ":hash", media)
+    .on("HEAD", MEDIA_PATH + ":hash", media)
     .get("/.well-known/manifest.webmanifest", manifest)
     .get("/camera/stream", (c) => (camera !== undefined ? viewfinder(c, camera) : text("not found", 404)))
     .get("/music/:id", (c) => (music !== undefined ? track(c, music) : text("not found", 404)))

@@ -10,7 +10,10 @@ import { models } from "@carlos/models/index.ts";
 import { stores } from "@carlos/models/stores.ts";
 import photoModel from "@carlos/models/photo.ts";
 import { Photos, photosService } from "../src/photos.ts";
-import { RunResult } from "../host/run.ts";
+import { hashFile } from "../src/hash.ts";
+import { Library } from "../src/library.ts";
+import { Playable } from "../src/playable.ts";
+import { RunResult, type Runner } from "../host/run.ts";
 import { Args } from "../host/service.ts";
 
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0xff, 0xd9]);
@@ -45,10 +48,13 @@ const makePng = (width: number, height: number): Buffer => {
 const hasGst = spawnSync("gst-launch-1.0", ["--version"]).status === 0;
 
 /** A home, its Photos, and carlOS's models in memory, for one case. */
-const withHome = async (run: (home: string, photos: Photos) => void | Promise<void>): Promise<void> => {
+const withHome = async (
+  run: (home: string, photos: Photos) => void | Promise<void>,
+  makePhotos?: (home: string) => Photos,
+): Promise<void> => {
   const home = mkdtempSync(join(tmpdir(), "os-photos-"));
   const store = await openServedStore({ app: defineApp({ name: "photos-test", host: "web", stores }), models, memoryOnly: true });
-  const photos = new Photos(home);
+  const photos = makePhotos !== undefined ? makePhotos(home) : new Photos(home);
   try {
     await run(home, photos);
     await photos.index();
@@ -129,6 +135,65 @@ describe("photos", () => {
       assert.equal(list[2].height, 48);
       assert.equal(list[2].takenAt, new Date(2019, 0, 1).getTime());
     });
+  });
+
+  it("lists a HEIC picture, converts it once through Playable, and makes its thumbnail and view from the JPEG", async () => {
+    const calls: string[][] = [];
+    let heifCalls = 0;
+    const run: Runner = async (command, args) => {
+      calls.push([command, ...args]);
+      if (command === "heif-dec") {
+        heifCalls += 1;
+        writeFileSync(args[args.length - 1] ?? "", makeJpeg(80, 60));
+        return new RunResult(0, "", "", false);
+      }
+      if (command === "gst-launch-1.0") {
+        const output = [...args].reverse().find((arg) => arg.startsWith("location=") && arg.endsWith(".jpg\""));
+        if (output !== undefined) writeFileSync(output.slice("location=\"".length, -1), makeJpeg(8, 8));
+        return new RunResult(0, "", "", false);
+      }
+      return new RunResult(1, "", "", false);
+    };
+    let stateDir = "";
+    await withHome(
+      async (home, photos) => {
+        const folder = join(home, "Pictures");
+        mkdirSync(folder);
+        const path = join(folder, "IMG_20240102_030405.heic");
+        const source = Buffer.from("an iphone HEIC picture");
+        writeFileSync(path, source);
+        const hash = hashFile(path);
+        const list = await photos.index();
+        assert.equal(list.length, 1);
+        assert.equal(list[0]?.name, "IMG_20240102_030405.heic");
+        assert.equal(list[0]?.width, 80);
+        assert.equal(list[0]?.height, 60);
+        assert.equal(list[0]?.bytes, source.length);
+        const copy = join(stateDir, "library", "playable", hash + ".jpg");
+        assert.equal(existsSync(copy), true);
+        assert.deepEqual(readFileSync(copy), makeJpeg(80, 60));
+
+        const thumbs = await photos.photoThumbs(["IMG_20240102_030405.heic"]);
+        assert.equal(thumbs.length, 1);
+        assert.match(thumbs[0]?.data ?? "", /^data:image\/jpeg;base64,/);
+        const view = await photos.photoView("IMG_20240102_030405.heic");
+        assert.match(view, /^data:image\/jpeg;base64,/);
+        assert.equal(heifCalls, 1, "listing, thumbnail and view share the one converted JPEG");
+        const gst = calls.filter((entry) => entry[0] === "gst-launch-1.0");
+        assert.equal(gst.length, 2);
+        for (const entry of gst) {
+          const joined = entry.join(" ");
+          assert.ok(joined.includes('location="' + copy + '"'));
+          assert.ok(joined.includes("video/x-raw,width=80,height=60"));
+        }
+      },
+      (home) => {
+        stateDir = join(home, ".state");
+        const library = new Library({ home, dir: stateDir, run });
+        const playable = new Playable({ dir: stateDir, library, run });
+        return new Photos(home, { run, playable });
+      },
+    );
   });
 
   it("keeps the camera that took each photo", async () => {

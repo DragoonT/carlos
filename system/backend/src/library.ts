@@ -9,12 +9,12 @@
  *
  * A file moved or renamed keeps its hash, its sidecar and its tags; a hash whose paths are all
  * gone stays in the index for 30 days marked missing, then is dropped with its sidecars. A
- * picture's width and height are read from its JPEG or PNG header (no decoding). A video's or a
- * sound's facts (its duration, and a video's width and height) are read once per hash with
+ * picture's width and height are read from its JPEG or PNG header (no decoding); a HEIC/HEIF
+ * picture is converted by `Playable` in the background and its size read from that JPEG. A video's
+ * or a sound's facts (its duration, and a video's width and height) are read once per hash with
  * `gst-discoverer-1.0`, in the background after the scan, two at a time and with a short timeout
  * each; when the tool is not installed (a laptop without GStreamer) they stay absent.
  */
-import { createHash } from "node:crypto";
 import {
   closeSync,
   existsSync,
@@ -43,7 +43,11 @@ import { boolOf, numberOf, recordOf, stringsOf, textOf } from "../host/check.ts"
 import { readJson, writeJson } from "../host/json-file.ts";
 import { run as defaultRun, type Runner } from "../host/run.ts";
 import { asyncMethod, defineService, method, type Service } from "../host/service.ts";
+import { hashFile } from "./hash.ts";
 import { thumbDataUrl } from "./photos.ts";
+import { conversionFor, playableFor, type PlayableSource } from "./playable.ts";
+
+export { hashFile };
 
 /** How long a hash whose files are all gone stays in the index. */
 const MISSING_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -67,6 +71,8 @@ const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
+  heic: "image/heic",
+  heif: "image/heif",
   webp: "image/webp",
   avif: "image/avif",
   gif: "image/gif",
@@ -85,7 +91,7 @@ const MIME_BY_EXT: Record<string, string> = {
   opus: "audio/opus",
 };
 
-const IMAGE_EXT = ["png", "jpg", "jpeg", "webp", "avif", "gif", "svg"];
+const IMAGE_EXT = ["png", "jpg", "jpeg", "webp", "avif", "gif", "svg", "heic", "heif"];
 const VIDEO_EXT = ["mp4", "webm", "mov", "m4v", "mkv"];
 const AUDIO_EXT = ["wav", "mp3", "aac", "ogg", "flac", "m4a", "opus"];
 
@@ -128,23 +134,6 @@ const cleanStrings = (value: unknown): string[] => {
     out.push(text);
   }
   return out;
-};
-
-/** The hash name: SHA-256 hex cut to 24 characters, computed by streaming the file. */
-export const hashFile = (path: string): string => {
-  const hash = createHash("sha256");
-  const buffer = Buffer.alloc(1024 * 1024);
-  const fd = openSync(path, "r");
-  try {
-    for (;;) {
-      const read = readSync(fd, buffer, 0, buffer.length, null);
-      if (read <= 0) break;
-      hash.update(buffer.subarray(0, read));
-    }
-  } finally {
-    closeSync(fd);
-  }
-  return hash.digest("hex").slice(0, 24);
 };
 
 /** A pool of hashers, so a test can count the times a file is read. */
@@ -808,7 +797,14 @@ export class Library {
         if (entry.kind === "image") {
           const path = this.absoluteOf(hash);
           if (path === null) continue;
-          thumbs.push({ name: hash, data: await thumbDataUrl(this.home, path, hash, entry.mtime, this.run) });
+          const source = this.sourceOf(hash);
+          let picture = path;
+          if (source !== null && conversionFor(source) !== null) {
+            const copy = await playableFor(this, this.run).ensure(hash, source);
+            if (copy === null) continue;
+            picture = copy;
+          }
+          thumbs.push({ name: hash, data: await thumbDataUrl(this.home, picture, hash, entry.mtime, this.run) });
         } else {
           const data = await this.posterDataUrl(hash, entry);
           if (data !== null) thumbs.push({ name: hash, data });
@@ -836,6 +832,15 @@ export class Library {
   /** The state folder the library lives under (`<state>/library` holds the index). */
   stateDir(): string {
     return this.stateDirPath;
+  }
+
+  /** An item's kind, extension, source path, codec and duration, or null when it has no file. */
+  sourceOf(hash: string): PlayableSource | null {
+    const entry = this.items.get(hash);
+    if (entry === undefined) return null;
+    const path = this.absoluteOf(hash);
+    if (path === null) return null;
+    return { kind: entry.kind, ext: extOf(path), path, codec: entry.codec, duration: entry.duration };
   }
 
   /** A video's source path, codec and duration, or null when the hash is not a video with a file. */
@@ -1280,24 +1285,34 @@ export class Library {
     }
   }
 
-  /** Read the missing facts of every video and sound, two files at a time. */
+  /** Read the missing facts of every video and sound, and convert a HEIC picture for its size, two files at a time. */
   private async probeNow(): Promise<void> {
     const pending: Entry[] = [];
     for (const entry of this.items.values()) {
-      if (entry.kind === "image") continue;
+      if (entry.kind === "image") {
+        if (entry.width > 0 && entry.height > 0) continue;
+        const source = this.sourceOf(entry.hash);
+        if (source === null || conversionFor(source) === null) continue;
+        pending.push(entry);
+        continue;
+      }
       if (entry.duration > 0 && (entry.kind !== "video" || entry.codecKnown)) continue;
       pending.push(entry);
     }
-    if (pending.length === 0 || this.discovererMissing) return;
+    if (pending.length === 0) return;
     let cursor = 0;
     let changed = false;
     const worker = async (): Promise<void> => {
       for (;;) {
-        if (this.discovererMissing) return;
         const at = cursor;
         cursor += 1;
         const entry = pending[at];
         if (entry === undefined) return;
+        if (entry.kind === "image") {
+          if (await this.readPictureFacts(entry)) changed = true;
+          continue;
+        }
+        if (this.discovererMissing) continue;
         const path = this.absoluteOf(entry.hash);
         if (path === null) continue;
         const info = await this.readFacts(path);
@@ -1309,6 +1324,30 @@ export class Library {
     for (let i = 0; i < PROBE_WORKERS; i += 1) workers.push(worker());
     await Promise.all(workers);
     if (changed) this.save();
+  }
+
+  /** Convert a HEIC/HEIF picture and read its width and height from the JPEG copy. */
+  private async readPictureFacts(entry: Entry): Promise<boolean> {
+    const source = this.sourceOf(entry.hash);
+    if (source === null) return false;
+    const copy = await playableFor(this, this.run).ensure(entry.hash, source);
+    if (copy === null) return false;
+    let size: Size;
+    try {
+      size = this.imageSize(copy, statSync(copy).size);
+    } catch {
+      return false;
+    }
+    let changed = false;
+    if (size.width > 0 && entry.width !== size.width) {
+      entry.width = size.width;
+      changed = true;
+    }
+    if (size.height > 0 && entry.height !== size.height) {
+      entry.height = size.height;
+      changed = true;
+    }
+    return changed;
   }
 
   /** `gst-discoverer-1.0`'s facts for one file; null when it could not read it or is not installed. */

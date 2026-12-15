@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { RunResult, type Runner } from "../host/run.ts";
 import { Library, hashFile } from "../src/library.ts";
-import { Playable, PLAYABLE_SCALE, parseProgress, playableArgs, playableCodec, playableStreamable, playableTimeoutMs } from "../src/playable.ts";
+import { CONVERSIONS, Playable, PLAYABLE_SCALE, conversionFor, parseProgress, playableArgs, playableCodec, playableStreamable, playableTimeoutMs } from "../src/playable.ts";
 
 const withLibrary = async (
   run: (home: string, dir: string, library: Library, hashes: Record<string, string>) => Promise<void>,
@@ -112,6 +112,127 @@ describe("playable ffmpeg arguments", () => {
       assert.equal(existsSync(temp), false);
       assert.equal(readFileSync(target, "utf8"), "h264");
       assert.equal(playable.ready(hash), target);
+    });
+  });
+});
+
+describe("conversions table", () => {
+  it("matches each format it converts and nothing else", () => {
+    const video = CONVERSIONS.find((entry) => entry.id === "video-h264");
+    const heic = CONVERSIONS.find((entry) => entry.id === "heic-jpeg");
+    assert.ok(video !== undefined && heic !== undefined);
+    assert.equal(CONVERSIONS.length, 2);
+    assert.deepEqual(
+      { targetExt: video.targetExt, targetMime: video.targetMime, command: video.command, streamable: video.streamable, progress: video.progress },
+      { targetExt: "mp4", targetMime: "video/mp4", command: "ffmpeg", streamable: true, progress: true },
+    );
+    assert.deepEqual(
+      { targetExt: heic.targetExt, targetMime: heic.targetMime, command: heic.command, streamable: heic.streamable, progress: heic.progress },
+      { targetExt: "jpg", targetMime: "image/jpeg", command: "heif-dec", streamable: false, progress: false },
+    );
+    const source = (kind: "image" | "video" | "audio", ext: string, codec = "") => ({
+      kind,
+      ext,
+      path: "/home/me/Pictures/a." + ext,
+      codec,
+      duration: 2000,
+    });
+    assert.equal(video.matches(source("video", "mp4", "H.265 / HEVC")), true);
+    assert.equal(video.matches(source("video", "mov", "MPEG-2")), true);
+    assert.equal(video.matches(source("video", "mp4", "H.264 (High Profile)")), false);
+    assert.equal(video.matches(source("video", "mp4", "")), false);
+    assert.equal(video.matches(source("image", "heic")), false);
+    assert.equal(video.matches(source("audio", "m4a")), false);
+    assert.equal(heic.matches(source("image", "heic")), true);
+    assert.equal(heic.matches(source("image", "HEIF")), true);
+    assert.equal(heic.matches(source("image", "jpg")), false);
+    assert.equal(heic.matches(source("video", "heic")), false);
+    assert.equal(heic.matches(source("audio", "heic")), false);
+    assert.equal(conversionFor(source("image", "heic")), heic);
+    assert.equal(conversionFor(source("image", "png")), null);
+    assert.equal(conversionFor(source("video", "mp4", "H.264")), null);
+  });
+
+  it("reads this format's entry and the heif-dec arguments for quality 90", () => {
+    const heic = conversionFor({
+      kind: "image",
+      ext: "heic",
+      path: "/home/me/Pictures/IMG_0001.HEIC",
+      codec: "",
+      duration: 0,
+    });
+    assert.ok(heic !== null);
+    assert.equal(heic.command, "heif-dec");
+    const args = heic.args(
+      "/home/me/Pictures/IMG_0001.HEIC",
+      "/state/library/playable/x.tmp.jpg",
+      "/state/library/playable/x.progress",
+    );
+    assert.deepEqual(args, [
+      "-q",
+      "90",
+      "/home/me/Pictures/IMG_0001.HEIC",
+      "/state/library/playable/x.tmp.jpg",
+    ]);
+    assert.equal(args.includes("--with-aux"), false);
+    assert.ok(heic.timeoutMs(0) > 0);
+  });
+
+  it("converts a HEIC picture to a .jpg copy with heif-dec and adopts a numbered primary image", async () => {
+    await withLibrary(async (_home, dir, library) => {
+      const a = "0123456789abcdef01234567";
+      const calls: Array<{ command: string; args: string[] }> = [];
+      const playable = new Playable({
+        dir,
+        library,
+        run: async (command, args) => {
+          calls.push({ command, args });
+          const target = args[args.length - 1] ?? "";
+          // heif-dec numbers the outputs when a file has more than one top-level image.
+          writeFileSync(target.slice(0, -".tmp.jpg".length) + ".tmp-1.jpg", "first");
+          writeFileSync(target.slice(0, -".tmp.jpg".length) + ".tmp-2.jpg", "second");
+          return new RunResult(0, "", "", false);
+        },
+      });
+      const source = { kind: "image" as const, ext: "heic", path: "/home/me/Pictures/a.heic", codec: "", duration: 0 };
+      playable.request(a, source);
+      await playable.whenIdle();
+      const folder = join(dir, "library", "playable");
+      assert.equal(existsSync(join(folder, a + ".jpg")), true);
+      assert.equal(readFileSync(join(folder, a + ".jpg"), "utf8"), "first");
+      assert.equal(existsSync(join(folder, a + ".tmp-1.jpg")), false);
+      assert.equal(existsSync(join(folder, a + ".tmp-2.jpg")), false);
+      assert.equal(calls[0]?.command, "heif-dec");
+      assert.deepEqual(calls[0]?.args.slice(0, 2), ["-q", "90"]);
+      assert.equal(playable.ready(a), join(folder, a + ".jpg"));
+      assert.equal(playable.status(a).state, "ready");
+    });
+  });
+
+  it("converts a picture while a video's long conversion is still running: each kind has its own lane", async () => {
+    await withLibrary(async (_home, dir, library) => {
+      const video = "0123456789abcdef01234567";
+      const picture = "89abcdef0123456789abcdef";
+      let videoRuns = 0;
+      const playable = new Playable({
+        dir,
+        library,
+        run: async (command, args) => {
+          if (command === "ffmpeg") {
+            videoRuns += 1;
+            return new Promise<RunResult>(() => undefined);
+          }
+          writeFileSync(args[args.length - 1] ?? "", "jpeg");
+          return new RunResult(0, "", "", false);
+        },
+        log: () => undefined,
+      });
+      playable.request(video, { kind: "video", ext: "mov", path: "/home/me/Videos/a.mov", codec: "H.265 / HEVC", duration: 600000 });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      assert.equal(videoRuns, 1, "the video's conversion is running");
+      const copy = await playable.ensure(picture, { kind: "image", ext: "heic", path: "/home/me/Pictures/a.heic", codec: "", duration: 0 });
+      assert.equal(copy, join(dir, "library", "playable", picture + ".jpg"));
+      assert.equal(playable.status(video).state, "converting");
     });
   });
 });

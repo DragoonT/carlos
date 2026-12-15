@@ -1,8 +1,10 @@
 /**
  * @file The photos the camera takes and the ones already in Pictures: a JPEG becomes a file in
  * the home's Pictures folder, under its own name, and the page gets them back as small JPEG data
- * URLs (an Isolated Web App cannot load a file). Nothing here reaches outside the folder, and an
- * existing photo is never overwritten. Deleted photos go to the freedesktop Trash.
+ * URLs (an Isolated Web App cannot load a file). An iPhone's HEIC/HEIF picture is decoded to a JPEG
+ * by the shared `Playable` copies; its thumbnail and view are made from that JPEG. Nothing here
+ * reaches outside the folder, and an existing photo is never overwritten. Deleted photos go to the
+ * freedesktop Trash.
  */
 import {
   existsSync,
@@ -22,6 +24,8 @@ import photoModel from "@carlos/models/photo.ts";
 import { readJson } from "../host/json-file.ts";
 import { run as defaultRun, type Runner } from "../host/run.ts";
 import { asyncMethod, defineService, type Service } from "../host/service.ts";
+import { hashFile } from "./hash.ts";
+import type { Playable } from "./playable.ts";
 
 const MAX_BYTES = 30 * 1024 * 1024;
 
@@ -51,9 +55,14 @@ const deletionDate = (now: Date): string =>
   ":" +
   pad(now.getSeconds());
 
+const isHeic = (name: string): boolean => {
+  const extension = extname(name).toLowerCase();
+  return extension === ".heic" || extension === ".heif";
+};
+
 const isPhoto = (name: string): boolean => {
   const extension = extname(name).toLowerCase();
-  return extension === ".jpg" || extension === ".jpeg" || extension === ".png";
+  return extension === ".jpg" || extension === ".jpeg" || extension === ".png" || extension === ".heic" || extension === ".heif";
 };
 
 const takenAt = (name: string, mtime: number): number => {
@@ -141,6 +150,8 @@ const scaled = (size: Size | null, longSide: number): Size => {
 export interface PhotosOptions {
   /** How GStreamer is run; tests replace it with a fake that writes the output. */
   run?: Runner;
+  /** The shared Playable copies HEIC/HEIF pictures are decoded into; none leaves them unconverted. */
+  playable?: Playable;
 }
 
 const command = (input: string, output: string, size: Size, quality: number): string[] => [
@@ -202,6 +213,7 @@ export class Photos {
   private labels: Map<string, string>;
   private timer: ReturnType<typeof setInterval> | null;
   private scanning: Promise<PhotoEntry[]> | null;
+  private playable: Playable | null;
 
   constructor(home: string, options: PhotosOptions = {}) {
     this.home = home;
@@ -209,6 +221,7 @@ export class Photos {
     this.labels = new Map();
     this.timer = null;
     this.scanning = null;
+    this.playable = options.playable ?? null;
   }
 
   /** Bring the old camera labels (`photos.json`) into the rows, then keep the rows in step with Pictures: now, and every minute. */
@@ -255,7 +268,7 @@ export class Photos {
     const rows = new Map<string, Record<string, unknown>>();
     for (const row of await photoModel.getAll({})) rows.set(String(row["id"]), row);
     const entries: PhotoEntry[] = [];
-    for (const entry of this.read()) {
+    for (const entry of await this.read()) {
       const row = rows.get(entry.name);
       rows.delete(entry.name);
       const label = this.labels.get(entry.name);
@@ -293,7 +306,7 @@ export class Photos {
   }
 
   /** Pictures as they are on disk, newest first (no camera labels). */
-  private read(): PhotoEntry[] {
+  private async read(): Promise<PhotoEntry[]> {
     const folder = join(this.home, "Pictures");
     let names: string[];
     try {
@@ -313,10 +326,22 @@ export class Photos {
       }
       if (!info.isFile()) continue;
       let size: Size | null = null;
-      try {
-        size = sizeOf(name, readHead(path, info.size));
-      } catch {
-        size = null;
+      if (isHeic(name)) {
+        const copy = await this.copyOf(name, path);
+        if (copy !== null) {
+          try {
+            const copyInfo = statSync(copy);
+            size = sizeOf(copy, readHead(copy, copyInfo.size));
+          } catch {
+            size = null;
+          }
+        }
+      } else {
+        try {
+          size = sizeOf(name, readHead(path, info.size));
+        } catch {
+          size = null;
+        }
       }
       entries.push({
         name,
@@ -334,6 +359,22 @@ export class Photos {
     return entries;
   }
 
+  /** The converted JPEG for a HEIC/HEIF picture through the shared copies, or null when it cannot be made. */
+  private async copyOf(name: string, path: string): Promise<string | null> {
+    if (this.playable === null) return null;
+    const ext = extname(name).toLowerCase().replace(/^\.+/, "");
+    const source = { kind: "image" as const, ext, path, codec: "", duration: 0 };
+    return this.playable.ensure(hashFile(path), source);
+  }
+
+  /** The file to read a picture from: the converted JPEG for a HEIC, the picture itself otherwise. */
+  private async pictureSource(name: string, path: string): Promise<string> {
+    if (!isHeic(name)) return path;
+    const copy = await this.copyOf(name, path);
+    if (copy === null) throw new Error("could not convert the picture");
+    return copy;
+  }
+
   /** Small thumbnails (long side 256 px) as JPEG data URLs, for these names. */
   async photoThumbs(names: string[]): Promise<PhotoThumb[]> {
     const thumbs: PhotoThumb[] = [];
@@ -348,9 +389,21 @@ export class Photos {
   async photoView(name: string): Promise<string> {
     const path = this.check(name);
     const info = statSync(path);
-    const target = scaled(this.dimensions(name, path, info.size), 1600);
+    const source = await this.pictureSource(name, path);
+    let dimensions: Size | null;
+    if (source === path) {
+      dimensions = this.dimensions(name, path, info.size);
+    } else {
+      try {
+        const sourceInfo = statSync(source);
+        dimensions = sizeOf(source, readHead(source, sourceInfo.size));
+      } catch {
+        dimensions = null;
+      }
+    }
+    const target = scaled(dimensions, 1600);
     const cache = this.cachePath(name, info.mtimeMs, 1600);
-    return this.picture(path, cache, target, 88);
+    return this.picture(source, cache, target, 88);
   }
 
   /** Move a photo to the Trash; answers the photos left. */
@@ -374,10 +427,12 @@ export class Photos {
     return this.index();
   }
 
-  private thumb(name: string): Promise<PhotoThumb> {
+  private async thumb(name: string): Promise<PhotoThumb> {
     const path = this.check(name);
     const info = statSync(path);
-    return thumbDataUrl(this.home, path, name, info.mtimeMs, this.run).then((data) => ({ name, data }));
+    const source = await this.pictureSource(name, path);
+    const data = await thumbDataUrl(this.home, source, name, info.mtimeMs, this.run);
+    return { name, data };
   }
 
   private picture(path: string, cache: string, size: Size, quality: number): Promise<string> {
