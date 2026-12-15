@@ -332,10 +332,12 @@ export interface Api {
   setScale(output: string, scale: number): Display;
   /** Set an output's mode to one of its modes; answers the new state. */
   setMode(output: string, width: number, height: number): Display;
-  /** Screen off after and Lock, as kept across restarts. */
+  /** Screen off after (a choice or the machine's own) and Lock, as kept across restarts. */
   screenSettings(): ScreenSettings;
   /** Screen off after this many seconds untouched (0, 30, 60, 120, 300 or 600); answers the new state. */
   setScreenOffSeconds(seconds: number): ScreenSettings;
+  /** Follow the machine's own timeout (a phone's minute, a desktop's never while plugged in and ten minutes on battery). */
+  setScreenOffAuto(automatic: boolean): ScreenSettings;
   /** Lock when the screen turns off ("screen-off") or only with the power key ("power-key"); answers the new state. */
   setLockOn(lockOn: string): ScreenSettings;
   /** The machine's mode ("auto", "phone" or "desktop"), which a page pins for the interface; answers the new state. */
@@ -430,6 +432,8 @@ export interface Display {
 export interface ScreenSettings {
   /** Seconds untouched before the screen turns off by itself; 0 is never. */
   screenOffSeconds: number;
+  /** Whether `screenOffSeconds` is the machine's own: a phone's minute, a desktop's by power source. */
+  screenOffAuto: boolean;
   /** "screen-off" locks whenever the screen goes off; "power-key" only with the power key. */
   lockOn: "screen-off" | "power-key";
   /** What the interface is for: the device's own form ("auto"), a phone or a desktop. */

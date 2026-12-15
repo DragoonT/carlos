@@ -10,7 +10,7 @@ import { models } from "@carlos/models/index.ts";
 import settingModel from "@carlos/models/setting.ts";
 import { stores } from "@carlos/models/stores.ts";
 import { RunResult } from "../host/run.ts";
-import { countBlocklistHosts, readBlocking, readScreenSettings, readUpdateRepository, needsRestart, Settings, settingsService, type Run, type RunAsync, type Timers } from "../src/settings.ts";
+import { countBlocklistHosts, isScreenOffAuto, readBlocking, readScreenSettings, readUpdateRepository, needsRestart, Settings, settingsService, type Run, type RunAsync, type Timers } from "../src/settings.ts";
 import { Devices, type Run as DeviceRun } from "../src/devices.ts";
 
 const result = (stdout: string, status = 0, stderr = ""): RunResult => new RunResult(status, stdout, stderr, false);
@@ -319,22 +319,41 @@ describe("settings", () => {
       const settingsFile = join(root, "config", "settings.json");
       const settings = new Settings({ settingsFile, now: () => 42 });
       await settings.open();
-      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 60, lockOn: "power-key", mode: "auto" });
+      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 60, screenOffAuto: true, lockOn: "power-key", mode: "auto" });
 
-      assert.deepEqual(await settings.setScreenOffSeconds(300), { screenOffSeconds: 300, lockOn: "power-key", mode: "auto" });
-      assert.deepEqual(await settings.setLockOn("screen-off"), { screenOffSeconds: 300, lockOn: "screen-off", mode: "auto" });
-      assert.deepEqual(await settings.setDeviceMode("desktop"), { screenOffSeconds: 300, lockOn: "screen-off", mode: "desktop" });
+      assert.deepEqual(await settings.setScreenOffSeconds(300), { screenOffSeconds: 300, screenOffAuto: false, lockOn: "power-key", mode: "auto" });
+      assert.deepEqual(await settings.setLockOn("screen-off"), { screenOffSeconds: 300, screenOffAuto: false, lockOn: "screen-off", mode: "auto" });
+      assert.deepEqual(await settings.setDeviceMode("desktop"), { screenOffSeconds: 300, screenOffAuto: false, lockOn: "screen-off", mode: "desktop" });
       const row = await settingModel.get("device");
       assert.deepEqual([row?.["screenOffSeconds"], row?.["lockOn"], row?.["mode"]], [300, "screen-off", "desktop"]);
 
       await assert.rejects(() => settings.setScreenOffSeconds(45), /screen off must be/);
       await assert.rejects(() => settings.setLockOn("never"), /lock must be/);
       await assert.rejects(() => settings.setDeviceMode("tablet"), /mode must be/);
-      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 300, lockOn: "screen-off", mode: "desktop" }, "a refused change leaves the row as it was");
+      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 300, screenOffAuto: false, lockOn: "screen-off", mode: "desktop" }, "a refused change leaves the row as it was");
 
       await settingModel.edit("device", { screenOffSeconds: 45, lockOn: "never", mode: "tablet" });
       await new Promise((resolve) => setTimeout(resolve, 10));
-      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 60, lockOn: "power-key", mode: "auto" }, "values outside the list fall back to the defaults");
+      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 60, screenOffAuto: false, lockOn: "power-key", mode: "auto" }, "values outside the list fall back to the defaults");
+    });
+  });
+
+  it("keeps the machine's own timeout until the person chooses one, and treats the old minute as its own", async () => {
+    await withRoot(async (root) => {
+      const settings = new Settings({ settingsFile: join(root, "settings.json") });
+      await settings.open();
+      assert.equal(settings.screenSettings().screenOffAuto, true, "a row with no choice follows the machine");
+      assert.deepEqual(await settings.setScreenOffAuto(false), { screenOffSeconds: 60, screenOffAuto: false, lockOn: "power-key", mode: "auto" });
+      assert.deepEqual(await settings.setScreenOffAuto(true), { screenOffSeconds: 60, screenOffAuto: true, lockOn: "power-key", mode: "auto" });
+      assert.equal(isScreenOffAuto({}), true, "an empty row is automatic");
+      assert.equal(isScreenOffAuto({ screenOffSeconds: 60 }), true, "the old default was never a choice");
+      assert.equal(isScreenOffAuto({ screenOffSeconds: 300 }), false, "another value was a choice");
+      assert.equal(isScreenOffAuto({ screenOffSeconds: 60, screenOffAuto: false }), false, "a saved choice stands");
+      const old = join(root, "old-settings.json");
+      writeFileSync(old, JSON.stringify({ screenOffSeconds: 60 }));
+      assert.equal(readScreenSettings(old).screenOffAuto, true, "an old file's default minute is the machine's own");
+      writeFileSync(old, JSON.stringify({ screenOffSeconds: 300 }));
+      assert.equal(readScreenSettings(old).screenOffAuto, false, "an old file's other value was a choice");
     });
   });
 
@@ -344,11 +363,11 @@ describe("settings", () => {
       mkdirSync(join(root, "config"), { recursive: true });
       writeFileSync(settingsFile, JSON.stringify({ blocking: false, screenOffSeconds: 120, lockOn: "screen-off" }));
       assert.equal(readBlocking(settingsFile), false);
-      assert.deepEqual(readScreenSettings(settingsFile), { screenOffSeconds: 120, lockOn: "screen-off", mode: "auto" });
+      assert.deepEqual(readScreenSettings(settingsFile), { screenOffSeconds: 120, screenOffAuto: false, lockOn: "screen-off", mode: "auto" });
       const settings = new Settings({ settingsFile, now: () => 42 });
       await settings.open();
       assert.equal(settings.blocking(), false);
-      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 120, lockOn: "screen-off", mode: "auto" });
+      assert.deepEqual(settings.screenSettings(), { screenOffSeconds: 120, screenOffAuto: false, lockOn: "screen-off", mode: "auto" });
       assert.equal(existsSync(settingsFile), false);
       assert.equal(existsSync(settingsFile + ".bak"), true);
     });
@@ -748,6 +767,7 @@ describe("settings", () => {
         "setMode",
         "screenSettings",
         "setScreenOffSeconds",
+        "setScreenOffAuto",
         "setLockOn",
         "setDeviceMode",
         "updates",

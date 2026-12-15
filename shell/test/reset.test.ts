@@ -41,6 +41,7 @@ describe("Settings' reset", () => {
         assert.equal(row?.["onboarded"], true, "setup is not run again");
         assert.equal(row?.["blocking"], true, "blocking is back on");
         assert.equal(row?.["screenOffSeconds"], 60, "the screen's default is back");
+        assert.equal(row?.["screenOffAuto"], true, "and it follows the machine again");
         assert.equal(row?.["theme"], "", "the look's default is back");
         assert.equal(JSON.parse(readFileSync(join(state, "me.json"), "utf8")).name, "Ada", "the name is a different file and stays");
       } finally {

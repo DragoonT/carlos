@@ -72,3 +72,35 @@ describe("Stay awake while charging", () => {
     assert.equal(power._idle, null, "no idle timer: a visitor in a tab has no power key to wake it");
   });
 });
+
+describe("The screen's timeout by power source", () => {
+  before(async () => {
+    page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast" }, stores: demoStores() });
+    system.width.value = 1024;
+  });
+
+  after(async () => {
+    await page?.stop();
+    page = null;
+  });
+
+  it("never turns off plugged in or without a battery, waits ten minutes on battery, and takes the person's choice", async () => {
+    power._settings({ screenOffSeconds: 60, screenOffAuto: true });
+    battery("no");
+    power.rearm();
+    assert.notEqual(power._idle, null, "on battery the idle timer runs");
+
+    battery("yes");
+    power.rearm();
+    assert.equal(power._idle, null, "plugged in, the screen stays on");
+
+    device.readings.battery.value = { value: { present: false, level: 0, charging: "unknown" }, error: "" };
+    power.rearm();
+    assert.equal(power._idle, null, "a machine with no battery never turns off by itself");
+
+    battery("no");
+    power._settings({ screenOffSeconds: 120, screenOffAuto: false });
+    power.rearm();
+    assert.notEqual(power._idle, null, "a timeout the person chose stands on battery");
+  });
+});

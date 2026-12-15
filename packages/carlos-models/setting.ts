@@ -58,6 +58,11 @@ const setting = defineModel("setting", {
   blocking: T.boolean({ defaultValue: true }),
   /** Seconds of no touch before the screen turns off; 0 is never. */
   screenOffSeconds: T.number({ defaultValue: 60 }),
+  /**
+   * Whether the timeout is the machine's own: a phone keeps its minute, while a desktop never turns
+   * off plugged in and waits ten minutes on battery. A chosen timeout turns this off.
+   */
+  screenOffAuto: T.boolean({ defaultValue: true }),
   /** When the phone locks itself: "screen-off" or only "power-key". */
   lockOn: T.string({ defaultValue: "power-key" }),
   /** What the interface is for: "auto" (the machine's form), "phone" or "desktop". */

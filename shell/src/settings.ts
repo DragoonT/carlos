@@ -218,6 +218,22 @@ export const SCREEN_OFF_SECONDS: readonly number[] = [0, 30, 60, 120, 300, 600];
 /** The screen turns off after a minute unless the settings file says otherwise. */
 const DEFAULT_SCREEN_OFF_SECONDS = 60;
 
+/** A desktop on battery turns the screen off after ten minutes. */
+export const BATTERY_SCREEN_OFF_SECONDS = 600;
+
+/**
+ * Whether a row's timeout is the machine's own. A row written before the choice had a name holds
+ * the old default of a minute when it was never touched, so that is automatic now; anything else
+ * the person saved is theirs.
+ * @param row the person's `setting` row
+ */
+export const isScreenOffAuto = (row: Record<string, unknown>): boolean => {
+  const automatic = row["screenOffAuto"];
+  if (typeof automatic === "boolean") return automatic;
+  const seconds = row["screenOffSeconds"];
+  return typeof seconds !== "number" || seconds === DEFAULT_SCREEN_OFF_SECONDS;
+};
+
 /** The person's one `setting` row (the page's preferences keep the same). */
 const SETTINGS_ID = "device";
 
@@ -236,6 +252,7 @@ export const readScreenSettings = (path: string): ScreenSettings => {
   return {
     screenOffSeconds:
       typeof seconds === "number" && SCREEN_OFF_SECONDS.includes(seconds) ? seconds : DEFAULT_SCREEN_OFF_SECONDS,
+    screenOffAuto: isScreenOffAuto(record),
     lockOn: lockOn === "screen-off" || lockOn === "power-key" ? lockOn : DEFAULT_LOCK_ON,
     mode: mode === "auto" || mode === "phone" || mode === "desktop" ? mode : DEFAULT_MODE,
   };
@@ -497,6 +514,7 @@ export class Settings {
       if (typeof old["blocking"] === "boolean") changes["blocking"] = old["blocking"];
       const screen = readScreenSettings(this.settingsFile);
       changes["screenOffSeconds"] = screen.screenOffSeconds;
+      changes["screenOffAuto"] = screen.screenOffAuto;
       changes["lockOn"] = screen.lockOn;
       changes["mode"] = screen.mode;
       await this.write(changes);
@@ -623,6 +641,7 @@ export class Settings {
     const mode = this.row["mode"];
     return {
       screenOffSeconds: typeof seconds === "number" && SCREEN_OFF_SECONDS.includes(seconds) ? seconds : DEFAULT_SCREEN_OFF_SECONDS,
+      screenOffAuto: isScreenOffAuto(this.row),
       lockOn: lockOn === "screen-off" || lockOn === "power-key" ? lockOn : DEFAULT_LOCK_ON,
       mode: mode === "auto" || mode === "phone" || mode === "desktop" ? mode : DEFAULT_MODE,
     };
@@ -632,7 +651,13 @@ export class Settings {
     if (!SCREEN_OFF_SECONDS.includes(seconds)) {
       throw new Error("screen off must be 0, 30, 60, 120, 300 or 600 seconds");
     }
-    await this.write({ screenOffSeconds: seconds });
+    await this.write({ screenOffSeconds: seconds, screenOffAuto: false });
+    return this.screenSettings();
+  }
+
+  /** Follow the machine's own timeout again, or keep the person's value. */
+  async setScreenOffAuto(automatic: boolean): Promise<ScreenSettings> {
+    await this.write({ screenOffAuto: automatic });
     return this.screenSettings();
   }
 
@@ -1103,6 +1128,7 @@ export const settingsService = (settings: Settings): Service =>
       method("setMode", ["string", "number", "number"], (args) => settings.setMode(args.str(0), args.num(1), args.num(2))),
       method("screenSettings", [], () => settings.screenSettings()),
       asyncMethod("setScreenOffSeconds", ["number"], (args) => settings.setScreenOffSeconds(args.num(0))),
+      asyncMethod("setScreenOffAuto", ["boolean"], (args) => settings.setScreenOffAuto(args.bool(0))),
       asyncMethod("setLockOn", ["string"], (args) => settings.setLockOn(args.str(0))),
       asyncMethod("setDeviceMode", ["string"], (args) => settings.setDeviceMode(args.str(0))),
       method("updates", [], () => settings.updates()),

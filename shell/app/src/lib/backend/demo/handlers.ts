@@ -1839,12 +1839,16 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
 
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.
-  let screenSettings: { screenOffSeconds: number, lockOn: "screen-off" | "power-key", mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, lockOn: "power-key", mode: "auto" };
+  let screenSettings: { screenOffSeconds: number, screenOffAuto: boolean, lockOn: "screen-off" | "power-key", mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, screenOffAuto: false, lockOn: "power-key", mode: "auto" };
   app.handle("screenSettings", () => Promise.resolve({ ...screenSettings }));
   app.handle("setScreenOffSeconds", (args: unknown[]) => {
     const seconds = typeof args[0] === "number" ? args[0] : Number(args[0]);
     if (![0, 30, 60, 120, 300, 600].includes(seconds)) return Promise.reject(new Error("screen off must be 0, 30, 60, 120, 300 or 600 seconds"));
-    screenSettings = { ...screenSettings, screenOffSeconds: seconds };
+    screenSettings = { ...screenSettings, screenOffSeconds: seconds, screenOffAuto: false };
+    return Promise.resolve({ ...screenSettings });
+  });
+  app.handle("setScreenOffAuto", (args: unknown[]) => {
+    screenSettings = { ...screenSettings, screenOffAuto: args[0] === true };
     return Promise.resolve({ ...screenSettings });
   });
   app.handle("setLockOn", (args: unknown[]) => {

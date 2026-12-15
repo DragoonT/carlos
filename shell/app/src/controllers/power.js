@@ -6,6 +6,7 @@ import navigation, { LAYER } from "./navigation.js";
 import preferences from "./preferences.js";
 import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
+import { screenOffSecondsNow } from "../lib/power.js";
 
 /** What counts as the person using the phone (carlos-root listens for them); a pointer moving counts only on a desktop. */
 export const ACTIVITY = ["pointerdown", "keydown", "wheel", "pointermove"];
@@ -20,7 +21,7 @@ export const FADE_ON_MS = 200;
 const FADE_GIVE_UP_MS = 1500;
 
 /**
- * @typedef {{ screenOffSeconds: number, lockOn: "screen-off" | "power-key" }} ScreenSettings
+ * @typedef {{ screenOffSeconds: number, screenOffAuto: boolean, lockOn: "screen-off" | "power-key" }} ScreenSettings
  */
 
 class Power extends Controller {
@@ -39,6 +40,7 @@ class Power extends Controller {
 
   _screenOn = true;
   _screenOffSeconds = 60;
+  _screenOffAuto = true;
   /** @type {"screen-off" | "power-key"} */
   _lockOn = "power-key";
   _askedOff = false;
@@ -105,11 +107,13 @@ class Power extends Controller {
       this.rearm();
     });
     this.$own(() => sized.dispose());
-    const charging = effect(() => {
+    const timing = effect(() => {
+      void system.mode.value;
+      void device.now("battery");
       void this.awake.value;
       this.rearm();
     });
-    this.$own(() => charging.dispose());
+    this.$own(() => timing.dispose());
     return this.load();
   }
 
@@ -230,7 +234,13 @@ class Power extends Controller {
     if (this._idle !== null) clearTimeout(this._idle);
     this._idle = null;
     if (this.awake.value) return;
-    if (this._screenOn && this._screenOffSeconds > 0) this._idle = setTimeout(() => this._sleep(), this._screenOffSeconds * 1000);
+    const seconds = screenOffSecondsNow({
+      automatic: this._screenOffAuto,
+      seconds: this._screenOffSeconds,
+      mode: system.mode.value,
+      battery: device.now("battery"),
+    });
+    if (this._screenOn && seconds > 0) this._idle = setTimeout(() => this._sleep(), seconds * 1000);
   }
 
   /** @param {boolean} on */
@@ -243,6 +253,7 @@ class Power extends Controller {
     if (typeof value !== "object" || value === null) return;
     const settings = /** @type {Partial<ScreenSettings>} */ (value);
     if (typeof settings.screenOffSeconds === "number" && settings.screenOffSeconds >= 0) this._screenOffSeconds = settings.screenOffSeconds;
+    if (typeof settings.screenOffAuto === "boolean") this._screenOffAuto = settings.screenOffAuto;
     if (settings.lockOn === "screen-off" || settings.lockOn === "power-key") this._lockOn = settings.lockOn;
     this.rearm();
   }

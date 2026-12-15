@@ -34,6 +34,10 @@ export default {
       minutes2: "2 minutos",
       minutes5: "5 minutos",
       minutes10: "10 minutos",
+      automatic: "Automático",
+      automaticPluggedIn: "Automático (nunca com o carregador ligado)",
+      automaticBattery: "Automático (10 minutos na bateria)",
+      automaticPhone: "Automático (1 minuto)",
     },
     lock: {
       screenOff: "Quando a tela desliga",

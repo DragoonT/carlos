@@ -361,7 +361,9 @@ its width's class, never compact. The input is the machine's own readings, read 
 seconds. A tablet is a phone laid out larger, not a mode of its own. The on-screen keyboard shows
 in phone mode and in desktop mode when there is touch and no keyboard. The lock and the idle lock
 work in both modes; a desktop signs in on the lock itself, with the PIN's field or an arrow without
-one.
+one. The screen's own timeout follows the machine: a phone keeps its minute, while a desktop never
+turns the screen off plugged in or without a battery and waits ten minutes on battery, unless the
+person chose a timeout in Settings.
 
 The **tray** holds quick settings and notifications as one flyout, with the network, the volume and
 the battery, and notifications as toasts above it. A desktop's cursor is `capitaine-cursors`, and a

@@ -2,22 +2,51 @@ import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import appearance from "../controllers/appearance.js";
+import device from "../controllers/device.js";
 import settings from "../controllers/settings.js";
 import system from "../controllers/system.js";
 import look from "../controllers/look.js";
 import language from "../controllers/language.js";
 import { FONTS } from "../lib/appearance.js";
 import { NAV_BUTTONS } from "../lib/navbar.js";
+import { screenOffAutomaticKey } from "../lib/power.js";
 import { TEXT_SIZES } from "../lib/size.js";
 import { LANGUAGE_CHOICES, LOCK_CHOICES, SCALES, SCREEN_OFF_CHOICES, choiceLabel, choiceOptions } from "../lib/settings.js";
 import { actionItem, choices, endBox, group, item, slider, valueText } from "./carlos-settings-parts.js";
-/** @import { Output } from "../../../contract.ts" */
+/** @import { Output, ScreenSettings } from "../../../contract.ts" */
 
 class SettingsDisplay extends View {
   lookItem() {
     const font = FONTS.find((entry) => entry.id === appearance.font.value) ?? FONTS[0];
     const caption = [look.layout.value.name, look.theme.value.name, font.name].join(" · ");
     return actionItem(t("settings.display.look"), caption, endBox(html`<lc-icon name="os-right"></lc-icon>`), () => settings.setPage("look"));
+  }
+
+  /** @param {ScreenSettings} screen */
+  screenOff(screen) {
+    const automatic = t(screenOffAutomaticKey({
+      automatic: true,
+      seconds: screen.screenOffSeconds,
+      mode: system.mode.value,
+      battery: device.now("battery"),
+    }));
+    /** @type {ReadonlyArray<readonly [string | number, string]>} */
+    const options = [["auto", t("settings.choices.screenOff.automatic")], ...choiceOptions(SCREEN_OFF_CHOICES)];
+    return actionItem(
+      t("settings.display.screenOff"),
+      t("settings.display.screenOffCaption"),
+      valueText(screen.screenOffAuto ? automatic : choiceLabel(SCREEN_OFF_CHOICES, screen.screenOffSeconds, t("settings.choices.screenOff.minute1"))),
+      () => settings.openChoice(
+        t("settings.display.screenOff"),
+        options,
+        screen.screenOffAuto ? "auto" : screen.screenOffSeconds,
+        (value) => {
+          if (value === "auto") void settings.changeScreenOffAuto(true);
+          else void settings.changeScreenOff(Number(value));
+        },
+      ),
+      settings.screenBusy.value,
+    );
   }
 
   /** @param {Output} output */
@@ -95,27 +124,19 @@ class SettingsDisplay extends View {
         ${brightness !== null && brightness.present === true ? group(null, [
           item(t("settings.display.brightness"), t("settings.display.brightnessCaption"), slider("brightness", brightness.level, 1)),
         ]) : nothing}
-        ${compact ? html`
-          ${settings.screenError.value.length > 0 ? html`<p class="settings-error">${settings.screenError.value}</p>` : nothing}
-          ${screen === null
-            ? settings.screenError.value.length === 0 ? html`<p class="settings-note">${t("settings.display.checking")}</p>` : nothing
-            : group(t("settings.display.screenGroup"), [
-              actionItem(
-                t("settings.display.screenOff"),
-                t("settings.display.screenOffCaption"),
-                valueText(choiceLabel(SCREEN_OFF_CHOICES, screen.screenOffSeconds, t("settings.choices.screenOff.minute1"))),
-                () => settings.openChoice(t("settings.display.screenOff"), choiceOptions(SCREEN_OFF_CHOICES), screen.screenOffSeconds, (value) => { void settings.changeScreenOff(Number(value)); }),
-                settings.screenBusy.value,
-              ),
-              actionItem(
-                t("settings.display.lockOn"),
-                t("settings.display.lockOnCaption"),
-                valueText(choiceLabel(LOCK_CHOICES, screen.lockOn, t("settings.choices.lock.powerKey"))),
-                () => settings.openChoice(t("settings.display.lockOn"), choiceOptions(LOCK_CHOICES), screen.lockOn, (value) => { void settings.changeLockOn(String(value)); }),
-                settings.screenBusy.value,
-              ),
-            ])}
-        ` : nothing}
+        ${settings.screenError.value.length > 0 ? html`<p class="settings-error">${settings.screenError.value}</p>` : nothing}
+        ${screen === null
+          ? settings.screenError.value.length === 0 ? html`<p class="settings-note">${t("settings.display.checking")}</p>` : nothing
+          : group(t("settings.display.screenGroup"), [
+            this.screenOff(screen),
+            actionItem(
+              t("settings.display.lockOn"),
+              t("settings.display.lockOnCaption"),
+              valueText(choiceLabel(LOCK_CHOICES, screen.lockOn, t("settings.choices.lock.powerKey"))),
+              () => settings.openChoice(t("settings.display.lockOn"), choiceOptions(LOCK_CHOICES), screen.lockOn, (value) => { void settings.changeLockOn(String(value)); }),
+              settings.screenBusy.value,
+            ),
+          ])}
         ${display.outputs.length === 0 ? html`<p class="settings-note">${t("settings.display.noOutputs")}</p>` : nothing}
         ${display.outputs.map((output) => key(output.name, this.output(output)))}
       `}
