@@ -6,14 +6,14 @@
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { App, bytes, stream, text, type Context, type Reply } from "@lightstart/server";
+import { App, bytes, json, stream, text, type Context, type Reply } from "@lightstart/server";
 import { mimeOf, extensionOf } from "@lightstart/server/mime";
 import { serve, type NodeServer } from "@lightstart/server/node";
 import { Static } from "@lightstart/server/static";
 import { BOUNDARY, type Camera } from "./camera.ts";
 import type { Library } from "./library.ts";
 import type { Music } from "./music.ts";
-import { playableCodec, playableFor, setPlayable } from "./playable.ts";
+import { playableCodec, playableFor, setPlayable, type Playable, type PlayableStatus } from "./playable.ts";
 
 /** What an app host needs to serve an installed Light app's bundle. */
 export interface LightApps {
@@ -214,6 +214,99 @@ const MEDIA_CHUNK = 4 * 1024 * 1024;
 /** A file up to this size is answered whole to a request without a range (an image, a short clip). */
 const MEDIA_WHOLE = 16 * 1024 * 1024;
 const MEDIA_HASH = /^[0-9a-f]{24}$/;
+const MEDIA_STREAM_POLL_MS = 250;
+
+/** A status as JSON, never cached. */
+const statusReply = (status: PlayableStatus, code: number): Reply =>
+json(status, code).header("cache-control", "no-store");
+
+/** The temp file's bytes from `offset` that are written so far, up to `max`; empty when none are. */
+const readAvailable = (path: string, offset: number, max: number): Uint8Array => {
+  try {
+    const size = statSync(path).size;
+    if (size <= offset) return new Uint8Array(0);
+    return readSlice(path, offset, Math.min(max, size - offset));
+  } catch {
+    return new Uint8Array(0);
+  }
+};
+
+/** A copy being written, streamed from its first byte as ffmpeg appends to the temp file. */
+const streamCopy = (hash: string, copies: Playable): Reply =>
+  stream(async (out) => {
+    let offset = 0;
+    while (!out.closed) {
+      const current = copies.status(hash);
+      if (current.state === "failed") break;
+      let file = "";
+      if (current.state === "ready") {
+        const copy = copies.ready(hash);
+        if (copy !== null) file = copy;
+      } else if (current.state === "converting") {
+        file = copies.partialPath(hash);
+      }
+      if (file.length > 0) {
+        while (!out.closed) {
+          const chunk = readAvailable(file, offset, MEDIA_CHUNK);
+          if (chunk.length === 0) break;
+          await out.write(chunk);
+          offset += chunk.length;
+        }
+      }
+      if (out.closed) break;
+      const after = copies.status(hash);
+      if (after.state === "failed") break;
+      if (after.state !== "converting") {
+        const copy = copies.ready(hash);
+        if (copy !== null) {
+          while (!out.closed) {
+            const chunk = readAvailable(copy, offset, MEDIA_CHUNK);
+            if (chunk.length === 0) break;
+            await out.write(chunk);
+            offset += chunk.length;
+          }
+        }
+        break;
+      }
+      await new Promise<void>((resolveNext) => {
+        setTimeout(resolveNext, MEDIA_STREAM_POLL_MS);
+      });
+    }
+  }, "video/mp4").header("cache-control", "no-store");
+
+/** A range starting after the copy's first byte, answered from the temp file if those bytes are written. */
+const partialRange = (hash: string, copies: Playable, asked: string, status: PlayableStatus): Reply => {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(asked.trim());
+  if (match === null) return text("range not satisfiable", 416);
+  const left = match[1] ?? "";
+  const right = match[2] ?? "";
+  if (left.length === 0) {
+    return statusReply(status, 503).header("retry-after", "1");
+  }
+  const start = Number(left);
+  if (!Number.isFinite(start) || start <= 0) {
+    return statusReply(status, 503).header("retry-after", "1");
+  }
+  const temp = copies.partialPath(hash);
+  let size = 0;
+  try {
+    size = statSync(temp).size;
+  } catch {
+    size = 0;
+  }
+  if (start >= size) {
+    return statusReply(status, 503).header("retry-after", "1");
+  }
+  let end = right.length === 0 ? size - 1 : Math.min(Number(right), size - 1);
+  if (!Number.isFinite(end) || end < start) {
+    return text("range not satisfiable", 416).header("content-range", "bytes */" + String(size));
+  }
+  end = Math.min(end, start + MEDIA_CHUNK - 1);
+  return bytes(readSlice(temp, start, end - start + 1), "video/mp4", 206)
+    .header("accept-ranges", "bytes")
+    .header("content-range", "bytes " + String(start) + "-" + String(end) + "/" + String(size))
+    .header("cache-control", "no-store");
+};
 
 /**
  * One library item on an app's own origin, with Range support so videos seek: only a hash the app
@@ -235,14 +328,29 @@ const mediaFile = (c: Context, id: string, library: Library | null): Reply => {
   if (path === null) return text("not found", 404);
   let type = mimeOf(path);
   const video = library.videoOf(hash);
-  if (video !== null && !playableCodec(video.codec)) {
-    const copies = playableFor(library);
+  const unplayable = video !== null && !playableCodec(video.codec);
+  const copies = unplayable ? playableFor(library) : null;
+  if (c.query("status") !== null) {
+    if (copies !== null && copies.ready(hash) === null && !copies.hasFailed(hash)) copies.request(hash);
+    return statusReply(copies !== null ? copies.status(hash) : playableFor(library).status(hash), 200);
+  }
+  if (copies !== null) {
     const copy = copies.ready(hash);
     if (copy === null) {
       // A copy ffmpeg could not make answers that it cannot be played, so the page says so at once.
-      if (copies.hasFailed(hash)) return text("cannot be played", 415);
+      if (copies.hasFailed(hash)) return statusReply(copies.status(hash), 415);
       copies.request(hash);
-      return text("preparing", 503).header("retry-after", "3");
+      const status = copies.status(hash);
+      if (status.state === "converting" && status.streamable) {
+        const asked = c.header("range");
+        if (asked !== null) {
+          const match = /^bytes=(\d*)-(\d*)$/.exec(asked.trim());
+          const left = match === null ? "" : match[1] ?? "";
+          if (left.length === 0 || Number(left) > 0) return partialRange(hash, copies, asked, status);
+        }
+        return streamCopy(hash, copies);
+      }
+      return statusReply(status, 503).header("retry-after", "1");
     }
     path = copy;
     type = "video/mp4";

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { RunResult, type Runner } from "../host/run.ts";
 import { Library, hashFile } from "../src/library.ts";
-import { Playable, PLAYABLE_SCALE, playableArgs, playableCodec, playableTimeoutMs } from "../src/playable.ts";
+import { Playable, PLAYABLE_SCALE, parseProgress, playableArgs, playableCodec, playableStreamable, playableTimeoutMs } from "../src/playable.ts";
 
 const withLibrary = async (
   run: (home: string, dir: string, library: Library, hashes: Record<string, string>) => Promise<void>,
@@ -27,11 +27,12 @@ const withLibrary = async (
     writeFileSync(path, content);
     hashes[name] = hashFile(path);
   }
-  const discover: Runner = async (command) => {
+  const discover: Runner = async (command, args) => {
     if (command !== "gst-discoverer-1.0") return new RunResult(1, "", "", false);
+    const codec = (args[1] ?? "").endsWith("h264.mp4") ? "H.264 (High Profile)" : "H.265 / HEVC";
     return new RunResult(
       0,
-      "  Duration: 0:00:02.000000000\n  Width: 3840\n  Height: 2160\n  video codec: H.265 / HEVC",
+      "  Duration: 0:00:02.000000000\n  Width: 3840\n  Height: 2160\n  video codec: " + codec,
       "",
       false,
     );
@@ -58,11 +59,17 @@ describe("playable codecs", () => {
 });
 
 describe("playable ffmpeg arguments", () => {
-  it("asks for an H.264 copy scaled down without upscaling, with AAC and faststart", () => {
-    const args = playableArgs("/home/me/Videos/in.mov", "/state/library/playable/x.tmp.mp4");
+  it("asks for a fragmented H.264 copy scaled down without upscaling, with AAC and progress", () => {
+    const args = playableArgs(
+      "/home/me/Videos/in.mov",
+      "/state/library/playable/x.tmp.mp4",
+      "/state/library/playable/x.progress",
+    );
     const at = (flag: string): string => args[args.indexOf(flag) + 1] ?? "";
     assert.equal(args[0], "-nostdin");
     assert.equal(args[1], "-y");
+    assert.equal(at("-progress"), "/state/library/playable/x.progress");
+    assert.ok(args.includes("-nostats"));
     assert.equal(at("-i"), "/home/me/Videos/in.mov");
     assert.equal(at("-map"), "0:v:0");
     assert.equal(args[args.indexOf("-map") + 3], "0:a:0?");
@@ -72,9 +79,11 @@ describe("playable ffmpeg arguments", () => {
     assert.equal(at("-pix_fmt"), "yuv420p");
     assert.equal(at("-vf"), PLAYABLE_SCALE);
     assert.match(PLAYABLE_SCALE, /1920/);
+    assert.equal(at("-g"), "60");
     assert.equal(at("-c:a"), "aac");
     assert.equal(at("-b:a"), "160k");
-    assert.equal(at("-movflags"), "+faststart");
+    assert.equal(at("-movflags"), "+frag_keyframe+empty_moov+default_base_moof");
+    assert.equal(args.includes("+faststart"), false);
     assert.equal(args[args.length - 1], "/state/library/playable/x.tmp.mp4");
     assert.ok(playableTimeoutMs(60000) > playableTimeoutMs(2000));
   });
@@ -103,6 +112,117 @@ describe("playable ffmpeg arguments", () => {
       assert.equal(existsSync(temp), false);
       assert.equal(readFileSync(target, "utf8"), "h264");
       assert.equal(playable.ready(hash), target);
+    });
+  });
+});
+
+describe("playable progress", () => {
+  it("parses the last complete progress block and ignores a partial one", () => {
+    const text = [
+      "frame=1",
+      "out_time_us=1000000",
+      "speed=1.50x",
+      "progress=continue",
+      "frame=2",
+      "out_time_us=5000000",
+      "speed=0.75x",
+      "progress=continue",
+      "frame=3",
+      "out_time_us=9000000",
+      "speed=N/A",
+    ].join("\n");
+    const got = parseProgress(text);
+    assert.equal(got.converted, 5000);
+    assert.equal(got.speed, 0.75);
+    assert.deepEqual(parseProgress("out_time_us=1000\nprogress=end\n"), { converted: 1, speed: 0 });
+    assert.deepEqual(parseProgress(""), { converted: 0, speed: 0 });
+  });
+
+  it("allows streaming from 4 seconds, with enough lead below real-time speed, or when done", () => {
+    assert.equal(playableStreamable(3999, 60000, 2, false), false);
+    assert.equal(playableStreamable(4000, 60000, 2, false), true);
+    assert.equal(playableStreamable(4000, 60000, 0, false), true);
+    assert.equal(playableStreamable(32999, 60000, 0.5, false), false);
+    assert.equal(playableStreamable(33000, 60000, 0.5, false), true);
+    assert.equal(playableStreamable(0, 2000, 0.2, true), true);
+  });
+});
+
+describe("playable status", () => {
+  it("reports waiting, converting with progress, and ready, then deletes the progress file", async () => {
+    await withLibrary(async (_home, dir, library, hashes) => {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((settle) => {
+        release = settle;
+      });
+      let started: () => void = () => undefined;
+      const jobStarted = new Promise<void>((settle) => {
+        started = settle;
+      });
+      let progressFile = "";
+      const playable = new Playable({
+        dir,
+        library,
+        run: async (_command, args) => {
+          const target = args[args.length - 1] ?? "";
+          progressFile = args[args.indexOf("-progress") + 1] ?? "";
+          writeFileSync(
+            progressFile,
+            "frame=10\nout_time_us=1000000\nspeed=0.80x\nprogress=continue\nout_time_us=2000000\n",
+          );
+          started();
+          await gate;
+          writeFileSync(target, "copy");
+          return new RunResult(0, "", "", false);
+        },
+      });
+      const a = hashes["a"] ?? "";
+      const b = hashes["b"] ?? "";
+      playable.request(a);
+      await jobStarted;
+      const converting = playable.status(a);
+      assert.equal(converting.state, "converting");
+      assert.equal(converting.converted, 1000);
+      assert.equal(converting.progress, 0.5);
+      assert.equal(converting.speed, 0.8);
+      assert.equal(converting.duration, 2000);
+      assert.equal(converting.streamable, false);
+      playable.request(b);
+      const waiting = playable.status(b);
+      assert.equal(waiting.state, "waiting");
+      assert.equal(waiting.progress, 0);
+      assert.equal(waiting.converted, 0);
+      assert.equal(waiting.streamable, false);
+      release();
+      await playable.whenIdle();
+      assert.equal(existsSync(progressFile), false);
+      const ready = playable.status(a);
+      assert.equal(ready.state, "ready");
+      assert.equal(ready.progress, 1);
+      assert.equal(ready.converted, 2000);
+      assert.equal(ready.streamable, true);
+    });
+  });
+
+  it("reports a native video as native and a failed copy as failed", async () => {
+    await withLibrary(async (_home, dir, library, hashes) => {
+      const playable = new Playable({
+        dir,
+        library,
+        log: () => undefined,
+        run: async () => new RunResult(1, "", "bad input", false),
+      });
+      const native = playable.status(hashes["h264"] ?? "");
+      assert.equal(native.state, "native");
+      assert.equal(native.progress, 1);
+      assert.equal(native.streamable, true);
+      const a = hashes["a"] ?? "";
+      playable.request(a);
+      await playable.whenIdle();
+      const failed = playable.status(a);
+      assert.equal(failed.state, "failed");
+      assert.equal(failed.progress, 0);
+      assert.equal(failed.streamable, false);
     });
   });
 });

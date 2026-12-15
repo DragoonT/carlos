@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -36,6 +36,8 @@ describe("the loopback server's playable video copies", () => {
   let hevc: string;
   let h264: string;
   let broken: string;
+  let statusVideo: string;
+  let streamVideo: string;
 
   before(async () => {
     root = mkdtempSync(join(tmpdir(), "carlos-playable-route-"));
@@ -48,7 +50,13 @@ describe("the loopback server's playable video copies", () => {
     writeFileSync(h264File, "the original h264 bytes");
     const brokenFile = join(home, "Videos", "broken.mp4");
     writeFileSync(brokenFile, "the original broken bytes");
+    const statusFile = join(home, "Videos", "status.mp4");
+    writeFileSync(statusFile, "the original status bytes");
+    const streamFile = join(home, "Videos", "stream.mp4");
+    writeFileSync(streamFile, "the original stream bytes");
     broken = hashFile(brokenFile);
+    statusVideo = hashFile(statusFile);
+    streamVideo = hashFile(streamFile);
     hevc = hashFile(hevcFile);
     h264 = hashFile(h264File);
     library = new Library({
@@ -67,12 +75,13 @@ describe("the loopback server's playable video copies", () => {
     });
     await library.scan();
     await library.probe();
-    library.setGrants("demo", [hevc, h264, broken]);
+    library.setGrants("demo", [hevc, h264, broken, statusVideo, streamVideo]);
     playable = new Playable({
       dir: state,
       library,
       run: async (_command, args) => {
-        if ((args[3] ?? "").endsWith("broken.mp4")) return new RunResult(1, "", "Invalid data found when processing input", false);
+        const source = args[args.indexOf("-i") + 1] ?? "";
+        if (source.endsWith("broken.mp4")) return new RunResult(1, "", "Invalid data found when processing input", false);
         writeFileSync(args[args.length - 1] ?? "", "the playable copy");
         return new RunResult(0, "", "", false);
       },
@@ -98,7 +107,12 @@ describe("the loopback server's playable video copies", () => {
     const host = "demo.apps.localhost:" + String(server.port);
     const waiting = await answer(server.port, host, "/.carlos/media/" + hevc);
     assert.equal(waiting.status, 503);
-    assert.equal(waiting.headers["retry-after"], "3");
+    assert.equal(waiting.headers["retry-after"], "1");
+    assert.match(String(waiting.headers["content-type"]), /^application\/json/);
+    assert.equal(waiting.headers["cache-control"], "no-store");
+    const waitingBody = JSON.parse(waiting.body.toString("utf8")) as Record<string, unknown>;
+    assert.equal(waitingBody.state, "converting");
+    assert.equal(waitingBody.streamable, false);
     await playable.whenIdle();
 
     const ready = await answer(server.port, host, "/.carlos/media/" + hevc);
@@ -124,6 +138,116 @@ describe("the loopback server's playable video copies", () => {
     const host = "demo.apps.localhost:" + String(server.port);
     assert.equal((await answer(server.port, host, "/.carlos/media/" + broken)).status, 503);
     await playable.whenIdle();
-    assert.equal((await answer(server.port, host, "/.carlos/media/" + broken)).status, 415);
+    const failed = await answer(server.port, host, "/.carlos/media/" + broken);
+    assert.equal(failed.status, 415);
+    assert.match(String(failed.headers["content-type"]), /^application\/json/);
+    const body = JSON.parse(failed.body.toString("utf8")) as Record<string, unknown>;
+    assert.equal(body.state, "failed");
+    assert.equal(body.streamable, false);
+  });
+
+  it("answers ?status as JSON for a native video and asks for an unplayable one's copy", async () => {
+    const host = "demo.apps.localhost:" + String(server.port);
+    const native = await answer(server.port, host, "/.carlos/media/" + h264 + "?status");
+    assert.equal(native.status, 200);
+    assert.match(String(native.headers["content-type"]), /^application\/json/);
+    assert.equal(native.headers["cache-control"], "no-store");
+    const nativeBody = JSON.parse(native.body.toString("utf8")) as Record<string, unknown>;
+    assert.equal(nativeBody.state, "native");
+    assert.equal(nativeBody.streamable, true);
+
+    const asked = await answer(server.port, host, "/.carlos/media/" + statusVideo + "?status");
+    assert.equal(asked.status, 200);
+    const askedBody = JSON.parse(asked.body.toString("utf8")) as Record<string, unknown>;
+    assert.ok(askedBody.state === "converting" || askedBody.state === "waiting");
+    assert.equal(askedBody.codec, "H.265 / HEVC");
+    await playable.whenIdle();
+    const ready = await answer(server.port, host, "/.carlos/media/" + statusVideo + "?status");
+    assert.equal(ready.status, 200);
+    const readyBody = JSON.parse(ready.body.toString("utf8")) as Record<string, unknown>;
+    assert.equal(readyBody.state, "ready");
+    assert.equal(readyBody.progress, 1);
+  });
+
+  it("streams a copy from the temp file as bytes are appended, and ends when the job does", async () => {
+    const host = "demo.apps.localhost:" + String(server.port);
+    const folder = join(state, "library", "playable");
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((settle) => {
+      release = settle;
+    });
+    let progressFile = "";
+    const controlled = new Playable({
+      dir: state,
+      library,
+      run: async (_command, args) => {
+        const target = args[args.length - 1] ?? "";
+        progressFile = args[args.indexOf("-progress") + 1] ?? "";
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(target, "first-part");
+        writeFileSync(progressFile, "out_time_us=5000000\nspeed=2.00x\nprogress=continue\n");
+        await gate;
+        appendFileSync(target, "-second-part");
+        writeFileSync(progressFile, "out_time_us=10000000\nspeed=1.50x\nprogress=end\n");
+        return new RunResult(0, "", "", false);
+      },
+      log: () => undefined,
+    });
+    setPlayable(controlled);
+    try {
+      const received: Buffer[] = [];
+      let statusCode = 0;
+      let headers: IncomingHttpHeaders = {};
+      let firstData: () => void = () => undefined;
+      const gotFirst = new Promise<void>((settle) => {
+        firstData = settle;
+      });
+      let ended: () => void = () => undefined;
+      const finished = new Promise<void>((settle) => {
+        ended = settle;
+      });
+      const req = httpRequest(
+        {
+          host: "127.0.0.1",
+          port: server.port,
+          path: "/.carlos/media/" + streamVideo,
+          method: "GET",
+          headers: { host },
+        },
+        (res) => {
+          statusCode = res.statusCode ?? 0;
+          headers = res.headers;
+          res.on("data", (chunk: Buffer) => {
+            received.push(chunk);
+            firstData();
+          });
+          res.on("end", () => ended());
+        },
+      );
+      req.on("error", () => ended());
+      req.end();
+      await gotFirst;
+      assert.equal(statusCode, 200);
+      assert.equal(headers["content-type"], "video/mp4");
+      assert.equal(headers["cache-control"], "no-store");
+      assert.equal(headers["content-length"], undefined);
+      assert.equal(headers["accept-ranges"], undefined);
+      assert.equal(Buffer.concat(received).toString("utf8"), "first-part");
+
+      const part = await answer(server.port, host, "/.carlos/media/" + streamVideo, { range: "bytes=6-9" });
+      assert.equal(part.status, 206);
+      assert.equal(part.body.toString("utf8"), "part");
+
+      const tooFar = await answer(server.port, host, "/.carlos/media/" + streamVideo, { range: "bytes=100-" });
+      assert.equal(tooFar.status, 503);
+      assert.equal(tooFar.headers["retry-after"], "1");
+
+      release();
+      await finished;
+      assert.equal(Buffer.concat(received).toString("utf8"), "first-part-second-part");
+      assert.equal(existsSync(progressFile), false);
+    } finally {
+      setPlayable(playable);
+    }
   });
 });

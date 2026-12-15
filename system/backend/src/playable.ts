@@ -1,11 +1,12 @@
 /**
  * @file Playable copies of videos Chromium cannot decode: an HEVC (or other unsupported) video is
- * re-encoded once with ffmpeg into an H.264 MP4 under `<state>/library/playable/<hash>.mp4`, one
- * job at a time, while the page asks again. A newly asked hash goes to the front of the queue; a
- * timeout grows with the video's duration; a failed hash is not tried again until the next start.
- * The folder is kept under a size cap by dropping the least recently served copies.
+ * re-encoded once with ffmpeg into a fragmented H.264 MP4 under `<state>/library/playable/<hash>.mp4`,
+ * one job at a time, while the page watches its progress and plays the part written so far. A newly
+ * asked hash goes to the front of the queue; a timeout grows with the video's duration; a failed
+ * hash is not tried again until the next start. The folder is kept under a size cap by dropping the
+ * least recently served copies.
  */
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { run as defaultRun, type Runner } from "../host/run.ts";
 import type { Library } from "./library.ts";
@@ -43,10 +44,87 @@ export const playableCodec = (codec: string): boolean => {
 export const playableTimeoutMs = (durationMs: number): number =>
   TIMEOUT_FLOOR_MS + Math.round((Math.max(0, durationMs) / 1000) * TIMEOUT_PER_SECOND_MS) + TIMEOUT_MARGIN_MS;
 
-/** The ffmpeg arguments that make an H.264 copy of `source` at `target`. */
-export const playableArgs = (source: string, target: string): string[] => [
+/** A progress report parsed from ffmpeg's `-progress` file. */
+export interface PlayableProgress {
+  /** How far ffmpeg has encoded, in ms. */
+  converted: number;
+  /** The encoding speed, as a multiple of real time; 0 when unknown. */
+  speed: number;
+}
+
+/** A video's place in the playable-copy pipeline, with how far its conversion has got. */
+export interface PlayableStatus {
+  /** `native` plays as it is, `ready` has a finished copy, `converting` is running, `waiting` is queued, `failed` could not be made. */
+  state: string;
+  /** The codec the library read for the source. */
+  codec: string;
+  /** The part converted so far, 0..1. */
+  progress: number;
+  /** How many milliseconds are converted. */
+  converted: number;
+  /** The video's duration in ms. */
+  duration: number;
+  /** The measured encoding speed; 0 when unknown. */
+  speed: number;
+  /** Whether the copy can be played from the start while it is still being written. */
+  streamable: boolean;
+}
+
+const speedOf = (value: string): number => {
+  const trimmed = value.trim();
+  if (!trimmed.endsWith("x")) return 0;
+  const speed = Number(trimmed.slice(0, trimmed.length - 1));
+  return Number.isFinite(speed) && speed >= 0 ? speed : 0;
+};
+
+/** Parse ffmpeg's `-progress` text: the last complete block, ignoring one still being written. */
+export const parseProgress = (text: string): PlayableProgress => {
+  let converted = 0;
+  let speed = 0;
+  let blockConverted = 0;
+  let blockSpeed = 0;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (line.length === 0) continue;
+    const eq = line.indexOf("=");
+    if (eq < 0) continue;
+    const key = line.slice(0, eq);
+    const value = line.slice(eq + 1);
+    if (key === "out_time_us") {
+      const us = Number(value);
+      if (Number.isFinite(us) && us >= 0) blockConverted = Math.round(us / 1000);
+    } else if (key === "speed") {
+      blockSpeed = speedOf(value);
+    } else if (key === "progress" && (value === "continue" || value === "end")) {
+      converted = blockConverted;
+      speed = blockSpeed;
+      blockConverted = 0;
+      blockSpeed = 0;
+    }
+  }
+  return { converted, speed };
+};
+
+/** Whether a copy can start playing: 4 s encoded, and with a slow encoder enough lead to stay ahead. */
+export const playableStreamable = (
+  converted: number,
+  duration: number,
+  speed: number,
+  finished: boolean,
+): boolean => {
+  if (finished) return true;
+  if (converted < 4000) return false;
+  if (speed > 0 && speed < 1) return converted >= (1 - speed) * duration + 3000;
+  return true;
+};
+
+/** The ffmpeg arguments that make a fragmented H.264 copy of `source` at `target`, reporting progress in `progress`. */
+export const playableArgs = (source: string, target: string, progress: string): string[] => [
   "-nostdin",
   "-y",
+  "-progress",
+  progress,
+  "-nostats",
   "-i",
   source,
   "-map",
@@ -63,12 +141,14 @@ export const playableArgs = (source: string, target: string): string[] => [
   "yuv420p",
   "-vf",
   PLAYABLE_SCALE,
+  "-g",
+  "60",
   "-c:a",
   "aac",
   "-b:a",
   "160k",
   "-movflags",
-  "+faststart",
+  "+frag_keyframe+empty_moov+default_base_moof",
   target,
 ];
 
@@ -93,6 +173,7 @@ export class Playable {
   private running: boolean;
   private served: Map<string, number>;
   private servedSeq: number;
+  private active: string | null;
 
   constructor(options: PlayableOptions) {
     this.library = options.library;
@@ -106,6 +187,7 @@ export class Playable {
     this.running = false;
     this.served = new Map();
     this.servedSeq = 0;
+    this.active = null;
   }
 
   /** The copy's path when it is there, touched as recently served; null otherwise. */
@@ -125,9 +207,87 @@ export class Playable {
     return this.failed.has(hash);
   }
 
+  /** The temporary file a job writes before renaming it into place. */
+  partialPath(hash: string): string {
+    return this.tempPath(hash);
+  }
+
+  /** Where this hash's copy stands, reading ffmpeg's progress file when its job is running. */
+  status(hash: string): PlayableStatus {
+    const video = this.library.videoOf(hash);
+    if (video === null) {
+      return {
+        state: "native",
+        codec: "",
+        progress: 1,
+        converted: 0,
+        duration: 0,
+        speed: 0,
+        streamable: true,
+      };
+    }
+    const duration = video.duration;
+    if (playableCodec(video.codec)) {
+      return {
+        state: "native",
+        codec: video.codec,
+        progress: 1,
+        converted: duration,
+        duration,
+        speed: 0,
+        streamable: true,
+      };
+    }
+    if (this.ready(hash) !== null) {
+      return {
+        state: "ready",
+        codec: video.codec,
+        progress: 1,
+        converted: duration,
+        duration,
+        speed: 0,
+        streamable: true,
+      };
+    }
+    if (this.failed.has(hash)) {
+      return {
+        state: "failed",
+        codec: video.codec,
+        progress: 0,
+        converted: 0,
+        duration,
+        speed: 0,
+        streamable: false,
+      };
+    }
+    if (this.active === hash) {
+      const parsed = this.readProgress(hash);
+      const progress = duration > 0 ? Math.min(1, Math.max(0, parsed.converted / duration)) : 0;
+      return {
+        state: "converting",
+        codec: video.codec,
+        progress,
+        converted: parsed.converted,
+        duration,
+        speed: parsed.speed,
+        streamable: playableStreamable(parsed.converted, duration, parsed.speed, false),
+      };
+    }
+    return {
+      state: "waiting",
+      codec: video.codec,
+      progress: 0,
+      converted: 0,
+      duration,
+      speed: 0,
+      streamable: false,
+    };
+  }
+
   /** Ask for a playable copy: put the hash at the front of the queue and start the worker. */
   request(hash: string): void {
     if (this.failed.has(hash)) return;
+    if (this.active === hash) return;
     if (this.ready(hash) !== null) return;
     const at = this.queue.indexOf(hash);
     if (at >= 0) this.queue.splice(at, 1);
@@ -159,6 +319,20 @@ export class Playable {
     return join(this.folder, hash + ".tmp.mp4");
   }
 
+  private progressPath(hash: string): string {
+    return join(this.folder, hash + ".progress");
+  }
+
+  private readProgress(hash: string): PlayableProgress {
+    let text = "";
+    try {
+      text = readFileSync(this.progressPath(hash), "utf8");
+    } catch {
+      return { converted: 0, speed: 0 };
+    }
+    return parseProgress(text);
+  }
+
   private touch(hash: string): void {
     this.servedSeq += 1;
     this.served.set(hash, this.servedSeq);
@@ -188,10 +362,13 @@ export class Playable {
     }
     const target = this.copyPath(hash);
     const temp = this.tempPath(hash);
+    const progress = this.progressPath(hash);
+    this.active = hash;
     try {
       mkdirSync(this.folder, { recursive: true });
       rmSync(temp, { force: true });
-      const result = await this.run("ffmpeg", playableArgs(video.path, temp), {
+      rmSync(progress, { force: true });
+      const result = await this.run("ffmpeg", playableArgs(video.path, temp, progress), {
         timeoutMs: playableTimeoutMs(video.duration),
       });
       if (result.code !== 0) {
@@ -212,6 +389,9 @@ export class Playable {
       rmSync(temp, { force: true });
       const why = error instanceof Error ? error.message : String(error);
       this.fail(hash, why);
+    } finally {
+      this.active = null;
+      rmSync(progress, { force: true });
     }
   }
 
