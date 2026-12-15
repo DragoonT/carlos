@@ -644,3 +644,31 @@ fewer, round 4 ten more, apps having been opened):
 
 About 40 MiB less at rest, and the backend's start no longer reaches 160 MiB. Speed not measured.
 The phone was put back to `always`.
+
+## Making an HEVC video playable on the phone (2026-12-15)
+
+Alpine's Chromium plays no HEVC (H.265), the codec of an iPhone's and most Android phones' videos,
+so the backend makes an H.264 copy (`system/backend/src/playable.ts`). The Redmi Note 9 Pro has
+Qualcomm's video engine (`qcom-venus-decoder` and `-encoder`, GStreamer's `v4l2h265dec` and
+`v4l2h264enc`). Each path below is the backend's own command (generated from `gstArgs` and
+`playableArgs`), on a 12 s clip with sound (GStreamer's `testsrc2`, which encodes more easily than a
+camera's footage), on battery with the screen on, ten seconds between runs. Power is the battery's
+`current_now` × `voltage_now` sampled twice a second, less 374 mW measured at idle for 30 s before;
+temperature the hottest thermal zone.
+
+| | Time for 12 s | CPU (8 cores) | Above idle | Energy above idle | Peak |
+|---|---|---|---|---|---|
+| 1080p, hardware (GStreamer) | 4.9 s (2.4× real time) | 26% | +227 mW | 0.31 mWh | 37.0 °C |
+| 1080p, software (ffmpeg, libx264 veryfast) | 9.5 s (1.3×) | 66% | +900 mW | 2.38 mWh | 50.1 °C |
+| 4K to 1080p, hardware | 13.8 s (0.87×) | 19% | +380 mW | 1.46 mWh | 39.2 °C |
+| 4K to 1080p, software | 12.8 s (0.94×) | 93% | +1204 mW | 4.29 mWh | 57.8 °C |
+| 1080p played natively (GStreamer, `waylandsink` fullscreen) | real time | 7% | +22 mW | 0.08 mWh | 37.8 °C |
+
+Per hour of video, against the battery's 5020 mAh (about 19.3 Wh): 1080p in hardware about 93 mWh
+(0.5% of the battery), in software about 714 mWh (3.7%); 4K in hardware about 440 mWh (2.3%), in
+software about 1290 mWh (6.7%), and at 58 °C after 13 s a long software job would throttle. Played
+natively instead of converted, an hour costs about 24 mWh. The hardware path is the backend's for
+HEVC where the elements exist, ffmpeg in software elsewhere and as its fallback. 4K converts a little
+slower than it plays, so streaming waits for the lead `playableStreamable` asks (about 11 s for a
+minute of video). Not yet measured: a real iPhone video (10-bit HDR, whose decode the hardware may
+not take) and HEIC pictures (`heif-dec` was not installed).
