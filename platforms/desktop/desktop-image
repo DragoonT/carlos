@@ -207,10 +207,12 @@ if vm_in user 'getent passwd alpine >/dev/null'; then
   echo "the cloud image's alpine account is still there; carlOS may log it in instead of user" >&2
 fi
 
-# carlOS's repository, and a current expat before anything links dbus.
+# carlOS's repositories (its own and the devices', as carlos's install writes them), and a current
+# expat before anything links dbus.
 vm_in user 'doas mkdir -p /etc/apk/keys'
 vm_in user 'doas sh -c "cat > /etc/apk/keys/carlos-packages.rsa.pub"' < "$here/distribution/keys/carlos-packages.rsa.pub"
 vm_in user "grep -q '^https://packages.trycarlos.dev/' /etc/apk/repositories 2>/dev/null || echo '$repo_path' | doas tee -a /etc/apk/repositories >/dev/null"
+vm_in user "grep -qxF '$repo/alpine/$alpine_branch/devices' /etc/apk/repositories 2>/dev/null || echo '$repo/alpine/$alpine_branch/devices' | doas tee -a /etc/apk/repositories >/dev/null"
 vm_in user 'doas apk update -q && doas apk add -u -q expat'
 # carlos up to 0.6.4 asks for pipewire-spa-libcamera, a postmarketOS package; Alpine has the camera's
 # PipeWire plugin in pipewire-libs, so on Alpine a virtual package of that name stands for it.

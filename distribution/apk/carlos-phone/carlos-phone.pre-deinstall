@@ -1,10 +1,9 @@
 #!/bin/sh
 # The firewall rules the setup writes for a development image are not package files, so apk would
 # leave them behind: remove them, or a phone that is no longer a development image would keep SSH
-# and USB open. 01_wwan.nft is the package's and goes with it. The repository line and the
-# ModemManager D-Bus file are not package files either.
+# and USB open. 01_wwan.nft is the package's and goes with it. The ModemManager D-Bus file is
+# not a package file either; the repository lines leave with carlos.
 rm -f /etc/nftables.d/50_carlos_ssh.nft /etc/nftables.d/60_carlos_usb.nft
 rc-service nftables reload >/dev/null 2>&1 || true
-sed -i '\#^https://packages.trycarlos.dev/#d' /etc/apk/repositories
 rm -f /usr/local/share/dbus-1/system-services/org.freedesktop.ModemManager1.service
 exit 0

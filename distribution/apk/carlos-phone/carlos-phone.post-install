@@ -4,15 +4,8 @@
 # post-upgrade did and does all their post-install again: every step below is idempotent. The old
 # packages' pre-deinstall, which would remove the repository line, the D-Bus file and the firewall
 # rules, does not run on an upgrade.
-# carlOS's package repository and the devices repository, for the Alpine release this system is
-# built on (postmarketOS v26.06 is Alpine 3.24), each line unless that exact line is already listed.
-release=$(cut -d. -f1,2 /etc/alpine-release)
-grep -qxF "https://packages.trycarlos.dev/alpine/v$release/carlos" /etc/apk/repositories 2>/dev/null ||
-  echo "https://packages.trycarlos.dev/alpine/v$release/carlos" >> /etc/apk/repositories
-grep -qxF "https://packages.trycarlos.dev/alpine/v$release/devices" /etc/apk/repositories 2>/dev/null ||
-  echo "https://packages.trycarlos.dev/alpine/v$release/devices" >> /etc/apk/repositories
 # UPower suspends the phone at a critical battery, where its default would hibernate or power off:
-# powering off on a charger boot-looped (devices/xiaomi-excalibur/charging); UPower reads only its
+# powering off on a charger boot-looped (xiaomi-excalibur/charging in github.com/trycarlos/devices); UPower reads only its
 # main file for this.
 conf=/etc/UPower/UPower.conf
 if [ -f "$conf" ]; then

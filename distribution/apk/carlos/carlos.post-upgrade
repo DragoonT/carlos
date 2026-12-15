@@ -3,6 +3,14 @@
 # updated from a version before carlos-root (0.2.0) would get the helper's files without its group,
 # its folders or its service, and Settings › Updates would have nothing behind it. Everything below
 # is safe to run again.
+# carlOS's two package repositories, on every carlOS (a phone or a PC): its own, and the devices'
+# (kernels and the packages a device needs, published by github.com/trycarlos/devices). Each line
+# is added when it is missing; carlos-root's channel switch rewrites only the first.
+release=$(cut -d. -f1,2 /etc/alpine-release)
+for repository in carlos devices; do
+  line="https://packages.trycarlos.dev/alpine/v$release/$repository"
+  grep -qE "^$line(/testing)?/?\$" /etc/apk/repositories 2>/dev/null || echo "$line" >> /etc/apk/repositories
+done
 # What carlOS's session needs running (OpenRC): the system bus and elogind (seats, power,
 # brightness), and greetd to start the session.
 for service in dbus elogind greetd; do rc-update add "$service" default >/dev/null 2>&1; done

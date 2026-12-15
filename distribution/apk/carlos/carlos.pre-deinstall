@@ -1,0 +1,4 @@
+#!/bin/sh
+# carlOS's package repositories leave with carlos (carlos.post-install added them).
+sed -i '\#^https://packages.trycarlos.dev/#d' /etc/apk/repositories 2>/dev/null
+exit 0

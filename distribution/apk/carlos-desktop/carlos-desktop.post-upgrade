@@ -1,8 +1,5 @@
 #!/bin/sh
 # An upgrade does what an install does: apk runs post-install only on a first install, so this runs
-# the same idempotent steps (the repository line and the runlevels).
-release=$(cut -d. -f1,2 /etc/alpine-release)
-grep -q '^https://packages.trycarlos.dev/' /etc/apk/repositories 2>/dev/null ||
-  echo "https://packages.trycarlos.dev/alpine/v$release/carlos" >> /etc/apk/repositories
+# the same idempotent steps (the runlevels).
 /usr/lib/carlos/carlos-desktop-setup
 exit 0

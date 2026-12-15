@@ -473,6 +473,25 @@ describe("carlos-root", () => {
     });
   });
 
+  it("keeps the devices repository line when the channel changes", () => {
+    withTree((tree) => {
+      writeFileSync(
+        tree.repositories,
+        "https://packages.trycarlos.dev/alpine/v3.24/carlos\nhttps://packages.trycarlos.dev/alpine/v3.24/devices\n",
+      );
+      run(tree, "channel-testing");
+      assert.equal(
+        readFileSync(tree.repositories, "utf8"),
+        "https://packages.trycarlos.dev/alpine/v3.24/devices\nhttps://packages.trycarlos.dev/alpine/v3.24/carlos/testing\n",
+      );
+      run(tree, "channel-stable");
+      assert.equal(
+        readFileSync(tree.repositories, "utf8"),
+        "https://packages.trycarlos.dev/alpine/v3.24/devices\nhttps://packages.trycarlos.dev/alpine/v3.24/carlos\n",
+      );
+    });
+  });
+
   it("switches the carlOS repository line between stable and testing", () => {
     withTree((tree) => {
       writeFileSync(

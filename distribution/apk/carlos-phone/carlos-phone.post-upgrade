@@ -1,12 +1,7 @@
 #!/bin/sh
 # An upgrade does what an install does: apk runs post-install only on a first install, so this runs
-# the same idempotent steps (the repository line, UPower, ModemManager's D-Bus file, the services,
+# the same idempotent steps (UPower, ModemManager's D-Bus file, the services,
 # and the runlevels and files carlOS's base needs).
-release=$(cut -d. -f1,2 /etc/alpine-release)
-grep -qxF "https://packages.trycarlos.dev/alpine/v$release/carlos" /etc/apk/repositories 2>/dev/null ||
-  echo "https://packages.trycarlos.dev/alpine/v$release/carlos" >> /etc/apk/repositories
-grep -qxF "https://packages.trycarlos.dev/alpine/v$release/devices" /etc/apk/repositories 2>/dev/null ||
-  echo "https://packages.trycarlos.dev/alpine/v$release/devices" >> /etc/apk/repositories
 conf=/etc/UPower/UPower.conf
 if [ -f "$conf" ]; then
   sed -i 's/^CriticalPowerAction=.*/CriticalPowerAction=Suspend/' "$conf"

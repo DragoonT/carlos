@@ -9,7 +9,7 @@
 # brings carlOS's base and the phone's own services instead.
 pkgname=carlos-desktop
 pkgver=0.1.0
-pkgrel=0
+pkgrel=1
 pkgdesc="carlOS, a Linux distribution for phones and PCs: a desktop on Alpine (experimental)"
 url="https://trycarlos.dev"
 arch="noarch"

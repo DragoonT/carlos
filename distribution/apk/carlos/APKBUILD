@@ -98,6 +98,7 @@ subpackages="
 install="
 	$pkgname.post-install
 	$pkgname.post-upgrade
+	$pkgname.pre-deinstall
 	$pkgname-autologin.post-install
 	$pkgname-autologin.pre-deinstall
 	"
