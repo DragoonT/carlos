@@ -239,7 +239,7 @@ What it showed a real port needs:
 
 ## Moving them into the open
 
-- The packages are MIT (`studio/package.json`). Before they are published: the templates' default
+- The packages are AGPL-3.0-or-later (`studio/package.json`). Before they are published: the templates' default
   photos (`templates/defaults/*.jpg`) and thumbnails need their licences checked and written beside
   them, as `design/assets/CREDITS.md` does; the vendored modules keep their own licences
   (mediabunny, lottie-web, ffmpeg.wasm), named in each app.

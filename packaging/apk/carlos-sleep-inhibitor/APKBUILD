@@ -12,7 +12,7 @@ pkgrel=0
 pkgdesc="carlOS's session holds sleep during upgrades and ssh logins, in place of postmarketOS's sleep-inhibitor"
 url="https://trycarlos.dev"
 arch="noarch"
-license="MIT"
+license="AGPL-3.0-or-later"
 depends="carlos !sleep-inhibitor-openrc"
 provides="sleep-inhibitor=99"
 options="!check"

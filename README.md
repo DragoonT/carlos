@@ -147,4 +147,4 @@ Phones, apps, guide fixes and scripts are welcome, including a phone that can't 
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The projects this builds on (Alpine Linux, postmarketOS, Ubuntu Touch, U-Boot, the Linux kernel, tqftpserv and others) have their own licenses. This repository contains no firmware: vendor firmware is proprietary and stays on your own machine.
+GNU Affero General Public License, version 3 or any later version (AGPL-3.0-or-later), see [LICENSE](LICENSE); until 2026-12-15 it was MIT, and what was released under MIT stays so. The projects this builds on (Alpine Linux, postmarketOS, Ubuntu Touch, U-Boot, the Linux kernel, tqftpserv and others) have their own licenses. This repository contains no firmware: vendor firmware is proprietary and stays on your own machine.

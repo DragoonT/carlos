@@ -63,4 +63,4 @@ The projects this builds on have their own rules. postmarketOS forbids contribut
 
 ## License
 
-Contributions are under the repository's [MIT license](LICENSE).
+Contributions are under the repository's license, the [GNU Affero General Public License, version 3 or later](LICENSE).

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
   "description": "The portable Studio core: a timeline, clips, animations, filters, fonts, templates, the studio/0.1 format and in-page rendering, shared by carlOS's creator apps.",
   "exports": {
     ".": {

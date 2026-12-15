@@ -6,7 +6,7 @@ format validator, asset helpers, and an in-page renderer. It is the part of Stud
 not draw a view or own a controller, shared by carlOS's creator apps (Video, Image, Carousel,
 Audio).
 
-It came from light-private's `@lightstart/studio` core on 2026-12-14. The package is MIT, as
+It came from light-private's `@lightstart/studio` core on 2026-12-14. The package is AGPL-3.0-or-later, as
 its `package.json` says; the vendored modules keep their own licences.
 
 The modules are JavaScript with JSDoc types, as `@lightstart/components` is. Shared shapes

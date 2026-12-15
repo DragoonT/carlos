@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
   "description": "Instagram professional accounts for carlOS's Posts: the Graph client, the publish pipeline, the worker the person deploys to Cloudflare, and Posts' provider over it.",
   "exports": {
     ".": "./index.js",
