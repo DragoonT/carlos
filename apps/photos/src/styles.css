@@ -206,6 +206,13 @@ body {
   background: #000;
 }
 
+/* A video's own controls sit at its foot: on a phone, the video keeps clear of the date above and
+   the command band below, which drew Info over its play button and timeline. */
+:root[data-size="compact"] :where(photos-viewer, photos-viewer *).pv-slide:has(> .pv-video) {
+  padding-block: 72px 104px;
+  box-sizing: border-box;
+}
+
 :where(photos-viewer, photos-viewer *).pv-video-note {
   position: absolute;
   inset-inline: var(--layout-margin, 16px);

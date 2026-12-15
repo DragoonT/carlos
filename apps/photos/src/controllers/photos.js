@@ -16,7 +16,7 @@ import photo from "../models/photo.js";
 import { batchNames, gridEntries, picturePath, posterMap, THUMB_BATCH } from "../lib/photos.js";
 
 /** @import { PhotoEntry } from "../lib/photos.js" */
-/** @typedef {{ request: (method: string, args?: unknown) => Promise<unknown>, ready: Promise<unknown>, can: (name: string) => boolean }} Carlos */
+/** @typedef {{ request: (method: string, args?: unknown) => Promise<unknown>, ready: Promise<unknown>, can: (name: string) => boolean, on: (name: string, fn: (value: unknown) => void) => () => void }} Carlos */
 /** @typedef {{ hash: string, kind: "image" | "video" | "audio", name: string, title: string, tags: string[], width?: number, height?: number, duration?: number, size: number, added: number, url: string }} LibraryItem */
 /** @typedef {PhotoEntry & { kind: "image" | "video", title: string, duration: number, hash: string, url: string, tags: string[], inLibrary: boolean }} GridEntry */
 
@@ -74,6 +74,8 @@ class Photos extends Controller {
   _posterTimer = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _searchTimer = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _changedTimer = null;
 
 
   constructor() {
@@ -91,6 +93,8 @@ class Photos extends Controller {
       this._posterTimer = null;
       if (this._searchTimer !== null) clearTimeout(this._searchTimer);
       this._searchTimer = null;
+      if (this._changedTimer !== null) clearTimeout(this._changedTimer);
+      this._changedTimer = null;
     });
     return (async () => {
       const carlos = await this.host();
@@ -99,6 +103,9 @@ class Photos extends Controller {
           await carlos.ready;
         } catch {}
       if (carlos !== null) this.libraryMode.value = this._libraryServed(carlos);
+      // The library tells when it changes, a new video's duration found in the background too:
+      // the list is read again, once for a burst.
+      if (carlos !== null) this.$own(carlos.on("library.changed", () => this._libraryChanged()));
       await this.refresh();
       this.ready.value = true;
     })();
@@ -113,6 +120,26 @@ class Photos extends Controller {
   _libraryServed(carlos) {
     const dev = typeof globalThis !== "undefined" && Reflect.get(globalThis, "__dev") !== undefined;
     return dev || carlos.can("library:all");
+  }
+
+  _libraryChanged() {
+    if (!this.libraryMode.value) return;
+    if (this._changedTimer !== null) clearTimeout(this._changedTimer);
+    this._changedTimer = setTimeout(() => {
+      this._changedTimer = null;
+      void this._readLibrary();
+    }, 500);
+  }
+
+  /** The library's items, read again without a scan. */
+  async _readLibrary() {
+    const carlos = await this.host();
+    if (carlos === null) return;
+    try {
+      const answer = await carlos.request("library.list", [{ limit: 200 }]);
+      const record = answer !== null && typeof answer === "object" ? /** @type {{ items?: unknown }} */ (answer) : {};
+      if (Array.isArray(record.items)) this.libraryItems.value = record.items.filter(isItem);
+    } catch {}
   }
 
   async refresh() {
