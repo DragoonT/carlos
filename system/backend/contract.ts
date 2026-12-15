@@ -1641,12 +1641,16 @@ export interface BluetoothAppDisconnectedEvent {
 export interface BluetoothState {
   /** A controller exists and BlueZ answers. */
   available: boolean;
+  /** Whether this machine has Bluetooth at all (an rfkill entry, hci devices or BlueZ installed). */
+  present: boolean;
   powered: boolean;
   /** What other devices see ("carlOS", the hostname by default). */
   name: string;
   /** Only while Add a device is open. */
   scanning: boolean;
   devices: BluetoothDevice[];
+  /** Why Bluetooth is not available, in plain words; empty while it is. */
+  reason: string;
 }
 
 /** One device BlueZ knows. */

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
-import { Bluetooth, kindOfDevice, type BluetoothAgentControl } from "../src/bluetooth.ts";
+import { BLUETOOTH_REASONS, Bluetooth, kindOfDevice, type BluetoothAgentControl } from "../src/bluetooth.ts";
 import type { BusCall, BusMonitor, BusRead } from "../src/heart.ts";
 import type { BluetoothState } from "../contract.ts";
 
@@ -243,22 +246,164 @@ describe("the system's Bluetooth", () => {
   });
 
   it("answers unavailable and a plain reason on a machine without BlueZ", async () => {
-    const bus = new FakeBus();
-    bus.offline = true;
-    const agent = new FakeAgent(bus);
-    const bluetooth = new Bluetooth({ call: bus.call, read: bus.read, monitor: bus.monitor, agent });
-    assert.deepEqual(await bluetooth.state(), { available: false, powered: false, name: "", scanning: false, devices: [] });
-    assert.deepEqual(await bluetooth.setPowered(true), { ok: false, reason: "Bluetooth is not available", state: await bluetooth.state() });
-    const setName = await bluetooth.setName("carlOS");
-    assert.equal(setName.ok, false);
-    assert.equal(setName.reason, "Bluetooth is not available");
-    const scan = await bluetooth.scan(true);
-    assert.equal(scan.ok, false);
-    assert.equal(scan.reason, "Bluetooth is not available");
-    for (const result of [await bluetooth.pair(HEADSET), await bluetooth.connect(HEADSET), await bluetooth.disconnect(HEADSET), await bluetooth.forget(HEADSET)]) {
-      assert.deepEqual(result, { ok: false, reason: "Bluetooth is not available" });
+    const root = mkdtempSync(join(tmpdir(), "carlos-bluetooth-"));
+    try {
+      const requests = join(root, "requests");
+      const service = join(root, "bluetooth.service");
+      writeFileSync(service, "");
+      const bus = new FakeBus();
+      bus.offline = true;
+      const agent = new FakeAgent(bus);
+      const bluetooth = new Bluetooth({
+        call: bus.call,
+        read: bus.read,
+        monitor: bus.monitor,
+        agent,
+        requestsDir: requests,
+        rfkillDir: join(root, "rfkill"),
+        bluetoothClassDir: join(root, "class"),
+        bluetoothServiceFile: service,
+        upWaitMs: 10,
+        upPollMs: 5,
+      });
+      assert.deepEqual(await bluetooth.state(), {
+        available: false,
+        present: true,
+        powered: false,
+        name: "",
+        scanning: false,
+        devices: [],
+        reason: BLUETOOTH_REASONS.service,
+      });
+      const powered = await bluetooth.setPowered(true);
+      assert.deepEqual(powered, { ok: false, reason: BLUETOOTH_REASONS.service, state: await bluetooth.state() });
+      assert.equal(existsSync(join(requests, "bluetooth-up")), true, "turning it on asked carlos-root");
+      const setName = await bluetooth.setName("carlOS");
+      assert.equal(setName.ok, false);
+      assert.equal(setName.reason, "Bluetooth is not available");
+      const scan = await bluetooth.scan(true);
+      assert.equal(scan.ok, false);
+      assert.equal(scan.reason, "Bluetooth is not available");
+      for (const result of [await bluetooth.pair(HEADSET), await bluetooth.connect(HEADSET), await bluetooth.disconnect(HEADSET), await bluetooth.forget(HEADSET)]) {
+        assert.deepEqual(result, { ok: false, reason: "Bluetooth is not available" });
+      }
+      assert.equal(agent.started, 0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
-    assert.equal(agent.started, 0);
+  });
+
+  it("tells a blocked adapter, a missing service and a missing controller apart", async () => {
+    const root = mkdtempSync(join(tmpdir(), "carlos-bluetooth-"));
+    try {
+      const service = join(root, "bluetooth.service");
+      writeFileSync(service, "");
+      const rfkill = join(root, "rfkill");
+      mkdirSync(join(rfkill, "rfkill0"), { recursive: true });
+      writeFileSync(join(rfkill, "rfkill0", "type"), "bluetooth\n");
+      writeFileSync(join(rfkill, "rfkill0", "soft"), "1\n");
+      writeFileSync(join(rfkill, "rfkill0", "hard"), "0\n");
+      const classDir = join(root, "class");
+
+      const blockedBus = new FakeBus();
+      blockedBus.objects = {};
+      const blocked = new Bluetooth({
+        call: blockedBus.call,
+        read: blockedBus.read,
+        monitor: blockedBus.monitor,
+        agent: new FakeAgent(blockedBus),
+        rfkillDir: rfkill,
+        bluetoothClassDir: classDir,
+        bluetoothServiceFile: service,
+      });
+      const blockedState = await blocked.state();
+      assert.equal(blockedState.available, false);
+      assert.equal(blockedState.present, true);
+      assert.equal(blockedState.reason, BLUETOOTH_REASONS.blocked);
+
+      const offlineBus = new FakeBus();
+      offlineBus.offline = true;
+      const offline = new Bluetooth({
+        call: offlineBus.call,
+        read: offlineBus.read,
+        monitor: offlineBus.monitor,
+        agent: new FakeAgent(offlineBus),
+        rfkillDir: join(root, "no-rfkill"),
+        bluetoothClassDir: classDir,
+        bluetoothServiceFile: service,
+      });
+      const offlineState = await offline.state();
+      assert.equal(offlineState.available, false);
+      assert.equal(offlineState.reason, BLUETOOTH_REASONS.service);
+
+      const noControllerBus = new FakeBus();
+      noControllerBus.objects = {};
+      const noController = new Bluetooth({
+        call: noControllerBus.call,
+        read: noControllerBus.read,
+        monitor: noControllerBus.monitor,
+        agent: new FakeAgent(noControllerBus),
+        rfkillDir: join(root, "no-rfkill"),
+        bluetoothClassDir: classDir,
+        bluetoothServiceFile: service,
+      });
+      const noneState = await noController.state();
+      assert.equal(noneState.available, false);
+      assert.equal(noneState.present, true, "the installed service keeps the machine's Bluetooth present");
+      assert.equal(noneState.reason, BLUETOOTH_REASONS.noController);
+
+      const absent = new Bluetooth({
+        call: noControllerBus.call,
+        read: noControllerBus.read,
+        monitor: noControllerBus.monitor,
+        agent: new FakeAgent(noControllerBus),
+        rfkillDir: join(root, "no-rfkill"),
+        bluetoothClassDir: classDir,
+        bluetoothServiceFile: join(root, "no-service"),
+      });
+      const absentState = await absent.state();
+      assert.equal(absentState.present, false, "no rfkill, hci devices or BlueZ service means no Bluetooth at all");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("brings Bluetooth up through carlos-root, waits for the adapter and powers it on", async () => {
+    const root = mkdtempSync(join(tmpdir(), "carlos-bluetooth-"));
+    try {
+      const requests = join(root, "requests");
+      const service = join(root, "bluetooth.service");
+      writeFileSync(service, "");
+      const bus = new FakeBus();
+      bus.offline = true;
+      const adapter = adapterProps(bus.objects);
+      assert.ok(adapter !== undefined);
+      adapter["Powered"] = prop("b", false);
+      const read: BusRead = async (serviceName, path, iface, method) => {
+        if (bus.offline && existsSync(join(requests, "bluetooth-up"))) bus.offline = false;
+        return bus.read(serviceName, path, iface, method);
+      };
+      const bluetooth = new Bluetooth({
+        call: bus.call,
+        read,
+        monitor: bus.monitor,
+        agent: new FakeAgent(bus),
+        requestsDir: requests,
+        rfkillDir: join(root, "rfkill"),
+        bluetoothClassDir: join(root, "class"),
+        bluetoothServiceFile: service,
+        upWaitMs: 200,
+        upPollMs: 5,
+      });
+      const result = await bluetooth.setPowered(true);
+      assert.equal(result.ok, true);
+      assert.equal(result.state.available, true);
+      assert.equal(result.state.powered, true);
+      assert.equal(existsSync(join(requests, "bluetooth-up")), true);
+      assert.equal(bus.calls.some((call) => call.method === "Set" && call.args[1] === "Powered" && call.args[3] === "true"), true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("pushes the state on a BlueZ change, and only when it changed", async () => {

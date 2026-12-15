@@ -11,7 +11,9 @@ import type {
   BluetoothState,
   BluetoothStateResult,
 } from "../contract.ts";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
+import { join } from "node:path";
 import { recordOf } from "../host/check.ts";
 import { asyncMethod, defineService, type Service } from "../host/service.ts";
 import {
@@ -42,6 +44,12 @@ const REFRESH_MS = 500;
 const TIMEOUT_MS = { default: 5000, pair: 60000, connect: 30000, disconnect: 15000 } as const;
 /** The kinds the backend connects after a successful pairing; a watch, strap, phone or computer waits. */
 const CONNECT_KINDS: ReadonlyArray<BluetoothDevice["kind"]> = ["headset", "speaker", "keyboard", "mouse", "other"];
+/** Why BlueZ or the adapter is missing, in the words the page shows. */
+export const BLUETOOTH_REASONS = {
+  service: "The Bluetooth service is not running",
+  blocked: "Bluetooth is blocked",
+  noController: "No Bluetooth controller was found on this device",
+} as const;
 
 const isConnectable = (kind: BluetoothDevice["kind"]): boolean => CONNECT_KINDS.includes(kind);
 
@@ -66,9 +74,29 @@ export interface BluetoothOptions {
   agent?: BluetoothAgentControl;
   /** How long a scan runs before it stops itself, 30 s by default. */
   scanMs?: number;
+  /** Where carlos-root's requests are left. */
+  requestsDir?: string;
+  /** /sys/class/rfkill, or a fake tree in tests. */
+  rfkillDir?: string;
+  /** /sys/class/bluetooth, or a fake tree in tests. */
+  bluetoothClassDir?: string;
+  /** The bluetooth OpenRC service's script. */
+  bluetoothServiceFile?: string;
+  /** How long turning Bluetooth on waits for an adapter after asking carlos-root, 5 s by default. */
+  upWaitMs?: number;
+  /** How often that wait reads BlueZ again, 250 ms by default. */
+  upPollMs?: number;
 }
 
-const emptyState = (): BluetoothState => ({ available: false, powered: false, name: "", scanning: false, devices: [] });
+const emptyState = (present = false, reason = ""): BluetoothState => ({
+  available: false,
+  present,
+  powered: false,
+  name: "",
+  scanning: false,
+  devices: [],
+  reason,
+});
 
 /** BlueZ's own default adapter name, before carlOS gives it the hostname. */
 const isDefaultName = (name: string): boolean => /^BlueZ(?: \d+(?:\.\d+)*)?$/.test(name);
@@ -106,6 +134,12 @@ export class Bluetooth {
   /** The shared bluetoothctl session, for the heart-rate sensors to scan with too. */
   readonly session: BluetoothAgentControl;
   private scanMs: number;
+  private requestsDir: string;
+  private rfkillDir: string;
+  private bluetoothClassDir: string;
+  private bluetoothServiceFile: string;
+  private upWaitMs: number;
+  private upPollMs: number;
   private scanning = false;
   private scanTimer: ReturnType<typeof setTimeout> | null = null;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -130,6 +164,12 @@ export class Bluetooth {
       new BluetoothAgent({ emit: (event, value) => this.emit(event, value) });
     this.agent = this.session;
     this.scanMs = options.scanMs ?? 30000;
+    this.requestsDir = options.requestsDir ?? "/run/carlos-root/requests";
+    this.rfkillDir = options.rfkillDir ?? "/sys/class/rfkill";
+    this.bluetoothClassDir = options.bluetoothClassDir ?? "/sys/class/bluetooth";
+    this.bluetoothServiceFile = options.bluetoothServiceFile ?? "/etc/init.d/bluetooth";
+    this.upWaitMs = options.upWaitMs ?? 5000;
+    this.upPollMs = options.upPollMs ?? 250;
   }
 
   /** The whole picture, read from BlueZ now; starts the monitor and the agent on first use. */
@@ -138,11 +178,23 @@ export class Bluetooth {
     return this.settle();
   }
 
-  /** Turn the adapter on or off through BlueZ; one timeout while turning on is retried once. */
+  /**
+   * Turn the adapter on or off through BlueZ; turning it on while Bluetooth is unavailable first
+   * asks carlos-root to unblock and start the service, then waits a few seconds for an adapter.
+   * One timeout while turning on is retried once.
+   */
   async setPowered(on: boolean): Promise<BluetoothStateResult> {
     this.ensureMonitor();
-    const adapter = await this.adapterPath();
-    if (adapter === "") return this.failed("Bluetooth is not available");
+    let adapter = await this.adapterPath();
+    if (adapter === "" && on) {
+      if (this.requestBluetoothUp()) adapter = await this.waitForAdapter();
+    }
+    if (adapter === "") {
+      const state = await this.settle();
+      const reason = state.reason || "Bluetooth is not available";
+      if (on) this.noteFailure("turning Bluetooth on", reason);
+      return { ok: false, reason, state };
+    }
     let reply = await this.setProperty(adapter, ADAPTER, "Powered", "b", on ? "true" : "false");
     if (!reply.ok && on && reply.timedOut === true) {
       reply = await this.setProperty(adapter, ADAPTER, "Powered", "b", "true");
@@ -356,6 +408,71 @@ export class Bluetooth {
     return { ok: false, reason, state: await this.settle() };
   }
 
+  /** Ask carlos-root for `bluetooth-up`: a new file beside requests/, renamed in. */
+  private requestBluetoothUp(): boolean {
+    try {
+      mkdirSync(this.requestsDir, { recursive: true });
+      const temporary = join(this.requestsDir, ".bluetooth-up.tmp");
+      writeFileSync(temporary, "", { mode: 0o644 });
+      renameSync(temporary, join(this.requestsDir, "bluetooth-up"));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Wait a few seconds after asking carlos-root for an adapter to answer on BlueZ. */
+  private async waitForAdapter(): Promise<string> {
+    const deadline = Date.now() + this.upWaitMs;
+    for (;;) {
+      const adapter = await this.adapterPath();
+      if (adapter !== "") return adapter;
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) return "";
+      await new Promise<void>((resolve) => setTimeout(resolve, Math.min(this.upPollMs, Math.max(1, remaining))));
+    }
+  }
+
+  /** The bluetooth rfkill entries and whether any is soft or hard blocked. */
+  private rfkillEntries(): Array<{ blocked: boolean }> {
+    let names: string[];
+    try {
+      names = readdirSync(this.rfkillDir);
+    } catch {
+      return [];
+    }
+    const entries: Array<{ blocked: boolean }> = [];
+    for (const name of names) {
+      const dir = join(this.rfkillDir, name);
+      let type = "";
+      try {
+        type = readFileSync(join(dir, "type"), "utf8").trim();
+      } catch {
+        continue;
+      }
+      if (type !== "bluetooth") continue;
+      const soft = this.rfkillFlag(join(dir, "soft"));
+      const hard = this.rfkillFlag(join(dir, "hard"));
+      entries.push({ blocked: soft || hard });
+    }
+    return entries;
+  }
+
+  private rfkillFlag(path: string): boolean {
+    try {
+      const value = readFileSync(path, "utf8").trim();
+      return value.length > 0 && value !== "0";
+    } catch {
+      return false;
+    }
+  }
+
+  /** Whether this machine has Bluetooth at all: an rfkill entry, hci devices or BlueZ installed. */
+  private hasAnyBluetooth(): boolean {
+    if (this.rfkillEntries().length > 0) return true;
+    return existsSync(this.bluetoothClassDir) || existsSync(this.bluetoothServiceFile);
+  }
+
   /** Read the state, fix BlueZ's default name, start or stop the agent, and push what changed. */
   private async settle(): Promise<BluetoothState> {
     let state = await this.readState();
@@ -442,27 +559,35 @@ export class Bluetooth {
   }
 
   private async readState(): Promise<BluetoothState> {
+    const present = this.hasAnyBluetooth();
+    const blocked = this.rfkillEntries().some((entry) => entry.blocked);
     const read = await this.readObjects();
-    if (!read.ok || read.objects === null) return this.lastGood ?? emptyState();
+    if (!read.ok || read.objects === null) {
+      if (this.lastGood !== null && this.lastGood.available) return this.lastGood;
+      this.lastGood = emptyState(present, BLUETOOTH_REASONS.service);
+      return this.lastGood;
+    }
     const objects = read.objects;
     const adapter = this.firstAdapter(objects);
     if (adapter === "") {
-      this.lastGood = emptyState();
+      this.lastGood = emptyState(present, blocked ? BLUETOOTH_REASONS.blocked : BLUETOOTH_REASONS.noController);
       return this.lastGood;
     }
     const props = interfaceAt(objects, adapter, ADAPTER);
     if (props === null) {
-      this.lastGood = emptyState();
+      this.lastGood = emptyState(present, blocked ? BLUETOOTH_REASONS.blocked : BLUETOOTH_REASONS.noController);
       return this.lastGood;
     }
     const scanning = boolProperty(props, "Discovering");
     this.scanning = scanning;
     const state: BluetoothState = {
       available: true,
+      present: true,
       powered: boolProperty(props, "Powered"),
       name: stringOf(props, "Alias") || stringOf(props, "Name"),
       scanning,
       devices: this.devicesOf(objects, adapter),
+      reason: "",
     };
     this.lastGood = state;
     return state;

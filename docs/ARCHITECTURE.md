@@ -95,7 +95,8 @@ tag `nixos-final`.
   service in the `carlos` package that watches `/run/carlos-root/requests/` (writable by the
   `carlos-root` group) with busybox `inotifyd` and runs only fixed verbs named by the request's
   file name, never its contents: `check`, `install`, `rollback`, `channel-stable`,
-  `channel-testing`; it answers in `/run/carlos-root/state.json`.
+  `channel-testing`, `set-pin`, `timezone`, `sim-phonebook`, `bluetooth-up`; updates answer in
+  `/run/carlos-root/state.json`, the others in their own files or by the work they do.
 
 ## The backend
 
@@ -188,7 +189,9 @@ never reaches it: only the page's own context at the page's origin may post on i
   as rows narrowed to the kinds of data the person granted each app.
 - **Bluetooth** ([docs/bluetooth.md](bluetooth.md)): `system/backend/src/bluetooth.ts` is the system's
   own adapter over BlueZ (`busctl` calls and one `gdbus monitor`): the state the page gets, power,
-  the adapter's name, a scan, and pairing, connecting, disconnecting and forgetting devices.
+  the adapter's name, a scan, and pairing, connecting, disconnecting and forgetting devices. When
+  BlueZ or the adapter is missing it reports why (service not running, rfkill blocked, no
+  controller) and turning Bluetooth on first asks `carlos-root` for `bluetooth-up`.
   `system/backend/src/bluetooth-agent.ts` runs `bluetoothctl` as the pairing agent while Bluetooth is on,
   and its questions become `bluetoothAsk` events for the page. It is the shell page's alone; apps
   reach Bluetooth through the backend's core (`system/backend/src/bluetooth-gatt.ts`) via the host API and a

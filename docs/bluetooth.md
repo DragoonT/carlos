@@ -65,10 +65,12 @@ The backend keeps one picture, pushed to the page whenever BlueZ changes it:
 ```ts
 interface BluetoothState {
   available: boolean;        // a controller exists and BlueZ answers
+  present: boolean;          // the machine has Bluetooth at all (rfkill, hci devices or BlueZ)
   powered: boolean;
   name: string;              // what other devices see ("carlOS", the hostname by default)
   scanning: boolean;         // only while Add a device is open
   devices: BluetoothDevice[];
+  reason: string;            // why it is unavailable, in plain words; empty while available
 }
 
 interface BluetoothDevice {
@@ -149,6 +151,13 @@ the backend now does:
 - **A successful pair and trust connects the device** when its kind is headset, speaker, keyboard,
   mouse or other; a failed connect is journaled but still answers the pairing as done, with the
   device left paired.
+- **When Bluetooth is unavailable the state says why**: the bluetooth OpenRC service is not running
+  (the bluez bus name is absent), rfkill blocks a bluetooth entry (its soft or hard file), or BlueZ
+  answers with no adapter. The Settings page and Quick settings tile stay shown whenever the
+  machine has any Bluetooth at all (an rfkill bluetooth entry, `/sys/class/bluetooth`, or
+  `/etc/init.d/bluetooth`), and hide only when it has none. Turning Bluetooth on while it is
+  unavailable asks `carlos-root`'s `bluetooth-up` verb (rfkill unblock bluetooth, then
+  `rc-service bluetooth start` if stopped), waits a few seconds for an adapter, and powers it on.
 
 ## The carlOS API
 

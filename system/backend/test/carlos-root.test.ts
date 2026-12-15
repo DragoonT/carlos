@@ -149,6 +149,17 @@ esac
 exit 1
 `;
 
+const FAKE_RFKILL = `#!/bin/sh
+[ -n "\${FAKE_RFKILL_LOG:-}" ] && printf '%s\\n' "$*" >> "$FAKE_RFKILL_LOG"
+exit 0
+`;
+
+const FAKE_RC_SERVICE = `#!/bin/sh
+[ -n "\${FAKE_RC_SERVICE_LOG:-}" ] && printf '%s\\n' "$*" >> "$FAKE_RC_SERVICE_LOG"
+if [ "\${2:-}" = status ] && [ -z "\${FAKE_RC_SERVICE_RUNNING:-}" ]; then exit 3; fi
+exit 0
+`;
+
 // A made-up mmcli: one modem on QRTR, unless the test says there is none.
 const FAKE_MMCLI = `#!/bin/sh
 [ -n "\${FAKE_MMCLI_LOG:-}" ] && printf '%s\\n' "$*" >> "$FAKE_MMCLI_LOG"
@@ -190,6 +201,8 @@ const makeTree = (): Tree => {
   writeFileSync(join(bin, "wget"), FAKE_WGET, { mode: 0o755 });
   writeFileSync(join(bin, "qmicli"), FAKE_QMICLI, { mode: 0o755 });
   writeFileSync(join(bin, "mmcli"), FAKE_MMCLI, { mode: 0o755 });
+  writeFileSync(join(bin, "rfkill"), FAKE_RFKILL, { mode: 0o755 });
+  writeFileSync(join(bin, "rc-service"), FAKE_RC_SERVICE, { mode: 0o755 });
   writeFileSync(shadow, "user::0:0:::::\n");
   writeFileSync(userFile, "user\n");
   const env: NodeJS.ProcessEnv = {
@@ -217,6 +230,8 @@ const makeTree = (): Tree => {
     FAKE_PASSWD_LOG: join(root, "passwd.log"),
     FAKE_QMICLI_LOG: join(root, "qmicli.log"),
     FAKE_MMCLI_LOG: join(root, "mmcli.log"),
+    FAKE_RFKILL_LOG: join(root, "rfkill.log"),
+    FAKE_RC_SERVICE_LOG: join(root, "rc-service.log"),
   };
   return {
     root,
@@ -565,6 +580,37 @@ describe("carlos-root", () => {
         assert.equal(tree.zoneState()?.["state"], "error");
         assert.match(tree.log(), /time zone refused/);
       }
+    });
+  });
+
+  it("unblocks Bluetooth with rfkill and starts its OpenRC service only when stopped", () => {
+    withTree((tree) => {
+      writeFileSync(join(tree.requests, "bluetooth-up"), "ignored arguments\n");
+      run(tree, "bluetooth-up");
+      assert.equal(existsSync(join(tree.requests, "bluetooth-up")), false, "the request is gone");
+      assert.equal(readFileSync(tree.env.FAKE_RFKILL_LOG ?? "", "utf8").trim(), "unblock bluetooth");
+      assert.equal(readFileSync(tree.env.FAKE_RC_SERVICE_LOG ?? "", "utf8"), "bluetooth status\nbluetooth start\n");
+
+      writeFileSync(tree.env.FAKE_RC_SERVICE_LOG ?? "", "");
+      run(tree, "bluetooth-up", { FAKE_RC_SERVICE_RUNNING: "1" });
+      assert.equal(readFileSync(tree.env.FAKE_RC_SERVICE_LOG ?? "", "utf8"), "bluetooth status\n", "a running service is not started again");
+      assert.match(tree.log(), /bluetooth-up: started bluetooth/);
+    });
+  });
+
+  it("unblocks Bluetooth by writing 0 to its rfkill soft files when rfkill is missing", () => {
+    withTree((tree) => {
+      const rfkillDir = join(tree.root, "rfkill");
+      mkdirSync(join(rfkillDir, "rfkill0"), { recursive: true });
+      mkdirSync(join(rfkillDir, "rfkill1"), { recursive: true });
+      writeFileSync(join(rfkillDir, "rfkill0", "type"), "bluetooth\n");
+      writeFileSync(join(rfkillDir, "rfkill0", "soft"), "1\n");
+      writeFileSync(join(rfkillDir, "rfkill1", "type"), "wlan\n");
+      writeFileSync(join(rfkillDir, "rfkill1", "soft"), "1\n");
+      run(tree, "bluetooth-up", { CARLOS_ROOT_RFKILL: "missing-rfkill", CARLOS_ROOT_RFKILL_DIR: rfkillDir });
+      assert.equal(readFileSync(join(rfkillDir, "rfkill0", "soft"), "utf8").trim(), "0");
+      assert.equal(readFileSync(join(rfkillDir, "rfkill1", "soft"), "utf8").trim(), "1", "other radios are left alone");
+      assert.equal(readFileSync(tree.env.FAKE_RC_SERVICE_LOG ?? "", "utf8"), "bluetooth status\nbluetooth start\n");
     });
   });
 
