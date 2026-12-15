@@ -114,6 +114,14 @@ bare-metal firmware, disk and network drivers, no cloud-init, and a writable or 
       player's JavaScript run to sign a download, which is why yt-dlp pulls in Deno; the page
       already has a JavaScript engine). Until then the importer works when a person installs
       yt-dlp themselves.
+- [ ] A native fullscreen video player (GStreamer with waylandsink, on the phone's hardware decoder:
+      1080p HEVC played at about 2% CPU on the Redmi): Photos opens a video Chromium cannot play in it
+      at once (its own controls, back closes it) while the copy converts in the background; then
+      the Browser hands an HEVC plain file or HLS stream it cannot play to the same player through
+      the shell's DevTools connection (with the tab's cookies). Not a custom Chromium build, not
+      libVLC, not a native window laid over the page (it lags behind scrolling, nothing on the page
+      can draw over it, and touch goes to it). HEVC-only Media Source sites and DRM stay
+      unsupported. Decide after the conversion's battery benchmark.
 
 ## Suggested order
 
