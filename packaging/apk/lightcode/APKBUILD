@@ -22,6 +22,13 @@ source="lightcode-$pkgver-$_target.tar.gz::https://github.com/alantriesagain/lig
 builddir="$srcdir/lightcode-$pkgver"
 options="!check !strip !tracedeps"
 
+# The release tarball keeps its builder's owner (uid 1000), which the build's root cannot give in
+# carlOS's package build (an unprivileged userland): unpacked without owners, as root's.
+unpack() {
+	mkdir -p "$srcdir"
+	tar -C "$srcdir" --no-same-owner -xzf "$srcdir/lightcode-$pkgver-$_target.tar.gz"
+}
+
 package() {
 	mkdir -p "$pkgdir"/usr/lib/lightcode "$pkgdir"/usr/bin
 	install -Dm755 "$builddir"/lightcode "$pkgdir"/usr/lib/lightcode/lightcode
