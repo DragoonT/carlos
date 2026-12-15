@@ -71,19 +71,6 @@ export default defineComponent({
     if (input instanceof HTMLInputElement) input.value = "";
   },
 
-  /** @param {KeyboardEvent} event */
-  _searchKey(event) {
-    if (event.key === "Escape") {
-      this.$emit("search-key", { name: "Escape", value: this._inputValue(event) });
-      if (event.currentTarget instanceof HTMLInputElement) event.currentTarget.blur();
-      return;
-    }
-    if (event.key !== "Enter") return;
-    const input = event.currentTarget;
-    this.$emit("search-key", { name: "Enter", value: this._inputValue(event) });
-    if (input instanceof HTMLInputElement) input.value = "";
-  },
-
   /** @param {Event} event */
   _arrangeAt(event) {
     const button = event.currentTarget;
