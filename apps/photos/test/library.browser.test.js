@@ -146,4 +146,64 @@ describe("Photos over the library", () => {
       await page.stop();
     }
   });
+
+  it("waits for a tap when carlOS converts only on request, and links to the conversion settings", async () => {
+    const page = await openPage(manifest, { path: "/" });
+    const realFetch = window.fetch;
+    const carlos = photos._carlos;
+    const original = carlos === null ? null : carlos.request;
+    /** @type {string[]} */
+    const asked = [];
+    /** @type {unknown[]} */
+    const opened = [];
+    /** @type {Record<string, unknown>} */
+    let status = { state: "idle", codec: "H.265 / HEVC", progress: 0, streamable: false };
+    try {
+      await page.find(".photos-search");
+      if (carlos !== null)
+        carlos.request = async (method, args) => {
+          if (method === "apps.open") {
+            opened.push(args);
+            return null;
+          }
+          return original === null ? null : original(method, args);
+        };
+      photos.libraryItems.value = [{
+        hash: "abcdef0123456789abcdef01",
+        kind: "video",
+        name: "waiting.mov",
+        title: "",
+        tags: [],
+        size: 1000,
+        added: Date.now(),
+        duration: 4000,
+        url: "data:video/mp4;base64,",
+      }];
+      photos.searchResults.value = null;
+      window.fetch = async (input) => {
+        const url = String(input);
+        asked.push(url.slice(url.lastIndexOf("?") + 1));
+        if (url.endsWith("?convert")) status = { state: "waiting", codec: "H.265 / HEVC", progress: 0, streamable: false };
+        return new Response(JSON.stringify(status), { status: 503 });
+      };
+      (await page.find('.photos-cell[data-name="waiting.mov"]')).click();
+      const convert = await page.find("photos-viewer .pv-video-convert");
+      assert.equal(convert.textContent, "Convert");
+      assert.equal(document.querySelector("photos-viewer .pv-video-bar"), null, "no progress while nothing converts");
+
+      convert.click();
+      await until(() => asked.includes("convert"));
+      await until(() => document.querySelector("photos-viewer .pv-video-step")?.textContent === "Waiting to convert", 4000);
+
+      (await page.find("photos-viewer .pv-video-link")).click();
+      await until(() => opened.length === 1);
+      assert.deepEqual(opened[0], ["settings", "/videos"]);
+    } finally {
+      window.fetch = realFetch;
+      if (carlos !== null && original !== null) carlos.request = original;
+      photos.libraryItems.value = [];
+      photos.searchResults.value = null;
+      await page.stop();
+    }
+  });
 });

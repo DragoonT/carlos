@@ -23,18 +23,19 @@ import { dayLabel, durationLabel, megabytes, nameFromParam, photoCaption, photoR
 const VIDEO_POLL_MS = 1000;
 const VIDEO_POLLS = 3600;
 
-/** @typedef {{ name: string, state: "" | "waiting" | "converting" | "failed", codec: string, progress: number }} VideoWait */
+/** @typedef {{ name: string, state: "" | "idle" | "waiting" | "converting" | "failed", codec: string, progress: number }} VideoWait */
 /** @typedef {{ state: string, codec: string, progress: number, streamable: boolean }} VideoStatus */
 
 /**
  * What carlOS's media route says of a video (`?status`), whatever the answer's code; null when it
- * says nothing readable.
+ * says nothing readable. `ask` is `convert` to start the conversion where it waits for a tap.
  * @param {string} url
+ * @param {string} [ask]
  * @returns {Promise<VideoStatus | null>}
  */
-const videoStatus = async (url) => {
+const videoStatus = async (url, ask = "status") => {
   try {
-    const answer = await fetch(url + (url.includes("?") ? "&" : "?") + "status", { cache: "no-store" });
+    const answer = await fetch(url + (url.includes("?") ? "&" : "?") + ask, { cache: "no-store" });
     const body = /** @type {unknown} */ (await answer.json());
     if (body === null || typeof body !== "object") return null;
     const record = /** @type {Record<string, unknown>} */ (body);
@@ -67,6 +68,8 @@ class PhotosViewer extends ViewerBase {
   _videoPolls = 0;
   /** The video being streamed while it converts, so it is loaded once. */
   _videoStreaming = "";
+  /** The address of the video that would not load, asked how it goes. */
+  _videoSrc = "";
   /** @type {Gesture | null} */
   _gesture = null;
   /** @type {Pinch | null} */
@@ -390,7 +393,8 @@ class PhotosViewer extends ViewerBase {
     this._videoTimer = null;
     if (!video.isConnected || nameFromParam(this.name) !== name) return;
     this._videoPolls += 1;
-    const status = await videoStatus(video.currentSrc || video.src);
+    this._videoSrc = video.currentSrc || video.src;
+    const status = await videoStatus(this._videoSrc);
     if (!video.isConnected || nameFromParam(this.name) !== name) return;
     if (status === null || status.state === "failed" || status.state === "native" || this._videoPolls > VIDEO_POLLS) {
       this.videoWait.value = { name, state: "failed", codec: status?.codec ?? "", progress: 0 };
@@ -400,12 +404,23 @@ class PhotosViewer extends ViewerBase {
       video.load();
       return;
     }
-    this.videoWait.value = { name, state: status.state === "waiting" ? "waiting" : "converting", codec: status.codec, progress: status.progress };
+    const state = status.state === "idle" ? "idle" : status.state === "waiting" ? "waiting" : "converting";
+    this.videoWait.value = { name, state, codec: status.codec, progress: status.progress };
     if (status.streamable && this._videoStreaming !== name) {
       this._videoStreaming = name;
       video.load();
     }
     this._videoTimer = setTimeout(() => void this._videoPoll(video, name), VIDEO_POLL_MS);
+  }
+
+  /**
+   * Convert the video now: carlOS is set to wait for a tap before converting when a video is opened.
+   * @param {string} name
+   */
+  async _videoConvert(name) {
+    if (this._videoSrc.length === 0) return;
+    this.videoWait.value = { ...this.videoWait.value, name, state: "waiting" };
+    await videoStatus(this._videoSrc, "convert");
   }
 
   /** @param {string} name */
@@ -422,11 +437,16 @@ class PhotosViewer extends ViewerBase {
     if (wait.state === "failed") return html`<div class="pv-video-note" role="status">${t("photos.video.failed")}</div>`;
     const hevc = /h\.?265|hevc/i.test(wait.codec);
     const percent = Math.round(wait.progress * 100);
+    const settingsLink = html`<button type="button" class="pv-video-link" @click=${() => void photos.openSettings("videos")}>${t("photos.video.settings")}</button>`;
     return html`<div class="pv-video-note" role="status">
       <div class="pv-video-title">${hevc ? t("photos.video.hevcTitle") : t("photos.video.otherTitle", { codec: wait.codec || t("photos.video.thisFormat") })}</div>
       <div class="pv-video-why">${hevc ? t("photos.video.hevcWhy") : t("photos.video.otherWhy")}</div>
-      <div class="pv-video-bar" style=${"--pv-progress: " + String(wait.progress)}><div></div></div>
-      <div class="pv-video-step">${wait.state === "waiting" ? t("photos.video.waiting") : t("photos.video.converting", { percent })}</div>
+      ${wait.state === "idle"
+        ? html`<div class="pv-video-why">${t("photos.video.idleWhy")}</div>
+            <button type="button" class="pv-btn primary pv-video-convert" @click=${() => void this._videoConvert(name)}>${t("photos.video.convert")}</button>`
+        : html`<div class="pv-video-bar" style=${"--pv-progress: " + String(wait.progress)}><div></div></div>
+            <div class="pv-video-step">${wait.state === "waiting" ? t("photos.video.waiting") : t("photos.video.converting", { percent })}</div>`}
+      ${settingsLink}
     </div>`;
   }
 

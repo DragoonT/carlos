@@ -142,6 +142,19 @@ class Photos extends Controller {
     } catch {}
   }
 
+  /**
+   * carlOS's Settings at one of its pages (Videos: whether a video converts when opened and while
+   * charging).
+   * @param {string} page
+   */
+  async openSettings(page) {
+    const carlos = await this.host();
+    if (carlos === null) return;
+    try {
+      await carlos.request("apps.open", ["settings", "/" + page]);
+    } catch {}
+  }
+
   async refresh() {
     const carlos = await this.host();
     if (carlos !== null) {

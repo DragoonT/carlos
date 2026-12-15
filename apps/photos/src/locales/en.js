@@ -20,6 +20,9 @@ export default {
       otherWhy: "This browser can't play this format, so this device is converting it. It starts playing as soon as enough is ready.",
       waiting: "Waiting to convert",
       converting: "Converting · {percent}%",
+      idleWhy: "Converting it takes a little while and some battery, so carlOS waits for you.",
+      convert: "Convert",
+      settings: "Conversion settings",
       failed: "This video can't be played",
     },
     info: {

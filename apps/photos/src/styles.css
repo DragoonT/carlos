@@ -227,6 +227,27 @@ body {
   pointer-events: none;
 }
 
+/* The note lets the eye through; its buttons take a tap. */
+:where(photos-viewer, photos-viewer *).pv-video-convert,
+:where(photos-viewer, photos-viewer *).pv-video-link {
+  pointer-events: auto;
+}
+
+:where(photos-viewer, photos-viewer *).pv-video-convert {
+  flex: none;
+  min-inline-size: 160px;
+}
+
+:where(photos-viewer, photos-viewer *).pv-video-link {
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: var(--font-caption, 400 13px/1.35 inherit);
+  text-decoration: underline;
+  opacity: 0.8;
+}
+
 :where(photos-viewer, photos-viewer *).pv-video-title {
   font: var(--type-subtitle, inherit);
 }

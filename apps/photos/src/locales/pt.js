@@ -20,6 +20,9 @@ export default {
       otherWhy: "Este navegador não toca este formato, então este aparelho está convertendo o vídeo. Ele começa assim que houver o suficiente.",
       waiting: "Aguardando para converter",
       converting: "Convertendo · {percent}%",
+      idleWhy: "Converter leva um tempo e um pouco de bateria, então o carlOS espera por você.",
+      convert: "Converter",
+      settings: "Ajustes de conversão",
       failed: "Não foi possível tocar este vídeo",
     },
     info: {
