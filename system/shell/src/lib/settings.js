@@ -269,10 +269,10 @@ export const clampLevel = (level, min) => Math.max(min, Math.min(100, Math.round
 
 /**
  * Whether a page can be shown at all: Sound only when the machine has a speaker, Bluetooth only
- * when a controller exists and BlueZ answers.
+ * when the machine has Bluetooth at all (an rfkill entry, hci devices or BlueZ installed).
  * @param {string} id
  * @param {Volume | null} sound
- * @param {boolean} [bluetooth]
+ * @param {boolean} [bluetooth] whether the machine has Bluetooth at all
  * @returns {boolean}
  */
 export const pageAvailable = (id, sound, bluetooth = true) =>

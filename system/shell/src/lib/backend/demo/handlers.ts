@@ -768,7 +768,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     }
     return list;
   };
-  const demoBluetoothState = (): BluetoothState => ({ available: true, powered: demoBluetoothPowered, name: demoBluetoothName, scanning: demoBluetoothScanning, devices: demoBluetoothAll() });
+  const demoBluetoothState = (): BluetoothState => ({ available: true, present: true, powered: demoBluetoothPowered, name: demoBluetoothName, scanning: demoBluetoothScanning, devices: demoBluetoothAll(), reason: "" });
   const emitDemoBluetooth = (): void => app.emit("bluetoothState", demoBluetoothState());
   const stopDemoBluetoothScan = (): void => {
     if (demoBluetoothScanTimer !== null) {

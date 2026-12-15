@@ -131,14 +131,15 @@ class Quick extends Controller {
   });
   /** @type {import("@lightstart/light/signals").Computed<Radio>} */
   airplane = computed(/** @returns {Radio} */ () => device.now("airplane") ?? { present: false, on: false });
-  /** The system's Bluetooth, present only when BlueZ answers. @type {import("@lightstart/light/signals").Computed<Radio>} */
+  /** The system's Bluetooth, present whenever the machine has Bluetooth at all. @type {import("@lightstart/light/signals").Computed<Radio>} */
   bluetooth = computed(/** @returns {Radio} */ () => {
     const state = bluetoothRadio.state.value;
-    if (state === null || state.available !== true) return { present: false, on: false, connected: false, name: "", battery: -1 };
-    const connected = state.devices.find((entry) => entry.connected);
+    if (state === null || state.present === false) return { present: false, on: false, connected: false, name: "", battery: -1 };
+    const available = state.available === true;
+    const connected = available ? state.devices.find((entry) => entry.connected) : undefined;
     return {
       present: true,
-      on: state.powered,
+      on: available && state.powered,
       connected: connected !== undefined,
       name: connected?.name ?? "",
       battery: connected !== undefined && connected.battery >= 0 ? connected.battery : -1,

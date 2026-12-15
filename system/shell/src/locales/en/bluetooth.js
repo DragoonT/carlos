@@ -2,6 +2,7 @@ export default {
   power: "Bluetooth",
   on: "On",
   off: "Off",
+  offStatus: "Bluetooth is off",
   visibleAs: "Visible as {name}",
   visibleAsCaption: "The name other devices see when they look for this phone.",
   devices: "My devices",

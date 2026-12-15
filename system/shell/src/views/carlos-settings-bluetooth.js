@@ -121,7 +121,17 @@ class SettingsBluetooth extends View {
     const error = bluetooth.error.value.length > 0 ? html`<p class="settings-error">${bluetooth.error.value}</p>` : nothing;
     if (state === null)
       return html`${error}${bluetooth.error.value.length === 0 ? html`<p class="settings-note">${t("bluetooth.checking")}</p>` : nothing}`;
-    if (state.available !== true) return html`<p class="settings-note">${t("bluetooth.unavailable")}</p>`;
+    if (state.available !== true) {
+      const reason = state.reason || t("bluetooth.unavailable");
+      return html`
+        ${error}
+        ${group(null, [
+          item(t("bluetooth.power"), t("bluetooth.off"), endBox(toggle(false, t("bluetooth.power"), bluetooth.busy.value, () => void bluetooth.setPowered(true)))),
+        ])}
+        <p class="settings-note bluetooth-off-status">${t("bluetooth.offStatus")}</p>
+        <p class="settings-note bluetooth-reason">${reason}</p>
+      `;
+    }
     const paired = bluetooth.paired();
     return html`
       ${error}

@@ -2,6 +2,7 @@ export default {
   power: "Bluetooth",
   on: "Ligado",
   off: "Desligado",
+  offStatus: "O Bluetooth está desligado",
   visibleAs: "Visível como {name}",
   visibleAsCaption: "O nome que outros dispositivos veem quando procuram este telefone.",
   devices: "Meus dispositivos",
