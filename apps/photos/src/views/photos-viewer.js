@@ -19,6 +19,10 @@ import { dayLabel, durationLabel, megabytes, nameFromParam, photoCaption, photoR
 /** @typedef {{ distance: number, midX: number, midY: number, scale: number, tx: number, ty: number }} Pinch */
 /** @typedef {{ scale: number, tx: number, ty: number }} Zoom */
 
+/** How often a video that would not load is asked for again, and how many times (ten minutes). */
+const VIDEO_RETRY_MS = 3000;
+const VIDEO_TRIES = 200;
+
 const ViewerProps = View.props({
   name: T.string({ defaultValue: "" }),
 });
@@ -30,6 +34,11 @@ class PhotosViewer extends ViewerBase {
   static $methodHooks = true;
 
   barsHidden = signal(false);
+  /** A video that cannot play yet: carlOS is making a copy this browser plays (its server answers 503 meanwhile), or it gave up. */
+  videoWait = signal(/** @type {{ name: string, state: "" | "preparing" | "failed" }} */ ({ name: "", state: "" }));
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _videoTimer = null;
+  _videoTries = 0;
   /** @type {Gesture | null} */
   _gesture = null;
   /** @type {Pinch | null} */
@@ -96,6 +105,8 @@ class PhotosViewer extends ViewerBase {
   disconnected() {
     if (this._tapTimer !== null) clearTimeout(this._tapTimer);
     this._tapTimer = null;
+    if (this._videoTimer !== null) clearTimeout(this._videoTimer);
+    this._videoTimer = null;
     return null;
   }
 
@@ -326,6 +337,44 @@ class PhotosViewer extends ViewerBase {
     </carlos-sheet>`;
   }
 
+  /**
+   * A video that would not load. carlOS answers 503 while it makes a copy this browser plays (an
+   * HEVC phone video becomes H.264): then the viewer says so and asks again every few seconds, for
+   * up to ten minutes. Any other answer (415 for a copy that could not be made, or a file that is
+   * there and still does not play) is a video that cannot be played.
+   * @param {Event} event
+   * @param {string} name
+   */
+  async _videoError(event, name) {
+    const video = event.target;
+    if (!(video instanceof HTMLVideoElement)) return;
+    if (this.videoWait.value.name !== name) this._videoTries = 0;
+    this._videoTries += 1;
+    let status = 0;
+    try {
+      status = (await fetch(video.currentSrc || video.src, { headers: { range: "bytes=0-0" } })).status;
+    } catch {
+      status = 0;
+    }
+    if (nameFromParam(this.name) !== name) return;
+    if (status !== 503 || this._videoTries > VIDEO_TRIES) {
+      this.videoWait.value = { name, state: "failed" };
+      return;
+    }
+    this.videoWait.value = { name, state: "preparing" };
+    if (this._videoTimer !== null) clearTimeout(this._videoTimer);
+    this._videoTimer = setTimeout(() => {
+      this._videoTimer = null;
+      if (video.isConnected && nameFromParam(this.name) === name) video.load();
+    }, VIDEO_RETRY_MS);
+  }
+
+  /** @param {string} name */
+  _videoReady(name) {
+    this._videoTries = 0;
+    if (this.videoWait.value.name === name) this.videoWait.value = { name: "", state: "" };
+  }
+
   render() {
     const name = nameFromParam(this.name);
     const photo = photos.entryFor(name);
@@ -340,7 +389,12 @@ class PhotosViewer extends ViewerBase {
           ${photo === null
             ? nothing
             : photo.kind === "video" && typeof photo.url === "string" && photo.url.length > 0
-              ? html`<div class="pv-slide"><video class="pv-video" src=${photo.url} controls autoplay playsinline></video></div>`
+              ? html`<div class="pv-slide">
+                  <video class="pv-video" src=${photo.url} controls autoplay playsinline @error=${(/** @type {Event} */ event) => void this._videoError(event, name)} @loadeddata=${() => this._videoReady(name)}></video>
+                  ${this.videoWait.value.name === name && this.videoWait.value.state !== ""
+                    ? html`<div class="pv-video-note" role="status">${t(this.videoWait.value.state === "preparing" ? "photos.video.preparing" : "photos.video.failed")}</div>`
+                    : nothing}
+                </div>`
               : html`<div class="pv-slide"><img class="pv-img" alt="" .draggable=${false} src=${src} /></div>`}
         </div>
         ${photo === null

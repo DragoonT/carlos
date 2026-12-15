@@ -97,4 +97,40 @@ describe("Photos over the library", () => {
       await page.stop();
     }
   });
+
+  it("says a video that will not load yet is being prepared, and when it cannot be played", async () => {
+    const page = await openPage(manifest, { path: "/" });
+    const realFetch = window.fetch;
+    try {
+      await page.find(".photos-search");
+      photos.libraryItems.value = [{
+        hash: "0123456789abcdef01234567",
+        kind: "video",
+        name: "phone.mov",
+        title: "",
+        tags: [],
+        size: 1000,
+        added: Date.now(),
+        duration: 4000,
+        url: "data:video/mp4;base64,",
+      }];
+      photos.searchResults.value = null;
+      // carlOS's media route answers 503 while it makes a copy this browser plays.
+      window.fetch = async () => new Response("preparing", { status: 503 });
+      (await page.find('.photos-cell[data-name="phone.mov"]')).click();
+      const note = await page.find("photos-viewer .pv-video-note");
+      assert.equal(note.textContent, "Preparing this video to play…");
+      assert.ok(document.querySelector("photos-viewer .pv-video") instanceof HTMLVideoElement, "the player stays, to play once the copy is ready");
+      // A copy that could not be made is answered 415: the viewer says the video cannot play.
+      window.fetch = async () => new Response("cannot be played", { status: 415 });
+      const video = /** @type {HTMLVideoElement} */ (document.querySelector("photos-viewer .pv-video"));
+      video.dispatchEvent(new Event("error"));
+      await until(() => document.querySelector("photos-viewer .pv-video-note")?.textContent === "This video can't be played");
+    } finally {
+      window.fetch = realFetch;
+      photos.libraryItems.value = [];
+      photos.searchResults.value = null;
+      await page.stop();
+    }
+  });
 });

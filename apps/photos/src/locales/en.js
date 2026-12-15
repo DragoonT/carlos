@@ -12,6 +12,10 @@ export default {
       info: "Info",
       delete: "Delete",
     },
+    video: {
+      preparing: "Preparing this video to play…",
+      failed: "This video can't be played",
+    },
     info: {
       title: "Title",
       tags: "Tags",

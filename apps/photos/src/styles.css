@@ -206,6 +206,17 @@ body {
   background: #000;
 }
 
+:where(photos-viewer, photos-viewer *).pv-video-note {
+  position: absolute;
+  inset-inline: var(--layout-margin, 16px);
+  top: 50%;
+  translate: 0 -50%;
+  text-align: center;
+  color: #fff;
+  font: var(--type-body, inherit);
+  pointer-events: none;
+}
+
 :where(photos-viewer, photos-viewer *).pv-top {
   position: absolute;
   left: 0;

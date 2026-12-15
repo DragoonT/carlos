@@ -12,6 +12,10 @@ export default {
       info: "Informações",
       delete: "Excluir",
     },
+    video: {
+      preparing: "Preparando este vídeo para tocar…",
+      failed: "Não foi possível tocar este vídeo",
+    },
     info: {
       title: "Título",
       tags: "Tags",
