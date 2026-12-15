@@ -1,29 +1,39 @@
 #!/bin/sh
-# scripts/write-disk IMAGE DEVICE [--system SIZE|all] [--yes]: puts carlOS's PC image
-# (scripts/desktop-image amd64 --usb) on a whole disk, a USB stick or an external SSD, erasing it.
+# scripts/write-disk IMAGE DEVICE [--system SIZE|all] [--wifi FILE] [--yes]: puts carlOS's
+# PC image (scripts/desktop-image amd64 --usb) on a whole disk, a USB stick or an external
+# SSD, erasing it.
 #
 # The image's partitions (EFI, BIOS boot, the system) go at the disk's start; the system's partition
 # then grows to SIZE (default 128G) and the rest of the disk becomes an exFAT partition labelled
 # Shared, which a Mac, Windows and Linux read as they find it and carlOS opens at ~/Shared (Files
-# shows it in Home). `--system all` gives the system the whole disk instead (no Shared). Runs as root (sudo); it asks for the disk's name to be typed back
-# unless --yes, and it refuses a disk with the running system or a mounted partition outside
-# /media and /run/media.
+# shows it in Home). `--system all` gives the system the whole disk instead (no Shared).
+#
+# --wifi copies a NetworkManager connection (a .nmconnection file, e.g. from
+# `nmcli -f NAME,FILENAME connection show`) so the system joins that network at its first boot; the
+# file is copied as root and never shown, without its ties to this machine's interface and users.
+#
+# Runs as root (sudo); it asks for the disk's name to be typed back unless --yes, and it refuses a
+# disk with the running system or a mounted partition outside /media and /run/media.
 set -eu
 
 usage() {
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 image=""
 device=""
 system=128G
 yes=0
+wifi=""
 while [ $# -gt 0 ]; do
   case $1 in
     --system)
       [ $# -ge 2 ] || { usage >&2; exit 2; }
       system=$2; shift 2 ;;
     --yes) yes=1; shift ;;
+    --wifi)
+      [ $# -ge 2 ] || { usage >&2; exit 2; }
+      wifi=$2; shift 2 ;;
     -*) usage >&2; exit 2 ;;
     *)
       if [ -z "$image" ]; then image=$1
@@ -36,6 +46,7 @@ done
 [ -n "$image" ] && [ -n "$device" ] || { usage >&2; exit 2; }
 [ -f "$image" ] || { echo "no image at $image" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || { echo "run it as root: sudo $0 $*" >&2; exit 1; }
+[ -z "$wifi" ] || [ -f "$wifi" ] || { echo "no connection file at $wifi" >&2; exit 1; }
 case $device in /dev/*) ;; *) device=/dev/$device ;; esac
 [ -b "$device" ] || { echo "$device is not a block device" >&2; exit 1; }
 [ "$(lsblk -dno TYPE "$device")" = disk ] || { echo "$device is not a whole disk" >&2; exit 1; }
@@ -75,7 +86,7 @@ unmount_all() {
 }
 
 unmount_all
-wipefs -q -a $(lsblk -nrpo NAME "$device" | tail -n +2) "$device"
+wipefs -q -a -f $(lsblk -nrpo NAME "$device" | tail -n +2) "$device"
 
 echo "writing $(basename "$image")"
 dd if="$image" of="$device" bs=4M conv=fsync oflag=direct status=progress
@@ -86,9 +97,9 @@ unmount_all
 # rest. (sgdisk is not given -q: with it, it writes nothing.)
 sgdisk -e "$device" >/dev/null
 if [ "$system" = all ]; then
-  echo ',+' | sfdisk -q --no-reread -N 3 "$device"
+  echo ',+' | sfdisk -q --no-reread --no-tell-kernel -N 3 "$device"
 else
-  echo ",$system" | sfdisk -q --no-reread -N 3 "$device"
+  echo ",$system" | sfdisk -q --no-reread --no-tell-kernel -N 3 "$device"
   sgdisk -n 4:0:0 -t 4:0700 -c 4:Shared "$device" >/dev/null
 fi
 partprobe "$device"
@@ -96,19 +107,31 @@ unmount_all
 
 e2fsck -fy "${p}3" >/dev/null || [ $? -le 1 ]
 resize2fs "${p}3"
+[ "$system" = all ] || mkfs.exfat -q -L Shared "${p}4"
+
+root=$(mktemp -d)
+mount "${p}3" "$root"
 if [ "$system" != all ]; then
-  mkfs.exfat -q -L Shared "${p}4"
   # carlOS's Files reaches only the person's home, so Shared opens inside it, at ~/Shared, as the
   # image's user (uid 1001); nofail starts the system without it when it is missing.
-  root=$(mktemp -d)
-  mount "${p}3" "$root"
   mkdir -p "$root/home/user/Shared"
   chown 1001:1001 "$root/home/user/Shared"
   grep -q '^LABEL=Shared ' "$root/etc/fstab" ||
     printf 'LABEL=Shared /home/user/Shared exfat nofail,noatime,uid=1001,gid=1001,fmask=0133,dmask=0022 0 0\n' >> "$root/etc/fstab"
-  umount "$root"
-  rmdir "$root"
 fi
+if [ -n "$wifi" ]; then
+  # Without interface-name, mac-address and permissions: carlOS names the interface its own way,
+  # gives Wi-Fi a random address, and has no user of this machine's.
+  name=$(basename "$wifi" | sed 's/^netplan-NM-[0-9a-f-]\{36\}-//')
+  install -d -m 755 "$root/etc/NetworkManager/system-connections"
+  grep -v -e '^interface-name=' -e '^mac-address=' -e '^permissions=' "$wifi" \
+    > "$root/etc/NetworkManager/system-connections/$name"
+  chmod 600 "$root/etc/NetworkManager/system-connections/$name"
+  chown 0:0 "$root/etc/NetworkManager/system-connections/$name"
+  echo "the system joins $(sed -n 's/^ssid=//p' "$wifi" | head -1) at its first boot"
+fi
+umount "$root"
+rmdir "$root"
 sync
 unmount_all
 lsblk -o NAME,SIZE,FSTYPE,LABEL "$device"
