@@ -52,7 +52,7 @@
   border: 0;
   background: none;
   color: var(--color-layer-text-secondary, var(--text-secondary));
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carlos-toasts) .toast-close lc-icon {

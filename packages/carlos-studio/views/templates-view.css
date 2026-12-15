@@ -70,7 +70,7 @@
   }
 
   .tv-card .lc-media-card {
-    cursor: pointer;
+    cursor: default;
   }
 
   .tv-card-placeholder {
@@ -133,7 +133,7 @@
   }
 
   .tv-advanced summary {
-    cursor: pointer;
+    cursor: default;
     font-size: var(--text-sm);
     color: var(--text-muted);
   }

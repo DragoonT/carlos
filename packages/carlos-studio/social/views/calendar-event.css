@@ -10,7 +10,7 @@
     border-left: 4px solid var(--social-cal-edge, var(--border-color));
     background: var(--color-surface);
     box-shadow: var(--shadow-box, none);
-    cursor: pointer;
+    cursor: default;
     min-width: 0;
   }
 
@@ -107,7 +107,7 @@
     border-radius: 10px;
     color: var(--text-muted);
     font-size: var(--text-sm);
-    cursor: pointer;
+    cursor: default;
   }
 
   .social-cal-slot:hover {

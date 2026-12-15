@@ -50,5 +50,5 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
   font: 600 14px/1 var(--font-family-base);
-  cursor: pointer;
+  cursor: default;
 }

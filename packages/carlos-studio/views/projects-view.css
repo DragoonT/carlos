@@ -37,7 +37,7 @@
   }
 
   .pv-card {
-    cursor: pointer;
+    cursor: default;
   }
 
   .pv-card:focus-visible {
@@ -63,7 +63,7 @@
   }
 
   .pv-idea {
-    cursor: pointer;
+    cursor: default;
     display: grid;
     place-items: center;
     aspect-ratio: 4 / 5;

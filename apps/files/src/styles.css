@@ -688,7 +688,7 @@ lc-icon {
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :root:not([data-size="compact"]) :where(files-view, files-view *).cols .col.on {
   color: var(--text-color);

@@ -144,7 +144,7 @@ body {
   border: 0;
   background: var(--camera-shot) center / cover no-repeat;
   box-shadow: inset 0 0 0 2px var(--camera-ring);
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(camera-root, camera-root *).lastshot.filled {
@@ -161,7 +161,7 @@ body {
   box-shadow: inset 0 0 0 5px var(--camera-ink);
   display: grid;
   place-items: center;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(camera-root, camera-root *).shutter i {
@@ -187,7 +187,7 @@ body {
   place-items: center;
   background: var(--camera-control);
   color: var(--camera-ink);
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(camera-root, camera-root *).camside:disabled {

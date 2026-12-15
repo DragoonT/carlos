@@ -39,7 +39,7 @@ home-face {
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(home-face, home-face *).mh {
@@ -160,7 +160,7 @@ home-face {
   color: var(--canvas-background);
   font: 600 14px/1 var(--font-family-base);
   text-align: center;
-  cursor: pointer;
+  cursor: default;
 }
 :where(home-face, home-face *).mh-live-action:active {
   transform: scale(0.96);

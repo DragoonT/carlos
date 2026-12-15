@@ -35,7 +35,7 @@
     background: transparent;
     color: var(--text-color);
     text-align: left;
-    cursor: pointer;
+    cursor: default;
   }
   .ss-post:hover { background: var(--color-surface-light); }
   .ss-post > lc-icon { margin-top: 2px; }

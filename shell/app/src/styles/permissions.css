@@ -61,7 +61,7 @@
   color: var(--text-color);
   font: var(--font-label);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice.primary {
   background: var(--color-primary);

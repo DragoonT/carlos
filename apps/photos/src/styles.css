@@ -112,7 +112,7 @@ body {
   background-color: var(--color-raised, #20242c);
   background-position: center;
   background-size: cover;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(photos-grid, photos-grid *).photos-cell.loading {
@@ -331,7 +331,7 @@ body {
   background: var(--color-raised, #20242c);
   color: var(--text-color, #eef0f4);
   font: var(--font-label, 600 14px/1 inherit);
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(photos-viewer, photos-viewer *).pv-btn.primary {

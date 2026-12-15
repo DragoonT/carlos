@@ -59,7 +59,7 @@ body {
   color: var(--color-on-primary);
   font: inherit;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(hello-root, hello-root *).message {

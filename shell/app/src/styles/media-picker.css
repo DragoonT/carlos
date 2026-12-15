@@ -36,7 +36,7 @@
   border-radius: 50%;
   background: transparent;
   color: var(--text-secondary);
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carlos-media-picker, carlos-media-picker *) .media-picker-close:hover {
@@ -97,7 +97,7 @@
   color: var(--text-color);
   font: var(--font-body);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carlos-media-picker, carlos-media-picker *) .media-picker-place:hover {
@@ -149,7 +149,7 @@
   background: var(--color-field);
   color: var(--text-color);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carlos-media-picker, carlos-media-picker *) .media-picker-provider:hover {
@@ -188,7 +188,7 @@
   background: var(--color-field);
   color: var(--text-color);
   font: inherit;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carlos-media-picker, carlos-media-picker *) .media-picker-item:focus-visible {

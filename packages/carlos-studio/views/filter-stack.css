@@ -36,7 +36,7 @@
     background: transparent;
     color: var(--text-muted);
     border: none;
-    cursor: pointer;
+    cursor: default;
     display: inline-flex;
     align-items: center;
     padding: 0;

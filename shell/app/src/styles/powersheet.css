@@ -57,7 +57,7 @@
   border: 0;
   background: var(--color-steel);
   color: var(--carlos-on-colour);
-  cursor: pointer;
+  cursor: default;
   touch-action: manipulation;
   transition: transform 100ms var(--motion-ease);
 }

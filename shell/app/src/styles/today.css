@@ -87,7 +87,7 @@
   color: var(--text-color);
   font: var(--font-body);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-app-today) .today-title:hover {
   background: var(--color-hover);
@@ -130,7 +130,7 @@
   background: var(--color-field);
   color: var(--text-color);
   font: var(--font-label);
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-app-today) .today-action:hover {
   background: var(--color-hover);
@@ -200,7 +200,7 @@
   background: var(--color-field);
   color: var(--text-color);
   font: var(--font-label);
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carlos-app-today) .today-empty {

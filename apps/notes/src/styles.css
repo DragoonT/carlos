@@ -58,7 +58,7 @@ body {
   font: inherit;
   font-size: 15px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(app-root, app-root *).bar-button:hover {
@@ -160,7 +160,7 @@ body {
   color: var(--color-danger);
   font: inherit;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(note-editor, note-editor *).delete:hover {
@@ -201,7 +201,7 @@ body {
   color: var(--text-color);
   font: inherit;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(note-editor, note-editor *) .sheet-actions button:hover {
@@ -277,7 +277,7 @@ body {
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(app-root, app-root *).new-note:focus-visible {

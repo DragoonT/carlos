@@ -45,7 +45,7 @@
   color: var(--text-color);
   background: transparent;
   font: var(--carlos-command-bar-font, var(--font-body));
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(.carlos-command-bar, carlos-command-bar) [part~=carlos-command-bar-item]:hover {

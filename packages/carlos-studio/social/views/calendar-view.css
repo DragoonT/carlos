@@ -69,7 +69,7 @@
     font: inherit;
     font-size: var(--text-lg);
     font-weight: 700;
-    cursor: pointer;
+    cursor: default;
   }
 
   .social-cal-body {
@@ -190,7 +190,7 @@
   }
 
   .social-cal-day-row {
-    cursor: pointer;
+    cursor: default;
   }
 
   .social-cal-hint {

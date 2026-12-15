@@ -16,7 +16,7 @@ const row = (person, selected) => {
   const reach = person.tels[0] ?? person.emails[0];
   const hint = reach === undefined ? "" : (reach.label.length > 0 ? reach.label + " · " : "") + reach.value;
   return html`<button type="button" data-person=${person.id}
-    style=${"display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;background:" + (selected ? "var(--color-primary-soft)" : "transparent")}
+    style=${"display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0;border:0;font:inherit;color:inherit;text-align:left;cursor:default;background:" + (selected ? "var(--color-primary-soft)" : "transparent")}
     @click=${() => sheets.toggle(person.id)}>
     <span style=${"display:grid;place-items:center;width:40px;height:40px;flex:none;color:#fff;font:600 17px/1 var(--font-family-base);background:" + avatarColour(person.name)}>${initialOf(person.name)}</span>
     <span style="flex:1;min-width:0">

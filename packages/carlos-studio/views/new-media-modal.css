@@ -9,7 +9,7 @@
     border-radius: 6px;
     background: transparent;
     color: var(--text-muted);
-    cursor: pointer;
+    cursor: default;
   }
   .nm-back:hover {
     background: var(--color-surface-light);
@@ -32,7 +32,7 @@
     border-radius: 12px;
     background: var(--color-surface);
     color: var(--text-color);
-    cursor: pointer;
+    cursor: default;
     text-align: center;
     transition: border-color 0.15s, background 0.15s;
   }
@@ -105,7 +105,7 @@
     border-radius: 999px;
     background: transparent;
     color: var(--text-muted);
-    cursor: pointer;
+    cursor: default;
   }
   .nm-chip:hover {
     color: var(--text-default);

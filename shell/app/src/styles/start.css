@@ -477,7 +477,7 @@
   color: var(--text-color);
   font: var(--font-caption);
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
   touch-action: manipulation;
 }
 :where(html)[data-size="compact"] :where(carlos-search, carlos-search *).search-page .search-chip.on {

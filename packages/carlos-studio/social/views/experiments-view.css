@@ -24,7 +24,7 @@
   }
 
   .ev-card {
-    cursor: pointer;
+    cursor: default;
   }
 
   .ev-card[data-decide] {

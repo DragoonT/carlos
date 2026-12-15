@@ -30,7 +30,7 @@
   box-shadow: var(--shadow-3);
   font: var(--font-body);
   pointer-events: auto;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carlos-alert) .alert-text {

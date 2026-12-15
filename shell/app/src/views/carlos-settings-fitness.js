@@ -43,7 +43,7 @@ class SettingsFitness extends View {
   /** @param {Installed} record @returns {ReturnType<typeof html>} */
   appRow(record) {
     return html`<button type="button" data-app=${record.id}
-      style="display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 0;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;background:transparent"
+      style="display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 0;border:0;font:inherit;color:inherit;text-align:left;cursor:default;background:transparent"
       @click=${() => fitness.openAppPage(record.id)}>
       <carlos-app-mark style="--carlos-app-mark-size:40px;--carlos-app-mark-glyph-size:22px" .app=${record}></carlos-app-mark>
       <span style="flex:1;min-width:0">
@@ -73,7 +73,7 @@ class SettingsFitness extends View {
     const steps = record.uses.includes("activity:read");
     const stepsLabel = t("fitness.settings.stepsAccess");
     return html`
-      <button type="button" style="display:flex;align-items:center;gap:6px;margin:0 0 12px;padding:0;border:0;background:transparent;color:var(--text-secondary);font:var(--font-label);cursor:pointer"
+      <button type="button" style="display:flex;align-items:center;gap:6px;margin:0 0 12px;padding:0;border:0;background:transparent;color:var(--text-secondary);font:var(--font-label);cursor:default"
         @click=${() => fitness.closeAppPage()}>
         <lc-icon name="os-left" size="18"></lc-icon>${t("fitness.settings.back")}
       </button>

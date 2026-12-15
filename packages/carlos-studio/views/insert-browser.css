@@ -38,7 +38,7 @@
     background: transparent;
     color: var(--text-muted);
     font-size: var(--text-2xs, 10px);
-    cursor: pointer;
+    cursor: default;
   }
   .ib-tab:hover { background: var(--color-surface-light); }
   .ib-tab.is-active {

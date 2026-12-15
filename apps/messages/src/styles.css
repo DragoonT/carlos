@@ -108,7 +108,7 @@ body {
   border-radius: 0;
   background: var(--messages-raised, #20242c);
   color: var(--text-color, #eef0f4);
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(messages-list, messages-list *, messages-conversation, messages-conversation *, messages-new, messages-new *).messages-send {
@@ -138,7 +138,7 @@ body {
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(messages-list, messages-list *).messages-avatar {
@@ -365,7 +365,7 @@ body {
   color: var(--messages-accent);
   font: 600 12px/1.4 inherit;
   text-decoration: underline;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(messages-conversation, messages-conversation *, messages-new, messages-new *).messages-error {
@@ -399,7 +399,7 @@ body {
   background: var(--messages-raised, #20242c);
   color: var(--text-color, #eef0f4);
   font: var(--font-label, 600 14px/1 inherit);
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(messages-conversation, messages-conversation *).messages-btn.primary {
@@ -455,7 +455,7 @@ body {
   background: var(--messages-raised, #20242c);
   color: var(--text-color, #eef0f4);
   font: var(--font-label, 600 13px/1 inherit);
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(messages-new, messages-new *).messages-picked {
@@ -481,7 +481,7 @@ body {
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(messages-new, messages-new *).messages-choice-name {

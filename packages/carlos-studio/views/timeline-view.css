@@ -81,7 +81,7 @@
     border: 0;
     background: transparent;
     color: var(--color-warning);
-    cursor: pointer;
+    cursor: default;
     line-height: 0;
     z-index: 6;
   }
@@ -456,7 +456,7 @@
     background: transparent;
     color: var(--text-color);
     border: none;
-    cursor: pointer;
+    cursor: default;
     padding: 2px;
     display: inline-flex;
     align-items: center;
@@ -472,7 +472,7 @@
     background: transparent;
     border: none;
     color: var(--text-muted);
-    cursor: pointer;
+    cursor: default;
     padding: 1px 2px;
     display: inline-flex;
     align-items: center;
@@ -483,7 +483,7 @@
     background: transparent;
     color: var(--text-muted);
     border: none;
-    cursor: pointer;
+    cursor: default;
     padding: 2px;
     display: inline-flex;
     align-items: center;

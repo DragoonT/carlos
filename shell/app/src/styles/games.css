@@ -50,7 +50,7 @@
   color: var(--text-secondary);
   font: var(--font-label);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-app-games, carlos-app-games *).games-nav-item.on {
   background: var(--color-hover);
@@ -137,7 +137,7 @@
   font: var(--font-label);
   font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-app-games, carlos-app-games *).games-btn.primary {
   background: var(--color-primary);
@@ -174,7 +174,7 @@
   overflow: hidden;
   color: var(--carlos-on-colour);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-app-games, carlos-app-games *).games-tile.ink {
   color: var(--carlos-on-colour-dark);
@@ -277,7 +277,7 @@
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-app-games, carlos-app-games *).games-preview-view {
   position: absolute;
@@ -355,7 +355,7 @@
   background: none;
   color: var(--text-color);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-app-games, carlos-app-games *).games-srow-name {
   font: var(--font-body);

@@ -25,7 +25,7 @@ const detailOf = (device) => {
 
 /** @param {HeartDevice} device @param {boolean} selected */
 const row = (device, selected) => html`<button type="button" data-heart=${device.id}
-  style=${"display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;background:" + (selected ? "var(--color-primary-soft)" : "transparent")}
+  style=${"display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0;border:0;font:inherit;color:inherit;text-align:left;cursor:default;background:" + (selected ? "var(--color-primary-soft)" : "transparent")}
   @click=${() => fitness.selectHeart(device.id)}>
   <lc-icon name="os-bluetooth" size="20" style="flex:none;color:var(--text-secondary)"></lc-icon>
   <span style="flex:1;min-width:0">

@@ -50,7 +50,7 @@
   color: var(--text-secondary);
   font: var(--font-label);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-app-store, carlos-app-store *).store-nav-item.on {
   background: var(--color-hover);
@@ -164,7 +164,7 @@
   overflow: hidden;
   color: var(--carlos-on-colour);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-store-discover, carlos-store-discover *).store-hero.ink {
   color: var(--carlos-on-colour-dark);
@@ -231,7 +231,7 @@ carlos-store-tile .store-tile {
   overflow: hidden;
   color: var(--carlos-on-colour);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-store-tile, carlos-store-tile *).store-tile.ink {
   color: var(--carlos-on-colour-dark);
@@ -248,7 +248,7 @@ carlos-store-tile .store-tile {
   padding: 0;
   border: 0;
   background: var(--color-hover);
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-store-install, carlos-store-install *).store-toggle::after {
   content: "";
@@ -307,7 +307,7 @@ carlos-store-tile .store-tile {
   color: var(--text-color);
   font: var(--font-body);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-store-categories, carlos-store-categories *).store-category-count {
   color: var(--text-secondary);
@@ -323,7 +323,7 @@ carlos-store-tile .store-tile {
   background: none;
   color: var(--text-secondary);
   font: var(--font-label);
-  cursor: pointer;
+  cursor: default;
 }
 
 /* Installed: each app with what it got; a long press or the more button opens its menu. */
@@ -343,7 +343,7 @@ carlos-store-tile .store-tile {
 }
 :where(carlos-store-installed, carlos-store-installed *) lc-list-row.store-rowitem [part~=lc-list-row-row] {
   min-height: 64px;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-store-installed, carlos-store-installed *) lc-list-row.store-rowitem [part~=lc-list-row-label] {
   line-height: 1.45;
@@ -375,7 +375,7 @@ carlos-store-tile .store-tile {
   border: 0;
   background: none;
   color: var(--text-secondary);
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-store-installed, carlos-store-installed *).store-rowtrail {
   display: flex;
@@ -398,7 +398,7 @@ carlos-store-tile .store-tile {
   font: var(--font-label);
   font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-store-installed, carlos-store-installed *).store-update:disabled,
 :where(carlos-store-installed, carlos-store-installed *).store-update-all:disabled {
@@ -456,7 +456,7 @@ carlos-store-tile .store-tile {
   color: var(--text-color);
   font: var(--font-body);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-store-installed, carlos-store-installed *).store-menu button.danger {
   color: var(--color-danger);
@@ -541,7 +541,7 @@ carlos-store-tile .store-tile {
   color: var(--text-color);
   font: var(--font-label);
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-search, carlos-search *, carlos-store-addsite, carlos-store-addsite *, carlos-store-app-page, carlos-store-app-page *, carlos-store-discover, carlos-store-discover *, carlos-store-install, carlos-store-install *).store-btn.primary {
   background: var(--color-primary);

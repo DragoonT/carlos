@@ -55,7 +55,7 @@ app-root {
   background: none;
   border: 0;
   padding: 0;
-  cursor: pointer;
+  cursor: default;
 }
 
 .image-spacer {
@@ -69,7 +69,7 @@ app-root {
   padding: 6px 8px;
   font: inherit;
   font-size: 13px;
-  cursor: pointer;
+  cursor: default;
 }
 
 .image-link.on {
@@ -175,7 +175,7 @@ image-templates-view {
     border: 0;
     font: inherit;
     font-size: 13px;
-    cursor: pointer;
+    cursor: default;
   }
 
   .image-page.editor .editor-row {
@@ -278,7 +278,7 @@ image-templates-view {
 
 .iv-card {
   position: relative;
-  cursor: pointer;
+  cursor: default;
 }
 
 .iv-kind-icon {
@@ -304,7 +304,7 @@ image-templates-view {
   display: grid;
   place-items: center;
   min-height: 180px;
-  cursor: pointer;
+  cursor: default;
 }
 
 .iv-none,
@@ -324,7 +324,7 @@ image-templates-view {
   flex-direction: column;
   gap: 6px;
   padding: 10px;
-  cursor: pointer;
+  cursor: default;
 }
 
 .it-thumb {
@@ -400,7 +400,7 @@ image-templates-view {
   background: var(--color-surface-light, #22222a);
   color: var(--text-color, #f2f2f5);
   font: inherit;
-  cursor: pointer;
+  cursor: default;
 }
 
 .ia-button.primary {

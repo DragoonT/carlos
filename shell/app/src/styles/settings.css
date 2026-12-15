@@ -183,7 +183,7 @@
   background: var(--color-field);
   color: var(--text-color);
   font: var(--font-label);
-  cursor: pointer;
+  cursor: default;
   appearance: none;
 }
 :where(carlos-settings-display, carlos-settings-display *).settings-select:disabled {
@@ -339,7 +339,7 @@
 }
 
 :where(carlos-app-settings, carlos-app-settings *, carlos-settings-about, carlos-settings-about *, carlos-settings-display, carlos-settings-display *, carlos-settings-lock, carlos-settings-lock *, carlos-settings-look, carlos-settings-look *, carlos-settings-network, carlos-settings-network *, carlos-settings-privacy, carlos-settings-privacy *, carlos-settings-permissions, carlos-settings-permissions *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *, carlos-settings-sound, carlos-settings-sound *, carlos-settings-updates, carlos-settings-updates *).settings-row-action {
-  cursor: pointer;
+  cursor: default;
 }
 :where(html)[data-size="compact"] :where(carlos-app-settings, carlos-app-settings *, carlos-settings-about, carlos-settings-about *, carlos-settings-display, carlos-settings-display *, carlos-settings-lock, carlos-settings-lock *, carlos-settings-look, carlos-settings-look *, carlos-settings-network, carlos-settings-network *, carlos-settings-privacy, carlos-settings-privacy *, carlos-settings-permissions, carlos-settings-permissions *, carlos-settings-security, carlos-settings-security *, carlos-settings-sheet, carlos-settings-sheet *, carlos-settings-sound, carlos-settings-sound *, carlos-settings-updates, carlos-settings-updates *).settings-row-action:active {
   --lc-setting-row-background: var(--color-hover);
@@ -434,7 +434,7 @@
 
 /* Wi-Fi networks: 56 px rows with the signal's arcs, a lock when secured, a check when connected. */
 :where(carlos-settings-network, carlos-settings-network *).settings-wifi {
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-settings-network, carlos-settings-network *).settings-wifi:active {
   transform: scale(0.99);
@@ -567,7 +567,7 @@
   border-radius: 10px;
   background: var(--color-field);
   box-shadow: 0 0 0 2px transparent;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-settings-look, carlos-settings-look *).look-bg img {
   display: block;
@@ -602,7 +602,7 @@
   background: none;
   color: var(--text-color);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-settings-look, carlos-settings-look *).look-font:last-child {
   border-bottom: 0;
@@ -744,7 +744,7 @@
   color: var(--text-color);
   font: var(--font-label);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-settings-look, carlos-settings-look *).lock-look:active {
   transform: scale(0.98);
@@ -820,7 +820,7 @@
   border-radius: 12px;
   background: var(--color-field);
   color: var(--text-color);
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-settings-lock, carlos-settings-lock *).lock-font-aa {
   font-size: 24px;
@@ -898,7 +898,7 @@
   color: var(--text-secondary);
   font: var(--font-caption);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-settings-look, carlos-settings-look *).look-theme-swatch {
   display: grid;

@@ -20,7 +20,7 @@
   }
 
   .series-card {
-    cursor: pointer;
+    cursor: default;
   }
 
   .series-card-active {

@@ -349,13 +349,13 @@
   background: var(--carlos-onboarding-button);
   color: var(--carlos-on-media);
   font: 400 15px/1 var(--font-family-base);
-  cursor: pointer;
+  cursor: default;
 }
 @media (hover: hover) {
   :where(carlos-onboarding, carlos-onboarding *):is(.onboarding-theme, .onboarding-font, .onboarding-picture, .onboarding-back):not(.on):hover {
     background: var(--carlos-onboarding-hover);
   }
   :where(carlos-onboarding, carlos-onboarding *):is(.onboarding-theme, .onboarding-font, .onboarding-picture, .onboarding-back, .onboarding-primary) {
-    cursor: pointer;
+    cursor: default;
   }
 }

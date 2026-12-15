@@ -62,7 +62,7 @@
   background: none;
   color: var(--carlos-lock-ink);
   font: 300 36px/1 var(--carlos-lock-font);
-  cursor: pointer;
+  cursor: default;
   touch-action: none;
 }
 :where(carlos-lock-pin, carlos-lock-pin *).lock-pin-key.blank {
@@ -98,7 +98,7 @@
   background: transparent;
   color: var(--carlos-lock-ink);
   font: 400 15px/1 var(--carlos-lock-font);
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-lock-pin, carlos-lock-pin *).lock-pin-dots.wrong,
 :where(carlos-lock-pin, carlos-lock-pin *).lock-pin-mark.wrong {
@@ -195,7 +195,7 @@
   border: 0;
   background: var(--carlos-lock-ink);
   color: var(--carlos-lock-ground);
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-lock-pin, carlos-lock-pin *).lock-signin-go:disabled {
   opacity: 0.4;

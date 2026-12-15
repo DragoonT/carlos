@@ -16,7 +16,7 @@
     border: 1px solid var(--border-color);
     border-radius: 4px;
     font-size: var(--text-base);
-    cursor: pointer;
+    cursor: default;
   }
   .fp-value {
     overflow: hidden;
@@ -64,7 +64,7 @@
     color: var(--text-color);
     font-size: var(--text-2xs);
     letter-spacing: 0.04em;
-    cursor: pointer;
+    cursor: default;
   }
   .fp-chip.is-active {
     border-color: var(--color-primary);
@@ -86,7 +86,7 @@
     color: var(--text-color);
     border: none;
     text-align: left;
-    cursor: pointer;
+    cursor: default;
     border-bottom: 1px solid var(--border-color);
   }
   .fp-item:hover { background: var(--color-surface-light); }

@@ -66,7 +66,7 @@ body {
   border: 0;
   background: transparent;
   color: inherit;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(people-root) .pl-back:hover {
@@ -132,7 +132,7 @@ body {
   font-weight: 300;
   line-height: 1;
   text-transform: lowercase;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(people-root) .pl-group {
@@ -169,7 +169,7 @@ body {
   font-size: 22px;
   font-weight: 300;
   line-height: 1;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(people-root) .pj-letter.dim {
@@ -315,7 +315,7 @@ body {
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
-  cursor: pointer;
+  cursor: default;
   white-space: nowrap;
 }
 
@@ -372,7 +372,7 @@ body {
   background: transparent;
   color: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(people-root) .pl-pick {
@@ -416,7 +416,7 @@ body {
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(people-root) .pe-list-row {
@@ -443,7 +443,7 @@ body {
   border: 0;
   background: var(--color-raised, #262a35);
   color: var(--text-secondary, #9ca3af);
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(people-root) .pe-problem {

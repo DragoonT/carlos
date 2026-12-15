@@ -37,7 +37,7 @@
 
   .ideas-card {
     display: block;
-    cursor: pointer;
+    cursor: default;
   }
 
   .ideas-card-body {

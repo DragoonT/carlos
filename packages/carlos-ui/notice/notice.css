@@ -31,7 +31,7 @@
     transform var(--motion-enter) var(--motion-ease),
     opacity var(--motion-enter) var(--motion-ease);
   touch-action: none;
-  cursor: pointer;
+  cursor: default;
 }
 [data-size="compact"] :where(carlos-notice) .notification-banner.open {
   opacity: 1;
@@ -88,7 +88,7 @@
   color: var(--text-color);
   font: var(--font-label);
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
   touch-action: manipulation;
 }
 :where(carlos-notice) .notification-action.primary {
@@ -119,7 +119,7 @@
   color: var(--text-color);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
   touch-action: pan-y;
 }
 :where(carlos-notice) .qs-message:active {

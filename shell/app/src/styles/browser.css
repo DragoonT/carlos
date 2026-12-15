@@ -223,7 +223,7 @@
 }
 :where(carlos-browser-toolbar, carlos-browser-toolbar *).toolbar .zoom-badge {
   border: 0;
-  cursor: pointer;
+  cursor: default;
   background: var(--color-hover);
   color: var(--text-color);
 }
@@ -348,7 +348,7 @@
   color: var(--text-accent);
   font: var(--font-caption);
   font-weight: 400;
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-browser-download-row, carlos-browser-download-row *) lc-list-row.dl {
   --lc-list-row-gap: 12px;
@@ -781,5 +781,5 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
   font: 600 14px/1 var(--font-family-base);
-  cursor: pointer;
+  cursor: default;
 }

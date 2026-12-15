@@ -130,7 +130,7 @@ body {
   color: var(--text-color, #eef0f4);
   font: inherit;
   font-size: 13px;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carousel-root) .car-action:hover {
@@ -165,7 +165,7 @@ body {
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carousel-root) .car-row:hover {
@@ -235,7 +235,7 @@ body {
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carousel-root) .car-template:hover {
@@ -378,7 +378,7 @@ body {
   font: inherit;
   font-size: 13px;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carousel-root) .car-add.ghost {
@@ -513,7 +513,7 @@ body {
   color: var(--text-secondary, #9ca3af);
   font: inherit;
   font-size: 14px;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carousel-root) .car-shape.on {
@@ -539,7 +539,7 @@ body {
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carousel-root) .car-export-button:disabled {
@@ -582,7 +582,7 @@ body {
   border-radius: 8px;
   font: inherit;
   font-size: 14px;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(carousel-root) .car-sheet-cancel {

@@ -112,7 +112,7 @@
   color: var(--text-accent);
   font: var(--font-caption);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 /* The tiles: four columns, each a carlos-quick-toggle; one the system cannot back is left out. */
@@ -148,7 +148,7 @@
   border: 0;
   background: none;
   color: var(--text-color);
-  cursor: pointer;
+  cursor: default;
 }
 :where(carlos-quick-slider) span.qs-slider-icon {
   cursor: default;
@@ -161,7 +161,7 @@
   position: relative;
   flex: 1;
   height: 44px;
-  cursor: pointer;
+  cursor: default;
   touch-action: none;
 }
 :where(carlos-quick-slider, carlos-quick-slider *).qs-track-line {
@@ -214,7 +214,7 @@
   background: none;
   color: var(--text-accent);
   font: var(--font-label);
-  cursor: pointer;
+  cursor: default;
   touch-action: manipulation;
 }
 :where(carlos-quick-notices, carlos-quick-notices *).qs-clear[hidden] {
@@ -344,7 +344,7 @@
   border: 0;
   background: var(--carlos-quick-pane);
   color: var(--carlos-quick-text);
-  cursor: pointer;
+  cursor: default;
   touch-action: manipulation;
 }
 :where(html)[data-size="compact"] :where(carlos-quick-head, carlos-quick-head *).qs-action lc-icon,
@@ -447,7 +447,7 @@
   height: 52px;
   background: var(--carlos-quick-pane);
   overflow: hidden;
-  cursor: pointer;
+  cursor: default;
   touch-action: none;
 }
 :where(html)[data-size="compact"] :where(carlos-quick-slider, carlos-quick-slider *).qs-track-line {
@@ -482,7 +482,7 @@
   border: 0;
   background: none;
   color: var(--carlos-quick-on-text);
-  cursor: pointer;
+  cursor: default;
   pointer-events: none;
 }
 :where(html)[data-size="compact"] :where(carlos-quick-slider, carlos-quick-slider *) span.qs-slider-icon {

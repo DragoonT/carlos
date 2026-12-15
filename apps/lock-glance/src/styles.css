@@ -351,7 +351,7 @@ lock-root {
   border: 0;
   background: none;
   color: var(--glance-ink);
-  cursor: pointer;
+  cursor: default;
 }
 
 @media (prefers-reduced-motion: reduce) {

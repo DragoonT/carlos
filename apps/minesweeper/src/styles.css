@@ -235,7 +235,7 @@ body {
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
   box-shadow: 0 4px 14px var(--ms-paused-background);
 }
 
@@ -324,7 +324,7 @@ body {
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 :is(minesweeper-root, minesweeper-preview) .tools button:hover {
@@ -367,7 +367,7 @@ body {
   color: var(--ms-text);
   font: inherit;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 @media (min-width: 520px) {

@@ -140,7 +140,7 @@ lock-face-desktop {
   border: 0;
   background: none;
   color: var(--text-color);
-  cursor: pointer;
+  cursor: default;
 }
 :where(lock-face, lock-face *).mu-controls button.pp {
   width: 52px;
@@ -171,7 +171,7 @@ lock-face-desktop {
   background: var(--text-color);
   color: var(--canvas-background);
   font: 600 14px/1 var(--font-family-base);
-  cursor: pointer;
+  cursor: default;
 }
 :where(lock-face, lock-face *).mu-live-action:active {
   transform: scale(0.96);
@@ -441,7 +441,7 @@ lock-face-desktop {
   border: 0;
   background: none;
   color: var(--text-color);
-  cursor: pointer;
+  cursor: default;
 }
 :where(lock-face-desktop, lock-face-desktop *).fd-controls button.pp {
   width: 52px;

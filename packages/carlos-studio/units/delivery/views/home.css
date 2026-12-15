@@ -68,7 +68,7 @@
 
   .dl-title {
     all: unset;
-    cursor: pointer;
+    cursor: default;
     font-size: 16px;
     font-weight: 600;
     color: var(--text-color);
@@ -309,7 +309,7 @@
   color: var(--text-color);
   font: inherit;
   font-size: 13.5px;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(.dl-place) .dl-action:hover {
@@ -336,7 +336,7 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(.dl-place) .dl-record {
@@ -351,7 +351,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(.dl-place) .dl-record.on {
@@ -456,7 +456,7 @@
   color: var(--text-color);
   font: inherit;
   line-height: inherit;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(.dl-place) .dl-word:hover {
@@ -495,7 +495,7 @@
   font: inherit;
   font-size: 13.5px;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(.dl-place) .dl-score {
@@ -584,7 +584,7 @@
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 :where(.dl-place) .dl-best:hover,

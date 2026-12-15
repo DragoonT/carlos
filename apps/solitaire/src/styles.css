@@ -114,7 +114,7 @@ body {
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 :is(solitaire-root, solitaire-preview) .tools button:hover {
@@ -182,7 +182,7 @@ body {
 }
 
 :is(solitaire-root, solitaire-preview) .pile.stock {
-  cursor: pointer;
+  cursor: default;
 }
 
 :is(solitaire-root, solitaire-preview)[data-keyboard] .pile.focus {
@@ -266,7 +266,7 @@ body {
   color: var(--color-on-primary);
   font: inherit;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
   box-shadow: var(--games-finish-shadow);
 }
 
@@ -317,7 +317,7 @@ body {
   color: var(--games-table-ink);
   font: inherit;
   font-weight: 600;
-  cursor: pointer;
+  cursor: default;
 }
 
 @keyframes games-deal {
