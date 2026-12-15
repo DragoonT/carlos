@@ -52,8 +52,12 @@ fi
 # checkout, which is whatever was synced last, so a change to packages/ went into no build that the
 # Mac had not been reset to (0.3.5's second colour reached the phone without its styles).
 for dir in system/backend system/shell packages/carlos-models packages/carlos-ui packages/carlos-ai; do
-  (cd ~/Projects/carlos/$dir && pnpm install --frozen-lockfile --prefer-offline --silent)
+  (cd ~/Projects/carlos/$dir && pnpm install --frozen-lockfile --prefer-offline --reporter=silent || { echo "pnpm install failed in $dir:" >&2; pnpm install --frozen-lockfile --prefer-offline >&2; exit 1; })
 done
+# scriptc runs the TypeScript checker it bundles (tsc-ts) as a program, and pnpm can unpack it
+# without its execute bit (a fresh node_modules after 2026-12-15's move did): the build then
+# stopped at "TypeScript server startup: Permission denied".
+find -L ~/Projects/carlos/system/backend/node_modules/.pnpm -path "*/tsc-ts/lib/tsc-ts" -type f -exec chmod +x {} + 2>/dev/null || :
 link_modules() {
   src=~/Projects/carlos/$1/node_modules
   dst=/tmp/phone-src/$1/node_modules
