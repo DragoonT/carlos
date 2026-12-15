@@ -175,6 +175,16 @@ class Settings extends Controller {
     return preferences.save({ sleepAtOnce: on });
   }
 
+  /** @param {boolean} on */
+  setConvertOnOpen(on) {
+    return preferences.save(/** @type {Partial<import("../models/setting.js").Setting>} */ (/** @type {unknown} */ ({ convertOnOpen: on })));
+  }
+
+  /** @param {boolean} on */
+  setConvertAhead(on) {
+    return preferences.save(/** @type {Partial<import("../models/setting.js").Setting>} */ (/** @type {unknown} */ ({ convertAhead: on })));
+  }
+
   /**
    * @param {string} area
    * @param {string | null} message null clears it

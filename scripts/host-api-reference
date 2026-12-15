@@ -328,7 +328,7 @@ const ANSWERS = {
   "home.live.action": "`null`: the app hears `live.action` and wakes.",
   "home.open": "`null`: the app opens. Fails with `carlOS has no app <id>` when there is none.",
   "apps.open":
-    "`null`: the app opens, or comes to the front, at its route when it is a framed bundle. Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none.",
+    "`null`: the app opens, or comes to the front, at its route when it is a framed bundle, and Settings at the page its route names (`/videos`). Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none.",
   "home.search": "`null`: carlOS's search opens.",
   "home.shown": "`null`: the first frame is drawn.",
   "keyboard.info": "`{ theme, size }`: the theme to draw with and the screen's size class.",

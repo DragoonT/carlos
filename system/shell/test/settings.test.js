@@ -6,11 +6,14 @@ import {
   carlosPackage,
   choiceLabel,
   clampLevel,
+  convertsAhead,
+  convertsOnOpen,
   formatCount,
   formatUptime,
   gigabytes,
   otherUpdates,
   pageAvailable,
+  pageFromRoute,
   pinError,
   relativeTime,
   restartNeeded,
@@ -89,6 +92,19 @@ test("a PIN is four to twelve digits and both boxes match", () => {
   assert.equal(pinError("12", "12"), "A PIN is 4 to 12 digits.");
   assert.equal(pinError("12ab", "12ab"), "A PIN is 4 to 12 digits.");
   assert.equal(pinError("1234567890123", "1234567890123"), "A PIN is 4 to 12 digits.");
+});
+
+test("a Settings route names a registered page, and video choices default to on", () => {
+  assert.equal(pageFromRoute("/videos"), "videos");
+  assert.equal(pageFromRoute("/privacy"), "privacy");
+  assert.equal(pageFromRoute("/not-a-page"), null);
+  assert.equal(pageFromRoute("videos"), null);
+  assert.equal(convertsOnOpen(null), true);
+  assert.equal(convertsOnOpen({}), true);
+  assert.equal(convertsOnOpen({ convertOnOpen: false }), false);
+  assert.equal(convertsAhead(null), true);
+  assert.equal(convertsAhead({}), true);
+  assert.equal(convertsAhead({ convertAhead: false }), false);
 });
 
 test("Sound is shown only when a speaker is present, and Look always", () => {

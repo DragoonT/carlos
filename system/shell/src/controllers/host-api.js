@@ -1137,12 +1137,13 @@ class HostApi extends Controller {
       const record = apps.installed.value.find((candidate) => candidate.id === id && candidate.kind !== "lockscreen" && candidate.kind !== "home");
       const shell = record === undefined ? appById(id) : null;
       if (shell !== null) {
-        if (route !== undefined) {
+        if (route !== undefined && id !== "settings") {
           const reason = shell.name + " takes no route";
           this._log(session, method, reason);
           throw new Error(reason);
         }
-        start.launch(id);
+        if (id === "settings") void apps.open(id, route);
+        else start.launch(id);
       } else if (record !== undefined) {
         if (!servesApi(record)) {
           const reason = record.name + " needs api " + String(apiOf(record)) + ", but this carlOS serves api " + String(API_LEVEL);

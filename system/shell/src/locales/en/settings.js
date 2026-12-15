@@ -10,6 +10,7 @@ export default {
     region: { name: "Language & region", caption: "The interface's language, the formats of dates and times, and the time zone." },
     ai: { name: "AI", caption: "Carlos, the computer that answers, and what may run behind the lock." },
     speech: { name: "Speech", caption: "Turns what is said in your videos and sounds into text, on this phone." },
+    videos: { name: "Videos", caption: "Plays the videos this browser cannot, by converting them on this device." },
     lock: { name: "Lock screen", caption: "What the lock screen shows, and its typeface." },
     weather: { name: "Weather", caption: "The place the lock screen and home show the weather for." },
     keyboard: { name: "Keyboard", caption: "The keyboard you type with: carlOS's, or a layout of another language." },
@@ -98,6 +99,13 @@ export default {
     cancel: "Cancel",
     remove: "Remove",
     note: "The model is downloaded from Hugging Face. Nothing else leaves the phone, and transcription runs here.",
+  },
+  videos: {
+    convertOnOpen: "Convert when opened",
+    convertOnOpenCaption: "A video in a format this browser can't play (HEVC, which iPhones and most phones record) is converted when you open it. Off: it waits for you to tap Convert.",
+    convertAhead: "Convert while charging",
+    convertAheadCaption: "Videos in such formats are converted in the background while this device charges, so they play at once later.",
+    note: "Browsers leave HEVC out because of its patent licensing. The conversion happens on this device, on its video hardware where it has one, and the copies are kept in carlOS's own folder (at most 2 GB, the least recently watched removed first).",
   },
   display: {
     language: "Language",

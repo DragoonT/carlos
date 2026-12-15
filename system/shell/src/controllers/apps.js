@@ -11,6 +11,7 @@ import { computed, effect } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 import { servesApi } from "../lib/components.js";
 import { appList, appOfWindow, windowEntry, windowId } from "../lib/installed.js";
+import { pageFromRoute } from "../lib/settings.js";
 import { apps as appsSlot } from "../slots.js";
 import preferences from "./preferences.js";
 import system from "./system.js";
@@ -92,12 +93,20 @@ class Apps extends Controller {
 
   /**
    * Opens an installed app's window, or brings it to the front when it is open. A route opens a
-   * framed bundle at that path inside its own origin.
+   * framed bundle at that path inside its own origin, and opens Settings at a page it names.
    * @param {string} id
    * @param {string} [route]
    * @returns {boolean} whether there is such an app
    */
   open(id, route) {
+    if (id === "settings") {
+      const page = route === undefined ? null : pageFromRoute(route);
+      if (page !== null) {
+        void import("./settings.js").then(({ default: settings }) => settings.openPage(page));
+        return true;
+      }
+      return windows.launch("settings");
+    }
     const record = this.byId(id);
     if (record === null || !servesApi(record)) return false;
     if (id === "phone") void preferences.save({ callsSeenAt: Date.now() });

@@ -17,6 +17,7 @@ import mediaPicker from "../src/controllers/media-picker.js";
 import photoModel from "../src/models/photo.js";
 import notifications from "../src/controllers/notifications.js";
 import permissions from "../src/controllers/permissions.js";
+import settings from "../src/controllers/settings.js";
 import system from "../src/controllers/system.js";
 import windows from "../src/controllers/windows.js";
 import { act } from "../src/lib/actions.js";
@@ -142,8 +143,15 @@ describe("a Light app's window", () => {
       ask("r3", ["target-demo", "/photo/def"]);
       await until(() => windows.list.value.some((win) => win.id === "app:target-demo" && win.route === "/photo/def"));
       assert.equal(windows.front.value, "app:target-demo");
+      windows.focus("app:caller-demo");
+      ask("r4", ["settings", "/videos"]);
+      await until(() => sent.some((message) => message.id === "r4" && message.kind === "response"));
+      assert.equal(sent.find((message) => message.id === "r4")?.ok, true);
+      await until(() => settings.page.value === "videos");
+      assert.equal(windows.front.value, "settings");
     } finally {
       host.forget(record.id);
+      windows.close("settings");
       windows.close("app:target-demo");
       windows.close("app:caller-demo");
       await act("apps.uninstall", { id: "target-demo" });
