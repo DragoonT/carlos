@@ -180,6 +180,8 @@ describe("the loopback server's playable video copies", () => {
     const nativeBody = JSON.parse(native.body.toString("utf8")) as Record<string, unknown>;
     assert.equal(nativeBody.state, "native");
     assert.equal(nativeBody.streamable, true);
+    assert.equal(nativeBody.onOpen, true);
+    assert.equal(nativeBody.ahead, true);
 
     const asked = await answer(server.port, host, "/.carlos/media/" + statusVideo + "?status");
     assert.equal(asked.status, 200);
@@ -192,6 +194,67 @@ describe("the loopback server's playable video copies", () => {
     const readyBody = JSON.parse(ready.body.toString("utf8")) as Record<string, unknown>;
     assert.equal(readyBody.state, "ready");
     assert.equal(readyBody.progress, 1);
+  });
+
+  it("answers idle for an unplayable video with convert on open off, and converts with ?convert", async () => {
+    const host = "demo.apps.localhost:" + String(server.port);
+    const file = join(home, "Videos", "off.mp4");
+    writeFileSync(file, "the original off bytes");
+    await library.noteChanged([file]);
+    await library.probe();
+    await library.probe();
+    const offHash = hashFile(file);
+    library.setGrants("demo", [hevc, h264, broken, statusVideo, streamVideo, heic, offHash]);
+    const folder = join(state, "library", "playable");
+    rmSync(join(folder, offHash + ".mp4"), { force: true });
+    const calls: string[][] = [];
+    const controlled = new Playable({
+      dir: state,
+      library,
+      onOpen: () => false,
+      ahead: () => false,
+      charging: () => false,
+      run: async (command, args) => {
+        if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
+        if (command !== "ffmpeg") return new RunResult(1, "", "", false);
+        calls.push(args);
+        writeFileSync(args[args.length - 1] ?? "", "the off copy");
+        return new RunResult(0, "", "", false);
+      },
+      log: () => undefined,
+    });
+    setPlayable(controlled);
+    try {
+      const idle = await answer(server.port, host, "/.carlos/media/" + offHash);
+      assert.equal(idle.status, 503);
+      assert.equal(idle.headers["retry-after"], "1");
+      const idleBody = JSON.parse(idle.body.toString("utf8")) as Record<string, unknown>;
+      assert.equal(idleBody.state, "idle");
+      assert.equal(idleBody.streamable, false);
+      assert.equal(idleBody.onOpen, false);
+      assert.equal(idleBody.ahead, false);
+
+      const status = await answer(server.port, host, "/.carlos/media/" + offHash + "?status");
+      assert.equal(status.status, 200);
+      const statusBody = JSON.parse(status.body.toString("utf8")) as Record<string, unknown>;
+      assert.equal(statusBody.state, "idle");
+      assert.equal(statusBody.onOpen, false);
+      assert.equal(statusBody.ahead, false);
+      assert.equal(calls.length, 0, "neither the request nor ?status started a conversion");
+
+      const started = await answer(server.port, host, "/.carlos/media/" + offHash + "?convert");
+      assert.equal(started.status, 200);
+      const startedBody = JSON.parse(started.body.toString("utf8")) as Record<string, unknown>;
+      assert.ok(startedBody.state === "converting" || startedBody.state === "waiting");
+      await controlled.whenIdle();
+      assert.equal(calls.length, 1);
+      assert.equal(controlled.ready(offHash), join(folder, offHash + ".mp4"));
+      const got = await answer(server.port, host, "/.carlos/media/" + offHash);
+      assert.equal(got.status, 200);
+      assert.equal(got.body.toString("utf8"), "the off copy");
+    } finally {
+      setPlayable(playable);
+    }
   });
 
   it("waits for a HEIC picture's conversion and serves the JPEG, with ?status as for videos", async () => {

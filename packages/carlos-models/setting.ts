@@ -56,6 +56,10 @@ const setting = defineModel("setting", {
   callsSeenAt: T.number({ defaultValue: 0 }),
   /** Sites' ads and trackers blocked (the backend's blocklist). */
   blocking: T.boolean({ defaultValue: true }),
+  /** Videos Chromium cannot play: make an H.264 copy when the video is opened. */
+  convertOnOpen: T.boolean({ defaultValue: true }),
+  /** Videos Chromium cannot play: make their copies in the background while the device charges. */
+  convertAhead: T.boolean({ defaultValue: true }),
   /** Seconds of no touch before the screen turns off; 0 is never. */
   screenOffSeconds: T.number({ defaultValue: 60 }),
   /**

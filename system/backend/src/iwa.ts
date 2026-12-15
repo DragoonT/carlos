@@ -312,7 +312,9 @@ const partialRange = (hash: string, copies: Playable, asked: string, status: Pla
  * One library item on an app's own origin, with Range support so videos seek: only a hash the app
  * holds a grant for, through `libraryResolve`, is answered; anything else is a 404. A video or
  * HEIC picture whose format Chromium cannot show is answered from the converted copy; a picture's
- * request waits for its short conversion, and a failed conversion answers 415.
+ * request waits for its short conversion, and a failed conversion answers 415. A video converts on
+ * open only when the setting says so, or at once with `?convert`; with no copy and no job its status
+ * is `idle`.
  * @param c
  * @param id
  * @param library
@@ -332,8 +334,12 @@ const mediaFile = async (c: Context, id: string, library: Library | null): Promi
   const source = library.sourceOf(hash);
   const conversion = source !== null ? conversionFor(source) : null;
   const copies = conversion !== null ? playableFor(library) : null;
-  if (c.query("status") !== null) {
-    if (copies !== null && copies.ready(hash) === null && !copies.hasFailed(hash)) copies.request(hash);
+  const convertAsk = c.query("convert") !== null;
+  const picture = source !== null && source.kind !== "video";
+  if (c.query("status") !== null || convertAsk) {
+    if (copies !== null && copies.ready(hash) === null && !copies.hasFailed(hash)) {
+      if (convertAsk || picture || copies.status(hash).onOpen) copies.request(hash);
+    }
     return statusReply(copies !== null ? copies.status(hash) : playableFor(library).status(hash), 200);
   }
   if (copies !== null && conversion !== null) {
@@ -341,7 +347,8 @@ const mediaFile = async (c: Context, id: string, library: Library | null): Promi
     if (copy === null) {
       // A copy the tool could not make answers that it cannot be shown, so the page says so at once.
       if (copies.hasFailed(hash)) return statusReply(copies.status(hash), 415);
-      copies.request(hash);
+      const wants = convertAsk || picture || copies.status(hash).onOpen;
+      if (wants) copies.request(hash);
       if (conversion.streamable) {
         const status = copies.status(hash);
         if (status.state === "converting" && status.streamable) {
@@ -356,8 +363,12 @@ const mediaFile = async (c: Context, id: string, library: Library | null): Promi
         return statusReply(status, 503).header("retry-after", "1");
       }
       // A picture converts in a second or two and an <img> cannot retry: wait for the copy.
-      copy = await copies.ensure(hash);
-      if (copy === null) return statusReply(copies.status(hash), 415);
+      if (wants) {
+        copy = await copies.ensure(hash);
+        if (copy === null) return statusReply(copies.status(hash), 415);
+      } else {
+        return statusReply(copies.status(hash), 503).header("retry-after", "1");
+      }
     }
     path = copy;
     type = conversion.targetMime;

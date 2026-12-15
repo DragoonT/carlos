@@ -190,6 +190,16 @@ interface Scored {
   rank: number;
 }
 
+/** A library video Chromium cannot play, with the source facts a conversion needs. */
+export interface ConvertibleVideo {
+  hash: string;
+  source: PlayableSource;
+}
+
+interface FoundConvertible extends ConvertibleVideo {
+  added: number;
+}
+
 interface ListOptions {
   kind: LibraryKind | null;
   query: string;
@@ -859,6 +869,24 @@ export class Library {
       height: entry.height,
       audio: entry.audio,
     };
+  }
+
+  /** The videos Chromium cannot play, newest added first, with the source facts a conversion needs. */
+  convertibleVideos(): ConvertibleVideo[] {
+    const found: FoundConvertible[] = [];
+    for (const [hash, entry] of this.items) {
+      if (entry.kind !== "video") continue;
+      const source = this.sourceOf(hash);
+      if (source === null || conversionFor(source) === null) continue;
+      found.push({ hash, source, added: entry.added });
+    }
+    found.sort(
+      (a: FoundConvertible, b: FoundConvertible): number =>
+        b.added - a.added || compareStrings(a.hash, b.hash),
+    );
+    const result: ConvertibleVideo[] = [];
+    for (const item of found) result.push({ hash: item.hash, source: item.source });
+    return result;
   }
 
   /** A video's source path, codec and duration, or null when the hash is not a video with a file. */

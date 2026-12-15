@@ -45,7 +45,9 @@ import { JsonlAdapterType } from "@lightstart/app/jsonl";
 import { MemoryAdapterType } from "@lightstart/app/stores.ts";
 import { defineWorker, openServedStore, serveModels } from "@lightstart/app/serve";
 import type { Port } from "@lightstart/rpc";
+import { onChange } from "@lightstart/light/model";
 import { models } from "@carlos/models/index.ts";
+import settingModel from "@carlos/models/setting.ts";
 import { stores } from "@carlos/models/stores.ts";
 import { carlosActions } from "./src/actions.ts";
 import { DeviceState } from "./src/device.ts";
@@ -166,15 +168,38 @@ const activity = new Activity({
   emit: (event, value) => route("activity", event, value),
 });
 // The media library: the images, videos and sounds under Pictures, Videos and Music by content hash.
+const mediaSettings = { onOpen: true, ahead: true };
 const library = new Library({
   home,
   dir: stateDir,
-  emit: (event, value) => route("library", event, value),
+  emit: (event, value) => {
+    route("library", event, value);
+    if (event === "libraryChanged") playable.checkAhead();
+  },
 });
 setMediaLibrary(library);
-// Playable copies of the media Chromium cannot show (H.264 videos, JPEG pictures), made on demand.
-const playable = new Playable({ dir: stateDir, library });
+const readBattery = gauge("/sys/class/power_supply");
+// Playable copies of the media Chromium cannot show (H.264 videos, JPEG pictures), made on demand
+// or ahead while charging.
+const playable = new Playable({
+  dir: stateDir,
+  library,
+  onOpen: () => mediaSettings.onOpen,
+  ahead: () => mediaSettings.ahead,
+  charging: () => readBattery().charging === "yes",
+});
 setPlayable(playable);
+/** Read the person's media settings from the setting row and check whether to convert ahead. */
+const reloadMediaSettings = async (): Promise<void> => {
+  try {
+    const row = (await settingModel.get("device")) as Record<string, unknown> | null;
+    mediaSettings.onOpen = row === null || row["convertOnOpen"] !== false;
+    mediaSettings.ahead = row === null || row["convertAhead"] !== false;
+  } catch {
+    // The models are not open yet; the defaults stay on.
+  }
+  playable.checkAhead();
+};
 const photos = new Photos(home, { playable });
 // Files tells the library when it changes something, so an edit shows there without a scan.
 const files = new Files(home, stateDir, library);
@@ -326,7 +351,6 @@ memory.start();
 activity.start();
 
 // The device's state: the backend reads it and the page mirrors it (@carlos/models/device.ts).
-const readBattery = gauge("/sys/class/power_supply");
 const absentModem: Modem = { present: false, signal: 0, tech: "", operator: "", data: false };
 const device = new DeviceState({
   battery: () => Promise.resolve(readBattery()),
@@ -358,8 +382,13 @@ const device = new DeviceState({
 });
 void device.start();
 // A charger plugged in or out shows at once, not at the next reading; a machine with no battery
-// has no such event to wait for.
-if (readBattery().present) watchPower(() => void device.refresh(["battery"]));
+// has no such event to wait for. The ahead conversions start when charging starts.
+if (readBattery().present) {
+  watchPower(() => {
+    void device.refresh(["battery"]);
+    playable.checkAhead();
+  });
+}
 
 /** carlOS's actions, the device's and the contract's methods (the services' on the app), one serve table. */
 const servedActions = (): Record<string, (payload: unknown) => unknown> => {
@@ -493,6 +522,9 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
       worker: defineWorker({ serve: servedActions(), mirror: device.mirrors() }),
     });
     process.stderr.write("carlos-shell: models served from " + join(stateDir, "db") + "\n");
+    onChange("setting", undefined, () => void reloadMediaSettings());
+    void reloadMediaSettings();
+    playable.start();
     // Each keeper brings its old file into the models once; tasks then reminds.
     const opened = (name: string, opening: Promise<void>): Promise<void> =>
       opening.catch((error: Error) => {
@@ -505,7 +537,7 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
     void opened("messages", messages.open()).then(() => messages.start());
     void opened("photos", photos.open());
     void opened("music", music.open());
-    void opened("library", library.open());
+    void opened("library", library.open()).then(() => playable.checkAhead());
     void opened("settings", settings.open().then(async () => {
       await settings.restoreLevels(devices);
       await device.refresh(["brightness", "volume"]);
