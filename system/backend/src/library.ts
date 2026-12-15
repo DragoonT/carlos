@@ -66,6 +66,8 @@ const POSTER_TIMEOUT_MS = 15000;
 /** A poster's long side, in pixels, and its JPEG quality. */
 const POSTER_LONG_SIDE = 256;
 const POSTER_QUALITY = 80;
+/** The same quality on ffmpeg's JPEG scale (2 best, 31 worst). */
+const POSTER_FFMPEG_QUALITY = 4;
 
 const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
@@ -1321,6 +1323,7 @@ export class Library {
     if (pending.length === 0) return;
     let cursor = 0;
     let changed = false;
+    let updated = 0;
     const worker = async (): Promise<void> => {
       for (;;) {
         const at = cursor;
@@ -1328,7 +1331,10 @@ export class Library {
         const entry = pending[at];
         if (entry === undefined) return;
         if (entry.kind === "image") {
-          if (await this.readPictureFacts(entry)) changed = true;
+          if (await this.readPictureFacts(entry)) {
+            changed = true;
+            updated += 1;
+          }
           continue;
         }
         if (this.discovererMissing) continue;
@@ -1336,13 +1342,20 @@ export class Library {
         if (path === null) continue;
         const info = await this.readFacts(path);
         if (info === null) continue;
-        if (this.applyFacts(entry, info)) changed = true;
+        if (this.applyFacts(entry, info)) {
+          changed = true;
+          updated += 1;
+        }
       }
     };
     const workers: Promise<void>[] = [];
     for (let i = 0; i < PROBE_WORKERS; i += 1) workers.push(worker());
     await Promise.all(workers);
-    if (changed) this.save();
+    if (!changed) return;
+    this.save();
+    // A video's duration and size, a picture's size: the apps hear it, or a new video says 0:00
+    // until the app is opened again.
+    this.announce({ added: 0, removed: 0, changed: updated });
   }
 
   /** Convert a HEIC/HEIF picture and read its width and height from the JPEG copy. */
@@ -1446,9 +1459,38 @@ export class Library {
     }
   }
 
+  /**
+   * One frame of the video as a small JPEG: ffmpeg seeks to the moment and decodes that frame alone
+   * (0.7 s for 1080p HEVC on the Redmi, 1.5 s for 4K), from the file as it is, converted or not.
+   * gst-play is the fallback where ffmpeg fails: on the phone its playbin hangs on the hardware
+   * decoders, so it no longer comes first.
+   */
   private async makePoster(path: string, file: string, entry: Entry, seconds: number): Promise<boolean> {
     mkdirSync(this.sidecarDir, { recursive: true });
     const size = this.posterSize(entry);
+    rmSync(file, { force: true });
+    const frame = await this.run(
+      "ffmpeg",
+      [
+        "-nostdin",
+        "-y",
+        "-loglevel",
+        "error",
+        "-ss",
+        String(seconds),
+        "-i",
+        path,
+        "-frames:v",
+        "1",
+        "-vf",
+        "scale=" + String(size.width) + ":" + String(size.height),
+        "-q:v",
+        String(POSTER_FFMPEG_QUALITY),
+        file,
+      ],
+      { timeoutMs: POSTER_TIMEOUT_MS },
+    );
+    if (frame.code === 0 && this.nonEmpty(file)) return true;
     const sink =
       "videoconvert ! videoscale ! video/x-raw,width=" +
       String(size.width) +
@@ -1464,7 +1506,10 @@ export class Library {
       ["-q", "--no-interactive", "--start-position", String(seconds), "--videosink", sink, path],
       { timeoutMs: POSTER_TIMEOUT_MS },
     );
-    if (result.code !== 0 || !existsSync(file)) return false;
+    return result.code === 0 && this.nonEmpty(file);
+  }
+
+  private nonEmpty(file: string): boolean {
     try {
       return statSync(file).size > 0;
     } catch {

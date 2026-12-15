@@ -466,9 +466,12 @@ describe("the library's media facts", () => {
         discovers += 1;
         return new RunResult(0, "  Duration: 0:00:12.500000000\n  Width: 1920\n  Height: 1080", "", false);
       };
-      const library = new Library({ home, dir, now: () => 1_700_000_000_000, run });
+      const events: Array<{ event: string; value: unknown }> = [];
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000, run, emit: (event, value) => events.push({ event, value }) });
       await library.scan();
+      events.length = 0;
       await library.probe();
+      assert.deepEqual(events, [{ event: "libraryChanged", value: { added: 0, removed: 0, changed: 2 } }], "the apps hear the facts the probe found");
 
       const video = library.list({ kind: "video" }).items[0];
       const audio = library.list({ kind: "audio" }).items[0];
@@ -481,8 +484,10 @@ describe("the library's media facts", () => {
       assert.equal(discovers, 2);
 
       await library.scan();
+      events.length = 0;
       await library.probe();
       assert.equal(discovers, 2, "a hash whose facts are known is never probed again");
+      assert.deepEqual(events, [], "and nothing is announced when nothing changed");
     });
   });
 
@@ -565,6 +570,10 @@ describe("the library's thumbnails", () => {
         calls.push([command, ...args]);
         if (command === "gst-discoverer-1.0")
           return new RunResult(0, "  Duration: 0:00:10.000000000\n  Width: 320\n  Height: 240", "", false);
+        if (command === "ffmpeg") {
+          writeFileSync(args[args.length - 1] ?? "", makeJpeg(8, 8));
+          return new RunResult(0, "", "", false);
+        }
         const output = /location="([^"]+)"/g;
         const joined = args.join(" ");
         for (let match = output.exec(joined); match !== null; match = output.exec(joined)) {
@@ -591,11 +600,16 @@ describe("the library's thumbnails", () => {
       const mtime = statSync(join(home, "Pictures/one.jpg")).mtimeMs;
       assert.equal(existsSync(join(home, ".cache/carlos/thumbs/256", image.hash + "-" + String(mtime) + ".jpg")), true);
       assert.equal(existsSync(join(dir, "library", video.hash + ".poster.jpg")), true);
+      const poster = calls.find((args) => args[0] === "ffmpeg");
+      assert.ok(poster !== undefined, "the poster frame comes from ffmpeg");
+      assert.deepEqual(poster.slice(poster.indexOf("-ss"), poster.indexOf("-ss") + 2), ["-ss", "1"]);
+      assert.ok(poster.includes("scale=256:192"), "scaled to the poster's long side");
+      assert.equal(calls.filter((args) => args[0] === "gst-play-1.0").length, 0, "gst-play only when ffmpeg fails");
 
-      const first = calls.filter((args) => args[0] === "gst-play-1.0").length;
+      const first = calls.filter((args) => args[0] === "ffmpeg").length;
       await library.thumbs([image.hash, video.hash]);
       assert.equal(
-        calls.filter((args) => args[0] === "gst-play-1.0").length,
+        calls.filter((args) => args[0] === "ffmpeg").length,
         first,
         "the poster is made once and then answered from the state folder",
       );
