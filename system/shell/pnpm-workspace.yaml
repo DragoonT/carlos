@@ -1,0 +1,4 @@
+# pnpm 11 reads its build approvals here. protobufjs (onnxruntime-web's) has an install script that
+# only checks versions; it is refused, as pnpm stops an install with a script nobody decided on.
+allowBuilds:
+  protobufjs: false
