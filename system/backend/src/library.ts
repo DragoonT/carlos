@@ -163,6 +163,8 @@ interface Entry {
   width: number;
   height: number;
   duration: number;
+  codec: string;
+  codecKnown: boolean;
 }
 
 interface CacheEntry {
@@ -278,6 +280,7 @@ interface MediaInfo {
   duration: number;
   width: number;
   height: number;
+  codec: string;
 }
 
 /** The seconds a `gst-discoverer` duration such as `0:00:12.500000000` names. */
@@ -293,16 +296,18 @@ const secondsOf = (text: string): number => {
  * each key wins, so a stream's own duration does not replace the container's.
  */
 export const parseMediaInfo = (stdout: string): MediaInfo => {
-  const info: MediaInfo = { duration: 0, width: 0, height: 0 };
+  const info: MediaInfo = { duration: 0, width: 0, height: 0, codec: "" };
   for (const line of stdout.split(/\r?\n/)) {
     const trimmed = line.trim();
     const at = trimmed.indexOf(":");
     if (at <= 0) continue;
     const key = trimmed.slice(0, at).trim().toLowerCase();
-    if (key !== "duration" && key !== "width" && key !== "height") continue;
+    if (key !== "duration" && key !== "width" && key !== "height" && key !== "video codec") continue;
     const value = trimmed.slice(at + 1).trim();
     if (key === "duration") {
       if (info.duration === 0) info.duration = Math.round(secondsOf(value) * 1000);
+    } else if (key === "video codec") {
+      if (info.codec === "") info.codec = value;
     } else {
       const size = Number.parseInt(value, 10);
       if (size > 0 && info[key] === 0) info[key] = size;
@@ -551,6 +556,7 @@ const transcriptText = (value: unknown): string => {
 
 export class Library {
   private home: string;
+  private stateDirPath: string;
   private sidecarDir: string;
   private roots: string[];
   private clock: () => number;
@@ -567,6 +573,7 @@ export class Library {
   constructor(options: LibraryOptions) {
     const absolute = resolve(options.home);
     this.home = existsSync(absolute) ? realpathSync(absolute) : absolute;
+    this.stateDirPath = options.dir;
     this.sidecarDir = join(options.dir, "library");
     this.roots = options.roots ?? ["Pictures", "Videos", "Music"];
     this.clock = options.now ?? (() => Date.now());
@@ -826,6 +833,20 @@ export class Library {
     return this.absoluteOf(hash);
   }
 
+  /** The state folder the library lives under (`<state>/library` holds the index). */
+  stateDir(): string {
+    return this.stateDirPath;
+  }
+
+  /** A video's source path, codec and duration, or null when the hash is not a video with a file. */
+  videoOf(hash: string): { path: string; codec: string; duration: number } | null {
+    const entry = this.items.get(hash);
+    if (entry === undefined || entry.kind !== "video") return null;
+    const path = this.absoluteOf(hash);
+    if (path === null) return null;
+    return { path, codec: entry.codec, duration: entry.duration };
+  }
+
   /** The hashes an app may read from the loopback route; "*" stands for every item. */
   grantsOf(app: string): string[] {
     return copyStrings(this.allowed.get(app) ?? []);
@@ -930,6 +951,8 @@ export class Library {
       width: numberOf(record, "width", 0),
       height: numberOf(record, "height", 0),
       duration: numberOf(record, "duration", 0),
+      codec: typeof record["codec"] === "string" ? textOf(record, "codec") : "",
+      codecKnown: typeof record["codec"] === "string",
     };
   }
 
@@ -956,6 +979,7 @@ export class Library {
         width: entry.width,
         height: entry.height,
         duration: entry.duration,
+        codec: entry.codec,
       };
     }
     const cache: Record<string, unknown> = {};
@@ -1260,7 +1284,8 @@ export class Library {
   private async probeNow(): Promise<void> {
     const pending: Entry[] = [];
     for (const entry of this.items.values()) {
-      if (entry.kind === "image" || entry.duration > 0) continue;
+      if (entry.kind === "image") continue;
+      if (entry.duration > 0 && (entry.kind !== "video" || entry.codecKnown)) continue;
       pending.push(entry);
     }
     if (pending.length === 0 || this.discovererMissing) return;
@@ -1306,6 +1331,11 @@ export class Library {
       changed = true;
     }
     if (entry.kind === "video") {
+      if (!entry.codecKnown || entry.codec !== info.codec) {
+        entry.codec = info.codec;
+        entry.codecKnown = true;
+        changed = true;
+      }
       if (info.width > 0 && entry.width !== info.width) {
         entry.width = info.width;
         changed = true;
@@ -1403,6 +1433,8 @@ export class Library {
       width: size.width,
       height: size.height,
       duration: 0,
+      codec: "",
+      codecKnown: false,
     };
   }
 

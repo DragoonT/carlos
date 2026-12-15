@@ -19,6 +19,7 @@ import { Library } from "./src/library.ts";
 import { Camera } from "./src/camera.ts";
 import { Capture } from "./src/capture.ts";
 import { Transcode } from "./src/transcode.ts";
+import { Playable } from "./src/playable.ts";
 import { Transcribe } from "./src/transcribe.ts";
 import { Settings } from "./src/settings.ts";
 import { Terminals } from "./src/terminal.ts";
@@ -33,7 +34,7 @@ import { Calls } from "./src/calls.ts";
 import { Tasks } from "./src/tasks.ts";
 import { Store } from "./src/store.ts";
 import { Passwords } from "./src/passwords.ts";
-import { setLightApps, setMediaLibrary } from "./src/iwa.ts";
+import { setLightApps, setMediaLibrary, setPlayable } from "./src/iwa.ts";
 import { watchScreen } from "./src/session.ts";
 import { Auth } from "./src/auth.ts";
 import { Me } from "./src/me.ts";
@@ -172,6 +173,9 @@ const library = new Library({
   emit: (event, value) => route("library", event, value),
 });
 setMediaLibrary(library);
+// Playable H.264 copies of videos Chromium cannot decode, made by ffmpeg on demand.
+const playable = new Playable({ dir: stateDir, library });
+setPlayable(playable);
 // Files tells the library when it changes something, so an edit shows there without a scan.
 const files = new Files(home, stateDir, library);
 // The screen: screenshots and one recording at a time, told to the library and holding suspend.

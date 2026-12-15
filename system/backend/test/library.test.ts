@@ -330,10 +330,64 @@ describe("the library's media facts", () => {
         "  video:",
         "    Width: 1920",
         "    Height: 1080",
+        "    video codec: H.265 / HEVC",
       ].join("\n"),
     );
-    assert.deepEqual(info, { duration: 12500, width: 1920, height: 1080 });
-    assert.deepEqual(parseMediaInfo("  Duration: 0:01:02.250000000"), { duration: 62250, width: 0, height: 0 });
+    assert.deepEqual(info, { duration: 12500, width: 1920, height: 1080, codec: "H.265 / HEVC" });
+    assert.deepEqual(parseMediaInfo("  Duration: 0:01:02.250000000"), { duration: 62250, width: 0, height: 0, codec: "" });
+    assert.equal(parseMediaInfo("  video codec: H.264 (High Profile)\n  video codec: VP9").codec, "H.264 (High Profile)");
+  });
+
+  it("reads a codec for a video indexed before codecs were kept, once", async () => {
+    await withLibrary(async (home, dir) => {
+      put(home, "Videos/old.mp4", "an old video");
+      const first = new Library({
+        home,
+        dir,
+        now: () => 1_700_000_000_000,
+        run: async () =>
+          new RunResult(
+            0,
+            "  Duration: 0:00:12.500000000\n  Width: 1920\n  Height: 1080\n  video codec: H.265 / HEVC",
+            "",
+            false,
+          ),
+      });
+      await first.scan();
+      await first.probe();
+      const item = first.list({ kind: "video" }).items[0];
+      assert.ok(item !== undefined);
+      const indexFile = join(dir, "library", "index.json");
+      const index = JSON.parse(readFileSync(indexFile, "utf8")) as {
+        items: Record<string, Record<string, unknown>>;
+      };
+      delete index.items[item.hash]?.["codec"];
+      writeFileSync(indexFile, JSON.stringify(index));
+
+      let discovers = 0;
+      const run = async (command: string): Promise<RunResult> => {
+        if (command !== "gst-discoverer-1.0") return new RunResult(0, "", "", false);
+        discovers += 1;
+        return new RunResult(
+          0,
+          "  Duration: 0:00:12.500000000\n  Width: 1920\n  Height: 1080\n  video codec: H.265 / HEVC",
+          "",
+          false,
+        );
+      };
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000, run });
+      await library.scan();
+      await library.probe();
+      assert.equal(discovers, 1, "a video without a codec field is probed once");
+      assert.equal(library.videoOf(item.hash)?.codec, "H.265 / HEVC");
+      const saved = JSON.parse(readFileSync(indexFile, "utf8")) as {
+        items: Record<string, Record<string, unknown>>;
+      };
+      assert.equal(saved.items[item.hash]?.["codec"], "H.265 / HEVC");
+
+      await library.probe();
+      assert.equal(discovers, 1, "the codec is kept and never probed again");
+    });
   });
 
   it("keeps each file's facts in the index and probes a hash once", async () => {

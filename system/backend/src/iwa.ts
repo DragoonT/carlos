@@ -13,6 +13,7 @@ import { Static } from "@lightstart/server/static";
 import { BOUNDARY, type Camera } from "./camera.ts";
 import type { Library } from "./library.ts";
 import type { Music } from "./music.ts";
+import { playableCodec, playableFor, setPlayable } from "./playable.ts";
 
 /** What an app host needs to serve an installed Light app's bundle. */
 export interface LightApps {
@@ -36,6 +37,8 @@ export const setLightApps = (apps: LightApps | null): void => {
 export const setMediaLibrary = (library: Library | null): void => {
   mediaLibrary = library;
 };
+
+export { setPlayable };
 
 const APP_HOST = /^[a-z0-9-]{1,40}$/;
 
@@ -228,15 +231,28 @@ const mediaFile = (c: Context, id: string, library: Library | null): Reply => {
     return text("not found", 404);
   }
   if (!MEDIA_HASH.test(hash) || !library.granted(id, hash)) return text("not found", 404);
-  const path = library.resolve(hash);
+  let path = library.resolve(hash);
   if (path === null) return text("not found", 404);
+  let type = mimeOf(path);
+  const video = library.videoOf(hash);
+  if (video !== null && !playableCodec(video.codec)) {
+    const copies = playableFor(library);
+    const copy = copies.ready(hash);
+    if (copy === null) {
+      // A copy ffmpeg could not make answers that it cannot be played, so the page says so at once.
+      if (copies.hasFailed(hash)) return text("cannot be played", 415);
+      copies.request(hash);
+      return text("preparing", 503).header("retry-after", "3");
+    }
+    path = copy;
+    type = "video/mp4";
+  }
   let size: number;
   try {
     size = statSync(path).size;
   } catch {
     return text("not found", 404);
   }
-  const type = mimeOf(path);
   const asked = c.header("range");
   if (asked === null && size <= MEDIA_WHOLE) {
     return bytes(readSlice(path, 0, size), type)
