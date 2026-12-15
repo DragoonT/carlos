@@ -1,5 +1,5 @@
 #!/bin/sh
-# scripts/desktop-image amd64|aarch64 [--channel stable|testing] [--ssh KEYS.pub] [--keep]:
+# scripts/desktop-image amd64|aarch64 [--channel stable|testing] [--ssh KEYS.pub] [--usb] [--keep]:
 # carlOS's desktop image, an Alpine
 # Linux virtual machine with carlOS's `carlos-desktop` package. It boots Alpine's cloud image in
 # QEMU, installs from carlOS's signed repository, creates the image's user, installs carlOS's page
@@ -16,6 +16,13 @@
 # with those public keys and keeps it in the image (a test image); without it nothing listens on the
 # network and the build key is gone.
 #
+# --usb makes the image for a PC's own disk or a USB stick rather than a VM: it adds the firmware a
+# PC's Wi-Fi, graphics and sound ask for (Intel, AMD, Realtek, SOF), and writes a raw
+# images/carlos-VERSION-ARCH.img (3G unless CARLOS_IMAGE_SIZE says otherwise; its first boot grows the
+# system's partition to the whole disk) to copy onto the disk whole, e.g. `sudo dd if=IMG of=/dev/sdX bs=4M conv=fsync status=progress`. It boots by UEFI
+# (EFI/BOOT/BOOTX64.EFI, the removable path, with Secure Boot off: Alpine's kernel is not signed)
+# and by BIOS.
+#
 # Environment: ALPINE_VERSION (default 3.24.4), CARLOS_CHANNEL (stable or testing, default
 # stable), CARLOS_PACKAGE_VERSION (pin `carlos`, e.g. 0.4.2-r0), CARLOS_IMAGE_DIR (the working folder),
 # CARLOS_IMAGE_PORT (host's ssh port, default 2244), CARLOS_IMAGE_SIZE (the disk, default 20G),
@@ -24,13 +31,14 @@ set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 
 usage() {
-  sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 arch=""
 keys=""
 channel=${CARLOS_CHANNEL:-stable}
 keep=0
+usb=0
 while [ $# -gt 0 ]; do
   case $1 in
     --ssh)
@@ -42,6 +50,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || { echo "--channel needs stable or testing" >&2; exit 2; }
       channel=$2; shift 2 ;;
     --keep) keep=1; shift ;;
+    --usb) usb=1; shift ;;
     -*) usage >&2; exit 2 ;;
     *)
       [ -z "$arch" ] || { usage >&2; exit 2; }
@@ -72,6 +81,7 @@ esac
 package_version=${CARLOS_PACKAGE_VERSION:-}
 port=${CARLOS_IMAGE_PORT:-2244}
 size=${CARLOS_IMAGE_SIZE:-20G}
+[ "$usb" = 1 ] && size=${CARLOS_IMAGE_SIZE:-3G}
 work=${CARLOS_IMAGE_DIR:-${TMPDIR:-/tmp}/carlos-desktop-image-$image_arch}
 out=$here/images
 
@@ -202,6 +212,9 @@ vm_in user 'doas mkdir -p /etc/apk/keys'
 vm_in user 'doas sh -c "cat > /etc/apk/keys/carlos-packages.rsa.pub"' < "$here/keys/carlos-packages.rsa.pub"
 vm_in user "grep -q '^https://packages.trycarlos.dev/' /etc/apk/repositories 2>/dev/null || echo '$repo_path' | doas tee -a /etc/apk/repositories >/dev/null"
 vm_in user 'doas apk update -q && doas apk add -u -q expat'
+# carlos up to 0.6.4 asks for pipewire-spa-libcamera, a postmarketOS package; Alpine has the camera's
+# PipeWire plugin in pipewire-libs, so on Alpine a virtual package of that name stands for it.
+vm_in user 'apk search -qx pipewire-spa-libcamera | grep -q . || doas apk add -q -t pipewire-spa-libcamera pipewire-libs'
 
 # While this marker exists, carlos-desktop's setup enables NetworkManager for the next boot but does
 # not take the build's connection down now.
@@ -218,6 +231,40 @@ else
   echo "carlos-desktop is not published yet; installing the same parts and applying its setup"
   vm_in user "doas apk add --no-progress carlos$pin carlos-autologin$pin networkmanager networkmanager-openrc networkmanager-wifi wpa_supplicant wpa_supplicant-openrc bluez bluez-openrc upower chrony chrony-openrc"
   vm_in user 'doas sh -c "cat > /usr/lib/carlos/carlos-desktop-setup && chmod 755 /usr/lib/carlos/carlos-desktop-setup && sh /usr/lib/carlos/carlos-desktop-setup"' < "$here/packaging/apk/carlos-desktop/carlos-desktop-setup"
+fi
+if [ "$usb" = 1 ]; then
+  vm_in user 'doas apk add --no-progress linux-firmware-intel linux-firmware-i915 linux-firmware-amdgpu linux-firmware-rtw88 linux-firmware-rtw89 linux-firmware-ath10k linux-firmware-ath11k sof-firmware alsa-ucm-conf'
+  echo "added the firmware of PCs' Wi-Fi, graphics and sound"
+  # The image is small to copy; its first boot grows the system's partition and filesystem to the
+  # disk it was copied to (growpart, then resize2fs on the mounted root), and the service goes.
+  vm_in user 'doas apk add -q cloud-utils-growpart'
+  vm_in user 'doas sh -c "cat > /etc/init.d/carlos-growroot && chmod 755 /etc/init.d/carlos-growroot && rc-update add carlos-growroot boot >/dev/null"' <<'GROWROOT'
+#!/sbin/openrc-run
+description="Grows carlOS's system partition to the whole disk, at its first boot"
+
+depend() {
+	need localmount
+	before carlos-root
+}
+
+start() {
+	ebegin "Growing the system partition to the whole disk"
+	part=$(findfs LABEL=/) || { eend 1 "no partition labelled /"; return 1; }
+	name=${part#/dev/}
+	disk=$(basename "$(readlink -f "/sys/class/block/$name/..")")
+	number=$(cat "/sys/class/block/$name/partition")
+	growpart "/dev/$disk" "$number" >/dev/null
+	case $? in
+		0) resize2fs "$part" >/dev/null 2>&1 ;;
+		1) ;;
+		*) eend 1 "growpart failed"; return 1 ;;
+	esac
+	rc-update del carlos-growroot boot >/dev/null 2>&1
+	rm -f /etc/init.d/carlos-growroot
+	eend 0
+}
+GROWROOT
+  echo "the first boot grows the system to the whole disk"
 fi
 vm_in user 'doas rm -f /etc/carlos/image-build'
 version=$(vm_in user 'sed -n "s/^VERSION=//p" /etc/os-release' | tr -d '"' | tr -d '\r')
@@ -279,7 +326,12 @@ stop_vm
 trap - EXIT INT TERM
 
 mkdir -p "$out"
-outfile=$out/carlos-$version-$image_arch.qcow2
-qemu-img convert -c -p -O qcow2 "$work/disk.qcow2" "$outfile"
+if [ "$usb" = 1 ]; then
+  outfile=$out/carlos-$version-$image_arch.img
+  qemu-img convert -p -O raw "$work/disk.qcow2" "$outfile"
+else
+  outfile=$out/carlos-$version-$image_arch.qcow2
+  qemu-img convert -c -p -O qcow2 "$work/disk.qcow2" "$outfile"
+fi
 echo "made $outfile (user: user, no password, passwordless doas)"
 [ "$keep" = 1 ] || rm -rf "$work"
