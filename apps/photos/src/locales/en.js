@@ -13,7 +13,13 @@ export default {
       delete: "Delete",
     },
     video: {
-      preparing: "Preparing this video to play…",
+      hevcTitle: "HEVC video",
+      hevcWhy: "Browsers can't play HEVC (H.265) without a patent license, so this device is converting it to a format they can. It starts playing as soon as enough is ready.",
+      otherTitle: "{codec} video",
+      thisFormat: "This",
+      otherWhy: "This browser can't play this format, so this device is converting it. It starts playing as soon as enough is ready.",
+      waiting: "Waiting to convert",
+      converting: "Converting · {percent}%",
       failed: "This video can't be played",
     },
     info: {

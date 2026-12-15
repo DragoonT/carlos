@@ -19,9 +19,35 @@ import { dayLabel, durationLabel, megabytes, nameFromParam, photoCaption, photoR
 /** @typedef {{ distance: number, midX: number, midY: number, scale: number, tx: number, ty: number }} Pinch */
 /** @typedef {{ scale: number, tx: number, ty: number }} Zoom */
 
-/** How often a video that would not load is asked for again, and how many times (ten minutes). */
-const VIDEO_RETRY_MS = 3000;
-const VIDEO_TRIES = 200;
+/** How often the viewer asks how a video's conversion goes, and for how long (an hour). */
+const VIDEO_POLL_MS = 1000;
+const VIDEO_POLLS = 3600;
+
+/** @typedef {{ name: string, state: "" | "waiting" | "converting" | "failed", codec: string, progress: number }} VideoWait */
+/** @typedef {{ state: string, codec: string, progress: number, streamable: boolean }} VideoStatus */
+
+/**
+ * What carlOS's media route says of a video (`?status`), whatever the answer's code; null when it
+ * says nothing readable.
+ * @param {string} url
+ * @returns {Promise<VideoStatus | null>}
+ */
+const videoStatus = async (url) => {
+  try {
+    const answer = await fetch(url + (url.includes("?") ? "&" : "?") + "status", { cache: "no-store" });
+    const body = /** @type {unknown} */ (await answer.json());
+    if (body === null || typeof body !== "object") return null;
+    const record = /** @type {Record<string, unknown>} */ (body);
+    return {
+      state: typeof record.state === "string" ? record.state : "",
+      codec: typeof record.codec === "string" ? record.codec : "",
+      progress: typeof record.progress === "number" ? Math.min(1, Math.max(0, record.progress)) : 0,
+      streamable: record.streamable === true,
+    };
+  } catch {
+    return null;
+  }
+};
 
 const ViewerProps = View.props({
   name: T.string({ defaultValue: "" }),
@@ -34,11 +60,13 @@ class PhotosViewer extends ViewerBase {
   static $methodHooks = true;
 
   barsHidden = signal(false);
-  /** A video that cannot play yet: carlOS is making a copy this browser plays (its server answers 503 meanwhile), or it gave up. */
-  videoWait = signal(/** @type {{ name: string, state: "" | "preparing" | "failed" }} */ ({ name: "", state: "" }));
+  /** A video this browser cannot play as it is: carlOS converting it (how far, in what codec), or giving up. */
+  videoWait = signal(/** @type {VideoWait} */ ({ name: "", state: "", codec: "", progress: 0 }));
   /** @type {ReturnType<typeof setTimeout> | null} */
   _videoTimer = null;
-  _videoTries = 0;
+  _videoPolls = 0;
+  /** The video being streamed while it converts, so it is loaded once. */
+  _videoStreaming = "";
   /** @type {Gesture | null} */
   _gesture = null;
   /** @type {Pinch | null} */
@@ -338,41 +366,68 @@ class PhotosViewer extends ViewerBase {
   }
 
   /**
-   * A video that would not load. carlOS answers 503 while it makes a copy this browser plays (an
-   * HEVC phone video becomes H.264): then the viewer says so and asks again every few seconds, for
-   * up to ten minutes. Any other answer (415 for a copy that could not be made, or a file that is
-   * there and still does not play) is a video that cannot be played.
+   * A video that would not load: carlOS's media route says why (`?status`). A codec this browser
+   * cannot play (HEVC above all: browsers leave it out for its patent licensing) is being
+   * converted by the device; the viewer shows how far, and plays the copy as it is written once
+   * the route says enough is ready that playback will not catch up. Anything else cannot be played.
    * @param {Event} event
    * @param {string} name
    */
-  async _videoError(event, name) {
+  _videoError(event, name) {
     const video = event.target;
     if (!(video instanceof HTMLVideoElement)) return;
-    if (this.videoWait.value.name !== name) this._videoTries = 0;
-    this._videoTries += 1;
-    let status = 0;
-    try {
-      status = (await fetch(video.currentSrc || video.src, { headers: { range: "bytes=0-0" } })).status;
-    } catch {
-      status = 0;
-    }
-    if (nameFromParam(this.name) !== name) return;
-    if (status !== 503 || this._videoTries > VIDEO_TRIES) {
-      this.videoWait.value = { name, state: "failed" };
+    if (this._videoStreaming === name) this._videoStreaming = "";
+    if (this._videoTimer !== null) return;
+    this._videoPolls = 0;
+    void this._videoPoll(video, name);
+  }
+
+  /**
+   * @param {HTMLVideoElement} video
+   * @param {string} name
+   */
+  async _videoPoll(video, name) {
+    this._videoTimer = null;
+    if (!video.isConnected || nameFromParam(this.name) !== name) return;
+    this._videoPolls += 1;
+    const status = await videoStatus(video.currentSrc || video.src);
+    if (!video.isConnected || nameFromParam(this.name) !== name) return;
+    if (status === null || status.state === "failed" || status.state === "native" || this._videoPolls > VIDEO_POLLS) {
+      this.videoWait.value = { name, state: "failed", codec: status?.codec ?? "", progress: 0 };
       return;
     }
-    this.videoWait.value = { name, state: "preparing" };
-    if (this._videoTimer !== null) clearTimeout(this._videoTimer);
-    this._videoTimer = setTimeout(() => {
-      this._videoTimer = null;
-      if (video.isConnected && nameFromParam(this.name) === name) video.load();
-    }, VIDEO_RETRY_MS);
+    if (status.state === "ready") {
+      video.load();
+      return;
+    }
+    this.videoWait.value = { name, state: status.state === "waiting" ? "waiting" : "converting", codec: status.codec, progress: status.progress };
+    if (status.streamable && this._videoStreaming !== name) {
+      this._videoStreaming = name;
+      video.load();
+    }
+    this._videoTimer = setTimeout(() => void this._videoPoll(video, name), VIDEO_POLL_MS);
   }
 
   /** @param {string} name */
   _videoReady(name) {
-    this._videoTries = 0;
-    if (this.videoWait.value.name === name) this.videoWait.value = { name: "", state: "" };
+    if (this._videoTimer !== null) clearTimeout(this._videoTimer);
+    this._videoTimer = null;
+    if (this.videoWait.value.name === name) this.videoWait.value = { name: "", state: "", codec: "", progress: 0 };
+  }
+
+  /** @param {string} name */
+  _videoNote(name) {
+    const wait = this.videoWait.value;
+    if (wait.name !== name || wait.state === "") return nothing;
+    if (wait.state === "failed") return html`<div class="pv-video-note" role="status">${t("photos.video.failed")}</div>`;
+    const hevc = /h\.?265|hevc/i.test(wait.codec);
+    const percent = Math.round(wait.progress * 100);
+    return html`<div class="pv-video-note" role="status">
+      <div class="pv-video-title">${hevc ? t("photos.video.hevcTitle") : t("photos.video.otherTitle", { codec: wait.codec || t("photos.video.thisFormat") })}</div>
+      <div class="pv-video-why">${hevc ? t("photos.video.hevcWhy") : t("photos.video.otherWhy")}</div>
+      <div class="pv-video-bar" style=${"--pv-progress: " + String(wait.progress)}><div></div></div>
+      <div class="pv-video-step">${wait.state === "waiting" ? t("photos.video.waiting") : t("photos.video.converting", { percent })}</div>
+    </div>`;
   }
 
   render() {
@@ -390,10 +445,8 @@ class PhotosViewer extends ViewerBase {
             ? nothing
             : photo.kind === "video" && typeof photo.url === "string" && photo.url.length > 0
               ? html`<div class="pv-slide">
-                  <video class="pv-video" src=${photo.url} controls autoplay playsinline @error=${(/** @type {Event} */ event) => void this._videoError(event, name)} @loadeddata=${() => this._videoReady(name)}></video>
-                  ${this.videoWait.value.name === name && this.videoWait.value.state !== ""
-                    ? html`<div class="pv-video-note" role="status">${t(this.videoWait.value.state === "preparing" ? "photos.video.preparing" : "photos.video.failed")}</div>`
-                    : nothing}
+                  <video class="pv-video" src=${photo.url} controls autoplay playsinline @error=${(/** @type {Event} */ event) => this._videoError(event, name)} @loadeddata=${() => this._videoReady(name)}></video>
+                  ${this._videoNote(name)}
                 </div>`
               : html`<div class="pv-slide"><img class="pv-img" alt="" .draggable=${false} src=${src} /></div>`}
         </div>

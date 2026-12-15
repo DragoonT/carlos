@@ -13,7 +13,13 @@ export default {
       delete: "Excluir",
     },
     video: {
-      preparing: "Preparando este vídeo para tocar…",
+      hevcTitle: "Vídeo HEVC",
+      hevcWhy: "Navegadores não tocam HEVC (H.265) sem uma licença de patente, então este aparelho está convertendo o vídeo para um formato que tocam. Ele começa assim que houver o suficiente.",
+      otherTitle: "Vídeo {codec}",
+      thisFormat: "Este",
+      otherWhy: "Este navegador não toca este formato, então este aparelho está convertendo o vídeo. Ele começa assim que houver o suficiente.",
+      waiting: "Aguardando para converter",
+      converting: "Convertendo · {percent}%",
       failed: "Não foi possível tocar este vídeo",
     },
     info: {
