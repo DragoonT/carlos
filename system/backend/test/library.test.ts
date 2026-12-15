@@ -333,8 +333,22 @@ describe("the library's media facts", () => {
         "    video codec: H.265 / HEVC",
       ].join("\n"),
     );
-    assert.deepEqual(info, { duration: 12500, width: 1920, height: 1080, codec: "H.265 / HEVC" });
-    assert.deepEqual(parseMediaInfo("  Duration: 0:01:02.250000000"), { duration: 62250, width: 0, height: 0, codec: "" });
+    assert.deepEqual(info, {
+      duration: 12500,
+      width: 1920,
+      height: 1080,
+      codec: "H.265 / HEVC",
+      audio: false,
+    });
+    assert.equal(parseMediaInfo("  audio codec: AAC").audio, true);
+    assert.equal(parseMediaInfo("  video codec: H.265 / HEVC\n  audio codec: AAC").audio, true);
+    assert.deepEqual(parseMediaInfo("  Duration: 0:01:02.250000000"), {
+      duration: 62250,
+      width: 0,
+      height: 0,
+      codec: "",
+      audio: false,
+    });
     assert.equal(parseMediaInfo("  video codec: H.264 (High Profile)\n  video codec: VP9").codec, "H.264 (High Profile)");
   });
 
@@ -387,6 +401,58 @@ describe("the library's media facts", () => {
 
       await library.probe();
       assert.equal(discovers, 1, "the codec is kept and never probed again");
+    });
+  });
+
+  it("reads whether a video has sound for an entry indexed before sound was kept, once", async () => {
+    await withLibrary(async (home, dir) => {
+      put(home, "Videos/old.mp4", "an old silent video");
+      const first = new Library({
+        home,
+        dir,
+        now: () => 1_700_000_000_000,
+        run: async () =>
+          new RunResult(
+            0,
+            "  Duration: 0:00:12.500000000\n  Width: 1920\n  Height: 1080\n  video codec: H.265 / HEVC\n  audio codec: AAC",
+            "",
+            false,
+          ),
+      });
+      await first.scan();
+      await first.probe();
+      const item = first.list({ kind: "video" }).items[0];
+      assert.ok(item !== undefined);
+      const indexFile = join(dir, "library", "index.json");
+      const index = JSON.parse(readFileSync(indexFile, "utf8")) as {
+        items: Record<string, Record<string, unknown>>;
+      };
+      delete index.items[item.hash]?.["audio"];
+      writeFileSync(indexFile, JSON.stringify(index));
+
+      let discovers = 0;
+      const run = async (command: string): Promise<RunResult> => {
+        if (command !== "gst-discoverer-1.0") return new RunResult(0, "", "", false);
+        discovers += 1;
+        return new RunResult(
+          0,
+          "  Duration: 0:00:12.500000000\n  Width: 1920\n  Height: 1080\n  video codec: H.265 / HEVC\n  audio codec: AAC",
+          "",
+          false,
+        );
+      };
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000, run });
+      await library.scan();
+      await library.probe();
+      assert.equal(discovers, 1, "a video without an audio field is probed once");
+      assert.equal(library.sourceOf(item.hash)?.audio, true);
+      const saved = JSON.parse(readFileSync(indexFile, "utf8")) as {
+        items: Record<string, Record<string, unknown>>;
+      };
+      assert.equal(saved.items[item.hash]?.["audio"], true);
+
+      await library.probe();
+      assert.equal(discovers, 1, "the sound fact is kept and never probed again");
     });
   });
 

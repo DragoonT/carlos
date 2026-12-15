@@ -154,6 +154,8 @@ interface Entry {
   duration: number;
   codec: string;
   codecKnown: boolean;
+  audio: boolean;
+  audioKnown: boolean;
 }
 
 interface CacheEntry {
@@ -270,6 +272,7 @@ interface MediaInfo {
   width: number;
   height: number;
   codec: string;
+  audio: boolean;
 }
 
 /** The seconds a `gst-discoverer` duration such as `0:00:12.500000000` names. */
@@ -285,12 +288,16 @@ const secondsOf = (text: string): number => {
  * each key wins, so a stream's own duration does not replace the container's.
  */
 export const parseMediaInfo = (stdout: string): MediaInfo => {
-  const info: MediaInfo = { duration: 0, width: 0, height: 0, codec: "" };
+  const info: MediaInfo = { duration: 0, width: 0, height: 0, codec: "", audio: false };
   for (const line of stdout.split(/\r?\n/)) {
     const trimmed = line.trim();
     const at = trimmed.indexOf(":");
     if (at <= 0) continue;
     const key = trimmed.slice(0, at).trim().toLowerCase();
+    if (key === "audio codec") {
+      info.audio = true;
+      continue;
+    }
     if (key !== "duration" && key !== "width" && key !== "height" && key !== "video codec") continue;
     const value = trimmed.slice(at + 1).trim();
     if (key === "duration") {
@@ -834,13 +841,22 @@ export class Library {
     return this.stateDirPath;
   }
 
-  /** An item's kind, extension, source path, codec and duration, or null when it has no file. */
+  /** An item's kind, extension, source path, codec, duration, size and sound, or null when it has no file. */
   sourceOf(hash: string): PlayableSource | null {
     const entry = this.items.get(hash);
     if (entry === undefined) return null;
     const path = this.absoluteOf(hash);
     if (path === null) return null;
-    return { kind: entry.kind, ext: extOf(path), path, codec: entry.codec, duration: entry.duration };
+    return {
+      kind: entry.kind,
+      ext: extOf(path),
+      path,
+      codec: entry.codec,
+      duration: entry.duration,
+      width: entry.width,
+      height: entry.height,
+      audio: entry.audio,
+    };
   }
 
   /** A video's source path, codec and duration, or null when the hash is not a video with a file. */
@@ -958,6 +974,8 @@ export class Library {
       duration: numberOf(record, "duration", 0),
       codec: typeof record["codec"] === "string" ? textOf(record, "codec") : "",
       codecKnown: typeof record["codec"] === "string",
+      audio: typeof record["audio"] === "boolean" ? boolOf(record, "audio", false) : false,
+      audioKnown: typeof record["audio"] === "boolean",
     };
   }
 
@@ -985,6 +1003,7 @@ export class Library {
         height: entry.height,
         duration: entry.duration,
         codec: entry.codec,
+        audio: entry.audio,
       };
     }
     const cache: Record<string, unknown> = {};
@@ -1296,7 +1315,7 @@ export class Library {
         pending.push(entry);
         continue;
       }
-      if (entry.duration > 0 && (entry.kind !== "video" || entry.codecKnown)) continue;
+      if (entry.duration > 0 && (entry.kind !== "video" || (entry.codecKnown && entry.audioKnown))) continue;
       pending.push(entry);
     }
     if (pending.length === 0) return;
@@ -1373,6 +1392,11 @@ export class Library {
       if (!entry.codecKnown || entry.codec !== info.codec) {
         entry.codec = info.codec;
         entry.codecKnown = true;
+        changed = true;
+      }
+      if (!entry.audioKnown || entry.audio !== info.audio) {
+        entry.audio = info.audio;
+        entry.audioKnown = true;
         changed = true;
       }
       if (info.width > 0 && entry.width !== info.width) {
@@ -1474,6 +1498,8 @@ export class Library {
       duration: 0,
       codec: "",
       codecKnown: false,
+      audio: false,
+      audioKnown: false,
     };
   }
 

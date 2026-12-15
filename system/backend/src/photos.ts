@@ -363,7 +363,7 @@ export class Photos {
   private async copyOf(name: string, path: string): Promise<string | null> {
     if (this.playable === null) return null;
     const ext = extname(name).toLowerCase().replace(/^\.+/, "");
-    const source = { kind: "image" as const, ext, path, codec: "", duration: 0 };
+    const source = { kind: "image" as const, ext, path, codec: "", duration: 0, width: 0, height: 0, audio: false };
     return this.playable.ensure(hashFile(path), source);
   }
 

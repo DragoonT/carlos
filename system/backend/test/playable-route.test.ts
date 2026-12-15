@@ -102,7 +102,9 @@ describe("the loopback server's playable video copies", () => {
     playable = new Playable({
       dir: state,
       library,
-      run: async (_command, args) => {
+      run: async (command, args) => {
+        if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
+        if (command !== "ffmpeg") return new RunResult(1, "", "", false);
         const source = args[args.indexOf("-i") + 1] ?? "";
         if (source.endsWith("broken.mp4")) return new RunResult(1, "", "Invalid data found when processing input", false);
         writeFileSync(args[args.length - 1] ?? "", "the playable copy");
@@ -254,15 +256,22 @@ describe("the loopback server's playable video copies", () => {
       release = settle;
     });
     let progressFile = "";
+    let started: () => void = () => undefined;
+    const jobStarted = new Promise<void>((settle) => {
+      started = settle;
+    });
     const controlled = new Playable({
       dir: state,
       library,
-      run: async (_command, args) => {
+      run: async (command, args) => {
+        if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
+        if (command !== "ffmpeg") return new RunResult(1, "", "", false);
         const target = args[args.length - 1] ?? "";
         progressFile = args[args.indexOf("-progress") + 1] ?? "";
         mkdirSync(folder, { recursive: true });
         writeFileSync(target, "first-part");
         writeFileSync(progressFile, "out_time_us=5000000\nspeed=2.00x\nprogress=continue\n");
+        started();
         await gate;
         appendFileSync(target, "-second-part");
         writeFileSync(progressFile, "out_time_us=10000000\nspeed=1.50x\nprogress=end\n");
@@ -272,6 +281,8 @@ describe("the loopback server's playable video copies", () => {
     });
     setPlayable(controlled);
     try {
+      controlled.request(streamVideo);
+      await jobStarted;
       const received: Buffer[] = [];
       let statusCode = 0;
       let headers: IncomingHttpHeaders = {};

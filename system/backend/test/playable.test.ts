@@ -5,7 +5,20 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { RunResult, type Runner } from "../host/run.ts";
 import { Library, hashFile } from "../src/library.ts";
-import { CONVERSIONS, Playable, PLAYABLE_SCALE, conversionFor, parseProgress, playableArgs, playableCodec, playableStreamable, playableTimeoutMs } from "../src/playable.ts";
+import {
+  CONVERSIONS,
+  Playable,
+  PLAYABLE_SCALE,
+  conversionFor,
+  gstArgs,
+  gstShellArgs,
+  parseGstProgress,
+  parseProgress,
+  playableArgs,
+  playableCodec,
+  playableStreamable,
+  playableTimeoutMs,
+} from "../src/playable.ts";
 
 const withLibrary = async (
   run: (home: string, dir: string, library: Library, hashes: Record<string, string>) => Promise<void>,
@@ -20,6 +33,7 @@ const withLibrary = async (
     b: "video b, HEVC",
     c: "video c, HEVC",
     h264: "video h264",
+    mpeg: "video mpeg",
   };
   const hashes: Record<string, string> = {};
   for (const [name, content] of Object.entries(files)) {
@@ -29,10 +43,17 @@ const withLibrary = async (
   }
   const discover: Runner = async (command, args) => {
     if (command !== "gst-discoverer-1.0") return new RunResult(1, "", "", false);
-    const codec = (args[1] ?? "").endsWith("h264.mp4") ? "H.264 (High Profile)" : "H.265 / HEVC";
+    const name = args[1] ?? "";
+    const codec = name.endsWith("h264.mp4")
+      ? "H.264 (High Profile)"
+      : name.endsWith("mpeg.mp4")
+        ? "MPEG-2"
+        : "H.265 / HEVC";
     return new RunResult(
       0,
-      "  Duration: 0:00:02.000000000\n  Width: 3840\n  Height: 2160\n  video codec: " + codec,
+      "  Duration: 0:00:02.000000000\n  Width: 3840\n  Height: 2160\n  video codec: " +
+        codec +
+        "\n  audio codec: AAC",
       "",
       false,
     );
@@ -95,6 +116,7 @@ describe("playable ffmpeg arguments", () => {
         dir,
         library,
         run: async (command, args) => {
+          if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
           assert.equal(command, "ffmpeg");
           calls.push(args);
           writeFileSync(args[args.length - 1] ?? "", "h264");
@@ -112,6 +134,292 @@ describe("playable ffmpeg arguments", () => {
       assert.equal(existsSync(temp), false);
       assert.equal(readFileSync(target, "utf8"), "h264");
       assert.equal(playable.ready(hash), target);
+    });
+  });
+});
+
+describe("playable gstreamer hardware arguments", () => {
+  const source = (width: number, height: number, audio: boolean) => ({
+    path: "/home/me/Videos/in.mp4",
+    width,
+    height,
+    audio,
+  });
+  const target = "/state/library/playable/x.tmp.mp4";
+  const option = (args: string[], index: number, flag: string): string => args[args.indexOf(flag) + index] ?? "";
+
+  it("sizes and crops 1920x1080 with sound, 8 Mbit/s, AAC and progress", () => {
+    const args = gstArgs(source(1920, 1080, true), target);
+    assert.equal(args[0], "-e");
+    assert.equal(option(args, 1, "filesrc"), "location=/home/me/Videos/in.mp4");
+    assert.ok(args.includes("parsebin"));
+    assert.equal(option(args, 1, "parsebin"), "name=p");
+    assert.ok(args.includes("v4l2h265dec"));
+    assert.ok(args.includes("videoconvert"));
+    const crop = args.indexOf("videocrop");
+    assert.equal(args[crop + 1], "bottom=8");
+    assert.equal(args.includes("right=0"), false);
+    assert.equal(args.includes("videoscale"), false);
+    assert.ok(args.includes("video/x-raw,format=NV12"));
+    assert.equal(option(args, 1, "v4l2h264enc"), "extra-controls=controls,video_bitrate=8000000");
+    assert.ok(args.includes("h264parse"));
+    assert.ok(args.includes("progressreport"));
+    assert.equal(option(args, 1, "progressreport"), "update-freq=1");
+    assert.ok(args.includes("decodebin"));
+    assert.ok(args.includes("audioconvert"));
+    assert.ok(args.includes("audioresample"));
+    assert.equal(option(args, 1, "avenc_aac"), "bitrate=160000");
+    assert.ok(args.includes("mp4mux"));
+    assert.equal(option(args, 1, "mp4mux"), "name=mux");
+    assert.equal(option(args, 1, "filesink"), "location=" + target);
+    const shell = gstShellArgs(source(1920, 1080, true), target, "/state/library/playable/x.progress");
+    assert.deepEqual(shell.slice(0, 3), [
+      "-c",
+      'exec gst-launch-1.0 "$@" > "$0" 2>&1',
+      "/state/library/playable/x.progress",
+    ]);
+    assert.deepEqual(shell.slice(3), args);
+  });
+
+  it("crops a portrait 1080x1920 on the right", () => {
+    const args = gstArgs(source(1080, 1920, false), target);
+    const crop = args.indexOf("videocrop");
+    assert.equal(args[crop + 1], "right=8");
+    assert.equal(args.includes("bottom=0"), false);
+    assert.equal(args.includes("videoscale"), false);
+    assert.equal(option(args, 1, "v4l2h264enc"), "extra-controls=controls,video_bitrate=8000000");
+  });
+
+  it("scales 3840x2160 to 1920x1080 and crops the height to 1072", () => {
+    const args = gstArgs(source(3840, 2160, true), target);
+    const scale = args.indexOf("videoscale");
+    assert.ok(scale >= 0);
+    assert.equal(args[scale + 2], "video/x-raw,width=1920,height=1080");
+    const crop = args.indexOf("videocrop");
+    assert.equal(args[crop + 1], "bottom=8");
+    assert.equal(option(args, 1, "v4l2h264enc"), "extra-controls=controls,video_bitrate=8000000");
+  });
+
+  it("keeps 1280x720 uncropped with a bitrate scaled by its pixels", () => {
+    const args = gstArgs(source(1280, 720, false), target);
+    assert.equal(args.includes("videocrop"), false);
+    assert.equal(args.includes("videoscale"), false);
+    assert.equal(option(args, 1, "v4l2h264enc"), "extra-controls=controls,video_bitrate=3555556");
+  });
+
+  it("leaves the sound branch out when the source has no sound", () => {
+    const args = gstArgs(source(1920, 1080, false), target);
+    assert.equal(args.includes("decodebin"), false);
+    assert.equal(args.includes("avenc_aac"), false);
+    assert.ok(args.includes("mp4mux"));
+    assert.ok(args.includes("video/x-raw,format=NV12"));
+  });
+});
+
+describe("playable hardware path", () => {
+  it("checks both elements once, caches yes, and converts with the hardware pipeline", async () => {
+    await withLibrary(async (_home, dir, library, hashes) => {
+      const commands: Array<{ command: string; args: string[] }> = [];
+      const playable = new Playable({
+        dir,
+        library,
+        run: async (command, args) => {
+          commands.push({ command, args });
+          if (command === "gst-inspect-1.0") return new RunResult(0, "", "", false);
+          if (command === "sh") {
+            const location = args[args.length - 1] ?? "";
+            writeFileSync(location.slice("location=".length), "hardware");
+            return new RunResult(0, "", "", false);
+          }
+          return new RunResult(1, "", "", false);
+        },
+        log: () => undefined,
+      });
+      const a = hashes["a"] ?? "";
+      const b = hashes["b"] ?? "";
+      playable.request(a);
+      await playable.whenIdle();
+      playable.request(b);
+      await playable.whenIdle();
+      const inspect = commands.filter((call) => call.command === "gst-inspect-1.0");
+      assert.deepEqual(
+        inspect.map((call) => call.args[1]),
+        ["v4l2h265dec", "v4l2h264enc"],
+        "each element is checked once for both videos",
+      );
+      const sh = commands.filter((call) => call.command === "sh");
+      assert.equal(sh.length, 2);
+      assert.equal(commands.some((call) => call.command === "ffmpeg"), false);
+      const first = sh[0]?.args ?? [];
+      assert.equal(first[0], "-c");
+      assert.equal(first[1], 'exec gst-launch-1.0 "$@" > "$0" 2>&1');
+      assert.match(first[2] ?? "", new RegExp(a + "\\.progress$"));
+      assert.equal(first[3], "-e");
+      assert.ok(first.includes("bottom=8"));
+      assert.ok(first.includes("avenc_aac"));
+      const folder = join(dir, "library", "playable");
+      assert.equal(readFileSync(join(folder, a + ".mp4"), "utf8"), "hardware");
+      assert.equal(readFileSync(join(folder, b + ".mp4"), "utf8"), "hardware");
+      assert.equal(existsSync(join(folder, a + ".progress")), false);
+    });
+  });
+
+  it("caches no when an element is missing and uses ffmpeg for every video", async () => {
+    await withLibrary(async (_home, dir, library, hashes) => {
+      const commands: string[][] = [];
+      const playable = new Playable({
+        dir,
+        library,
+        run: async (command, args) => {
+          commands.push([command, ...args]);
+          if (command === "gst-inspect-1.0") {
+            return new RunResult(args[1] === "v4l2h264enc" ? 1 : 0, "", "", false);
+          }
+          if (command === "ffmpeg") {
+            writeFileSync(args[args.length - 1] ?? "", "software");
+            return new RunResult(0, "", "", false);
+          }
+          return new RunResult(1, "", "", false);
+        },
+        log: () => undefined,
+      });
+      const a = hashes["a"] ?? "";
+      const b = hashes["b"] ?? "";
+      playable.request(a);
+      await playable.whenIdle();
+      playable.request(b);
+      await playable.whenIdle();
+      const inspect = commands.filter((call) => call[0] === "gst-inspect-1.0");
+      assert.equal(inspect.length, 2, "the missing element is not checked again");
+      assert.equal(commands.filter((call) => call[0] === "ffmpeg").length, 2);
+      assert.equal(commands.filter((call) => call[0] === "sh").length, 0);
+      assert.equal(
+        readFileSync(join(dir, "library", "playable", a + ".mp4"), "utf8"),
+        "software",
+      );
+    });
+  });
+
+  it("uses ffmpeg without checking the elements for a non-HEVC codec", async () => {
+    await withLibrary(async (_home, dir, library, hashes) => {
+      const commands: string[] = [];
+      const playable = new Playable({
+        dir,
+        library,
+        run: async (command, args) => {
+          commands.push(command);
+          if (command === "ffmpeg") {
+            writeFileSync(args[args.length - 1] ?? "", "software");
+            return new RunResult(0, "", "", false);
+          }
+          return new RunResult(1, "", "", false);
+        },
+        log: () => undefined,
+      });
+      const mpeg = hashes["mpeg"] ?? "";
+      playable.request(mpeg);
+      await playable.whenIdle();
+      assert.deepEqual(commands, ["ffmpeg"]);
+      assert.equal(playable.status(mpeg).state, "ready");
+    });
+  });
+
+  it("logs a hardware failure once, deletes its output, and falls back to ffmpeg", async () => {
+    await withLibrary(async (_home, dir, library, hashes) => {
+      const logs: string[] = [];
+      const commands: string[] = [];
+      const playable = new Playable({
+        dir,
+        library,
+        log: (text) => logs.push(text),
+        run: async (command, args) => {
+          commands.push(command);
+          if (command === "gst-inspect-1.0") return new RunResult(0, "", "", false);
+          if (command === "sh") {
+            const location = args[args.length - 1] ?? "";
+            const temp = location.slice("location=".length);
+            writeFileSync(temp, "partial hardware output");
+            return new RunResult(1, "", "not-negotiated", false);
+          }
+          if (command === "ffmpeg") {
+            const temp = args[args.length - 1] ?? "";
+            assert.equal(existsSync(temp), false, "the hardware output is deleted before ffmpeg runs");
+            writeFileSync(temp, "software");
+            return new RunResult(0, "", "", false);
+          }
+          return new RunResult(1, "", "", false);
+        },
+      });
+      const a = hashes["a"] ?? "";
+      playable.request(a);
+      await playable.whenIdle();
+      assert.equal(commands.filter((command) => command === "sh").length, 1);
+      assert.equal(commands.filter((command) => command === "ffmpeg").length, 1);
+      assert.equal(logs.length, 1);
+      assert.match(logs[0] ?? "", /hardware/);
+      assert.match(logs[0] ?? "", /not-negotiated/);
+      const target = join(dir, "library", "playable", a + ".mp4");
+      assert.equal(readFileSync(target, "utf8"), "software");
+      assert.equal(playable.ready(a), target);
+      assert.equal(playable.status(a).state, "ready");
+    });
+  });
+
+  it("reports a hardware job's gst progress and streams from its progress file", async () => {
+    await withLibrary(async (_home, dir, library) => {
+      const hash = "0123456789abcdef01234567";
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((settle) => {
+        release = settle;
+      });
+      let started: () => void = () => undefined;
+      const jobStarted = new Promise<void>((settle) => {
+        started = settle;
+      });
+      let progressFile = "";
+      const playable = new Playable({
+        dir,
+        library,
+        run: async (command, args) => {
+          if (command === "gst-inspect-1.0") return new RunResult(0, "", "", false);
+          if (command !== "sh") return new RunResult(1, "", "", false);
+          progressFile = args[2] ?? "";
+          const location = args[args.length - 1] ?? "";
+          const temp = location.slice("location=".length);
+          writeFileSync(
+            progressFile,
+            "progressreport0 (00:00:01): 1 / 12 seconds (8,3 %)\nprogressreport0 (00:00:02): 2 / 12 seconds (16,7 %)\n",
+          );
+          started();
+          await gate;
+          writeFileSync(temp, "hardware copy");
+          writeFileSync(progressFile, "progressreport0 (00:00:12): 12 / 12 seconds (100,0 %)\n");
+          return new RunResult(0, "", "", false);
+        },
+        log: () => undefined,
+      });
+      playable.request(hash, {
+        kind: "video",
+        ext: "mp4",
+        path: "/home/me/Videos/a.mp4",
+        codec: "H.265 / HEVC",
+        duration: 12000,
+        width: 1920,
+        height: 1080,
+        audio: true,
+      });
+      await jobStarted;
+      const converting = playable.status(hash);
+      assert.equal(converting.state, "converting");
+      assert.equal(converting.converted, 2000);
+      assert.equal(converting.progress, 2000 / 12000);
+      assert.equal(converting.streamable, false);
+      assert.ok(converting.speed > 0, "speed is converted time over the wall time");
+      release();
+      await playable.whenIdle();
+      assert.equal(existsSync(progressFile), false);
+      assert.equal(playable.status(hash).state, "ready");
+      assert.equal(playable.status(hash).streamable, true);
     });
   });
 });
@@ -136,6 +444,9 @@ describe("conversions table", () => {
       path: "/home/me/Pictures/a." + ext,
       codec,
       duration: 2000,
+      width: 1920,
+      height: 1080,
+      audio: false,
     });
     assert.equal(video.matches(source("video", "mp4", "H.265 / HEVC")), true);
     assert.equal(video.matches(source("video", "mov", "MPEG-2")), true);
@@ -160,6 +471,9 @@ describe("conversions table", () => {
       path: "/home/me/Pictures/IMG_0001.HEIC",
       codec: "",
       duration: 0,
+      width: 0,
+      height: 0,
+      audio: false,
     });
     assert.ok(heic !== null);
     assert.equal(heic.command, "heif-dec");
@@ -194,7 +508,16 @@ describe("conversions table", () => {
           return new RunResult(0, "", "", false);
         },
       });
-      const source = { kind: "image" as const, ext: "heic", path: "/home/me/Pictures/a.heic", codec: "", duration: 0 };
+      const source = {
+        kind: "image" as const,
+        ext: "heic",
+        path: "/home/me/Pictures/a.heic",
+        codec: "",
+        duration: 0,
+        width: 0,
+        height: 0,
+        audio: false,
+      };
       playable.request(a, source);
       await playable.whenIdle();
       const folder = join(dir, "library", "playable");
@@ -218,6 +541,7 @@ describe("conversions table", () => {
         dir,
         library,
         run: async (command, args) => {
+          if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
           if (command === "ffmpeg") {
             videoRuns += 1;
             return new Promise<RunResult>(() => undefined);
@@ -227,10 +551,28 @@ describe("conversions table", () => {
         },
         log: () => undefined,
       });
-      playable.request(video, { kind: "video", ext: "mov", path: "/home/me/Videos/a.mov", codec: "H.265 / HEVC", duration: 600000 });
+      playable.request(video, {
+        kind: "video",
+        ext: "mov",
+        path: "/home/me/Videos/a.mov",
+        codec: "H.265 / HEVC",
+        duration: 600000,
+        width: 1920,
+        height: 1080,
+        audio: true,
+      });
       await new Promise((resolve) => setTimeout(resolve, 10));
       assert.equal(videoRuns, 1, "the video's conversion is running");
-      const copy = await playable.ensure(picture, { kind: "image", ext: "heic", path: "/home/me/Pictures/a.heic", codec: "", duration: 0 });
+      const copy = await playable.ensure(picture, {
+        kind: "image",
+        ext: "heic",
+        path: "/home/me/Pictures/a.heic",
+        codec: "",
+        duration: 0,
+        width: 0,
+        height: 0,
+        audio: false,
+      });
       assert.equal(copy, join(dir, "library", "playable", picture + ".jpg"));
       assert.equal(playable.status(video).state, "converting");
     });
@@ -259,6 +601,23 @@ describe("playable progress", () => {
     assert.deepEqual(parseProgress(""), { converted: 0, speed: 0 });
   });
 
+  it("parses the last gst progressreport line and computes its speed over wall time", () => {
+    const text = [
+      "Setting pipeline to PAUSED ...",
+      "progressreport0 (00:00:01): 1 / 12 seconds (8,3 %)",
+      "progressreport0 (00:00:03): 3.5 / 12 seconds (29,2 %)",
+      "progressreport0 (00:00:04): 4 / 12 sec",
+    ].join("\n");
+    const got = parseGstProgress(text, 2000);
+    assert.equal(got.converted, 3500);
+    assert.equal(got.speed, 1.75);
+    assert.deepEqual(
+      parseGstProgress("progressreport0 (00:00:02): 2 / 12 seconds (16.7 %)", 1000),
+      { converted: 2000, speed: 2 },
+    );
+    assert.deepEqual(parseGstProgress("", 1000), { converted: 0, speed: 0 });
+  });
+
   it("allows streaming from 4 seconds, with enough lead below real-time speed, or when done", () => {
     assert.equal(playableStreamable(3999, 60000, 2, false), false);
     assert.equal(playableStreamable(4000, 60000, 2, false), true);
@@ -284,7 +643,8 @@ describe("playable status", () => {
       const playable = new Playable({
         dir,
         library,
-        run: async (_command, args) => {
+        run: async (command, args) => {
+          if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
           const target = args[args.length - 1] ?? "";
           progressFile = args[args.indexOf("-progress") + 1] ?? "";
           writeFileSync(
@@ -359,7 +719,8 @@ describe("playable queue", () => {
       const playable = new Playable({
         dir,
         library,
-        run: async (_command, args) => {
+        run: async (command, args) => {
+          if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
           const last = args[args.length - 1] ?? "";
           started.push(last);
           if (started.length === 1) await gate;
@@ -392,7 +753,8 @@ describe("playable queue", () => {
         dir,
         library,
         log: (text) => logs.push(text),
-        run: async () => {
+        run: async (command) => {
+          if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
           calls += 1;
           return new RunResult(1, "", "bad input", false);
         },
@@ -418,7 +780,8 @@ describe("playable size cap", () => {
         dir,
         library,
         maxBytes: 100,
-        run: async (_command, args) => {
+        run: async (command, args) => {
+          if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
           writeFileSync(args[args.length - 1] ?? "", Buffer.alloc(40, 1));
           return new RunResult(0, "", "", false);
         },

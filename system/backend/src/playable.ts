@@ -1,16 +1,17 @@
 /**
  * @file Converted copies of media Chromium cannot show: every conversion carlOS makes is an entry
- * in `CONVERSIONS`, and a copy lives under `<state>/library/playable/<hash>.<ext>`. An HEVC (or
- * other unsupported) video becomes a fragmented H.264 MP4 with ffmpeg; an HEIC/HEIF picture
- * becomes a JPEG with heif-dec. Jobs run one at a time; a newly asked hash goes to the front of
- * the queue; a video's timeout grows with its duration; a failed hash is not tried again until
- * the next start. The folder is kept under a size cap by dropping the least recently served
- * copies.
+ * in `CONVERSIONS`, and a copy lives under `<state>/library/playable/<hash>.<ext>`. An HEVC video
+ * becomes a fragmented H.264 MP4 with GStreamer's hardware encoder when the machine has one
+ * (`v4l2h265dec` and `v4l2h264enc`) and with ffmpeg otherwise; every other unsupported video uses
+ * ffmpeg. An HEIC/HEIF picture becomes a JPEG with heif-dec. Jobs run one at a time; a newly asked
+ * hash goes to the front of the queue; a video's timeout grows with its duration; a failed
+ * hardware job falls back to ffmpeg; a failed hash is not tried again until the next start. The
+ * folder is kept under a size cap by dropping the least recently served copies.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { LibraryKind } from "../contract.ts";
-import { run as defaultRun, type Runner } from "../host/run.ts";
+import { run as defaultRun, type RunResult, type Runner } from "../host/run.ts";
 import type { Library } from "./library.ts";
 
 /** The default cap on the playable-copies folder: 2 GiB. */
@@ -44,17 +45,40 @@ export const playableCodec = (codec: string): boolean => {
   return false;
 };
 
+/** Whether a codec name is HEVC (H.265), the one the hardware path decodes. */
+export const hevcCodec = (codec: string): boolean => {
+  const value = codec.trim().toLowerCase();
+  return value.includes("hevc") || value.includes("h.265") || value.includes("h265");
+};
+
 /** How long a job of this video may take before it is killed. */
 export const playableTimeoutMs = (durationMs: number): number =>
   TIMEOUT_FLOOR_MS + Math.round((Math.max(0, durationMs) / 1000) * TIMEOUT_PER_SECOND_MS) + TIMEOUT_MARGIN_MS;
 
-/** What a conversion looks at: the source item's kind, extension, codec and length. */
+/** What a conversion looks at: the source item's kind, extension, codec, length, size and sound. */
 export interface PlayableSource {
   kind: LibraryKind;
   ext: string;
   path: string;
   codec: string;
   duration: number;
+  width: number;
+  height: number;
+  audio: boolean;
+}
+
+/** The hardware path a conversion may take instead of its software one. */
+export interface HardwareConversion {
+  /** The GStreamer elements that must both exist for this path to run. */
+  elements: string[];
+  /** Which sources take this path. */
+  matches: (source: PlayableSource) => boolean;
+  /** The tool that runs it; the GStreamer pipeline runs under `sh` with its output in the progress file. */
+  command: string;
+  /** The tool's arguments for a source, the temporary target and the progress file. */
+  args: (source: PlayableSource, target: string, progress: string) => string[];
+  /** The progress format the tool writes. */
+  progress: "gst";
 }
 
 /** One format carlOS converts into what Chromium shows. */
@@ -71,6 +95,8 @@ export interface Conversion {
   command: string;
   /** The tool's arguments for a source, the temporary target and, when it reports progress, the progress file. */
   args: (source: string, target: string, progress: string) => string[];
+  /** A faster hardware path, picked when its elements are there and `matches` says so; a failure falls back to `command`. */
+  hardware?: HardwareConversion;
   /** Whether the tool reports progress in a file beside the copy. */
   progress: boolean;
   /** Whether the copy can be streamed while it is still being written. */
@@ -140,6 +166,20 @@ export const parseProgress = (text: string): PlayableProgress => {
   return { converted, speed };
 };
 
+/** Parse gst-launch's `progressreport` text: the last `N / M seconds` line, its speed over the wall time. */
+export const parseGstProgress = (text: string, elapsedMs: number = 0): PlayableProgress => {
+  let seconds = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const match = /(\d+(?:[.,]\d+)?)\s*\/\s*\d+(?:[.,]\d+)?\s*seconds/.exec(raw);
+    if (match === null) continue;
+    const value = Number((match[1] ?? "").replace(",", "."));
+    if (Number.isFinite(value) && value >= 0) seconds = value;
+  }
+  const converted = Math.round(seconds * 1000);
+  const speed = converted > 0 && elapsedMs > 0 ? converted / elapsedMs : 0;
+  return { converted, speed };
+};
+
 /** Whether a copy can start playing: 4 s encoded, and with a slow encoder enough lead to stay ahead. */
 export const playableStreamable = (
   converted: number,
@@ -187,6 +227,124 @@ export const playableArgs = (source: string, target: string, progress: string): 
   target,
 ];
 
+/** What the GStreamer hardware pipeline needs of a source: its path, size and whether it has sound. */
+export interface GstSource {
+  path: string;
+  width: number;
+  height: number;
+  audio: boolean;
+}
+
+/** A path as a gst-launch property value, quoted only when gst-launch's parser needs it. */
+const gstLocation = (path: string): string => {
+  if (/^[A-Za-z0-9_./:@%+=,-]+$/.test(path)) return "location=" + path;
+  return 'location="' + path.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+};
+
+/** The GStreamer hardware arguments: HEVC to fragmented H.264 MP4, sized to 1920 and crops of 16, with sound. */
+export const gstArgs = (source: GstSource, target: string): string[] => {
+  const width = Math.max(1, source.width);
+  const height = Math.max(1, source.height);
+  let scaledWidth = width;
+  let scaledHeight = height;
+  const longSide = Math.max(width, height);
+  if (longSide > MAX_LONG_SIDE) {
+    const factor = MAX_LONG_SIDE / longSide;
+    scaledWidth = Math.max(1, Math.round(width * factor));
+    scaledHeight = Math.max(1, Math.round(height * factor));
+  }
+  const cropRight = scaledWidth % 16;
+  const cropBottom = scaledHeight % 16;
+  const bitrate = Math.max(
+    2000000,
+    Math.round((8000000 * (scaledWidth * scaledHeight)) / (1920 * 1080)),
+  );
+  const args: string[] = [
+    "-e",
+    "filesrc",
+    gstLocation(source.path),
+    "!",
+    "parsebin",
+    "name=p",
+    "p.",
+    "!",
+    "queue",
+    "!",
+    "v4l2h265dec",
+    "!",
+    "videoconvert",
+  ];
+  if (longSide > MAX_LONG_SIDE) {
+    args.push(
+      "!",
+      "videoscale",
+      "!",
+      "video/x-raw,width=" + String(scaledWidth) + ",height=" + String(scaledHeight),
+    );
+  }
+  if (cropRight > 0 || cropBottom > 0) {
+    args.push("!", "videocrop");
+    if (cropRight > 0) args.push("right=" + String(cropRight));
+    if (cropBottom > 0) args.push("bottom=" + String(cropBottom));
+  }
+  args.push(
+    "!",
+    "video/x-raw,format=NV12",
+    "!",
+    "v4l2h264enc",
+    "extra-controls=controls,video_bitrate=" + String(bitrate),
+    "!",
+    "h264parse",
+    "!",
+    "progressreport",
+    "update-freq=1",
+    "!",
+    "queue",
+    "!",
+    "mux.",
+  );
+  if (source.audio) {
+    args.push(
+      "p.",
+      "!",
+      "queue",
+      "!",
+      "decodebin",
+      "!",
+      "audioconvert",
+      "!",
+      "audioresample",
+      "!",
+      "avenc_aac",
+      "bitrate=160000",
+      "!",
+      "queue",
+      "!",
+      "mux.",
+    );
+  }
+  args.push(
+    "mp4mux",
+    "name=mux",
+    "fragment-duration=2000",
+    "!",
+    "filesink",
+    gstLocation(target),
+  );
+  return args;
+};
+
+/** The alias for `gstArgs`, named beside `playableArgs`. */
+export const playableGstArgs = gstArgs;
+
+/** The `sh` arguments that run gst-launch with its output written to the progress file as it goes. */
+export const gstShellArgs = (source: GstSource, target: string, progress: string): string[] => [
+  "-c",
+  'exec gst-launch-1.0 "$@" > "$0" 2>&1',
+  progress,
+  ...gstArgs(source, target),
+];
+
 /** The HEIC/HEIF arguments that decode the primary picture to a quality-90 JPEG at `target`. */
 export const heicArgs = (source: string, target: string): string[] => ["-q", "90", source, target];
 
@@ -199,6 +357,13 @@ export const CONVERSIONS: Conversion[] = [
     targetMime: "video/mp4",
     command: "ffmpeg",
     args: (source, target, progress) => playableArgs(source, target, progress),
+    hardware: {
+      elements: ["v4l2h265dec", "v4l2h264enc"],
+      matches: (source) => hevcCodec(source.codec) && source.width > 0 && source.height > 0,
+      command: "sh",
+      args: (source, target, progress) => gstShellArgs(source, target, progress),
+      progress: "gst",
+    },
     progress: true,
     streamable: true,
     timeoutMs: playableTimeoutMs,
@@ -257,6 +422,12 @@ export class Playable {
   private active: Set<string>;
   private extraSources: Map<string, PlayableSource>;
   private waiters: Map<string, Array<() => void>>;
+  /** Each hardware check's answer, cached by the elements it asked for. */
+  private hardwareChecks: Map<string, Promise<boolean>>;
+  /** Which tool's progress format each running job writes. */
+  private progressKinds: Map<string, "ffmpeg" | "gst">;
+  /** When each running hardware job started, for its speed over the wall time. */
+  private jobStartedAt: Map<string, number>;
 
   constructor(options: PlayableOptions) {
     this.library = options.library;
@@ -273,6 +444,9 @@ export class Playable {
     this.active = new Set();
     this.extraSources = new Map();
     this.waiters = new Map();
+    this.hardwareChecks = new Map();
+    this.progressKinds = new Map();
+    this.jobStartedAt = new Map();
   }
 
   /** The copy's path when it is there, touched as recently served; null otherwise. */
@@ -305,7 +479,7 @@ export class Playable {
     return join(this.folder, hash + ".tmp." + ext);
   }
 
-  /** Where this hash's copy stands, reading ffmpeg's progress file when its job is running. */
+  /** Where this hash's copy stands, reading the running job's progress file. */
   status(hash: string): PlayableStatus {
     const source = this.sourceFor(hash);
     if (source === null) {
@@ -452,7 +626,41 @@ export class Playable {
     } catch {
       return { converted: 0, speed: 0 };
     }
+    if (this.progressKinds.get(hash) === "gst") {
+      const elapsed = Math.max(1, Date.now() - (this.jobStartedAt.get(hash) ?? Date.now()));
+      return parseGstProgress(text, elapsed);
+    }
     return parseProgress(text);
+  }
+
+  /** Whether a hardware pair of GStreamer elements is installed; the answer is checked once and kept. */
+  private hardwareCheck(elements: string[]): Promise<boolean> {
+    const key = elements.join(",");
+    const cached = this.hardwareChecks.get(key);
+    if (cached !== undefined) return cached;
+    const check = (async (): Promise<boolean> => {
+      let ok = true;
+      for (const element of elements) {
+        try {
+          const result = await this.run("gst-inspect-1.0", ["--exists", element]);
+          if (result.code !== 0) ok = false;
+        } catch {
+          ok = false;
+        }
+      }
+      return ok;
+    })();
+    this.hardwareChecks.set(key, check);
+    return check;
+  }
+
+  /** Whether a copy exists with bytes in it. */
+  private wroteFile(path: string): boolean {
+    try {
+      return existsSync(path) && statSync(path).size > 0;
+    } catch {
+      return false;
+    }
   }
 
   private touch(hash: string): void {
@@ -557,9 +765,57 @@ export class Playable {
       mkdirSync(this.folder, { recursive: true });
       this.removeTemp(hash, conversion);
       if (conversion.progress) rmSync(progress, { force: true });
-      const result = await this.run(conversion.command, conversion.args(source.path, temp, progress), {
-        timeoutMs: conversion.timeoutMs(source.duration),
-      });
+      const runOnce = async (
+        command: string,
+        args: string[],
+        kind: "ffmpeg" | "gst",
+      ): Promise<RunResult> => {
+        if (conversion.progress) {
+          this.progressKinds.set(hash, kind);
+          if (kind === "gst") this.jobStartedAt.set(hash, Date.now());
+          else this.jobStartedAt.delete(hash);
+        }
+        return this.run(command, args, { timeoutMs: conversion.timeoutMs(source.duration) });
+      };
+      const hardware = conversion.hardware;
+      let result: RunResult;
+      if (
+        hardware !== undefined &&
+        hardware.matches(source) &&
+        (await this.hardwareCheck(hardware.elements))
+      ) {
+        result = await runOnce(hardware.command, hardware.args(source, temp, progress), "gst");
+        if (result.code !== 0 || result.timedOut || !this.wroteFile(temp)) {
+          const why = result.timedOut
+            ? "timed out"
+            : result.code !== 0
+              ? result.stderr.trim().slice(-300)
+              : "wrote no file";
+          this.log(
+            "hardware conversion of " +
+              hash +
+              " failed" +
+              (why.length > 0 ? ": " + why : "") +
+              "; using " +
+              conversion.command,
+          );
+          this.removeTemp(hash, conversion);
+          if (conversion.progress) rmSync(progress, { force: true });
+          this.progressKinds.delete(hash);
+          this.jobStartedAt.delete(hash);
+          result = await runOnce(
+            conversion.command,
+            conversion.args(source.path, temp, progress),
+            "ffmpeg",
+          );
+        }
+      } else {
+        result = await runOnce(
+          conversion.command,
+          conversion.args(source.path, temp, progress),
+          "ffmpeg",
+        );
+      }
       if (result.code !== 0) {
         const why = result.timedOut ? "timed out" : result.stderr.trim().slice(-300);
         this.removeTemp(hash, conversion);
@@ -567,7 +823,7 @@ export class Playable {
         return;
       }
       this.adoptPrimary(temp, conversion);
-      if (!existsSync(temp) || statSync(temp).size <= 0) {
+      if (!this.wroteFile(temp)) {
         this.removeTemp(hash, conversion);
         this.fail(hash, conversion.command + " wrote no file");
         return;
@@ -583,6 +839,8 @@ export class Playable {
     } finally {
       this.active.delete(hash);
       if (conversion.progress) rmSync(progress, { force: true });
+      this.progressKinds.delete(hash);
+      this.jobStartedAt.delete(hash);
       this.removeTemp(hash, conversion);
       this.wake(hash);
     }
