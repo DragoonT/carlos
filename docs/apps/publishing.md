@@ -63,7 +63,7 @@ The key stays on the Mac. After `main` has the regenerated `apps/catalogue.json`
 synced), sign it there and bring only the signature back:
 
 ```sh
-ssh mac 'cd ~/Projects/carlos && scripts/sign-catalogue apps/catalogue.json' > apps/catalogue.json.sig
+ssh mac 'cd ~/Projects/carlos && distribution/scripts/sign-catalogue apps/catalogue.json' > apps/catalogue.json.sig
 ```
 
 Commit `apps/catalogue.json` and `apps/catalogue.json.sig` together on the laptop. The backend

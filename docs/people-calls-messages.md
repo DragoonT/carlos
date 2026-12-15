@@ -149,7 +149,7 @@ Files and Music did), so another app can stand in for one, as on Android.
 - **The old rows** (`contact`, the log, SMS conversations by number) migrate once at start into the
   new models, the old files kept as `.bak`, as the contacts' first migration did.
 
-### The services (`shell/src`)
+### The services (`system/backend/src`)
 
 - **`people.ts`**: the records, links and persons; sources as modules with `pull()` (and `push()` for
   two-way): `phone`, `vcf` (import and export, vCard 3.0/4.0 with emails, photos, birthdays, notes),

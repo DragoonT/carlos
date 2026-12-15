@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { CAPABILITIES } from "../../../shell/app/src/lib/host-api.js";
+import { CAPABILITIES } from "../../../system/shell/src/lib/host-api.js";
 
 const types = readFileSync(new URL("../api.d.ts", import.meta.url), "utf8");
 const current = JSON.parse(readFileSync(new URL("../../../docs/api/current.json", import.meta.url), "utf8"));

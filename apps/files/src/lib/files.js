@@ -5,7 +5,7 @@
  * the list shows entries in.
  */
 
-/** @import { Entry } from "../../../../shell/contract.ts" */
+/** @import { Entry } from "../../../../system/backend/contract.ts" */
 
 import { t } from "@lightstart/i18n";
 

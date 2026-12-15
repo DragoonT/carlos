@@ -8,7 +8,7 @@ until this map is agreed.
 
 ## Built
 
-- **2026-12-13/14, step 1 of the plan, most of it**: the library service (`shell/src/library.ts`,
+- **2026-12-13/14, step 1 of the plan, most of it**: the library service (`system/backend/src/library.ts`,
   93144173), the carlOS API's level 6, not yet released (`media.pick`, `library.*`, picked items
   served on the app's own origin, 444719f8), and the picker sheet (ddf3e6f8). Not yet: Photos and
   Music reading the library, Files calling `noteChanged` when it moves a file, videos' and sounds'
@@ -31,7 +31,7 @@ until this map is agreed.
   frame drawn over the whole media with the rest dimmed.
 - **2026-12-14, step 4, capture**: screenshots and screen recording as a service with its API,
   the recording sign and Quick settings' Stop (7b97f3ea). Not yet: `grim` and `wf-recorder` in
-  the phone's and the desktop's packages (`packaging/apk/carlos-phone`, `carlos-desktop`), the
+  the phone's and the desktop's packages (`distribution/apk/carlos-phone`, `carlos-desktop`), the
   packaging session's to add.
 - **2026-12-14, step 4**: transcription with Parakeet or Whisper through whisper.cpp
   (b2f25478) and Settings › Speech downloading its model, its hash checked (92289984); Video's
@@ -54,14 +54,14 @@ until this map is agreed.
   tokens need the backend); a model's critique in Coach (Carlos, later).
 - **2026-12-14, step 8**: the creator apps' actions as WebMCP tools for Carlos (9918c852); the
   importers as a backend module, tested, not yet wired into the services (a8f41e3b), because
-  `shell/contract.ts` carried another session's uncommitted work; Generate's background removal
+  `system/backend/contract.ts` carried another session's uncommitted work; Generate's background removal
   (MODNet, Apache-2.0, never the non-commercial RMBG) and erasing (LaMa) in Image, local. Not
   yet: the importers' wiring, the picker's Discover tab over them, their hosts in
   `docs/privacy.md` once they can reach the network; mediabunny (esm.sh), ffmpeg.wasm and ONNX
   Runtime's WASM (jsDelivr) vendored into the apps instead of fetched at run time (named in
   `docs/privacy.md` meanwhile).
 - **2026-12-14, step 2's AAC path**: Studio's Opus output becomes AAC through the backend rather
-  than ffmpeg.wasm: `shell/src/transcode.ts` re-encodes the sound with GStreamer (or ffmpeg) and
+  than ffmpeg.wasm: `system/backend/src/transcode.ts` re-encodes the sound with GStreamer (or ffmpeg) and
   copies the video, the carlOS API's level 6 serves it as `media.transcode`, and Video's seams ask
   for it; ffmpeg.wasm stays only as the fallback in a tab.
 - **2026-12-14, the rest of step 8**: the importers wired (e1b6ac1c) and Discover in the picker

@@ -46,7 +46,7 @@ phone out of suspend, and the SM7125's low-power DSP, which does that job on And
 reachable on mainline.
 
 - **Hold the mustache.** Its tap (Start) and double tap (the switcher) stay as they are
-  (`shell/app/src/views/carlos-navbar.js`); a hold past `HOLD_MS` (450 ms, `lib/navbar.js`) gives
+  (`system/shell/src/views/carlos-navbar.js`); a hold past `HOLD_MS` (450 ms, `lib/navbar.js`) gives
   the short vibration, the microphone's dot in the status bar, and a listening sheet rising from
   the bar. Recording starts there, so a tap never touches the microphone. Windows Phone did the
   same: holding Start called Cortana.
@@ -89,8 +89,8 @@ a second a command; what follows was the plan before.
 The model never touches the screen. carlOS is web pages and typed calls, so the model is text-only
 and calls tools:
 
-- **The shell's actions**, `CarlosActions & DeviceActions` (`shell/app/src/lib/actions.js`), and
-  the backend's contract (`shell/contract.ts`, about a hundred methods), each turned into a tool
+- **The shell's actions**, `CarlosActions & DeviceActions` (`system/shell/src/lib/actions.js`), and
+  the backend's contract (`system/backend/contract.ts`, about a hundred methods), each turned into a tool
   with a description, a JSON schema and a **risk**: none (read, or undone at once), confirm
   (cannot be undone), never (not a tool at all).
 - **The apps' own**, from an `actions` block in an app's record, as a game has `game`: each
@@ -324,9 +324,9 @@ others are (`design/GUIDELINES.md`), with the interactions as canvases that can 
   Clock yet), the phone's rule, the loop, the host's and an OpenAI-style endpoint's models. The
   message tools take a contact's name and the phone finds the contact, before the person is asked
   and after the lock's refusal.
-- `ai/host`: the host on the computer, one agent process per conversation, the phone's calls relayed
+- `system/ai/host`: the host on the computer, one agent process per conversation, the phone's calls relayed
   over an NDJSON stream behind a token; localhost pages may call it (the demo).
-- `ai/suite`: 44 requests in English and Portuguese on a simulated phone, each checked on the state
+- `system/ai/suite`: 44 requests in English and Portuguese on a simulated phone, each checked on the state
   it leaves.
 - Carlos in the shell's page, in the demo: the hold on the mustache, the face, the confirmation
   naming the contact, Undo; tried live through the host and Claude.
@@ -357,14 +357,14 @@ others are (`design/GUIDELINES.md`), with the interactions as canvases that can 
 - Small local models fail where a request takes two calls; tools shaped as a person speaks (a name,
   not a number to look up) help them, and the distillation in "The task suite" is what is left.
 
-**On the phone, 2026-12-11:** a development build (`phone/dev`'s way, 65aa6ca) paired with the
+**On the phone, 2026-12-11:** a development build (`platforms/phone/dev`'s way, 65aa6ca) paired with the
 laptop's host over the home network (Settings › AI, the address, the code typed on the computer),
 then "set the brightness to 40 percent" went through the backend's relay, the sealed wire and
 Claude, and the phone's backlight read 40% (1638 of 4095) 3.5 s after the request. Speech is not
 wired on the phone yet: the face offered its text field.
 
 **Carlos speaks, 2026-12-11:** his answer said aloud on the phone in his own voice, a Brazilian
-speaking English: the American phonemes (`pkgs/carlos-voice`, a C helper over Alpine's espeak-ng and
+speaking English: the American phonemes (`system/native/carlos-voice`, a C helper over Alpine's espeak-ng and
 onnxruntime, Piper's phonemizer ported byte for byte) given the accent tuned by ear with Alan
 (`packages/carlos-ai/voice.ts`), a Brazilian Portuguese Piper model speaking them at six times real
 time, played by `pw-play`; "The brightness is now at 70%" heard 3.9 s after the request. The

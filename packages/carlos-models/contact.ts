@@ -21,7 +21,7 @@ const contact = defineModel("contact", {
   favorite: T.boolean({ defaultValue: false }),
 });
 
-/** A person in Phone's contacts, kept by the backend (shell/src/contacts.ts). */
+/** A person in Phone's contacts, kept by the backend (system/backend/src/contacts.ts). */
 export type ContactRow = ModelRow<typeof contact>;
 
 export default contact;

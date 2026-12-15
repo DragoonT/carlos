@@ -7,7 +7,7 @@ import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { placeName } from "../lib/files.js";
 
-/** @import { Place } from "../../../../shell/contract.ts" */
+/** @import { Place } from "../../../../system/backend/contract.ts" */
 
 /** @typedef {{ type: "navigate", path: string } | { type: "filter", value: string } | { type: "close-search" }} HeadEvent */
 

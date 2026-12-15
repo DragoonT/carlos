@@ -1,0 +1,137 @@
+#!/bin/sh
+# distribution/scripts/publish-packages: publishes carlOS's signed apk repository, built on the Mac by
+# distribution/scripts/build-packages into ~/carlos-packages, to trycarlos/packages on GitHub Pages
+# (packages.trycarlos.dev). Run from the laptop. Each publish is the repository's one commit: the
+# packages are rebuilt and re-signed whole, so no history is kept.
+#
+#   distribution/scripts/publish-packages [--channel testing|stable] [MAC]   (default: $CARLOS_MAC)
+#
+# Stable publishes under alpine/v3.24/carlos; testing publishes the same layout under
+# alpine/v3.24/carlos/testing (the path docs/updates.md names), so apk finds
+# <path>/<arch>/APKINDEX.tar.gz either way. The channel not published is kept as it is live.
+set -eu
+root=$(cd "$(dirname "$0")/../.." && pwd)
+
+# place_notes REPO DIST: each dist/release-notes-VERSION.md goes to REPO/notes/VERSION.md, where
+# updateNotes looks for it (the repository root, beside aarch64/).
+place_notes() {
+  _repo=$1
+  _dist=$2
+  [ -d "$_dist" ] || return 0
+  for _file in "$_dist"/release-notes-*.md; do
+    [ -f "$_file" ] || continue
+    _name=${_file##*/}
+    _version=${_name#release-notes-}
+    _version=${_version%.md}
+    case $_version in ''|*[!0-9A-Za-z._-]*) continue ;; esac
+    mkdir -p "$_repo/notes"
+    cp "$_file" "$_repo/notes/$_version.md"
+  done
+}
+
+# move_to_testing REPO: the packages go under testing/, the notes stay at the root so both
+# channels answer from the same notes/ folder.
+move_to_testing() {
+  _repo=$1
+  mkdir -p "$_repo/testing"
+  for _entry in "$_repo"/*; do
+    [ "$_entry" = "$_repo/testing" ] && continue
+    [ -e "$_entry" ] || continue
+    case ${_entry##*/} in notes) continue ;; esac
+    mv "$_entry" "$_repo/testing/"
+  done
+}
+
+# keep_other_channel LIVE REPO CHANNEL: a publish replaces the whole site, so the channel not being
+# published is carried over from the live one (LIVE, the published alpine/v3.24/carlos): publishing
+# testing keeps stable's architectures, publishing stable keeps testing/, and notes the new build
+# does not have stay. Without it a testing publish took stable down (2026-12-12).
+keep_other_channel() {
+  _live=$1
+  _repo=$2
+  _channel=$3
+  [ -d "$_live" ] || return 0
+  if [ "$_channel" = stable ]; then
+    [ -d "$_live/testing" ] && [ ! -e "$_repo/testing" ] && cp -R "$_live/testing" "$_repo/testing"
+  else
+    for _entry in "$_live"/*; do
+      [ -e "$_entry" ] || continue
+      case ${_entry##*/} in testing|notes) continue ;; esac
+      [ -e "$_repo/${_entry##*/}" ] || cp -R "$_entry" "$_repo/${_entry##*/}"
+    done
+  fi
+  if [ -d "$_live/notes" ]; then
+    mkdir -p "$_repo/notes"
+    for _note in "$_live"/notes/*; do
+      [ -f "$_note" ] && [ ! -e "$_repo/notes/${_note##*/}" ] && cp "$_note" "$_repo/notes/"
+    done
+  fi
+  return 0
+}
+
+# Sourced by distribution/scripts/publish-packages.test.sh for the pure notes layout; the publish below is skipped.
+if [ -n "${PUBLISH_LIB_ONLY:-}" ]; then
+  return 0 2>/dev/null || exit 0
+fi
+
+mac=${CARLOS_MAC:-}
+channel=stable
+while [ $# -gt 0 ]; do
+  case $1 in
+    --channel)
+      [ $# -ge 2 ] || { echo "--channel needs a value" >&2; exit 2; }
+      channel=$2
+      shift 2
+      ;;
+    --channel=*) channel=${1#*=}; shift ;;
+    -*) echo "unknown option: $1" >&2; exit 2 ;;
+    *) mac=$1; shift ;;
+  esac
+done
+case $channel in
+  testing|stable) ;;
+  *) echo "channel must be testing or stable, not '$channel'" >&2; exit 2 ;;
+esac
+[ -n "$mac" ] || { echo "set CARLOS_MAC to the Mac that builds, user@host" >&2; exit 2; }
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/site"
+ssh -o BatchMode=yes "$mac" 'COPYFILE_DISABLE=1 tar --no-xattrs -c -C carlos-packages .' | tar -x -C "$work/site"
+repo="$work/site/alpine/v3.24/carlos"
+[ -f "$repo/aarch64/APKINDEX.tar.gz" ] || { echo "no repository in $mac:carlos-packages/alpine/v3.24" >&2; exit 1; }
+cp "$work/site/alpine/v3.24/carlos-packages.rsa.pub" "$work/site/carlos-packages.rsa.pub"
+place_notes "$repo" "$root/dist"
+# Testing is the same repository under carlos/testing/, the path a phone's channel line uses.
+if [ "$channel" = testing ]; then
+  move_to_testing "$repo"
+fi
+# The other channel, from the site as it is published now.
+git clone -q --depth 1 git@github.com:trycarlos/packages.git "$work/live" || { echo "could not fetch the published repository to keep the other channel" >&2; exit 1; }
+keep_other_channel "$work/live/alpine/v3.24/carlos" "$repo" "$channel"
+# The repository by Alpine release (alpine/v3.24); postmarketOS v26.06 is Alpine 3.24, and phones
+# set up before the move still list v26.06/carlos: the same files, there too (Pages has no links).
+rm -rf "$work/site/v26.06" && mkdir -p "$work/site/v26.06"
+cp -R "$repo" "$work/site/v26.06/carlos"
+printf 'packages.trycarlos.dev\n' > "$work/site/CNAME"
+touch "$work/site/.nojekyll"
+cat > "$work/site/index.html" <<'HTML'
+<!doctype html>
+<meta charset="utf-8">
+<title>carlOS packages</title>
+<h1>carlOS packages</h1>
+<p>The signed apk repository of <a href="https://trycarlos.dev">carlOS</a>, a Linux distribution for phones and PCs (aarch64, x86_64). A system that runs Alpine Linux 3.24 or postmarketOS v26.06, with OpenRC or systemd, becomes carlOS with these commands:</p>
+<pre>sudo wget -O /etc/apk/keys/carlos-packages.rsa.pub https://packages.trycarlos.dev/carlos-packages.rsa.pub
+echo https://packages.trycarlos.dev/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/carlos | sudo tee -a /etc/apk/repositories
+sudo apk add carlos carlos-autologin</pre>
+<p>Source and docs: <a href="https://github.com/trycarlos/carlos">github.com/trycarlos/carlos</a>.</p>
+HTML
+cd "$work/site"
+git init -q -b main
+git add -A
+git commit -q -m "Packages $(date -u +%Y-%m-%d)"
+git push -q -f git@github.com:trycarlos/packages.git main
+if [ "$channel" = testing ]; then
+  echo "published testing: https://packages.trycarlos.dev/alpine/v3.24/carlos/testing/"
+else
+  echo "published stable: https://packages.trycarlos.dev/alpine/v3.24/carlos/"
+fi

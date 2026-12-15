@@ -23,7 +23,7 @@ const installed = defineModel("installed", {
   updatedAt: T.number({ defaultValue: 0 }),
 });
 
-/** An installed app: its record (shell/contract.ts `App`, every field kept) and what it was allowed. Adding one installs it, editing it changes what it may do, removing it uninstalls it. */
+/** An installed app: its record (system/backend/contract.ts `App`, every field kept) and what it was allowed. Adding one installs it, editing it changes what it may do, removing it uninstalls it. */
 export type InstalledRow = ModelRow<typeof installed>;
 
 export default installed;

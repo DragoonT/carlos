@@ -36,13 +36,13 @@ should be built and tested on a phone before shipping. This document does not im
 Everything else about the image is unchanged.
 
 ```sh
-scripts/phone-image excalibur --encrypt
+distribution/scripts/phone-image excalibur --encrypt
 ```
 
 or, from the laptop, on the Mac's Alpine VM:
 
 ```sh
-CARLOS_MAC=user@host scripts/phone-image-mac excalibur --encrypt
+CARLOS_MAC=user@host distribution/scripts/phone-image-mac excalibur --encrypt
 ```
 
 The build asks for the full-disk passphrase **once**, on the terminal. On the Mac, the laptop asks
@@ -50,7 +50,7 @@ for it and writes it down the ssh pipe to the build job; nothing is left in a fi
 the log. A caller can also supply it on file descriptor 3, or on stdin when that is not a terminal:
 
 ```sh
-some-program-that-prints-the-passphrase-once | scripts/phone-image excalibur --encrypt
+some-program-that-prints-the-passphrase-once | distribution/scripts/phone-image excalibur --encrypt
 ```
 
 This needs pmbootstrap 3.4 or newer (the Mac VM pins 3.12.1): before that, it had no
@@ -80,7 +80,7 @@ container first with `cryptsetup luksOpen --key-file -`, using the passphrase re
 stdin, mount the mapping, and `cryptsetup close` it after the `e2fsck`. This keeps pmbootstrap's own
 install path untouched. The alternative, moving the edits into a patched pmbootstrap step before
 encryption, would have to track upstream's install flow; a wrong edit there is harder to see and
-harder to undo. The building host needs `cryptsetup`; on the Mac's Alpine VM `scripts/phone-image`
+harder to undo. The building host needs `cryptsetup`; on the Mac's Alpine VM `distribution/scripts/phone-image`
 installs it with `apk` when it is missing.
 
 ## Flashing
@@ -110,7 +110,7 @@ Write the numbers in `measurements.md` (there is a placeholder there). At least:
    passphrase and a reboot.
 3. **Suspend and resume** with the disk unlocked: the phone's `s2idle`, a call waking it, and the
    sound and modem state after resume (the Redmi's known suspend caveats are in
-   `phones/xiaomi-excalibur/README.md`). Encryption should not change them; confirm it does not.
+   `devices/xiaomi-excalibur/README.md`). Encryption should not change them; confirm it does not.
 4. **The cost of AES on the SM7125**, in the running system:
 
    ```sh

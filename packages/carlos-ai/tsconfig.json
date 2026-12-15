@@ -5,7 +5,7 @@
     "moduleResolution": "bundler",
     "lib": ["es2024"],
     "types": ["node"],
-    "typeRoots": ["../../node_modules/@types", "../../shell/node_modules/@types"],
+    "typeRoots": ["../../node_modules/@types", "../../system/backend/node_modules/@types"],
     "strict": true,
     "noImplicitAny": true,
     "noUnusedLocals": true,

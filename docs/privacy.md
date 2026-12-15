@@ -133,7 +133,7 @@ delete it by hand if it should go too.
 journal lines and the last 50 crash lines.
 
 Every address in the report's journal lines is cut to its site (`redactAddresses` in
-`shell/src/report.ts`: no path, query or fragment), so a report does not carry where the person
+`system/backend/src/report.ts`: no path, query or fragment), so a report does not carry where the person
 went. It does not add message text, contact details, Wi-Fi names or the PIN.
 
 **Where.** `~/Downloads/carlos-report-YYYY-MM-DD.txt`, only when the person chooses Save a report
@@ -302,7 +302,7 @@ about 150 KiB per boot:
 | Extension and crash-report endpoints | clients2.google.com | the resolver |
 
 The resolver rule covers only hosts that serve Chromium itself, never a page. With all of it
-(`shell/src/app.ts`), the same capture shows no request to Google, and none to anyone but the
+(`system/backend/src/app.ts`), the same capture shows no request to Google, and none to anyone but the
 time servers. Chromium's crash handler stays: a Chromium-branded build like Alpine's keeps crash
 dumps on the device and has no address to upload them to, and on Linux the same process handles
 WebAssembly's memory traps. The on-device AI model is never downloaded; Chromium still starts its
@@ -317,8 +317,8 @@ against a hosts-format list and cancel a request whose host, or a parent domain 
 list. Settings › Privacy has the switch, and the list's size is shown from the same file.
 
 The list is StevenBlack's unified hosts list, pinned to one release in the `carlos` package
-(`packaging/apk/carlos/APKBUILD`, `/usr/share/carlos/blocklist.hosts`) and updated with carlOS;
-`phone/session.sh` passes it to the backend. Without the file nothing is blocked, and Settings ›
+(`distribution/apk/carlos/APKBUILD`, `/usr/share/carlos/blocklist.hosts`) and updated with carlOS;
+`platforms/phone/session.sh` passes it to the backend. Without the file nothing is blocked, and Settings ›
 Privacy shows 0 hosts.
 
 ## Permissions
@@ -372,7 +372,7 @@ normal image has no sudo and no doas, and root is locked.
 
 ## Encryption
 
-Encryption is chosen when a phone image is built, with `scripts/phone-image --encrypt`. It is **not
+Encryption is chosen when a phone image is built, with `distribution/scripts/phone-image --encrypt`. It is **not
 on by default**: without the option the root filesystem is ordinary ext4. With it, the root
 filesystem is a LUKS container and the initramfs asks for a passphrase at boot.
 

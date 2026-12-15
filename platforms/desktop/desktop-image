@@ -1,0 +1,337 @@
+#!/bin/sh
+# platforms/desktop/desktop-image amd64|aarch64 [--channel stable|testing] [--ssh KEYS.pub] [--usb] [--keep]:
+# carlOS's desktop image, an Alpine
+# Linux virtual machine with carlOS's `carlos-desktop` package. It boots Alpine's cloud image in
+# QEMU, installs from carlOS's signed repository, creates the image's user, installs carlOS's page
+# into Chromium's profile, clears the build harness and writes images/carlos-VERSION-ARCH.qcow2
+# (VERSION from the `carlos` package).
+#
+# No root, no pmbootstrap, no postmarketOS: this is the desktop system, on Alpine. It runs on any
+# machine of the image's architecture with QEMU (KVM on Linux, HVF on Apple Silicon): build amd64 on
+# an x86_64 PC, aarch64 on an Apple Silicon Mac. The postmarketOS phone system in a VM is
+# distribution/scripts/phone-vm-image.
+#
+# The image's user is `user`, without a password, with passwordless doas (Alpine's sudo) as a live
+# system's; carlOS's lock is a swipe until a PIN is set in Settings. --ssh installs openssh-server
+# with those public keys and keeps it in the image (a test image); without it nothing listens on the
+# network and the build key is gone.
+#
+# --usb makes the image for a PC's own disk or a USB stick rather than a VM: it adds the firmware a
+# PC's Wi-Fi, graphics and sound ask for (Intel, AMD, Realtek, SOF), and writes a raw
+# images/carlos-VERSION-ARCH.img (3G unless CARLOS_IMAGE_SIZE says otherwise; its first boot grows the
+# system's partition to the whole disk) to copy onto the disk whole, e.g. `sudo dd if=IMG of=/dev/sdX bs=4M conv=fsync status=progress`. It boots by UEFI
+# (EFI/BOOT/BOOTX64.EFI, the removable path, with Secure Boot off: Alpine's kernel is not signed)
+# and by BIOS.
+#
+# Environment: ALPINE_VERSION (default 3.24.4), CARLOS_CHANNEL (stable or testing, default
+# stable), CARLOS_PACKAGE_VERSION (pin `carlos`, e.g. 0.4.2-r0), CARLOS_IMAGE_DIR (the working folder),
+# CARLOS_IMAGE_PORT (host's ssh port, default 2244), CARLOS_IMAGE_SIZE (the disk, default 20G),
+# QEMU_AARCH64_FIRMWARE (the edk2 file, when it is not where the script looks).
+set -eu
+here=$(cd "$(dirname "$0")/../.." && pwd)
+
+usage() {
+  sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+arch=""
+keys=""
+channel=${CARLOS_CHANNEL:-stable}
+keep=0
+usb=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    --ssh)
+      [ $# -ge 2 ] || { echo "--ssh needs a file of public keys" >&2; exit 2; }
+      keys=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+      shift 2
+      ;;
+    --channel)
+      [ $# -ge 2 ] || { echo "--channel needs stable or testing" >&2; exit 2; }
+      channel=$2; shift 2 ;;
+    --keep) keep=1; shift ;;
+    --usb) usb=1; shift ;;
+    -*) usage >&2; exit 2 ;;
+    *)
+      [ -z "$arch" ] || { usage >&2; exit 2; }
+      arch=$1
+      shift
+      ;;
+  esac
+done
+[ -n "$arch" ] || { usage >&2; exit 2; }
+
+case $arch in
+  amd64) image_arch=x86_64; qemu_arch=x86_64 ;;
+  aarch64) image_arch=aarch64; qemu_arch=aarch64 ;;
+  *) usage >&2; exit 2 ;;
+esac
+
+alpine_version=${ALPINE_VERSION:-3.24.4}
+alpine_branch=v$(printf '%s' "$alpine_version" | cut -d. -f1,2)
+base=alpine-$alpine_version-$image_arch-cloudinit-metal-r0.qcow2
+version=$(sed -n 's/^pkgver=//p' "$here/distribution/apk/carlos/APKBUILD")
+[ -n "$version" ] || { echo "no carlos version in distribution/apk/carlos/APKBUILD" >&2; exit 1; }
+repo=https://packages.trycarlos.dev
+case $channel in
+  stable) repo_path=$repo/alpine/$alpine_branch/carlos ;;
+  testing) repo_path=$repo/alpine/$alpine_branch/carlos/testing ;;
+  *) echo "--channel must be stable or testing" >&2; exit 2 ;;
+esac
+package_version=${CARLOS_PACKAGE_VERSION:-}
+port=${CARLOS_IMAGE_PORT:-2244}
+size=${CARLOS_IMAGE_SIZE:-20G}
+[ "$usb" = 1 ] && size=${CARLOS_IMAGE_SIZE:-3G}
+work=${CARLOS_IMAGE_DIR:-${TMPDIR:-/tmp}/carlos-desktop-image-$image_arch}
+out=$here/images
+
+command -v "qemu-system-$qemu_arch" >/dev/null || { echo "no qemu-system-$qemu_arch" >&2; exit 1; }
+command -v qemu-img >/dev/null || { echo "no qemu-img" >&2; exit 1; }
+command -v ssh >/dev/null || { echo "no ssh" >&2; exit 1; }
+command -v ssh-keygen >/dev/null || { echo "no ssh-keygen" >&2; exit 1; }
+
+index=$repo_path/$image_arch/APKINDEX.tar.gz
+curl -fsI "$index" >/dev/null || { echo "no carlOS repository for $image_arch at $index" >&2; exit 1; }
+
+accel=tcg
+if [ "$(uname -s)" = Darwin ]; then
+  if [ "$image_arch" = aarch64 ] && [ "$(uname -m)" = arm64 ]; then accel=hvf; fi
+else
+  if [ -w /dev/kvm ] && [ "$(uname -m)" = "$image_arch" ]; then accel=kvm; fi
+fi
+cpu=host
+[ "$accel" = tcg ] && cpu=max
+
+firmware=""
+if [ "$image_arch" = aarch64 ]; then
+  firmware=${QEMU_AARCH64_FIRMWARE:-}
+  if [ -z "$firmware" ]; then
+    for f in /opt/homebrew/share/qemu/edk2-aarch64-code.fd \
+             /usr/share/AAVMF/AAVMF_CODE.fd \
+             /usr/share/qemu-efi-aarch64/QEMU_EFI.fd \
+             /usr/share/edk2/aarch64/QEMU_EFI.fd; do
+      [ -f "$f" ] && { firmware=$f; break; }
+    done
+  fi
+  [ -n "$firmware" ] || { echo "no aarch64 firmware; set QEMU_AARCH64_FIRMWARE" >&2; exit 1; }
+fi
+
+mkdir -p "$work"
+base_path=$work/$base
+[ -f "$base_path" ] || {
+  echo "fetching $base"
+  curl -fL --progress-bar -o "$base_path" \
+    "https://dl-cdn.alpinelinux.org/alpine/$alpine_branch/releases/cloud/$base"
+}
+key=$work/key
+[ -f "$key" ] || ssh-keygen -q -t ed25519 -N "" -C carlos-desktop-image -f "$key"
+rm -rf "$work/seed" && mkdir "$work/seed"
+printf '#cloud-config\nssh_authorized_keys:\n  - %s\n' "$(cat "$key.pub")" > "$work/seed/user-data"
+printf 'instance-id: carlos-desktop-%s\nlocal-hostname: carlos\n' "$(date +%s)" > "$work/seed/meta-data"
+rm -f "$work/seed.iso"
+if command -v cloud-localds >/dev/null; then
+  cloud-localds "$work/seed.iso" "$work/seed/user-data" "$work/seed/meta-data"
+elif command -v genisoimage >/dev/null; then
+  genisoimage -quiet -output "$work/seed.iso" -volid cidata -joliet -rock \
+    "$work/seed/user-data" "$work/seed/meta-data"
+elif command -v hdiutil >/dev/null; then
+  hdiutil makehybrid -quiet -iso -joliet -default-volume-name cidata -o "$work/seed.iso" "$work/seed"
+else
+  echo "no cloud-localds, genisoimage or hdiutil for the cloud-init seed" >&2
+  exit 1
+fi
+
+if [ -f "$work/qemu.pid" ] && kill -0 "$(cat "$work/qemu.pid")" 2>/dev/null; then
+  echo "a VM is already running from $work; stop it first (or set CARLOS_IMAGE_DIR)" >&2
+  exit 1
+fi
+rm -f "$work/disk.qcow2" "$work/serial.log"
+qemu-img create -q -f qcow2 -b "$base_path" -F qcow2 "$work/disk.qcow2" "$size"
+
+stop_vm() {
+  pid=$(cat "$work/qemu.pid" 2>/dev/null || true)
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    kill "$pid" 2>/dev/null || true
+    i=0
+    while kill -0 "$pid" 2>/dev/null && [ $i -lt 30 ]; do sleep 2; i=$((i+1)); done
+  fi
+}
+trap 'stop_vm' EXIT INT TERM
+
+# amd64 boots Alpine's BIOS cloud image; aarch64 its UEFI one, through edk2.
+set -- \
+  -name "carlos-desktop-$image_arch" \
+  -m 4096 -smp 4 -accel "$accel" -cpu "$cpu" \
+  -drive if=virtio,file="$work/disk.qcow2" \
+  -drive if=virtio,format=raw,readonly=on,file="$work/seed.iso" \
+  -device virtio-net-pci,netdev=n0 \
+  -netdev user,id=n0,hostfwd=tcp:127.0.0.1:"$port"-:22 \
+  -device virtio-rng-pci \
+  -display none -serial file:"$work/serial.log" \
+  -daemonize -pidfile "$work/qemu.pid"
+if [ "$image_arch" = aarch64 ]; then
+  set -- "$@" -machine virt -bios "$firmware"
+fi
+echo "booting $base in QEMU ($accel)"
+qemu-system-$qemu_arch "$@"
+
+vm_in() {
+  user=$1
+  shift
+  ssh -q -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+    -o ConnectTimeout=10 -o ServerAliveInterval=30 -i "$key" -p "$port" "$user@127.0.0.1" "$@"
+}
+
+i=0
+until vm_in alpine true 2>/dev/null; do
+  i=$((i+1))
+  [ $i -lt 80 ] || { echo "the VM did not answer on ssh; see $work/serial.log" >&2; exit 1; }
+  sleep 3
+done
+echo "the VM is up"
+
+# The image's user is `user`, as the phone's and the release notes say. Alpine's cloud image boots
+# with its own `alpine` (uid 1000); `user` is made beside it, given the build key and wheel, and
+# `alpine` is removed once this connection is on `user`, so carlOS's install and autologin find
+# only `user`.
+vm_in alpine 'doas adduser -D -u 1001 -s /bin/sh user'
+vm_in alpine 'doas addgroup user wheel >/dev/null 2>&1 || true'
+vm_in alpine 'doas passwd -d user >/dev/null 2>&1 || true'
+vm_in alpine 'doas mkdir -p /home/user/.ssh && doas cp /home/alpine/.ssh/authorized_keys /home/user/.ssh/authorized_keys && doas chown -R user:user /home/user/.ssh && doas chmod 700 /home/user/.ssh && doas chmod 600 /home/user/.ssh/authorized_keys'
+printf 'permit nopass :wheel\n' | vm_in alpine 'doas sh -c "mkdir -p /etc/doas.d && cat > /etc/doas.d/10-carlos.conf && chmod 600 /etc/doas.d/10-carlos.conf"'
+vm_in alpine 'doas chown -R user:user /home/user'
+vm_in user true
+sleep 2
+vm_in user 'doas pkill -KILL -u alpine 2>/dev/null || true; doas userdel -r alpine 2>/dev/null || true'
+if vm_in user 'getent passwd alpine >/dev/null'; then
+  echo "the cloud image's alpine account is still there; carlOS may log it in instead of user" >&2
+fi
+
+# carlOS's repository, and a current expat before anything links dbus.
+vm_in user 'doas mkdir -p /etc/apk/keys'
+vm_in user 'doas sh -c "cat > /etc/apk/keys/carlos-packages.rsa.pub"' < "$here/distribution/keys/carlos-packages.rsa.pub"
+vm_in user "grep -q '^https://packages.trycarlos.dev/' /etc/apk/repositories 2>/dev/null || echo '$repo_path' | doas tee -a /etc/apk/repositories >/dev/null"
+vm_in user 'doas apk update -q && doas apk add -u -q expat'
+# carlos up to 0.6.4 asks for pipewire-spa-libcamera, a postmarketOS package; Alpine has the camera's
+# PipeWire plugin in pipewire-libs, so on Alpine a virtual package of that name stands for it.
+vm_in user 'apk search -qx pipewire-spa-libcamera | grep -q . || doas apk add -q -t pipewire-spa-libcamera pipewire-libs'
+
+# While this marker exists, carlos-desktop's setup enables NetworkManager for the next boot but does
+# not take the build's connection down now.
+vm_in user 'doas mkdir -p /etc/carlos && doas touch /etc/carlos/image-build'
+installed=0
+pin=""
+[ -n "$package_version" ] && pin=" carlos=$package_version carlos-autologin=$package_version"
+if vm_in user "doas apk add --no-progress carlos-desktop$pin"; then
+  installed=1
+fi
+if [ "$installed" = 1 ]; then
+  echo "installed carlos-desktop"
+else
+  echo "carlos-desktop is not published yet; installing the same parts and applying its setup"
+  vm_in user "doas apk add --no-progress carlos$pin carlos-autologin$pin networkmanager networkmanager-openrc networkmanager-wifi wpa_supplicant wpa_supplicant-openrc bluez bluez-openrc upower chrony chrony-openrc"
+  vm_in user 'doas sh -c "cat > /usr/lib/carlos/carlos-desktop-setup && chmod 755 /usr/lib/carlos/carlos-desktop-setup && sh /usr/lib/carlos/carlos-desktop-setup"' < "$here/distribution/apk/carlos-desktop/carlos-desktop-setup"
+fi
+if [ "$usb" = 1 ]; then
+  vm_in user 'doas apk add --no-progress linux-firmware-intel linux-firmware-i915 linux-firmware-amdgpu linux-firmware-rtw88 linux-firmware-rtw89 linux-firmware-ath10k linux-firmware-ath11k sof-firmware alsa-ucm-conf'
+  echo "added the firmware of PCs' Wi-Fi, graphics and sound"
+  # The image is small to copy; its first boot grows the system's partition and filesystem to the
+  # disk it was copied to (growpart, then resize2fs on the mounted root), and the service goes.
+  vm_in user 'doas apk add -q cloud-utils-growpart'
+  vm_in user 'doas sh -c "cat > /etc/init.d/carlos-growroot && chmod 755 /etc/init.d/carlos-growroot && rc-update add carlos-growroot boot >/dev/null"' <<'GROWROOT'
+#!/sbin/openrc-run
+description="Grows carlOS's system partition to the whole disk, at its first boot"
+
+depend() {
+	need localmount
+	before carlos-root
+}
+
+start() {
+	ebegin "Growing the system partition to the whole disk"
+	part=$(findfs LABEL=/) || { eend 1 "no partition labelled /"; return 1; }
+	name=${part#/dev/}
+	disk=$(basename "$(readlink -f "/sys/class/block/$name/..")")
+	number=$(cat "/sys/class/block/$name/partition")
+	growpart "/dev/$disk" "$number" >/dev/null
+	case $? in
+		0) resize2fs "$part" >/dev/null 2>&1 ;;
+		1) ;;
+		*) eend 1 "growpart failed"; return 1 ;;
+	esac
+	rc-update del carlos-growroot boot >/dev/null 2>&1
+	rm -f /etc/init.d/carlos-growroot
+	eend 0
+}
+GROWROOT
+  echo "the first boot grows the system to the whole disk"
+fi
+vm_in user 'doas rm -f /etc/carlos/image-build'
+version=$(vm_in user 'sed -n "s/^VERSION=//p" /etc/os-release' | tr -d '"' | tr -d '\r')
+[ -n "$version" ] || version=unknown
+
+# carlOS's page into Chromium's profile now, as a later boot would find it, so the first boot opens
+# the shell instead of installing it while Chromium starts.
+cat > "$work/prepare.sh" <<'PREPARE'
+#!/bin/sh
+set -eu
+export XDG_RUNTIME_DIR=/tmp/carlos-prepare HOME=/home/user
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+/usr/lib/carlos/bin/carlos-shell --prepare \
+  --launcher /usr/lib/carlos/bin/chromium-launch --chromium /usr/lib/chromium/chromium \
+  --user-data-dir /home/user/.local/share/carlos/profile --home /home/user \
+  --downloads /home/user/Downloads --web /usr/lib/carlos/share/carlos-shell/web \
+  --light /usr/lib/carlos/share/carlos-shell/light --windowed -- \
+  --headless=new --no-sandbox --disable-gpu --password-store=basic
+rm -rf "$XDG_RUNTIME_DIR"
+PREPARE
+if vm_in user 'sh -s' < "$work/prepare.sh"; then
+  echo "carlOS's page is installed in the profile"
+else
+  echo "the page could not be prepared; the first boot will install it" >&2
+fi
+
+# Clear the build harness: the cloud-init seed and its packages, the cloud image's login on the
+# serial port (cloud-getty: a PC has none to offer), the build key, and the machine id,
+# so the image is a new machine at its first boot. The machine id and the SSH host keys go before
+# openssh does; the last ssh command may take its own server away.
+vm_in user 'doas cloud-init clean --logs >/dev/null 2>&1 || true'
+vm_in user 'for s in cloud-init cloud-config cloud-final cloud-init-local cloud-init-hotplugd cloud-getty; do doas rc-update del "$s" default >/dev/null 2>&1 || true; doas rc-update del "$s" boot >/dev/null 2>&1 || true; done'
+vm_in user 'doas apk del -q cloud-init cloud-init-openrc >/dev/null 2>&1 || true'
+vm_in user 'doas rm -rf /var/lib/cloud /etc/cloud'
+vm_in user 'doas rm -f /etc/ssh/ssh_host_*'
+vm_in user 'doas rm -f /etc/machine-id /var/lib/dbus/machine-id'
+vm_in user 'rm -rf /home/user/.cache/chromium /home/user/.cache/mesa_shader_cache; rm -rf /tmp/* 2>/dev/null || true'
+
+if [ -n "$keys" ]; then
+  vm_in user 'doas mkdir -p /home/user/.ssh && doas chmod 700 /home/user/.ssh'
+  vm_in user 'doas tee /home/user/.ssh/authorized_keys >/dev/null && doas chmod 600 /home/user/.ssh/authorized_keys' < "$keys"
+  vm_in user 'doas chown -R user:user /home/user/.ssh'
+  echo "openssh-server stays, with the keys in $keys"
+  vm_in user 'doas poweroff' >/dev/null 2>&1 || true
+else
+  # sshd leaves every runlevel and the build key goes; the package stays (removing it stops this
+  # session before the poweroff), but with no runlevel and no host keys it never listens.
+  vm_in user 'doas rm -f /etc/runlevels/*/sshd /etc/ssh/ssh_host_*'
+  vm_in user 'doas rm -rf /home/user/.ssh /root/.ssh'
+  echo "sshd is not started in the image"
+  vm_in user 'doas poweroff' >/dev/null 2>&1 || true
+fi
+
+i=0
+while pid=$(cat "$work/qemu.pid" 2>/dev/null || true); [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && [ $i -lt 60 ]; do
+  sleep 2; i=$((i+1))
+done
+stop_vm
+trap - EXIT INT TERM
+
+mkdir -p "$out"
+if [ "$usb" = 1 ]; then
+  outfile=$out/carlos-$version-$image_arch.img
+  qemu-img convert -p -O raw "$work/disk.qcow2" "$outfile"
+else
+  outfile=$out/carlos-$version-$image_arch.qcow2
+  qemu-img convert -c -p -O qcow2 "$work/disk.qcow2" "$outfile"
+fi
+echo "made $outfile (user: user, no password, passwordless doas)"
+[ "$keep" = 1 ] || rm -rf "$work"

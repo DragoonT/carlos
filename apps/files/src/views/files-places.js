@@ -7,7 +7,7 @@ import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { PLACE_ICONS, gigabytes, placeName } from "../lib/files.js";
 
-/** @import { Place, Storage } from "../../../../shell/contract.ts" */
+/** @import { Place, Storage } from "../../../../system/backend/contract.ts" */
 
 /** @typedef {{ type: "navigate", path: string }} PlacesEvent */
 

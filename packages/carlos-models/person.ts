@@ -21,7 +21,7 @@ const person = defineModel("person", {
   updatedAt: T.number({ defaultValue: 0 }),
 });
 
-/** A person the apps show, made of one or more records (shell/src/people.ts). */
+/** A person the apps show, made of one or more records (system/backend/src/people.ts). */
 export type PersonRow = ModelRow<typeof person>;
 
 export default person;

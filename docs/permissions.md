@@ -57,7 +57,7 @@ sign-in page, an embedded third party) is refused: an app's permissions are its 
 
 carlOS's own features ask the same broker as apps, so nothing the shell does with a permission is
 special-cased. The features are a frozen table beside the permissions, `SYSTEM_FEATURES` in
-`shell/app/src/lib/permissions.js`; each declares its `uses` exactly as an app's record does. Today
+`system/shell/src/lib/permissions.js`; each declares its `uses` exactly as an app's record does. Today
 it holds one:
 
 | Feature | Uses | Name |
@@ -96,7 +96,7 @@ location sign uses the key `system:weather`.
 
 ## The permissions
 
-One table, `shell/app/src/lib/permissions.js`, the only list. Each entry: its id, its words for the
+One table, `system/shell/src/lib/permissions.js`, the only list. Each entry: its id, its words for the
 person (a name, a sentence for the prompt), its kind, whether it shows a sign while in use, and the
 ways it can be asked for.
 
@@ -183,9 +183,9 @@ The sign stays 3 s after the use ends, so a quick use is still seen.
 
 | Piece | Where | Notes |
 |---|---|---|
-| The table, `decide()` | `shell/app/src/lib/permissions.js` | pure, node tests |
-| The broker | `shell/app/src/controllers/permissions.js` | runs `decide`, prompts, keeps, in-use state, journal |
-| The prompt | `shell/app/src/views/carlos-permission-prompt.js` | |
+| The table, `decide()` | `system/shell/src/lib/permissions.js` | pure, node tests |
+| The broker | `system/shell/src/controllers/permissions.js` | runs `decide`, prompts, keeps, in-use state, journal |
+| The prompt | `system/shell/src/views/carlos-permission-prompt.js` | |
 | The sign | `packages/carlos-ui/status-bar` and quick settings' head | |
 | Settings | `carlos-settings-permissions.js`, the Store's installed app page | |
 | What is kept | backend: `Installed.granted` and `Installed.refused` for apps; the settings row's `sitePermissions` for Browser sites and `systemPermissions` for carlOS's own features | `contract.ts` |
@@ -197,7 +197,7 @@ where it is kept, and the hand Chromium needs where the page has none.
 
 ## How a frame's web permission reaches the broker
 
-Measured in real Chromium 158 with carlOS's IWA (`shell/test/spike-permissions.md`, rerun with
+Measured in real Chromium 158 with carlOS's IWA (`system/backend/test/spike-permissions.md`, rerun with
 `node --test test/spike-permissions.e2e.test.ts`):
 
 - A controlled frame's `permissionrequest` event fires **only for media**, as `"media"`, without
@@ -212,7 +212,7 @@ Measured in real Chromium 158 with carlOS's IWA (`shell/test/spike-permissions.m
 
 So a frame's web permission reaches the broker in three parts:
 
-1. **The access shim** (backend, `shell/src/access.ts`), installed by the backend in every
+1. **The access shim** (backend, `system/backend/src/access.ts`), installed by the backend in every
    controlled frame's main world before the site's scripts run, as the notification shim already
    is. It wraps `getUserMedia`, `geolocation.getCurrentPosition` / `watchPosition`, and
    `clipboard.read` / `readText`. Before calling the real one it **asks**: a `carlos-access`
@@ -245,7 +245,7 @@ end keeps the sign on longer, never off.
 
 **Taking back** a permission in use reloads the frame, which ends its streams and watches.
 
-**Position**: the backend (`shell/src/location.ts`) reads the modem's GPS through ModemManager
+**Position**: the backend (`system/backend/src/location.ts`) reads the modem's GPS through ModemManager
 (`mmcli --location-get`) while some frame uses location, and gives every controlled frame
 `Emulation.setGeolocationOverride` (cleared when the last use ends, so a frame then gets "position
 unavailable"). The permission stays the broker's; the override is only the source. The GPS is
@@ -271,7 +271,7 @@ PipeWire's capture streams and the camera device's users would catch what a page
 2. Done: what is kept: `refused`, site permissions.
 3. Done: the broker and the prompt; the host API's capability check through it.
 4. Done: frames' web permission requests through the broker, for installed apps and the Browser
-   (the access shim, the relay, Chromium's enforcement; `shell/test/access.e2e.test.ts`).
+   (the access shim, the relay, Chromium's enforcement; `system/backend/test/access.e2e.test.ts`).
 5. Done: signs while in use.
 6. Done: Settings › Privacy › Permissions, the Store's installed app menu, and the Browser's
    Site permissions (its menu), for the tab's site.

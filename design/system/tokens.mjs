@@ -1,6 +1,6 @@
 // The one source of the design language's values (design/GUIDELINES.md names them). `css()` turns
 // them into custom properties; build.mjs writes design/system/tokens.css for the canvases and
-// shell/app/src/styles/tokens.css for the shell. Neither file is edited by hand.
+// system/shell/src/styles/tokens.css for the shell. Neither file is edited by hand.
 
 import { MARK_DISTANCE, contrast, deriveRoles, distance, markOn, mix } from "../../packages/carlos-ui/theme/colour.js";
 import { lightThemeOf, themeOf } from "../../packages/carlos-ui/theme/theme.js";
@@ -266,7 +266,7 @@ export const css = (theme = "night", { aliases = false, light = true } = {}) => 
   if (aliases) {
     // The names the shell's stylesheet used before the tokens: kept until it moves over.
     lines.push(
-      "  /* aliases for shell/app/src/styles/flat.css */",
+      "  /* aliases for system/shell/src/styles/flat.css */",
       "  --bg: var(--ground);", "  --f-bar: var(--bar);", "  --f-win: var(--surface);", "  --f-title: var(--chrome);",
       "  --f-side: var(--pane);", "  --f-field: var(--field);", "  --f-hover: var(--hover);", "  --f-select: var(--accent-soft);",
       "  --muted: var(--text2);", "  --faint: var(--text3);",
@@ -332,7 +332,7 @@ export const themeClasses = () => Object.entries(seeds).map(([id, seed]) => [
  * (`--font-<role>`, `--font-<role>-tracking`) and the layout (`--layout-*`) by size class, the
  * spacing (`--spacing-<n>`), the motion (`--motion-*`, Light's group, with `--motion-press-scale`
  * where Light's `--motion-press` is a button's translate) and the springs. The colours are the
- * theme's: shell/app/src/lib/theme.js makes a Light theme object of each, which the page applies.
+ * theme's: system/shell/src/lib/theme.js makes a Light theme object of each, which the page applies.
  */
 export const shellCss = () => {
   const typeRoles = (size) => Object.entries(type).map(([role, sizes]) => {

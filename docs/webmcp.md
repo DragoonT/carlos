@@ -11,7 +11,7 @@ of the standard, what was verified on carlOS's own Chromium, the proposal for ho
 - It is a **draft** of the W3C Web Machine Learning Community Group, in a Chrome origin trial, not
   shipped by default anywhere. The API is about to change shape (see "The API is moving").
 - **It works in carlOS's Chromium today** (Alpine's 158.0.8127.107, the version
-  `packaging/apk/carlos/APKBUILD` requires) behind `--enable-features=WebMCP`, **inside a
+  `distribution/apk/carlos/APKBUILD` requires) behind `--enable-features=WebMCP`, **inside a
   `<controlledframe>` of the shell's IWA**, and the backend can list and call a frame's tools over
   the CDP session it already holds for that frame ("Verified on carlOS's Chromium" below).
 - That fits Carlos's design: the model only calls tools and the phone holds the rules. WebMCP can
@@ -144,21 +144,21 @@ spread; the phone is still to measure.
 
 The map of today's code, for whoever builds it:
 
-- **Chromium's flags**: `ChromiumApp.launchIwa`, `shell/src/app.ts` (the features merged by
+- **Chromium's flags**: `ChromiumApp.launchIwa`, `system/backend/src/app.ts` (the features merged by
   `mergeFeatures` with `IsolatedWebApps`, `IsolatedWebAppDevMode`).
-- **The frames' sessions**: `autoAttach` and `configureAttached`, `shell/src/app.ts` (around lines
+- **The frames' sessions**: `autoAttach` and `configureAttached`, `system/backend/src/app.ts` (around lines
   1364-1435). Each controlled frame (`type` webview or other) is set up there already (permissions,
   `Network.enable`, the notification and access shims) and its session kept in
   `app.webviewSessions`. `WebMCP.enable` belongs beside them; `Target.detachedFromTarget` is where a
   frame's tools go.
 - **Which app a frame is**: the page knows (each app or site is a `<controlledframe>` with
-  partition `persist:app-<id>`, the Browser's `persist:web`; `shell/app/src/views/carlos-app-site.js`,
+  partition `persist:app-<id>`, the Browser's `persist:web`; `system/shell/src/views/carlos-app-site.js`,
   `carlos-browser-frame.js`); the backend sees the target's URL and browser context.
 - **Carlos**: `packages/carlos-ai` holds the tool registry (`tools.ts`: name, description,
   `inputSchema`, `risk`, `personal`, `run`), the phone's rule (`policy.ts`: behind the lock a
   personal tool refuses; a confirm tool asks; the rest run), the loop (`loop.ts`) and the models
-  (`models.ts`). The shell's controller is `shell/app/src/controllers/carlos.js`.
-- **The AI host**: `ai/host` gives `claude -p` or opencode the phone's tools over a local MCP server
+  (`models.ts`). The shell's controller is `system/shell/src/controllers/carlos.js`.
+- **The AI host**: `system/ai/host` gives `claude -p` or opencode the phone's tools over a local MCP server
   (Light's `@lightstart/agents`) and relays each call to the phone.
 - **The plan**: `docs/ai.md`, "The model that operates the phone": the shell's actions, the apps'
   own from an `actions` block in their record (not built), and other web pages through their
@@ -173,7 +173,7 @@ What building it would take, in order. Each step is its own small change.
    of tools by session: add on `toolsAdded`, remove on `toolsRemoved`, clear a frame's tools on its
    navigation (its main frame's `Page.frameNavigated`) and on `Target.detachedFromTarget`. Each
    entry knows which app or site it came from (by partition or origin). Two methods on the
-   page-backend contract (`shell/contract.ts`), next to `aiRequest`: list the tools, call one
+   page-backend contract (`system/backend/contract.ts`), next to `aiRequest`: list the tools, call one
    (`WebMCP.invokeTool`, answered from `toolResponded`, with a timeout and `cancelInvocation`).
 2. **Carlos's tools become a list that changes.** `packages/carlos-ai` merges its own tools with
    those of the frames, named by app (`people.add_contact`), and maps the annotations onto its
@@ -205,13 +205,13 @@ What building it would take, in order. Each step is its own small change.
    on this site") without reading the accessibility tree, for sites that support it.
 
 Then measure: the flag's cost in memory on the phone (`measurements.md`), and the task suite
-(`ai/suite`) with tasks that go through an app's WebMCP tools.
+(`system/ai/suite`) with tasks that go through an app's WebMCP tools.
 
 ## Built
 
 Steps 1 and 2, on 2026-12-13.
 
-- **The backend** (`shell/src/webmcp.ts`, the only module that knows the wire): the `WebMCP`
+- **The backend** (`system/backend/src/webmcp.ts`, the only module that knows the wire): the `WebMCP`
   feature in `launchIwa` (an option turns it off, for measuring); `WebMCP.enable` on each controlled
   frame's session once it runs; the table of tools by frame, its owner from the frame's URL (an app
   at `<id>.apps.localhost`, else a site by origin), cleared on the frame's navigation and on
@@ -219,7 +219,7 @@ Steps 1 and 2, on 2026-12-13.
   contract beside `aiRequest` (`invokeTool`, the answer from `toolResponded`, a timeout of 1 to 120 s
   that sends `cancelInvocation`, `gone` for a frame or tool no longer there). The demo answers no
   tools. Chromium 158's `Tool` carries no title, so the title is the name. Tested by
-  `shell/test/webmcp.test.ts` (a fake CDP) and `shell/test/webmcp.e2e.test.ts` (real Chromium: a
+  `system/backend/test/webmcp.test.ts` (a fake CDP) and `system/backend/test/webmcp.e2e.test.ts` (real Chromium: a
   frame's tool listed, called, dropped on navigation and on the frame's removal).
 - **Carlos** (`packages/carlos-ai/webmcp.ts`): `frameTools` turns the list into Carlos's tools and
   `mergeTools` puts his own first. Decided beyond the proposal:
@@ -236,7 +236,7 @@ Steps 1 and 2, on 2026-12-13.
 - **A list that changes mid-turn**: the loop takes its tools as a function and reads it again after
   every tool call, and the chat path sends the tools as they are at each round, so a tool a page
   registers after a call reaches the model on its next step. In the page, Carlos's turn reads
-  `webmcpTools` through that function (`shell/app/src/lib/carlos-frame-tools.js`, used by
+  `webmcpTools` through that function (`system/shell/src/lib/carlos-frame-tools.js`, used by
   `controllers/carlos.js`), trusting carlOS's own apps by their record's `system`; a backend that
   cannot list the tools, or takes over two seconds, leaves the turn with Carlos's own. No event
   tells the page that a frame's tools changed: the loop asks after each call, which is enough for a
@@ -268,7 +268,7 @@ Where the rest attaches:
 - step 4: an app's frame is already recognised by its `<id>.apps.localhost` origin, and
   `frameTools`'s `trusted` hook takes its record's `system` flag;
 - step 5: independent of the table;
-- step 6: only `shell/src/webmcp.ts` (the wire) and the pages' adapter know the API;
+- step 6: only `system/backend/src/webmcp.ts` (the wire) and the pages' adapter know the API;
 - step 7: a Browser tab's tools already arrive as a site's and ask before anything but read-only.
 
 ## Open questions

@@ -61,4 +61,4 @@ body:
     attributes:
       label: Next
       options:
-        - label: I can open a pull request with a `phones/` folder for it
+        - label: I can open a pull request in the devices repository with a phone folder for it

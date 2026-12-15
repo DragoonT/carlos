@@ -2,7 +2,7 @@
 
 A design, not built yet. carlOS offers one Undo for everything that changes the person's data:
 what an app does, what Carlos does for them, what the person does themselves. It shows in one
-place, the alert bar at the bottom (`shell/app/src/controllers/alerts.js`), says what was done
+place, the alert bar at the bottom (`system/shell/src/controllers/alerts.js`), says what was done
 ("12 tasks archived · Undo"), and works the same in every app.
 
 There are two kinds, because there are two kinds of actions:
@@ -175,5 +175,5 @@ The host's step is one `record` per app plus the files it set aside.
 - Whether Off should also hide the bar for reversible steps (as written) or still show it with
   Undo, since nothing waits.
 - The limits: a day, 50 steps, 2 GiB.
-- Whether Photos' delete, which uses the freedesktop Trash today (`shell/src/photos.ts`), keeps the
+- Whether Photos' delete, which uses the freedesktop Trash today (`system/backend/src/photos.ts`), keeps the
   Trash once undo exists, or a removed photo's step becomes its trash.

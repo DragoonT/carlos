@@ -2,7 +2,7 @@
 
 carlOS runs the session as `user`; updates and a rollback need root. This is how that happens
 without giving the user root: a small OpenRC service with fixed verbs, and a repository line that
-names a channel. It is the design of `packaging/apk/carlos/carlos-root`, `carlos-root.initd` and
+names a channel. It is the design of `distribution/apk/carlos/carlos-root`, `carlos-root.initd` and
 the Updates page, and it says what the phone tests cannot cover.
 
 ## The root helper: `carlos-root`
@@ -103,7 +103,7 @@ carlos-release at that version there (`keep_package`): from `/var/cache/apk` whe
 after every transaction), else `apk fetch`, else downloaded from carlOS's repository line with
 `wget` and kept only when `apk verify` accepts its signature. apk 3 refuses a version in `fetch`,
 so on today's phones the download is the path that works, and it works because the published
-repository keeps the release before the newest beside it (`scripts/build-packages`); until 0.3.6 it
+repository keeps the release before the newest beside it (`distribution/scripts/build-packages`); until 0.3.6 it
 held only the newest, and Go back never had a version to go back to. `rollback` runs `apk add
 /var/lib/carlos-root/previous/carlos-<v>.apk`: signatures are still checked against
 `/etc/apk/keys/carlos-packages.rsa.pub`, so the rollback needs no `--allow-untrusted`, and the
@@ -134,12 +134,12 @@ not this helper's.
 
 ## The backend
 
-`shell/src/settings.ts` writes the request files and reads the answer:
+`system/backend/src/settings.ts` writes the request files and reads the answer:
 
 - requests: `/run/carlos-root/requests/check`, `install`, `rollback`, `channel-stable`,
   `channel-testing` (`SettingsOptions.requestsDir` in tests);
 - time zone request: `/run/carlos-root/requests/timezone`, written at `.timezone.tmp` and renamed
-  in; its answer is `/run/carlos-root/timezone.json` (`shell/src/timezone.ts`);
+  in; its answer is `/run/carlos-root/timezone.json` (`system/backend/src/timezone.ts`);
 - state: `/run/carlos-root/state.json` (`SettingsOptions.updateState`);
 - channel: `/etc/apk/repositories` (`SettingsOptions.repositories`);
 - notes: `<repository>/notes/<version>.md`, the repository root beside `aarch64/` for both
@@ -156,7 +156,7 @@ the new channel); the page polls `updates()` every two seconds while it is busy,
 
 ## Reaching the person
 
-`shell/app/src/controllers/updates.js` owns the update state and the schedule; Settings draws it.
+`system/shell/src/controllers/updates.js` owns the update state and the schedule; Settings draws it.
 Once a day, at start when the last check (`checked`) is more than 24 h old and then every 24 h
 after, it calls `checkUpdates()` by itself, only while the device's network reading is online and
 the setup is done, and never while a check or install is running. Same root helper, same methods.
@@ -174,7 +174,7 @@ equals it, one "Updated to carlOS <version>" notice is posted. An install that e
 posts a notice that says so and opens Settings › Updates. The notes are shown under the available
 version as plain-text paragraphs, never as HTML.
 
-The PIN is `shell/src/auth.ts`'s: `setAccountPin(current, next)` checks `current` through the same
+The PIN is `system/backend/src/auth.ts`'s: `setAccountPin(current, next)` checks `current` through the same
 `unix_chkpwd` check and rate limit as `unlock` (a wrong current PIN is a try), then writes
 `/run/carlos-root/requests/set-pin` with two lines, current then next, atomically and 0600. It
 answers `state: "working"` at once; the page polls `pinState()`, which reads `pin.json`, until it
@@ -183,14 +183,14 @@ says done or error. `next` "" removes the PIN and the lock becomes a swipe again
 ## No passwordless sudo
 
 The images used to write `user ALL=(ALL) NOPASSWD: ALL`, which made anything running as the user
-root without a question. Now nothing makes the user root (`scripts/phone-image`):
+root without a question. Now nothing makes the user root (`distribution/scripts/phone-image`):
 
 - sudo-rs, postmarketOS's recommended sudo, is left out of the image;
 - doas's `permit` rules are removed;
 - root's own password is locked (`root:!`).
 
 The user still has no password on a fresh image (the shadow entry is emptied, as before), because
-the lock's PIN is the account's password, checked by the setuid `unix_chkpwd` (`shell/src/auth.ts`):
+the lock's PIN is the account's password, checked by the setuid `unix_chkpwd` (`system/backend/src/auth.ts`):
 with no password the lock is a swipe, until the person sets a PIN. With no sudo and no doas, a
 passwordless account is not a way to root. `carlos-root` reaches root only through its fixed verbs
 and reads no request's contents.
@@ -214,39 +214,39 @@ only other packages with no carlOS version, the state settles to up to date unle
 session uses changed (chromium, mesa, `linux-*`, firmware); then it waits for the existing restart
 flow, and a kernel or firmware change is a reboot (`sessionRestartEnough`). The list's Updates row
 shows a dot while one is available. The words are short: the state line comes from `updatesState` in
-`shell/app/src/lib/settings.js`, with the changes count when no carlos version is named.
+`system/shell/src/lib/settings.js`, with the changes count when no carlos version is named.
 
 ## Tests
 
-- `shell/test/settings.test.ts`: the request file names (`check`, `install`, `rollback`,
+- `system/backend/test/settings.test.ts`: the request file names (`check`, `install`, `rollback`,
   `channel-testing`), every field of the state file (including `previous` and `changes`), a
   malformed file read as idle, and the channel from a fake `/etc/apk/repositories`.
-- `shell/test/carlos-root.test.ts` (`node --test test/carlos-root.test.ts` in `shell/`): the shell
+- `system/backend/test/carlos-root.test.ts` (`node --test test/carlos-root.test.ts` in `system/backend/`): the shell
   script itself, run with `sh` against a temporary tree, with fake `apk` and `logger` first on
   `PATH`. It covers an unknown verb ignored, `check` writing state from `apk version` output, the
   lock refusing a second run, `install` keeping the previous apk, `rollback` adding it, the
   channel line switching, `set-pin` (the right and a wrong current PIN, a malformed request, a
   yescrypt refusal, removing it, the request gone, and no digits in the log or `pin.json`), and
   `timezone` (a valid zone's link, `/etc/timezone` and answer; `../etc/passwd`, an absent zone and
-  garbage refused without changing either file; the request gone). It lives under `shell/test/`
+  garbage refused without changing either file; the request gone). It lives under `system/backend/test/`
   because that is where the backend's tests run (Node with `node --test`, no Alpine VM needed).
-- `shell/test/timezone.test.ts`: the MCC→country table (724 BR, 310–316 US, 234/235 GB, 268 PT),
+- `system/backend/test/timezone.test.ts`: the MCC→country table (724 BR, 310–316 US, 234/235 GB, 268 PT),
   zone1970.tab and zone.tab parsing (countries, order, fallback), the modem's offset parser, the
   link's name, and a whole reading against a fake tree and fake `mmcli`; `setTimeZone` writes a
   renamed request and refuses a path that could leave the database.
-- `shell/test/auth.test.ts`: the PIN change's validation, the current PIN checked through the
+- `system/backend/test/auth.test.ts`: the PIN change's validation, the current PIN checked through the
   injected check and counted in the rate limit, and the request file's 0600 two-line content.
-- `shell/app/test/settings.test.js`: the updates line, including the changes count.
-- `shell/app/test/settings-pin.browser.test.js`: the PIN sheet on the demo backend, setting one and
+- `system/shell/test/settings.test.js`: the updates line, including the changes count.
+- `system/shell/test/settings-pin.browser.test.js`: the PIN sheet on the demo backend, setting one and
   waiting for the helper's answer.
-- `shell/test/settings.test.ts` also reads `updateNotes` from a local http server through a
+- `system/backend/test/settings.test.ts` also reads `updateNotes` from a local http server through a
   repositories fixture (stable and testing root, a missing note, one over 32 KB, a path-shaped
   version, and the base override).
-- `shell/app/test/settings-updates.browser.test.js`: with the demo's updates scripted, the daily
+- `system/shell/test/settings-updates.browser.test.js`: with the demo's updates scripted, the daily
   check runs only when old and online, a version posts one notice and the row's dot, Install from
   the notice calls `installUpdate`, installed shows Restart now, and a restart posts "Updated to"
   once.
-- `scripts/publish-packages.test.sh`: the pure notes layout (sourced with `PUBLISH_LIB_ONLY`),
+- `distribution/scripts/publish-packages.test.sh`: the pure notes layout (sourced with `PUBLISH_LIB_ONLY`),
   proving `dist/release-notes-VERSION.md` lands at `notes/VERSION.md` and stays at the repository
   root when packages move under `testing/`.
 
@@ -274,9 +274,9 @@ shows a dot while one is available. The words are short: the state line comes fr
 
 ## Testing updates on a phone
 
-`CARLOS_MAC=user@host node phone/check-updates.mjs [host]` is the end-to-end update check on a real
-phone (default `pmos-wifi`; `CARLOS_PHONE_SSH` adds ssh options, as `phone/check.mjs` and
-`phone/try-packages`). It needs a phone whose user may use `sudo` without a password; an image
+`CARLOS_MAC=user@host node platforms/phone/check-updates.mjs [host]` is the end-to-end update check on a real
+phone (default `pmos-wifi`; `CARLOS_PHONE_SSH` adds ssh options, as `platforms/phone/check.mjs` and
+`platforms/phone/try-packages`). It needs a phone whose user may use `sudo` without a password; an image
 without that cannot run it, and it says so at the first step. It never publishes: the newer build
 stays in `~/carlos-packages/update-test` on the Mac.
 
@@ -286,7 +286,7 @@ Each step prints `ok` or `FAIL`, and a `finally` restores the phone and the Mac 
    is started, `/run/carlos-root/requests` exists, the session's user is in the `carlos-root`
    group, and `sudo -n true` works. The original `/etc/apk/repositories` is kept.
 2. **Build.** On the Mac, a scratch copy of the checkout gets the installed carlos's `pkgver` and
-   one higher `pkgrel`, and `scripts/build-packages` builds it into `~/carlos-packages/update-test`
+   one higher `pkgrel`, and `distribution/scripts/build-packages` builds it into `~/carlos-packages/update-test`
    with the same package key (reusing the kernel the real repository already has). The job runs
    detached under `caffeinate` in `/tmp` and is polled.
 3. **Serve.** `python3 -m http.server` on the Mac's LAN address (`ipconfig getifaddr en0`, else
@@ -298,7 +298,7 @@ Each step prints `ok` or `FAIL`, and a `finally` restores the phone and the Mac 
 6. **Install.** It presses Install, waits for the installed state, checks `apk info -v carlos` and
    `/var/lib/carlos-root/previous/`, and checks that Restart now is offered.
 7. **Restart.** It presses Restart now and confirms; the phone reboots, the test reconnects to the
-   debugging port as `phone/check.mjs` does, and waits for "Updated to carlOS …".
+   debugging port as `platforms/phone/check.mjs` does, and waits for "Updated to carlOS …".
 8. **Go back.** It presses Go back in Settings › Updates and waits for the older version to be
    installed again. A reboot empties `/run`, so when the page no longer offers Go back the test
    puts the older version back into `/run/carlos-root/state.json` (the apk is still kept under
@@ -312,5 +312,5 @@ The pure parts — the apk version, the version compare, the repositories line e
 APKBUILD's `pkgver`/`pkgrel` — run on their own:
 
 ```sh
-node --test phone/check-updates.test.mjs
+node --test platforms/phone/check-updates.test.mjs
 ```

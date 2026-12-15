@@ -151,7 +151,7 @@ either side forgetting the other.
 
 ```
 pnpm test
-../../shell/node_modules/.bin/tsc --noEmit -p .
+../../system/backend/node_modules/.bin/tsc --noEmit -p .
 ```
 
 The vectors come from

@@ -14,7 +14,7 @@ import { handleKey } from "../lib/keyboard.js";
 import { FilesPointer } from "../lib/pointer.js";
 import { pathFromLocation } from "../lib/files.js";
 
-/** @import { Entry } from "../../../../shell/contract.ts" */
+/** @import { Entry } from "../../../../system/backend/contract.ts" */
 /** @import { HeadEvent } from "./files-head.js" */
 /** @import { AddressEvent } from "./files-address.js" */
 /** @import { PlacesEvent } from "./files-places.js" */

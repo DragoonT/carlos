@@ -30,7 +30,7 @@ const task = defineModel("task", {
   created: T.number({ defaultValue: 0 }),
 });
 
-/** A task in Tasks, kept by the backend (shell/src/tasks.ts). */
+/** A task in Tasks, kept by the backend (system/backend/src/tasks.ts). */
 export type Task = ModelRow<typeof task>;
 
 export default task;

@@ -104,4 +104,4 @@ phone; on an iPhone SE the lowest row (Suggested, Files, Workshop) leaves.
 - The constants and the formulas: `design/system/tokens.mjs` (grid).
 - The reference board: `design/grid/` (traces over Start, the table, the homes).
 - The shell: Start's grid is a CSS grid of steps (`grid-auto-rows: s − g`, `gap: g`), each tile
-  spanning its steps; a home in `shell/app/src/lib/home.js` names columns, steps and priority.
+  spanning its steps; a home in `system/shell/src/lib/home.js` names columns, steps and priority.

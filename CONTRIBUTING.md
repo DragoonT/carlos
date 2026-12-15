@@ -22,7 +22,7 @@ A small fix (a typo, a broken link, a wrong command) can go straight to a pull r
 
 ## What to contribute
 
-- **A phone.** A folder `phones/<vendor>-<codename>/` with a `phone.json` and a `README.md`, in the shape [`phones/README.md`](phones/README.md) describes. Name it by codename, not by marketing name. Then run `python3 phones/catalogue.py`.
+- **A phone.** A folder `<vendor>-<codename>/` in the [devices repository](https://github.com/trycarlos/devices) with a `phone.json` and a `README.md`, in the shape its README describes. Name it by codename, not by marketing name. Its device APK package goes in that repository's `apk/<package>/`.
 - **An app.** A folder `apps/<id>/` with an `app.json`, and an extension if the site needs one; [`apps/README.md`](apps/README.md) has the format and the rules for an adapter (layout only, stable selectors, never read the user's content). Then run `python3 apps/catalogue.py`.
 - **A guide fix.** The guides in [`skills/carlos/references/guides/`](skills/carlos/references/guides/) state the method that works, for any phone. What failed along the way belongs in a phone's folder, not in a guide. Update the guide's "Last verified" section.
 - **A script.** In [`skills/carlos/scripts/`](skills/carlos/scripts/README.md): a header that says what it does, its arguments, what it changes and an example; `-h`/`--help`; the device or host as an argument, never written into the script; read-only wherever it can be. Add it to the scripts table.

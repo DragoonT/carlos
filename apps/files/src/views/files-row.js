@@ -8,7 +8,7 @@ import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { dateText, formatBytes, kindOf } from "../lib/files.js";
 
-/** @import { Entry } from "../../../../shell/contract.ts" */
+/** @import { Entry } from "../../../../system/backend/contract.ts" */
 /** @import { RenameEvent } from "./files-rename.js" */
 
 /** @typedef {{ type: "click" | "open" | "enter" | "select", ctrl?: boolean, meta?: boolean, shift?: boolean } | { type: "rename" | "rename-cancel" } | { type: "menu", x: number, y: number }} RowEvent */

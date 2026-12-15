@@ -4,7 +4,7 @@
  * the tests and carlOS itself leave it unset, so the app asks carlOS for the home instead.
  */
 
-/** @import { Entry, Listing, Place, Storage } from "../../../shell/contract.ts" */
+/** @import { Entry, Listing, Place, Storage } from "../../../system/backend/contract.ts" */
 
 const asked = typeof globalThis !== "undefined" ? Reflect.get(globalThis, "__carlosDev") : undefined;
 

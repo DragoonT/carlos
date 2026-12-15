@@ -1,6 +1,6 @@
 # postmarketOS on an unsupported variant
 
-How to install postmarketOS on a phone whose family is supported but whose exact variant isn't: build the image with pmbootstrap, make the bootloader pick the closest device tree, and flash. The Redmi Note 9 Pro Max ([`phones/xiaomi-excalibur`](../../../../phones/xiaomi-excalibur/)) is the example throughout. Read [Assess your phone](assess-your-phone.md) first, and [Safe flashing](safe-flashing.md) before you flash.
+How to install postmarketOS on a phone whose family is supported but whose exact variant isn't: build the image with pmbootstrap, make the bootloader pick the closest device tree, and flash. The Redmi Note 9 Pro Max ([`devices/xiaomi-excalibur`](https://github.com/trycarlos/devices/xiaomi-excalibur)) is the example throughout. Read [Assess your phone](assess-your-phone.md) first, and [Safe flashing](safe-flashing.md) before you flash.
 
 This is not a beginner path. Expect to reason about the boot chain rather than follow steps blindly.
 

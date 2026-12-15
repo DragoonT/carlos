@@ -7,7 +7,7 @@ Pitfalls, one line each, with the fix and, where there is one, a link to the gui
 - **Marketing names can mislead.** "X8 Pro" and "X8 Pro Max" are different phones: check the codename with `fastboot getvar product`, not the marketing name. [`assess-your-phone.md`](guides/assess-your-phone.md)
 - **A real-looking GitHub port may be for another codename.** Read the codename and SoC in the repo, not its name (the `klee` example). [`assess-your-phone.md`](guides/assess-your-phone.md)
 - **A-only phones can't dual boot.** One system slot means Linux replaces Android. Check `slot-count` first.
-- **MediaTek may have no BROM rescue.** A bad flash can be final; don't experiment without a recovery path. [`devices/xiaomi-poco-x8-pro-max.md`](../../../phones/xiaomi-dash/)
+- **MediaTek may have no BROM rescue.** A bad flash can be final; don't experiment without a recovery path. [the devices repository's `xiaomi-dash`](https://github.com/trycarlos/devices/xiaomi-dash)
 - **"Couldn't verify, sign in to your account again"** in Mi Unlock status: sign out, restart, sign back in, with mobile data on. [`guides/xiaomi-unlock-from-linux.md`](guides/xiaomi-unlock-from-linux.md)
 - **The unlock may have no waiting period and wipes immediately.** Back up before you press Enter.
 - **One unlock per account per year (reported).** Check the quota before planning a second unlock.

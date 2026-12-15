@@ -30,12 +30,12 @@ except what "What exists" says.
   Source (A2DP) and Handsfree (HFP) through PipeWire.
 - **No agent.** No program answers BlueZ's pairing questions (a passkey to compare, a PIN to type);
   `bluetoothctl` is installed, `bt-agent` is not.
-- **Heart-rate sensors** (the fitness work, `shell/src/heart.ts`, in progress): BlueZ read through
+- **Heart-rate sensors** (the fitness work, `system/backend/src/heart.ts`, in progress): BlueZ read through
   `gdbus`, one `gdbus monitor` waking a refresh, an LE scan filtered to the
   Heart Rate service, pair and connect of the one picked, `heart.pick` and the system's Bluetooth
   picker sheet over the asking app. Its docs already name a "Settings › Bluetooth" where a picked
   sensor is forgotten; that page does not exist.
-- **Audio routes for calls** (`shell/src/calls.ts`) already follow WirePlumber, Bluetooth included.
+- **Audio routes for calls** (`system/backend/src/calls.ts`) already follow WirePlumber, Bluetooth included.
 - **Nothing in Settings, Quick settings or the status bar** shows Bluetooth.
 
 ## What v1 does, and does not
@@ -94,7 +94,7 @@ cannot be called back, so the backend alone cannot be the agent. Three ways:
 1. **`bluetoothctl` as a child process** in agent mode (`agent KeyboardDisplay`, `default-agent`),
    its prompts ("Confirm passkey 123456 (yes/no)") read from its output and the answers written to
    it. Nothing new to build or package; prompts are text and can change between BlueZ versions.
-2. **A small agent helper of carlOS's own** in C (`pkgs/`, like `chromium-launch`), statically
+2. **A small agent helper of carlOS's own** in C (`system/native/`, like `chromium-launch`), statically
    built, that registers the agent and speaks one JSON line per question and answer over its
    standard input and output. Exact, but a D-Bus library to link statically (or a minimal wire
    client) and one more binary per architecture.
@@ -106,7 +106,7 @@ proves brittle.
 
 ## The backend
 
-- `shell/src/bluetooth.ts`: the module. Reads adapters and devices from BlueZ's object manager,
+- `system/backend/src/bluetooth.ts`: the module. Reads adapters and devices from BlueZ's object manager,
   follows changes through the one `gdbus monitor` (shared with `heart.ts`, which becomes a user of
   this module rather than its own client), and runs the calls: `Powered`, `Alias`, `Pair`,
   `Trusted`, `Connect`, `Disconnect`, `RemoveDevice`. Discovery is not one of those calls: see below.
@@ -130,8 +130,8 @@ the backend now does:
 - **`busctl --json` cannot carry these dictionaries.** A scanned device's `ManufacturerData` is a
   dict keyed by `uint16`, and `busctl --json=short … GetManagedObjects` exits 1 with no output as
   soon as such a device is present; the backend read that as "no Bluetooth". Reads now go through
-  `gdbus call … GetManagedObjects`, whose GVariant text is parsed by `shell/src/gvariant.ts` (see
-  its one captured output, `shell/test/fixtures/bluez-managed-scan.txt`). Calls and property sets
+  `gdbus call … GetManagedObjects`, whose GVariant text is parsed by `system/backend/src/gvariant.ts` (see
+  its one captured output, `system/backend/test/fixtures/bluez-managed-scan.txt`). Calls and property sets
   that return nothing (`Powered`, `Alias`, `Pair`, `Trusted`, `Connect`, `Disconnect`,
   `RemoveDevice`) still go through `busctl`.
 - **Availability is "BlueZ is absent or has no adapter", not "a read failed".** A failed read keeps
@@ -152,7 +152,7 @@ the backend now does:
 
 ## The carlOS API
 
-A new area for the shell page (`shell/contract.ts`), privileged: the page only, not apps.
+A new area for the shell page (`system/backend/contract.ts`), privileged: the page only, not apps.
 
 | Method | Answer |
 |---|---|
@@ -179,7 +179,7 @@ screen off, the app closed), which is why the heart-rate sensors already go thro
 
 So apps get Bluetooth from the backend, through two interfaces over one core:
 
-- **The core** (`shell/src/bluetooth-gatt.ts`): every app connection to a low-energy device goes
+- **The core** (`system/backend/src/bluetooth-gatt.ts`): every app connection to a low-energy device goes
   through BlueZ in the backend: connect, the GATT services and characteristics BlueZ resolved,
   read, write, and notifications (`StartNotify`, the `Value` changes through the one gdbus
   monitor). It keeps a connection while an app subscribes to it or a system session (a workout)

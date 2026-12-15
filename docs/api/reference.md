@@ -3,11 +3,11 @@
 # The carlOS API
 
 This is the reference for every method an app may call on carlOS, generated from the table the
-host checks (`shell/app/src/lib/host-api.js`), the one permission table
-(`shell/app/src/lib/permissions.js`) and the models a frame may see (`shell/app/src/lib/host-rows.js`).
+host checks (`system/shell/src/lib/host-api.js`), the one permission table
+(`system/shell/src/lib/permissions.js`) and the models a frame may see (`system/shell/src/lib/host-rows.js`).
 The kinds, the levels, the permissions, the arguments and the limits come from that code; the
-answers are described from `ARCHITECTURE.md` and the `host-api` controller
-(`shell/app/src/controllers/host-api.js`). The host API is the carlOS API's name in the code.
+answers are described from [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) and the `host-api` controller
+(`system/shell/src/controllers/host-api.js`). The host API is the carlOS API's name in the code.
 
 Regenerate it with `node scripts/host-api-reference`. Check that it is current with
 `node scripts/host-api-reference --check`; that check also compares each released level's snapshot

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Moves carlOS's pin on Light (LIGHT) to the commit Light's checkout beside this repository is
-# on. phone/build.sh builds only against the pinned commit, on this machine and on the Mac, so a
+# on. distribution/build.sh builds only against the pinned commit, on this machine and on the Mac, so a
 # stale checkout fails the build instead of shipping in it; commit LIGHT with the change that
 # needs the newer Light.
 set -eu

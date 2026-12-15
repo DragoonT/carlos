@@ -47,37 +47,37 @@ app_quick_files() {
 
 cd "$root"
 
-begin "shell: typecheck"
-( cd shell && ./node_modules/.bin/tsc --noEmit -p . ) || fail
+begin "system/backend: typecheck"
+( cd system/backend && ./node_modules/.bin/tsc --noEmit -p . ) || fail
 
-begin "shell: tests"
+begin "system/backend: tests"
 if [ "$quick" -eq 1 ]; then
-  ( cd shell && node --test $(shell_quick_files) ) || fail
+  ( cd system/backend && node --test $(shell_quick_files) ) || fail
 else
-  ( cd shell && sh scripts/test.sh ) || fail
+  ( cd system/backend && sh scripts/test.sh ) || fail
 fi
 
-begin "shell/app: typecheck"
-( cd shell/app && ./node_modules/.bin/light typecheck ) || fail
+begin "system/shell: typecheck"
+( cd system/shell && ./node_modules/.bin/light typecheck ) || fail
 
-begin "shell/app: check"
-( cd shell/app && ./node_modules/.bin/light check ) || fail
+begin "system/shell: check"
+( cd system/shell && ./node_modules/.bin/light check ) || fail
 
-begin "shell/app: tests"
+begin "system/shell: tests"
 if [ "$quick" -eq 1 ]; then
-  ( cd shell/app && ./node_modules/.bin/light test $(app_quick_files) ) || fail
+  ( cd system/shell && ./node_modules/.bin/light test $(app_quick_files) ) || fail
 else
-  ( cd shell/app && ./node_modules/.bin/light test test/*.test.* ) || fail
+  ( cd system/shell && ./node_modules/.bin/light test test/*.test.* ) || fail
 fi
 
 begin "packages/carlos-ui: tests"
 ( cd packages/carlos-ui && node --test test/*.test.js ) || fail
 
-begin "scripts/release: pure parts"
-sh scripts/release.test.sh || fail
+begin "distribution/scripts/release: pure parts"
+sh distribution/scripts/release.test.sh || fail
 
-begin "scripts/pmos-drift: comparison"
-python3 scripts/pmos-drift.test.py || fail
+begin "distribution/scripts/pmos-drift: comparison"
+python3 distribution/scripts/pmos-drift.test.py || fail
 
 begin "docs/api: up to date with the host's tables, and every released level frozen"
 node scripts/host-api-reference --check || fail
@@ -88,17 +88,35 @@ node --test scripts/host-api-reference.test.mjs || fail
 # catalogue being regenerated.
 begin "apps/catalogue.py"
 python3 apps/catalogue.py || fail
-if ! git diff --quiet -- apps shell/app/public/demo/catalogue.json; then
+if ! git diff --quiet -- apps system/shell/public/demo/catalogue.json; then
   printf 'check: apps/catalogue.py: the catalogue is out of date (run python3 apps/catalogue.py and commit it)\n' >&2
   exit 1
 fi
 
-# Phones refuse a catalogue whose signature does not match it (shell/src/store.ts): a catalogue
-# changed without signing it again (scripts/sign-catalogue, where the key is) fails here.
+# The repository's top-level entries are the ones docs/structure.md lists in its structure block.
+begin "repository structure"
+python3 - <<'PY' || fail
+import re, subprocess, sys
+text = open("docs/structure.md", encoding="utf-8").read()
+match = re.search(r"```structure\n(.*?)\n```", text, re.S)
+if match is None:
+    print("check: repository structure: docs/structure.md has no ```structure block", file=sys.stderr)
+    sys.exit(1)
+listed = {line.strip() for line in match.group(1).splitlines() if line.strip()}
+tracked = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout.decode()
+top = {path.split("/", 1)[0] for path in tracked.split("\0") if path}
+missing = sorted(top - listed)
+if missing:
+    print("check: repository structure: top-level entries missing from docs/structure.md: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+PY
+
+# Phones refuse a catalogue whose signature does not match it (system/backend/src/store.ts): a catalogue
+# changed without signing it again (distribution/scripts/sign-catalogue, where the key is) fails here.
 begin "apps/catalogue.json.sig: matches the catalogue"
 signature=$(mktemp)
 openssl base64 -d -A < apps/catalogue.json.sig > "$signature" || fail
-if ! openssl dgst -sha256 -verify keys/carlos-packages.rsa.pub -signature "$signature" apps/catalogue.json >/dev/null; then
+if ! openssl dgst -sha256 -verify distribution/keys/carlos-packages.rsa.pub -signature "$signature" apps/catalogue.json >/dev/null; then
   rm -f "$signature"
   printf 'check: the catalogue changed since it was signed (sign it again: apps/README.md, step 6)\n' >&2
   exit 1

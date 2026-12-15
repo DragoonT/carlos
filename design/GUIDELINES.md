@@ -1,7 +1,7 @@
 # carlOS: the design language
 
 One operating system on a phone, a tablet and a desktop. This file is the anchor: every screen in
-`design/` and every view in `shell/` follows it, and a change to the language starts here.
+`design/` and every view in `system/backend/` follows it, and a change to the language starts here.
 `design/system/tokens.mjs` holds the values it names; the canvases draw it.
 
 ## Principles
@@ -261,13 +261,13 @@ and below the glyph takes half the tile.
 ## Implementation
 
 - `design/system/tokens.mjs` is the one source of every value above. Its build writes
-  `design/system/tokens.css` for the canvases, `shell/app/src/styles/tokens.css` (the shell's static
+  `design/system/tokens.css` for the canvases, `system/shell/src/styles/tokens.css` (the shell's static
   values: type, layout, spacing, motion) and `packages/carlos-ui/theme/themes.js` (every theme as data). The
   shell applies a theme as a Light theme object, so its pages and Light's components read the
   roles under Light's names: the ground is `--canvas-background`, text `--text-color`,
   `--text-secondary`, `--text-muted`, the accent `--color-primary`, the surfaces and the palette
   `--color-*`, the type roles `--font-<role>`, the layout `--layout-*`
-  (`shell/app/CONVENTIONS.md` maps each). The canvases keep the short names (`--ground`, `--text2`)
+  (`system/shell/CONVENTIONS.md` maps each). The canvases keep the short names (`--ground`, `--text2`)
   in `design/system/tokens.css`. None of these files is edited by hand.
 - `@carlos/ui` (`packages/carlos-ui`) is where the shell, the looks and Notes take the pieces they
   share: the theme module, carlOS's own tags (`carlos-command-bar`, `carlos-sheet`, `carlos-tile`)

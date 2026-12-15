@@ -9,7 +9,7 @@ import { t } from "@lightstart/i18n";
 import { withPullToRefresh } from "@lightstart/components/mixins/pull-to-refresh.js";
 import files from "../controllers/files.js";
 
-/** @import { Entry } from "../../../../shell/contract.ts" */
+/** @import { Entry } from "../../../../system/backend/contract.ts" */
 /** @import { SortKey } from "../lib/files.js" */
 /** @import { RowEvent } from "./files-row.js" */
 

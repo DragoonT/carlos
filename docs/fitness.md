@@ -7,7 +7,7 @@ the Fitness band of `design/mobile`, drawn in the Mustache look in Cobalt.
 
 ## What exists
 
-- **Location**: the backend reads the modem's GPS through ModemManager (`shell/src/location.ts`)
+- **Location**: the backend reads the modem's GPS through ModemManager (`system/backend/src/location.ts`)
   while a frame uses `navigator.geolocation`, behind the asked `location` permission with its dot
   in the status bar ([permissions.md](permissions.md)). The excalibur gets a fix, indoors too
   ([porting.md](porting.md), GNSS).
@@ -157,10 +157,10 @@ the route is recording.
 
 ## The design in detail
 
-### The services (`shell/src`)
+### The services (`system/backend/src`)
 
 - **`workout.ts`**: the one workout: start and end, a suspend inhibitor like the one a call
-  holds (`phone/session.sh` yields to it), the frame's sleep exemption, the GNSS at 1 Hz through
+  holds (`platforms/phone/session.sh` yields to it), the frame's sleep exemption, the GNSS at 1 Hz through
   `location.ts`, the samples to the app's storage, the lock's and the home's block, the controls
   from the lock, the announce. If the app's frame dies, the recording goes on and the block says
   so ("Fitness stopped; still recording"); opening the app picks it up.
@@ -170,7 +170,7 @@ the route is recording.
   `0x2A37`, parse the flags (8 or 16 bit, contact, RR), and the battery service. It reconnects when the
   strap comes back in range during a workout.
 - **The record**: the four models in `packages/carlos-models`, served as rows through the
-  broker's table (`shell/app/src/lib/host-rows.js`) with the narrowing above.
+  broker's table (`system/shell/src/lib/host-rows.js`) with the narrowing above.
 - **The API's tables**: `host-api.js` (methods at level 5, `API_LEVEL` raised, the level's entry
   in `LEVELS`), `permissions.js`, then `node scripts/host-api-reference` regenerates the
   reference.

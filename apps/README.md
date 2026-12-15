@@ -1,8 +1,8 @@
 # Apps
 
 carlOS's apps, and how to make one. Every app, whatever its kind, is one record (`app.json`
-here, `App` in [`shell/contract.ts`](../shell/contract.ts)); this folder is the catalogue the
-Store installs from. [`ARCHITECTURE.md`](../ARCHITECTURE.md) has the design behind it. The guide
+here, `App` in [`system/backend/contract.ts`](../system/backend/contract.ts)); this folder is the catalogue the
+Store installs from. [`ARCHITECTURE.md`](../docs/ARCHITECTURE.md) has the design behind it. The guide
 for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 
 ## Contents
@@ -58,7 +58,7 @@ branch and keeps it for an hour.
 
 | Kind | What it is | Where it comes from | Status |
 |---|---|---|---|
-| `shell` | A view of carlOS's own page: Files, Music, Settings | [`shell/app/`](../shell/app/), versioned with carlOS | Built |
+| `shell` | A view of carlOS's own page: Files, Music, Settings | [`system/shell/`](../system/shell/), versioned with carlOS | Built |
 | `site` | A website as an app, with an adapter when it needs a phone layout | This catalogue, or Add a site | Record, install and adapter in the backend; the Store's screens and the app's own window are next |
 | `pwa` | A site with a web manifest: its own name, icon and colour | This catalogue, or Add a site | As `site` |
 | `light` | A Light app as a bundle of files, in a frame of its own | This catalogue, or made by the Workshop | Built: a bundle in the catalogue, installed by the backend, served at its own origin |
@@ -106,7 +106,7 @@ locale folders when it has `src/locales`. A failure exits non-zero; a missing lo
 5. Open a pull request with the folder and the regenerated `catalogue.json` and `README.md`.
 6. Once merged, the catalogue is signed again with carlOS's package key (phones refuse a catalogue
    whose `catalogue.json.sig` does not match it, and keep the last one that did): where the key
-   is, `scripts/sign-catalogue apps/catalogue.json > apps/catalogue.json.sig`, committed with it
+   is, `distribution/scripts/sign-catalogue apps/catalogue.json > apps/catalogue.json.sig`, committed with it
    ([docs/releasing.md](../docs/releasing.md)). `scripts/check` fails while the two disagree.
 
 ## The record
@@ -143,7 +143,7 @@ locale folders when it has `src/locales`. A failure exits non-zero; a missing lo
 - `window`: a desktop's `{ "width", "height", "bare" }`, or `null` for the default.
 - `adapter`: a site's phone layout, with `css` and `js` paths beside this record and `runAt` (`document-idle` or `document-start`), or `null`.
 - `uses`: the permissions it may ask carlOS for, ids of the one table in
-  [`shell/app/src/lib/permissions.js`](../shell/app/src/lib/permissions.js) (`notifications`, `camera`,
+  [`system/shell/src/lib/permissions.js`](../system/shell/src/lib/permissions.js) (`notifications`, `camera`,
   `microphone`, `location`, `clipboard-read`, `system:battery`, ...); `catalogue.py` refuses any other.
   An app can never use what it does not declare. The install sheet turns on the low-risk ones
   (notifications, battery, network); the rest (camera, microphone, location, ...) are asked for the
@@ -157,7 +157,7 @@ locale folders when it has `src/locales`. A failure exits non-zero; a missing lo
 - `source`: set to `catalogue` by the generator, so it is not written here.
 
 The backend reads the same record and checks it the same way
-([`shell/src/store.ts`](../shell/src/store.ts)): a bad `id`, `kind`, `name` or `entry` refuses
+([`system/backend/src/store.ts`](../system/backend/src/store.ts)): a bad `id`, `kind`, `name` or `entry` refuses
 the app, and anything else that does not fit falls back to its empty value.
 
 ## Adapters
@@ -209,8 +209,8 @@ values carlOS owns and mirrors; `lock.pin` and `lock.wake` are occurrences it re
   bundle from any static server.
 - Its stylesheet reads the theme under Light's names (`--canvas-background`, `--text-color`,
   `--text-secondary`, `--color-primary`) and scopes every rule through its view's tag, as the
-  shell's does (`shell/app/CONVENTIONS.md`).
-- Try it in the shell in a tab: `npx light serve` in `shell/app`, then
+  shell's does (`system/shell/CONVENTIONS.md`).
+- Try it in the shell in a tab: `npx light serve` in `system/shell`, then
   `?backend=demo&setup=skip&boot=fast&lock=<id>&lockColor=1f5c45&lockFont=sora`.
 
 ## On Phosh

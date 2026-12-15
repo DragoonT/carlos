@@ -10,12 +10,12 @@ test("apps are built, the other areas are copied", () => {
 
 test("a carried app is built flat into its public folder under its tab base", () => {
   assert.equal(baseOf("photos"), "/apps/photos");
-  assert.deepEqual(buildArgs("photos", "/repo/shell/app/public/apps/photos"), [
+  assert.deepEqual(buildArgs("photos", "/repo/system/shell/public/apps/photos"), [
     "exec",
     "light",
     "build",
     "--out",
-    "/repo/shell/app/public/apps/photos",
+    "/repo/system/shell/public/apps/photos",
     "--flat",
     "--base",
     "/apps/photos",

@@ -5,9 +5,9 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import * as api from "../shell/app/src/lib/host-api.js";
-import * as permissions from "../shell/app/src/lib/permissions.js";
-import * as hostRows from "../shell/app/src/lib/host-rows.js";
+import * as api from "../system/shell/src/lib/host-api.js";
+import * as permissions from "../system/shell/src/lib/permissions.js";
+import * as hostRows from "../system/shell/src/lib/host-rows.js";
 
 const require = createRequire(import.meta.url);
 const { buildSurface, snapshotAt, snapshotProblems } = require("./host-api-reference");

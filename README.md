@@ -57,27 +57,32 @@ Then restart: `carlos-autologin` starts the device straight in carlOS; without i
 
 ## What's in this repository
 
+[`docs/structure.md`](docs/structure.md) maps every top-level folder and says where new files go. In short:
+
 | | |
 |---|---|
-| [`shell/`](shell/) | carlOS's interface: [`shell/app/`](shell/app/) is the page (a [Light](https://github.com/alantriesagain/lightstart) app), the rest is the backend that runs Chromium and talks to the system |
-| [`phone/`](phone/) | carlOS on a phone: the build, the session and the checks |
-| [`scripts/`](scripts/) | Building and publishing the packages, and the phone and VM images |
-| [`website/`](website/) | [trycarlos.dev](https://trycarlos.dev), with the live demo |
+| [`system/`](system/) | The OS itself: [`system/backend/`](system/backend/) (Chromium and the system services), [`system/shell/`](system/shell/) (the page, a [Light](https://github.com/alantriesagain/lightstart) app), [`system/ai/`](system/ai/) (the AI host and suite) and [`system/native/`](system/native/) (native helpers) |
+| [`apps/`](apps/) | App records and sources, built bundles and the catalogue |
+| [`packages/`](packages/) | Shared `@carlos/*` packages used by the page, backend, apps and AI |
+| [`platforms/`](platforms/) | Platform code and tools: [`platforms/phone/`](platforms/phone/) (build checks, session, install, smoke, dev, benches) and [`platforms/desktop/`](platforms/desktop/) (desktop image and disk writer) |
+| [`distribution/`](distribution/) | Packaging and release: APK recipes, keys, `distribution/build.sh` and the release, package, signing and image scripts in [`distribution/scripts/`](distribution/scripts/) |
 | [`design/`](design/) | The guidelines, the design system and the screens' canvases |
+| [`docs/`](docs/) | Architecture, roadmap, measurements, guides to the system and [`docs/structure.md`](docs/structure.md) |
+| [`scripts/`](scripts/) | Repository-wide checks and tools (`scripts/check`, `scripts/pin-light`, `scripts/host-api-reference`, `scripts/video`, ...) |
 | [`skills/carlos/`](skills/carlos/SKILL.md) | An agent skill for putting Linux on a phone: the method, the safety rules, and which guide to read when |
 | [Guides](skills/carlos/references/guides/) | The method step by step, for any phone, and a list of [gotchas](skills/carlos/references/gotchas.md) |
-| [`phones/`](phones/) | One folder per phone: what runs on it, how to install it, what works, the fixes it needs |
-| [`apps/`](apps/) | Web apps reworked for phone screens, with one installer |
-| [`AWESOME.md`](AWESOME.md) | The systems, tools, apps and communities this builds on |
+| [trycarlos/website](https://github.com/trycarlos/website) | [trycarlos.dev](https://trycarlos.dev), with the live demo, in its own repository |
+| [trycarlos/devices](https://github.com/trycarlos/devices) | One folder per phone and the device APK packages, in their own repository |
+| [`docs/AWESOME.md`](docs/AWESOME.md) | The systems, tools, apps and communities this builds on |
 
 ## Phones
 
 | Phone | Chip | Linux | Status |
 |---|---|---|---|
-| [Xiaomi Redmi Note 9 Pro Max](phones/xiaomi-excalibur/) (`excalibur`) | Snapdragon 720G | Ubuntu Touch 24.04; postmarketOS v26.06 | Both run. postmarketOS needs two fixes for this variant; no charger driver, but it charges from USB-C chargers with a device-tree fix; only the macro camera, with a device tree of its own |
-| [Xiaomi Poco X8 Pro Max](phones/xiaomi-dash/) (`dash`) | Dimensity 9500s | none yet | No Linux port; Linux runs only inside Android |
+| [Xiaomi Redmi Note 9 Pro Max](https://github.com/trycarlos/devices/xiaomi-excalibur) (`excalibur`) | Snapdragon 720G | Ubuntu Touch 24.04; postmarketOS v26.06 | Both run. postmarketOS needs two fixes for this variant; no charger driver, but it charges from USB-C chargers with a device-tree fix; only the macro camera, with a device tree of its own |
+| [Xiaomi Poco X8 Pro Max](https://github.com/trycarlos/devices/xiaomi-dash) (`dash`) | Dimensity 9500s | none yet | No Linux port; Linux runs only inside Android |
 
-The full list, generated from each phone's `phone.json`, is in [`phones/`](phones/).
+The full list, generated from each phone's `phone.json`, is in the [devices repository](https://github.com/trycarlos/devices).
 
 | Ubuntu Touch 24.04 | | postmarketOS v26.06 |
 |:---:|:---:|:---:|
@@ -86,7 +91,7 @@ The full list, generated from each phone's `phone.json`, is in [`phones/`](phone
 
 ## Getting started
 
-**With an AI assistant.** Install the skill so the assistant uses it when you talk about Linux on phones. Link it from a clone rather than copying it: the skill reads the `phones/` and `apps/` folders next to it, and `git pull` keeps everything current. For Claude Code:
+**With an AI assistant.** Install the skill so the assistant uses it when you talk about Linux on phones. Link it from a clone rather than copying it: the skill and guides ship in the repository's `skills/carlos/`, and `git pull` keeps everything current. For Claude Code:
 
 ```sh
 git clone https://github.com/trycarlos/carlos ~/carlos
@@ -135,11 +140,11 @@ Pitfalls from all of them, one line each: [Gotchas](skills/carlos/references/got
 
 ## Apps
 
-Many services have no Linux app, only a web app made for a desktop screen. Each folder in [`apps/`](apps/) turns one into a phone app: the site in a Chromium window that fits the screen, an extension that adapts the layout where needed, and an icon in the app grid. So far: [WhatsApp](apps/whatsapp/), with an extension for a one-pane phone layout, and [Lichess](apps/lichess/), which fits as it is. [`apps/dev/`](apps/dev/) has the tools to build more.
+Many services have no Linux app, only a web app made for a desktop screen. Each folder in [`apps/`](apps/) turns one into a phone app: the site in a Chromium window that fits the screen, an extension that adapts the layout where needed, and an icon in the app grid. [`apps/README.md`](apps/README.md) lists them and has the rules; [`apps/dev/`](apps/dev/) has the tools to build more.
 
 ## Building carlOS
 
-[DEVELOPMENT.md](DEVELOPMENT.md) covers working on carlOS: the interface in a browser, the backend, the phone build, the packages and the website.
+[DEVELOPMENT.md](docs/DEVELOPMENT.md) covers working on carlOS: the interface in a browser, the backend, the phone build and the packages; [docs/structure.md](docs/structure.md) shows where everything lives.
 
 ## Contributing
 

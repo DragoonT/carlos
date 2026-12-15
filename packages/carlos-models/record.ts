@@ -25,7 +25,7 @@ const record = defineModel("record", {
   updatedAt: T.number({ defaultValue: 0 }),
 });
 
-/** One source's card as it came, before or after the system links it to a person (shell/src/people.ts). */
+/** One source's card as it came, before or after the system links it to a person (system/backend/src/people.ts). */
 export type RecordRow = ModelRow<typeof record>;
 
 export default record;

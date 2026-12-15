@@ -44,7 +44,7 @@ public folder already names:
 - An id with no folder in `<dir>` fails the build naming it.
 
 The page's own `light build` without `--apps` uses the committed copies as they are, so a plain
-build (the phone's, `shell/app/build.sh`) does not need the app folders beside it.
+build (the phone's, `system/shell/build.sh`) does not need the app folders beside it.
 
 ## What it does
 

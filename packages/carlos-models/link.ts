@@ -15,7 +15,7 @@ const link = defineModel("link", {
   kind: T.string({ defaultValue: "same" }),
 });
 
-/** Which records make a person, and an unlink that keeps them apart (shell/src/people.ts). */
+/** Which records make a person, and an unlink that keeps them apart (system/backend/src/people.ts). */
 export type LinkRow = ModelRow<typeof link>;
 
 export default link;

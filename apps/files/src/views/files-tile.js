@@ -7,7 +7,7 @@ import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
 import { kindOf } from "../lib/files.js";
 
-/** @import { Entry } from "../../../../shell/contract.ts" */
+/** @import { Entry } from "../../../../system/backend/contract.ts" */
 /** @import { RenameEvent } from "./files-rename.js" */
 
 class FilesTile extends View.props({

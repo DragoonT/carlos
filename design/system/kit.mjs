@@ -10,13 +10,13 @@ export { icon, glyph };
 const covers = readFileSync(new URL("./covers.css", import.meta.url), "utf8");
 
 export const impl = {
-  tile: "shell/app/src/views/carlos-start.js, lc-tile-grid",
-  appIcon: "shell/app/icons/os-app-*.svg, lc-icon",
-  window: "shell/app/src/views/carlos-windows.js",
-  taskbar: "shell/app/src/views/carlos-taskbar.js",
+  tile: "system/shell/src/views/carlos-start.js, lc-tile-grid",
+  appIcon: "system/shell/icons/os-app-*.svg, lc-icon",
+  window: "system/shell/src/views/carlos-windows.js",
+  taskbar: "system/shell/src/views/carlos-taskbar.js",
   navPane: "the app's nav pane (Files, Settings)",
   commandBar: "the app's command bar",
-  listRow: "shell/app/src/views/carlos-app-files.js rows",
+  listRow: "system/shell/src/views/carlos-app-files.js rows",
 };
 
 export const kitCss = `

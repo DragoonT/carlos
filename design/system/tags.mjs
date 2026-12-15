@@ -17,9 +17,9 @@ const props = (value) => ` data-props='${escape(JSON.stringify(value))}'`;
 // A palette colour as its own hex, so the tags' colour maths resolve it like the shell's records.
 const color = (name) => palette[name] ?? name;
 
-// The shell's own icon for an app (shell/app/icons/os-app-<id>.svg) when it has one, else the
+// The shell's own icon for an app (system/shell/icons/os-app-<id>.svg) when it has one, else the
 // design's glyph.
-const shellIcons = new URL("../../shell/app/icons/", import.meta.url);
+const shellIcons = new URL("../../system/shell/icons/", import.meta.url);
 const iconOf = (app, glyph) => (existsSync(new URL(`os-app-${app}.svg`, shellIcons)) ? `app-${app}` : glyph);
 
 // A design app as the @carlos/ui AppRecord the marks and windows read.

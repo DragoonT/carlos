@@ -43,7 +43,7 @@ was added at. Read [levels.md](levels.md) for what changed between levels and wh
 must name to use it. A level's snapshot in `levels/` freezes the surface it served.
 
 The keyboard's contract has a version of its own, `KEYBOARD_API` in
-`shell/app/src/lib/components.js`, named by a keyboard package's `keyboard.api`. It versions the
+`system/shell/src/lib/components.js`, named by a keyboard package's `keyboard.api`. It versions the
 `keyboard.*` methods' shape for packages of that one kind. It is separate from the carlOS API level:
 a keyboard package names both its contract version and its API level.
 

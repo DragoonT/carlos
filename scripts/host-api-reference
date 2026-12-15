@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Writes the carlOS API's home in docs/api from the tables the host checks:
- * shell/app/src/lib/host-api.js (the methods, their levels and the limits),
- * shell/app/src/lib/permissions.js (what a capability is and whether it is privileged) and
- * shell/app/src/lib/host-rows.js (the models an app may read and write). The arguments and the
+ * system/shell/src/lib/host-api.js (the methods, their levels and the limits),
+ * system/shell/src/lib/permissions.js (what a capability is and whether it is privileged) and
+ * system/shell/src/lib/host-rows.js (the models an app may read and write). The arguments and the
  * answers are described here by hand, from `argumentError` and the `host-api` controller; the
  * events and the mirrored values are the ones `controllers/host-api.js` relays and mirrors.
  *
@@ -21,9 +21,9 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
 const root = path.resolve(__dirname, "..");
-const hostApiPath = path.join(root, "shell", "app", "src", "lib", "host-api.js");
-const permissionsPath = path.join(root, "shell", "app", "src", "lib", "permissions.js");
-const hostRowsPath = path.join(root, "shell", "app", "src", "lib", "host-rows.js");
+const hostApiPath = path.join(root, "system", "shell", "src", "lib", "host-api.js");
+const permissionsPath = path.join(root, "system", "shell", "src", "lib", "permissions.js");
+const hostRowsPath = path.join(root, "system", "shell", "src", "lib", "host-rows.js");
 const docsDir = path.join(root, "docs", "api");
 const referencePath = path.join(docsDir, "reference.md");
 const levelsPath = path.join(docsDir, "levels.md");
@@ -842,11 +842,11 @@ const buildReference = (api, permissions, modelCaps) => {
   lines.push("");
   lines.push(
     "This is the reference for every method an app may call on carlOS, generated from the table the",
-    "host checks (`shell/app/src/lib/host-api.js`), the one permission table",
-    "(`shell/app/src/lib/permissions.js`) and the models a frame may see (`shell/app/src/lib/host-rows.js`).",
+    "host checks (`system/shell/src/lib/host-api.js`), the one permission table",
+    "(`system/shell/src/lib/permissions.js`) and the models a frame may see (`system/shell/src/lib/host-rows.js`).",
     "The kinds, the levels, the permissions, the arguments and the limits come from that code; the",
-    "answers are described from `ARCHITECTURE.md` and the `host-api` controller",
-    "(`shell/app/src/controllers/host-api.js`). The host API is the carlOS API's name in the code.",
+    "answers are described from [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) and the `host-api` controller",
+    "(`system/shell/src/controllers/host-api.js`). The host API is the carlOS API's name in the code.",
     "",
     "Regenerate it with `node scripts/host-api-reference`. Check that it is current with",
     "`node scripts/host-api-reference --check`; that check also compares each released level's snapshot",

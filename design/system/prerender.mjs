@@ -13,7 +13,7 @@ import { generateThemeVariables } from "../../../light/packages/light/theme/toke
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
 const uiEntry = join(here, "ui-entry.js");
-const defaultIconsDir = join(root, "shell/app/icons");
+const defaultIconsDir = join(root, "system/shell/icons");
 
 const tags = Object.keys(JSON.parse(readFileSync(join(root, "packages/carlos-ui/tags.json"), "utf8")));
 const tagPattern = new RegExp(`<\\s*(?:${tags.join("|")}|lc-[a-z0-9-]+)(?=[\\s/>])`, "i");
@@ -103,7 +103,7 @@ export const loadBundle = async ({ force = false } = {}) => {
     target: "es2022",
     write: false,
     logLevel: "silent",
-    nodePaths: [join(root, "shell/app/node_modules"), join(root, "../light/node_modules"), join(root, "node_modules")],
+    nodePaths: [join(root, "system/shell/node_modules"), join(root, "../light/node_modules"), join(root, "node_modules")],
     plugins: [carlosTagsPlugin()],
   });
   let js = "";
@@ -112,9 +112,9 @@ export const loadBundle = async ({ force = false } = {}) => {
     if (file.path.endsWith(".css")) css += file.text;
     else if (file.path.endsWith(".js")) js += file.text;
   }
-  // The shell's generated icon masks (from shell/app/icons) dress the names lc-icon draws as a
+  // The shell's generated icon masks (from system/shell/icons) dress the names lc-icon draws as a
   // mask rather than the SVG the prerender inlines.
-  const masks = join(root, "shell/app/.light/icons.css");
+  const masks = join(root, "system/shell/.light/icons.css");
   if (existsSync(masks)) css += "\n" + readFileSync(masks, "utf8");
   bundleCache = { js, css };
   return bundleCache;

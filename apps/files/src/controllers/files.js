@@ -19,7 +19,7 @@ import { filesState } from "./files-state.js";
 import { folderRoute, formatBytes, isPictureName, joinPath, parentOf, pictureRoute, visibleEntries } from "../lib/files.js";
 import { nextFreeName, rangeSelection, totalSize } from "../lib/selection.js";
 
-/** @import { Entry, Listing, Place, Storage } from "../../../../shell/contract.ts" */
+/** @import { Entry, Listing, Place, Storage } from "../../../../system/backend/contract.ts" */
 /** @import { SortKey } from "../lib/files.js" */
 /** @import { PromptState } from "./files-state.js" */
 

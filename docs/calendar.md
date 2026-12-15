@@ -36,7 +36,7 @@ checked against the evening it asks for.
 - A `event` model in `packages/carlos-models`: title, start, end, all-day, place (text and, when
   known, coordinates), people (person ids), source (`"calendar"`, a CalDAV account, a message or
   mail it came from), notes, and `keep` for a free stretch the person kept.
-- Accounts: CalDAV, as People uses CardDAV (`shell/src/carddav*.ts`), so a Google, iCloud or
+- Accounts: CalDAV, as People uses CardDAV (`system/backend/src/carddav*.ts`), so a Google, iCloud or
   Nextcloud calendar syncs both ways. A local calendar needs no account.
 - Leave times need a route: the phone's location (`location.ts`) and a transit or driving
   estimate. Until carlOS has one, the line says only the place.

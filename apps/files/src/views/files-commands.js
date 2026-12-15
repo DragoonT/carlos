@@ -7,7 +7,7 @@ import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 
-/** @import { Entry } from "../../../../shell/contract.ts" */
+/** @import { Entry } from "../../../../system/backend/contract.ts" */
 
 /** @typedef {{ id: string, icon: string, short: string, long: string, primary?: boolean, disabled?: boolean }} CommandItem */
 /** @typedef {{ id: string }} CommandsEvent */

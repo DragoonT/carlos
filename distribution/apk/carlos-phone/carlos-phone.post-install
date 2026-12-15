@@ -1,0 +1,34 @@
+#!/bin/sh
+# On a phone upgrading from postmarketos-ui-carlos or carlos-base, this package is a fresh install
+# (the shim keeps its name, and carlos-base is replaced), so this runs where those packages'
+# post-upgrade did and does all their post-install again: every step below is idempotent. The old
+# packages' pre-deinstall, which would remove the repository line, the D-Bus file and the firewall
+# rules, does not run on an upgrade.
+# carlOS's package repository, for the Alpine release this system is built on (postmarketOS v26.06
+# is Alpine 3.24), unless one of its addresses is already listed.
+release=$(cut -d. -f1,2 /etc/alpine-release)
+grep -q '^https://packages.trycarlos.dev/' /etc/apk/repositories 2>/dev/null ||
+  echo "https://packages.trycarlos.dev/alpine/v$release/carlos" >> /etc/apk/repositories
+# UPower suspends the phone at a critical battery, where its default would hibernate or power off:
+# powering off on a charger boot-looped (devices/xiaomi-excalibur/charging); UPower reads only its
+# main file for this.
+conf=/etc/UPower/UPower.conf
+if [ -f "$conf" ]; then
+  sed -i 's/^CriticalPowerAction=.*/CriticalPowerAction=Suspend/' "$conf"
+  # Suspend counts as risky; Alpine's file may not name the setting at all.
+  if grep -q '^AllowRiskyCriticalPowerAction=' "$conf"; then
+    sed -i 's/^AllowRiskyCriticalPowerAction=.*/AllowRiskyCriticalPowerAction=true/' "$conf"
+  else
+    sed -i '/^CriticalPowerAction=/i AllowRiskyCriticalPowerAction=true' "$conf"
+  fi
+fi
+# ModemManager started by D-Bus with quick suspend and resume, so the modem stays registered while
+# the phone sleeps: D-Bus reads /usr/local/share/dbus-1/system-services before ModemManager's own
+# file, and an apk package may not put files under /usr/local, so the file is copied there.
+install -Dm644 /usr/share/carlos/dbus-1/org.freedesktop.ModemManager1.service \
+  /usr/local/share/dbus-1/system-services/org.freedesktop.ModemManager1.service
+# The services the phone needs (and the trigger, for those a later package adds), and the runlevels
+# and files carlOS's base needs (NetworkManager, the firewall, the logs, zram).
+/usr/lib/carlos/enable-services
+/usr/lib/carlos/carlos-phone-setup
+exit 0

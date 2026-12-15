@@ -9,7 +9,7 @@ only the worker's URL and a per-device key.
 - **The client** (`client.js`, `publish.js`, `lib/`) is the Graph client and the
   publish pipeline, pure over fetch.
 - **The worker** (`worker/`) is plain Cloudflare Workers code. Deploy it with
-  [`scripts/instagram-worker`](../../scripts/instagram-worker/README.md).
+  [`scripts/instagram-worker`](../../scripts/instagram-worker).
 - **The provider** (`provider.js`) is what Posts gives the host as
   `configureHost({ social: { providers: { instagram } } })`: accounts from the
   worker, publishing through it, scheduling in Posts' own queue, and the reads.

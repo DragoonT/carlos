@@ -1,6 +1,6 @@
 # Cameras on a mainline Qualcomm kernel
 
-How to find out why a phone's cameras don't work under a mainline kernel, which of them can, and how to try a fix without risking the boot. The example is the Redmi Note 9 Pro Max (`excalibur`, SM7125) on postmarketOS, whose macro camera works this way; [its page](../../../../phones/xiaomi-excalibur/#cameras-on-postmarketos) has the files.
+How to find out why a phone's cameras don't work under a mainline kernel, which of them can, and how to try a fix without risking the boot. The example is the Redmi Note 9 Pro Max (`excalibur`, SM7125) on postmarketOS, whose macro camera works this way; [its page](https://github.com/trycarlos/devices/xiaomi-excalibur#cameras-on-postmarketos) has the files.
 
 ## Contents
 
@@ -77,7 +77,7 @@ Many sensors with no mainline driver have one in an SoC vendor's kernel: Rockchi
 - **Change** for the current kernel: `probe(struct i2c_client *)`, `remove` returning `void`, `v4l2_subdev_state_get_format` for try formats, `DEFINE_RUNTIME_DEV_PM_OPS`, `v4l2_link_freq_to_bitmap` against the tree's `link-frequencies`, and `v4l2_ctrl_new_fwnode_properties` so libcamera gets the rotation and the mounting position.
 - **Keep** the vendor's tables for your lane count and input clock (they usually assume 24 MHz: run the clock at that, `assigned-clock-rates`), the exposure and gain programming, and the power sequence.
 
-The vendor's driver often carries several table sets; they aren't all equally tested. Excalibur's [ported GC8034](../../../../phones/xiaomi-excalibur/camera/gc8034/) streamed with Rockchip's 30 fps two-lane set but the frames were wrong ([below](#check-the-frames)); its 15 fps set was right.
+The vendor's driver often carries several table sets; they aren't all equally tested. Excalibur's [ported GC8034](https://github.com/trycarlos/devices/xiaomi-excalibur/camera/gc8034) streamed with Rockchip's 30 fps two-lane set but the frames were wrong ([below](#check-the-frames)); its 15 fps set was right.
 
 A driver built outside the kernel tree needs only a one-line `Makefile` (`obj-m := <name>.o`): `make -C <kernel tree> M=$PWD modules`.
 
