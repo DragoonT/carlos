@@ -1,8 +1,8 @@
 #!/bin/sh
 # distribution/scripts/build-packages OUT [TARBALL-AARCH64 TARBALL-X86_64]: builds carlOS's apk packages
-# from distribution/apk and, when it exists, ${CARLOS_DEVICES:-<repo>/../devices}/apk (the device
-# packages), for both architectures from the release tarballs distribution/build.sh leaves on the Mac
-# (/tmp/phone-exp.tgz and /tmp/phone-exp-x86_64.tgz by default), on the Mac: in carlOS's Alpine VM (distribution/scripts/pmb-vm), in an Alpine userland
+# from distribution/apk for both architectures from the release tarballs distribution/build.sh leaves
+# on the Mac (/tmp/phone-exp.tgz and /tmp/phone-exp-x86_64.tgz by default). Device packages are built
+# and published by github.com/trycarlos/devices. Runs on the Mac: in carlOS's Alpine VM (distribution/scripts/pmb-vm), in an Alpine userland
 # of the phone's release (distribution/abuild-in-alpine.sh), signed with the package key from
 # ~/.carlos-keys/apk (distribution/scripts/make-package-key), which goes into the VM for the run and leaves
 # with it. The signed repository (carlos/aarch64/*.apk and APKINDEX.tar.gz) lands in OUT.
@@ -19,13 +19,6 @@ version=$(sed -n 's/^pkgver=//p' distribution/apk/carlos/APKBUILD)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/carlos" "$stage/src"
-# The kernel takes an hour to build: the last build's (from OUT) is reused while its version stands.
-# OUT is the release's folder, ~/carlos-packages/alpine/v3.24 for distribution/scripts/publish-packages (it holds
-# carlos/ARCH); a kernel anywhere under OUT is found.
-for arch in aarch64 x86_64; do
-  mkdir -p "$stage/cache/$arch"
-  find "$out" -path "*/carlos/$arch/linux-*.apk" -exec cp {} "$stage/cache/$arch/" \; 2>/dev/null || true
-done
 # The release before this one stays in the repository beside it (carlos, carlos-autologin and
 # carlos-release at its version, a few MB): a phone's carlos-root keeps the carlOS it runs aside for
 # Settings › Updates' Go back by fetching it from the repository as it updates, and the repository
@@ -40,10 +33,6 @@ for arch in aarch64 x86_64; do
   echo "$arch: keeping carlOS $previous beside $version"
 done
 cp -R distribution/apk/* "$stage/carlos/"
-devices=${CARLOS_DEVICES:-../devices}
-if [ -d "$devices/apk" ]; then
-  cp -R "$devices"/apk/* "$stage/carlos/"
-fi
 cp platforms/phone/session.sh "$stage/carlos/carlos/session.sh"
 cp "$arm" "$stage/src/carlos-$version-aarch64.tar.gz"
 cp "$x86" "$stage/src/carlos-$version-x86_64.tar.gz"

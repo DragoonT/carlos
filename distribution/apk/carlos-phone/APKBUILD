@@ -11,7 +11,9 @@
 # detached, or a crashed controller failed every suspend), and keeps the modem registered over sleep
 # (ModemManager started with quick suspend and resume, through a D-Bus activation file its install
 # scripts copy to /usr/local/share/dbus-1). It also trusts carlOS's package repository (its public
-# key and its line in /etc/apk/repositories), so `apk upgrade` keeps carlOS current.
+# key and its line in /etc/apk/repositories), so `apk upgrade` keeps carlOS current; its install
+# scripts add the devices repository's line too (packages.trycarlos.dev/alpine/v<release>/devices,
+# published by github.com/trycarlos/devices).
 #
 # It was carlos-base and carlos-phone, two packages; they are one now, so a postmarketOS image and a
 # phone have one package to install and one place for what they need. The files copied from
@@ -22,7 +24,7 @@
 # stays as a shim that depends on this one (distribution/README.md).
 pkgname=carlos-phone
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc="carlOS, a Linux distribution for phones: its base and the services a phone needs (experimental)"
 url="https://trycarlos.dev"
 arch="noarch"

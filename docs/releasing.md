@@ -57,7 +57,9 @@ listed and how the previous packages are kept for a rollback.
   (PCs and their virtual machines), built from the two tarballs `distribution/build.sh` leaves on the Mac
   and signed with carlOS's package key.
 - The repository's `APKINDEX` and public key, published to
-  [packages.trycarlos.dev](https://packages.trycarlos.dev).
+  [packages.trycarlos.dev](https://packages.trycarlos.dev). Device packages (kernels and phone
+  device packages) are not in carlOS's build: github.com/trycarlos/devices builds and publishes
+  them at packages.trycarlos.dev/alpine/v3.24/devices, with the same signing key.
 - The two build tarballs (`carlos-VERSION-aarch64.tar.gz`, `carlos-VERSION-x86_64.tar.gz`) attached
   to the GitHub release `vVERSION`.
 - Release notes made from the commits since the previous tag, grouped by area (`system/shell:`,

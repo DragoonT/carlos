@@ -42,6 +42,20 @@ move_to_testing() {
   done
 }
 
+# keep_devices LIVE SITE: a publish replaces the whole site, so the device packages repository
+# published by github.com/trycarlos/devices is carried over from the live one, by Alpine release.
+keep_devices() {
+  _live=$1
+  _site=$2
+  for _rel in alpine/v3.24/devices v26.06/devices; do
+    [ -d "$_live/$_rel" ] || continue
+    [ -e "$_site/$_rel" ] && continue
+    mkdir -p "$_site/${_rel%/devices}"
+    cp -R "$_live/$_rel" "$_site/$_rel"
+  done
+  return 0
+}
+
 # keep_other_channel LIVE REPO CHANNEL: a publish replaces the whole site, so the channel not being
 # published is carried over from the live one (LIVE, the published alpine/v3.24/carlos): publishing
 # testing keeps stable's architectures, publishing stable keeps testing/, and notes the new build
@@ -112,6 +126,7 @@ keep_other_channel "$work/live/alpine/v3.24/carlos" "$repo" "$channel"
 # set up before the move still list v26.06/carlos: the same files, there too (Pages has no links).
 rm -rf "$work/site/v26.06" && mkdir -p "$work/site/v26.06"
 cp -R "$repo" "$work/site/v26.06/carlos"
+keep_devices "$work/live" "$work/site"
 printf 'packages.trycarlos.dev\n' > "$work/site/CNAME"
 touch "$work/site/.nojekyll"
 cat > "$work/site/index.html" <<'HTML'
@@ -123,6 +138,7 @@ cat > "$work/site/index.html" <<'HTML'
 <pre>sudo wget -O /etc/apk/keys/carlos-packages.rsa.pub https://packages.trycarlos.dev/carlos-packages.rsa.pub
 echo https://packages.trycarlos.dev/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/carlos | sudo tee -a /etc/apk/repositories
 sudo apk add carlos carlos-autologin</pre>
+<p>Device packages (kernels and phone device packages) are at <a href="/alpine/v3.24/devices">/alpine/v3.24/devices</a>, published by <a href="https://github.com/trycarlos/devices">github.com/trycarlos/devices</a>.</p>
 <p>Source and docs: <a href="https://github.com/trycarlos/carlos">github.com/trycarlos/carlos</a>.</p>
 HTML
 cd "$work/site"

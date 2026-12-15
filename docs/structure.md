@@ -53,9 +53,10 @@ system
   `system/shell/public/demo/catalogue.json`).
 - **A package:** a shared JS/TS package goes in `packages/<name>/`; an Alpine/apk recipe goes in
   `distribution/apk/<name>/` (or, if it belongs to one device, in the devices repository).
-- **A device:** `../devices/<vendor>-<codename>/` (`phone.json`, `README.md`, device files) and its
-  packages in `../devices/apk/<package>/`. `distribution/scripts/build-packages` stages both
-  `distribution/apk/*` and `${CARLOS_DEVICES:-../devices}/apk/*` when present.
+- **A device:** lives in the devices repository (github.com/trycarlos/devices): a folder
+  `<vendor>-<codename>/` (`phone.json`, `README.md`, device files) and its packages in its
+  `apk/<package>/`. It builds and publishes its own apk repository at
+  packages.trycarlos.dev/alpine/v3.24/devices; carlOS never reads its checkout.
 - **A platform:** `platforms/<name>/` with that platform's scripts and checks.
 - **A doc:** `docs/`; measurements go in `docs/measurements.md` and data in `docs/measurements/`.
 - **A script:** repository-wide checks and tooling go in `scripts/`; release, packaging, signing and
@@ -65,10 +66,11 @@ system
 
 - **Light** (`../light`) is the interface toolkit, checked out beside this repository; `LIGHT`
   pins the commit. `system/backend/light` is a symlink to it.
-- **devices** (`../devices`, or `$CARLOS_DEVICES`) is the devices repository: one folder per phone
-  (`<vendor>-<codename>/`, formerly `phones/`) and device APK packages under `apk/<package>/`
-  (formerly the three device folders in `packaging/apk/`). Its source is
-  https://github.com/trycarlos/devices.
+- **devices** is the devices repository at https://github.com/trycarlos/devices: one folder per
+  phone (`<vendor>-<codename>/`, formerly `phones/`) and device APK packages under
+  `apk/<package>/` (formerly the three device folders in `packaging/apk/`). It builds and publishes
+  its own apk repository at packages.trycarlos.dev/alpine/v3.24/devices, with the same signing key,
+  and carlOS never reads its checkout.
 - **website** lives at https://github.com/trycarlos/website, apart from this repository.
 - **The published package repository** is `trycarlos/packages`, served at packages.trycarlos.dev;
   `distribution/scripts/publish-packages` publishes it.

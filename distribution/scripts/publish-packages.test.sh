@@ -63,5 +63,21 @@ check "a stable publish keeps live testing/" "old testing" "$(cat "$stable/testi
 check "a stable publish keeps its own packages" "new stable" "$(cat "$stable/aarch64/APKINDEX.tar.gz")"
 check "nothing to keep when nothing is live" "0" "$(keep_other_channel "$work/none" "$stable" testing; echo $?)"
 
+# A publish carries over the device packages repository from the live site, by Alpine release.
+live_site="$work/live-site"
+site="$work/site"
+mkdir -p "$live_site/alpine/v3.24/devices/aarch64" "$live_site/v26.06/devices/aarch64"
+printf 'live devices\n' > "$live_site/alpine/v3.24/devices/aarch64/APKINDEX.tar.gz"
+printf 'live devices old release\n' > "$live_site/v26.06/devices/aarch64/APKINDEX.tar.gz"
+keep_devices "$live_site" "$site"
+check "devices are kept under alpine/v3.24" "live devices" "$(cat "$site/alpine/v3.24/devices/aarch64/APKINDEX.tar.gz")"
+check "devices are kept under v26.06" "live devices old release" "$(cat "$site/v26.06/devices/aarch64/APKINDEX.tar.gz")"
+keep_site="$work/keep-site"
+mkdir -p "$keep_site/alpine/v3.24/devices/aarch64"
+printf 'new devices\n' > "$keep_site/alpine/v3.24/devices/aarch64/APKINDEX.tar.gz"
+keep_devices "$live_site" "$keep_site"
+check "a site's own devices are not overwritten" "new devices" "$(cat "$keep_site/alpine/v3.24/devices/aarch64/APKINDEX.tar.gz")"
+check "nothing to keep when no devices are live" "0" "$(keep_devices "$work/none" "$work/no-site"; echo $?)"
+
 if [ "$fail" -ne 0 ]; then exit 1; fi
 printf '\npublish-packages: all passed\n'

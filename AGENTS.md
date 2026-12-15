@@ -7,8 +7,8 @@ is planned and why, `docs/measurements.md` what it costs, and `design/GUIDELINES
 The interface is built on [Light](https://github.com/alantriesagain/lightstart), checked out beside
 this repository (`../light`); its own `AGENTS.md` covers it. The website
 ([trycarlos/website](https://github.com/trycarlos/website)) and the phones and device packages
-([trycarlos/devices](https://github.com/trycarlos/devices), checked out beside this one as
-`../devices` when working on a device) are separate repositories.
+([trycarlos/devices](https://github.com/trycarlos/devices)) are separate repositories; carlOS never
+reads the devices checkout.
 
 Notes about your own machines (hosts, paths, devices) go in `CLAUDE.local.md` at the repository's
 root, which git ignores. Never put a password, a key, a token or a PIN in a file, a command or a
@@ -45,8 +45,9 @@ in views with `html` templates, `lc-*` components where one fits.
   `platforms/phone/dist/carlos-phone*.tgz`.
 - The packages and the phone and VM images build in an Alpine VM on a Mac
   (`distribution/scripts/pmb-vm`, `distribution/scripts/build-packages`,
-  `distribution/scripts/phone-image-mac`). Device packages come from `distribution/apk/*` and, when
-  checked out, `../devices/apk/*` (`$CARLOS_DEVICES`).
+  `distribution/scripts/phone-image-mac`). Device packages are built and published by
+  [trycarlos/devices](https://github.com/trycarlos/devices) at
+  packages.trycarlos.dev/alpine/v3.24/devices, with the same signing key.
 - Releases go through `distribution/scripts/release`; the package key and images are in
   `distribution/keys/`.
 

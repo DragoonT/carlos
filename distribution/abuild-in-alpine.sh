@@ -3,8 +3,9 @@
 # builds the packages in /tmp/carlos-apk/carlos/ with abuild, in an Alpine userland of the phone's
 # release, made with bubblewrap in a user namespace, and signs them and the index with the key in
 # /tmp/carlos-apk/, for aarch64 and x86_64. carlOS's own packages repack prebuilt files, so one
-# build machine serves both; a package that compiles (tqftpserv) lists only aarch64, the VM's own
-# architecture, and is skipped for the other. The repository lands in /tmp/carlos-apk/repo/carlos/<arch>/.
+# build machine serves both; a package that compiles lists only aarch64, the VM's own architecture,
+# and is skipped for the other (tqftpserv and the kernel belong to the devices repository). The
+# repository lands in /tmp/carlos-apk/repo/carlos/<arch>/.
 set -eu
 alpine=${ALPINE:-3.24}
 root=$HOME/alpine-$alpine
@@ -23,7 +24,7 @@ if [ ! -x "$root/sbin/apk" ]; then
   curl -fsSL "$base/$file" | tar -xz -C "$root"
 fi
 [ -x "$root/usr/bin/abuild" ] || bw /bin/sh -c 'apk add -q abuild'
-# The sources fetched by earlier builds (the kernel's 200 MB tarball) stay in the VM, in
+# The sources fetched by earlier builds (the kernel's 200 MB tarball, the devices repository's) stay in the VM, in
 # ~/carlos-src, and go into this build's SRCDEST first: GitHub refuses the same download after a
 # few in a day, and a build then failed at its checksum.
 mkdir -p "$HOME/carlos-src" "$work/src"
@@ -42,7 +43,8 @@ bw /bin/sh -euc '
     for pkg in $(ls /work/carlos); do
       cd /work/carlos/$pkg
       case " $(set +u; CARCH=$target; . ./APKBUILD; echo $arch) " in *" all "*|*" noarch "*|*" $target "*) ;; *) continue ;; esac
-      # A package the last build made at this same version (the kernel, an hour to build) is reused.
+      # A package the last build made at this same version (the kernel, an hour to build, in the
+      # devices repository) is reused.
       apk=$(set +u; CARCH=$target; . ./APKBUILD; echo "$pkgname-$pkgver-r$pkgrel.apk")
       if [ -f "/work/cache/$target/$apk" ]; then
         mkdir -p /work/repo/carlos/$target
