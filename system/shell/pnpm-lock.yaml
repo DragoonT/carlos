@@ -50,6 +50,9 @@ importers:
       '@lightstart/stt':
         specifier: link:../../../light/packages/stt
         version: link:../../../light/packages/stt
+      '@mozilla/readability':
+        specifier: 0.6.0
+        version: 0.6.0
       onnxruntime-web:
         specifier: 1.22.0-dev.20250409-89f8206ba4
         version: 1.22.0-dev.20250409-89f8206ba4
@@ -165,6 +168,10 @@ packages:
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+
+  '@mozilla/readability@0.6.0':
+    resolution: {integrity: sha512-juG5VWh4qAivzTAeMzvY9xs9HY5rAcr2E4I7tiSSCokRFi7XIZCAu92ZkSTsIj1OPceCifL3cpfteP3pDT9/QQ==}
+    engines: {node: '>=14.0.0'}
 
   '@protobufjs/aspromise@1.1.2':
     resolution: {integrity: sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==}
@@ -706,6 +713,8 @@ snapshots:
   '@iconify/types@2.0.0': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
+
+  '@mozilla/readability@0.6.0': {}
 
   '@protobufjs/aspromise@1.1.2': {}
 

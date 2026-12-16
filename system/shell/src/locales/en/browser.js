@@ -10,6 +10,8 @@ export default {
     forward: "Forward",
     stop: "Stop",
     reload: "Reload",
+    find: "Find in page",
+    reader: "Reader",
     newTab: "New tab",
     downloads: "Downloads",
     sitePermissions: "Site permissions",

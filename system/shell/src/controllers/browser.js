@@ -1,3 +1,5 @@
+import { errorKind } from "../lib/browser-errors.js";
+import { paragraphsOf } from "../lib/reader.js";
 import { Controller } from "@lightstart/light/controller/class";
 import { t } from "@lightstart/i18n";
 import { computed, event, signal } from "@lightstart/light/signals";
@@ -108,6 +110,21 @@ class Browser extends Controller {
   pull = signal(0);
   /** Whether a pulled refresh is waiting for its tab to finish loading. */
   pullRefreshing = signal(false);
+  /** Find in page: whether its bar is open, what is typed and what the page answered. */
+  findOpen = signal(false);
+  findQuery = signal("");
+  /** @type {Signal<{ count: number, active: number }>} */
+  findResult = signal({ count: 0, active: -1 });
+  /** The article Reader shows, for the tab it was read from; null when Reader is closed. @type {Signal<{ tabId: string, host: string, url: string, article: import("../lib/reader.js").ReaderArticle } | null>} */
+  reader = signal(/** @type {{ tabId: string, host: string, url: string, article: import("../lib/reader.js").ReaderArticle } | null} */ (null));
+  readerSize = signal(2);
+  readerSpeaking = signal(false);
+  /** The tabs whose page reads as an article, by tab id. @type {Signal<ReadonlySet<string>>} */
+  readerTabs = signal(/** @type {ReadonlySet<string>} */ (new Set()));
+  /** Whether the active tab's page can be shown in Reader. */
+  readerAvailable = computed(() => this.readerTabs.value.has(this.activeId.value));
+  /** A tab's page that could not load, by tab id: the error page shown in its place. @type {Signal<ReadonlyMap<string, { kind: string, reason: string, host: string }>>} */
+  pageErrors = signal(/** @type {ReadonlyMap<string, { kind: string, reason: string, host: string }>} */ (new Map()));
   /** @type {Signal<import("../lib/browser.js").DownloadItem[]>} */
   downloads = signal(/** @type {import("../lib/browser.js").DownloadItem[]} */ ([]));
   /** @type {import("@lightstart/light/signals").Computed<number>} */
@@ -680,6 +697,77 @@ class Browser extends Controller {
     if (tab === null) return;
     if (tab.blocked > 0) this.log("info", "blocked " + String(tab.blocked) + " on " + (tab.url.length > 0 ? hostForTab(tab.url) : "a page"));
     this._update(id, { loading: true, blocked: 0 });
+    this.setPageError(id, null);
+    this.setReadable(id, false);
+    if (this.activeId.peek() === id) this.closeFind();
+  }
+
+  /**
+   * Show a tab's error page in place of its frame, or take it away (null).
+   * @param {string} id
+   * @param {{ kind: string, reason: string, host: string } | null} error
+   */
+  setPageError(id, error) {
+    const current = this.pageErrors.peek();
+    if (error === null && !current.has(id)) return;
+    const next = new Map(current);
+    if (error === null) next.delete(id);
+    else next.set(id, error);
+    this.pageErrors.value = next;
+  }
+
+  /** Whether a tab's page reads as an article. @param {string} id @param {boolean} readable */
+  setReadable(id, readable) {
+    const current = this.readerTabs.peek();
+    if (current.has(id) === readable) return;
+    const next = new Set(current);
+    if (readable) next.add(id);
+    else next.delete(id);
+    this.readerTabs.value = next;
+  }
+
+  /** Open find in page. */
+  openFind() {
+    this.moreOpen.value = false;
+    this.findOpen.value = true;
+  }
+
+  /** Close find in page; the view clears the page's highlights. */
+  closeFind() {
+    this.findOpen.value = false;
+    this.findQuery.value = "";
+    this.findResult.value = { count: 0, active: -1 };
+  }
+
+  /** Close Reader, stopping Listen. */
+  closeReader() {
+    this.stopListening();
+    this.reader.value = null;
+  }
+
+  /** Read Reader's article aloud in Carlos's voice, a paragraph at a time, until it ends or stops. */
+  async listen() {
+    const reading = this.reader.peek();
+    if (reading === null) return;
+    this.readerSpeaking.value = true;
+    const call = /** @type {{ say: (text: string) => Promise<unknown> }} */ (/** @type {unknown} */ (backend().call));
+    for (const paragraph of paragraphsOf(reading.article.textContent)) {
+      if (!this.readerSpeaking.peek() || this.reader.peek() !== reading) return;
+      try {
+        await call.say(paragraph);
+      } catch {
+        break;
+      }
+    }
+    if (this.reader.peek() === reading) this.readerSpeaking.value = false;
+  }
+
+  /** Stop reading aloud. */
+  stopListening() {
+    if (!this.readerSpeaking.peek()) return;
+    this.readerSpeaking.value = false;
+    const call = /** @type {{ sayStop: () => Promise<unknown> }} */ (/** @type {unknown} */ (backend().call));
+    void Promise.resolve().then(() => call.sayStop()).catch(() => undefined);
   }
 
   /** @param {string} id @param {string} href where the tab's frame says it is ("" when it cannot) */
@@ -734,6 +822,8 @@ class Browser extends Controller {
     const url = typeof detail?.url === "string" && detail.url.length > 0 ? detail.url : tab.url;
     const reason = typeof detail?.reason === "string" && detail.reason.length > 0 ? " " + detail.reason : "";
     this.log("info", "tab failed " + hostForTab(url) + reason);
+    const kind = errorKind(typeof detail?.reason === "string" ? detail.reason : "");
+    if (kind !== null) this.setPageError(id, { kind, reason: typeof detail?.reason === "string" ? detail.reason : "", host: hostForTab(url) });
     this._update(id, { loading: false });
     this._pullDone(id);
   }
@@ -907,6 +997,7 @@ class Browser extends Controller {
     else if (action === "zoom-in") this.zoomBy(0.1);
     else if (action === "zoom-out") this.zoomBy(-0.1);
     else if (action === "zoom-reset") this.resetZoom();
+    else if (action === "find") this.openFind();
   }
 
   /** @param {number} delta */

@@ -298,6 +298,7 @@ export const shortcutFor = (data) => {
     if (lower === "t") return "new-tab";
     if (lower === "w") return "close-tab";
     if (lower === "r") return "reload";
+    if (lower === "f") return "find";
     if (key === "+" || key === "=") return "zoom-in";
     if (key === "-") return "zoom-out";
     if (key === "0") return "zoom-reset";

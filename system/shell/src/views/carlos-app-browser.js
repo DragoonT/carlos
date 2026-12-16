@@ -13,6 +13,10 @@ import { t } from "@lightstart/i18n";
 import { handlePermission, newWindowRequest } from "../lib/frame.js";
 import { parseSchemeLink } from "../lib/people-sheets.js";
 import { hostOf } from "../lib/browser.js";
+import { findCode, parseFindResult, stepCode, stopCode } from "../lib/browser-find.js";
+import { parseReader, readableCode, readerCode } from "../lib/reader.js";
+import { errorPage } from "../lib/browser-errors.js";
+import { signal } from "@lightstart/light/signals";
 
 /** @import { TabstripEvent } from "./carlos-browser-tabstrip.js" */
 /** @import { ToolbarEvent } from "./carlos-browser-toolbar.js" */
@@ -22,6 +26,9 @@ import { hostOf } from "../lib/browser.js";
 /** @import { MoreEvent } from "./carlos-browser-more.js" */
 /** @import { SitePermissionsEvent } from "./carlos-browser-site-permissions.js" */
 /** @import { FramesEvent } from "./carlos-browser-frames.js" */
+
+/** Whether an error page shows its details; reset when the tab loads again. */
+const errorDetails = signal(false);
 
 class BrowserApp extends View {
   connected() {
@@ -101,9 +108,95 @@ class BrowserApp extends View {
     } else if (detail.type === "icon-failed") browser.iconFailed(id);
   }
 
+  /**
+   * Run code in the active tab's page and answer its result; null when there is no frame to run it in.
+   * @param {string} code
+   * @returns {Promise<unknown>}
+   */
+  async _runInActive(code) {
+    const id = browser.activeId.peek();
+    const frames = /** @type {{ frameFor: (id: string) => (Element & { executeScript?: (details: { code: string }) => unknown }) | null } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
+    const frame = frames === null || id.length === 0 ? null : frames.frameFor(id);
+    if (frame === null || typeof frame.executeScript !== "function") return null;
+    try {
+      return await frame.executeScript({ code });
+    } catch {
+      return null;
+    }
+  }
+
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _findTimer = null;
+
+  /** @param {string} text */
+  _onFindInput(text) {
+    browser.findQuery.value = text;
+    if (this._findTimer !== null) clearTimeout(this._findTimer);
+    this._findTimer = setTimeout(() => {
+      this._findTimer = null;
+      const query = browser.findQuery.peek();
+      void this._runInActive(query.length === 0 ? stopCode() : findCode(query)).then((value) => {
+        browser.findResult.value = parseFindResult(value);
+      });
+    }, 150);
+  }
+
+  /** @param {1 | -1} direction */
+  _findStep(direction) {
+    void this._runInActive(stepCode(direction)).then((value) => {
+      browser.findResult.value = parseFindResult(value);
+    });
+  }
+
+  _findClose() {
+    void this._runInActive(stopCode());
+    browser.closeFind();
+  }
+
+  async _openReader() {
+    browser.moreOpen.value = false;
+    const tab = browser.activeTab();
+    if (tab === null) return;
+    const article = parseReader(await this._runInActive(readerCode()));
+    if (article === null) {
+      notifications.notify({ title: t("browserReader.notArticle") });
+      return;
+    }
+    browser.reader.value = { tabId: tab.id, host: hostOf(tab.url), url: tab.url, article };
+  }
+
+  /** @param {MouseEvent} event */
+  _onReaderClick(event) {
+    const target = event.target instanceof Element ? event.target.closest("a[href]") : null;
+    if (target === null) return;
+    event.preventDefault();
+    const href = target.getAttribute("href") ?? "";
+    browser.closeReader();
+    if (href.length > 0) browser.navigate(href);
+  }
+
+  /** @param {string} id */
+  async _onErrorAction(id) {
+    const tab = browser.activeTab();
+    if (tab === null) return;
+    if (id !== "details") errorDetails.value = false;
+    if (id === "retry") {
+      browser.setPageError(tab.id, null);
+      browser.reload();
+    } else if (id === "back") {
+      browser.setPageError(tab.id, null);
+      void browser.goBack();
+    } else if (id === "wifi") {
+      const { default: settings } = await import("../controllers/settings.js");
+      settings.openPage("network");
+    } else if (id === "details") errorDetails.value = true;
+  }
+
   /** @param {MoreEvent} detail */
   _onMore(detail) {
     if (detail.type === "close") browser.moreOpen.value = false;
+    else if (detail.type === "find") browser.openFind();
+    else if (detail.type === "reader") void this._openReader();
     else if (detail.type === "forward") {
       browser.moreOpen.value = false;
       void browser.goForward();
@@ -132,7 +225,10 @@ class BrowserApp extends View {
   _onFrames(detail) {
     const id = detail.id ?? "";
     if (detail.type === "start") browser.started(id);
-    else if (detail.type === "load") browser.loaded(id, detail.href ?? "");
+    else if (detail.type === "load") {
+      browser.loaded(id, detail.href ?? "");
+      void this._runInActive(readableCode()).then((value) => browser.setReadable(id, (Array.isArray(value) ? value[0] : value) === "true" || (Array.isArray(value) ? value[0] : value) === true));
+    }
     else if (detail.type === "failed") browser.failed(id, detail.event);
     else if (detail.type === "console") browser.frameMessage(id, detail.message ?? "");
     else if (detail.type === "new-window") void this._newWindow(/** @type {Event} */ (detail.event), id);
@@ -227,6 +323,23 @@ class BrowserApp extends View {
         <div class="progress" ?hidden=${!loading}><i></i></div>
         <div class="views">
           <carlos-browser-newtab .apps=${installed} .empty=${empty} @carlos-browser-newtab=${(/** @type {CustomEvent<NewTabEvent>} */ event) => this._onNewTab(event.detail)}></carlos-browser-newtab>
+          ${(() => {
+            const error = tab === null ? undefined : browser.pageErrors.value.get(tab.id);
+            if (error === undefined) return nothing;
+            const page = errorPage(/** @type {never} */ (error.kind), { host: error.host, online: true });
+            return html`<carlos-browser-error class="browser-error" .page=${page} .details=${errorDetails.value ? error.reason : ""}
+              @error-action=${(/** @type {CustomEvent<{ id: string }>} */ event) => void this._onErrorAction(event.detail.id)}></carlos-browser-error>`;
+          })()}
+          ${(() => {
+            const reading = browser.reader.value;
+            if (reading === null || tab === null || reading.tabId !== tab.id) return nothing;
+            return html`<carlos-browser-reader class="browser-reader" .article=${reading.article} .host=${reading.host} .size=${browser.readerSize.value} .speaking=${browser.readerSpeaking.value}
+              @click=${(/** @type {MouseEvent} */ event) => this._onReaderClick(event)}
+              @reader-size=${(/** @type {CustomEvent<number>} */ event) => { browser.readerSize.value = Math.min(4, Math.max(1, browser.readerSize.peek() + (Number(event.detail) || 0))); }}
+              @reader-listen=${() => void browser.listen()}
+              @reader-stop=${() => browser.stopListening()}
+              @reader-close=${() => browser.closeReader()}></carlos-browser-reader>`;
+          })()}
           <carlos-browser-frames .tabs=${tabs} .activeId=${browser.activeId.value} .reloadTick=${browser.reloadTick.value}
             .sites=${installed} .isBlocked=${(/** @type {string} */ host) => browser.isBlocked(host)}
             @carlos-browser-frames=${(/** @type {CustomEvent<FramesEvent>} */ event) => this._onFrames(event.detail)}></carlos-browser-frames>
@@ -243,8 +356,13 @@ class BrowserApp extends View {
               @carlos-browser-tabs-page=${(/** @type {CustomEvent<TabsPageEvent>} */ event) => this._onTabsPage(event.detail)}></carlos-browser-tabs-page>`
           : nothing}
         ${compact
-          ? html`<carlos-browser-more .open=${browser.moreOpen.value} .loading=${loading} .canForward=${browser.canGoForward()} .zoom=${zoom} .host=${tab === null ? "" : hostOf(url)}
+          ? html`<carlos-browser-more .open=${browser.moreOpen.value} .loading=${loading} .canForward=${browser.canGoForward()} .zoom=${zoom} .host=${tab === null ? "" : hostOf(url)} .readable=${browser.readerAvailable.value}
               @carlos-browser-more=${(/** @type {CustomEvent<MoreEvent>} */ event) => this._onMore(event.detail)}></carlos-browser-more>`
+          : nothing}
+        ${browser.findOpen.value
+          ? html`<carlos-browser-find class=${"browser-find" + (compact ? " compact" : "")} .query=${browser.findQuery.value} .count=${browser.findResult.value.count} .active=${browser.findResult.value.active}
+              @find-input=${(/** @type {CustomEvent<string>} */ event) => this._onFindInput(String(event.detail ?? ""))}
+              @find-next=${() => this._findStep(1)} @find-prev=${() => this._findStep(-1)} @find-close=${() => this._findClose()}></carlos-browser-find>`
           : nothing}
         <carlos-browser-site-permissions .open=${browser.sitePermissionsOpen.value} .url=${url}
           @carlos-browser-site-permissions=${(/** @type {CustomEvent<SitePermissionsEvent>} */ event) => this._onSitePermissions(event.detail)}></carlos-browser-site-permissions>
