@@ -25,7 +25,7 @@ KINDS = {"shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"}
 API_LEVEL = 7
 API_FLOOR = 1
 # carlOS's own apps join this tuple as they move out of the shell; only these ids may set `system`.
-SYSTEM_APPS = ("terminal", "camera", "photos", "files", "music", "people", "phone", "messages")
+SYSTEM_APPS = ("terminal", "camera", "photos", "files", "music", "people", "phone", "messages", "video")
 # The capabilities only a system app may use (the same names as system/shell/src/lib/permissions.js PRIVILEGED).
 PRIVILEGED = ("terminal", "files:all", "people:all", "calls:all", "messages:all", "library:all")
 NEEDS = ("camera", "modem", "touch", "keyboard")

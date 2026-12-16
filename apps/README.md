@@ -47,7 +47,6 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [Solitaire](solitaire/) | Klondike solitaire: draw one or three and bring every card home. | light | phone, desktop | not tested yet |
 | [Streaming](streaming/) | Plays films from open providers, starting with the Internet Archive's public-domain films. | light | phone, desktop | not tested yet |
 | [Telegram](telegram/) | Telegram: fast messaging, groups and channels on the web. | site | phone, desktop | not tested yet |
-| [Video](video/) | Make a video: the timeline, the canvas, captions, filters, and renders to MP4. | light | phone, desktop | not tested yet |
 | [WhatsApp](whatsapp/) | WhatsApp Web with a phone layout: one pane at a time, a back button, a bottom bar. | site | phone, desktop | Xiaomi Redmi Note 9 Pro Max (excalibur), postmarketOS v26.06, Phosh (2026-11-21) |
 <!-- CATALOGUE:END -->
 

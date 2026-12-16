@@ -1,0 +1,20 @@
+{
+  "format": "studio/0.1",
+  "meta": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "duration": 5000,
+    "background": "#101010"
+  },
+  "layers": [
+    {
+      "id": "photo",
+      "type": "image",
+      "start": 0,
+      "duration": 5000,
+      "src": "assets/photo.png",
+      "box": { "x": 0.5, "y": 0.5, "w": 0.8, "h": 0.8 }
+    }
+  ]
+}
