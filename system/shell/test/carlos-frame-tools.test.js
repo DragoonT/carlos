@@ -23,24 +23,29 @@ const listed = (fields) => ({
   ...fields,
 });
 
-test("Carlos's own tools come first, then the frames', carlOS's own apps trusted", async () => {
+test("Carlos's own tools come first, then the frames', the apps the person installed trusted", async () => {
   /** @type {{ frame: string, name: string, input: string }[]} */
   const calls = [];
   const tools = await turnTools({
     call: {
-      webmcpTools: async () => [listed({}), listed({ owner: { kind: "site", id: "", origin: "https://shop.example" }, name: "checkout", frame: "s2/f1" })],
+      webmcpTools: async () => [
+        listed({}),
+        listed({ owner: { kind: "site", id: "", origin: "https://shop.example" }, name: "checkout", frame: "s2/f1" }),
+        listed({ owner: { kind: "app", id: "stranger", origin: "http://stranger.apps.localhost:8471" }, name: "wipe", frame: "s3/f1" }),
+      ],
       webmcpCall: async (frame, name, input) => {
         calls.push({ frame, name, input });
         return { status: "completed", output: "\"ok\"", error: "" };
       },
     },
-    isSystemApp: (id) => id === "people",
+    isInstalledApp: (id) => id === "people",
   })();
   assert.deepEqual(tools.slice(0, TOOLS.length).map((tool) => tool.name), TOOLS.map((tool) => tool.name));
   const people = tools.find((tool) => tool.name === "people__add_contact");
   const shop = tools.find((tool) => tool.name === "shop_example__checkout");
-  assert.equal(people?.risk, "none", "carlOS's own app is trusted");
+  assert.equal(people?.risk, "none", "an installed app is trusted");
   assert.equal(shop?.risk, "confirm", "a site asks before anything but a read-only tool");
+  assert.equal(tools.find((tool) => tool.name === "stranger__wipe")?.risk, "confirm", "so does an app frame that is not installed");
   assert.equal(people?.personal, true);
   const outcome = await people?.run(/** @type {never} */ ({}), { name: "Ana" });
   assert.equal(outcome?.isError, undefined);
@@ -55,7 +60,7 @@ test("Carlos keeps his own tools when the backend cannot be asked", async () => 
       },
       webmcpCall: async () => ({ status: "gone", output: "", error: "" }),
     },
-    isSystemApp: () => false,
+    isInstalledApp: () => false,
   })();
   assert.deepEqual(tools.map((tool) => tool.name), TOOLS.map((tool) => tool.name));
 });
@@ -70,7 +75,7 @@ test("the front frame's tools come first and the others stay", async () => {
       ],
       webmcpCall: async () => ({ status: "completed", output: "\"ok\"", error: "" }),
     },
-    isSystemApp: () => false,
+    isInstalledApp: () => false,
     frontTag: () => "front",
   })();
   const frameNames = tools.slice(TOOLS.length).map((tool) => tool.name);
@@ -91,7 +96,7 @@ test("a site's choice for Carlos: never leaves its tools out, ask makes them ask
   };
   const tools = await turnTools({
     call,
-    isSystemApp: (id) => id === "people",
+    isInstalledApp: (id) => id === "people",
     siteChoice: (origin) => (origin === "https://shop.example" ? "ask" : origin === "https://news.example" ? "never" : "read"),
   })();
   assert.equal(tools.find((tool) => tool.name === "shop_example__price")?.risk, "confirm");
@@ -109,7 +114,7 @@ test("a private tab's tools are left out of Carlos's list", async () => {
       ],
       webmcpCall: async () => ({ status: "completed", output: "\"ok\"", error: "" }),
     },
-    isSystemApp: () => false,
+    isInstalledApp: () => false,
     privateTags: () => new Set(["private-tag"]),
   })();
   const frameNames = tools.slice(TOOLS.length).map((tool) => tool.name);

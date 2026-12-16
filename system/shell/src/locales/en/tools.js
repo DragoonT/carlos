@@ -3,6 +3,7 @@ export default {
   caption: {
     site: "A website, not carlOS · {n} tools",
     app: "carlOS's own app · {n} tools",
+    installed: "An app you installed · {n} tools",
     other: "An app, not carlOS · {n} tools",
   },
   readsOnly: "Reads only",

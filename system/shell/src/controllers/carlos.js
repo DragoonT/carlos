@@ -950,7 +950,7 @@ class Carlos extends Controller {
         webmcpTools: () => backend().call.webmcpTools(),
         webmcpCall: (frame, name, input, timeoutMs) => backend().call.webmcpCall(frame, name, input, timeoutMs),
       },
-      isSystemApp: (id) => apps.byId(id)?.system === true,
+      isInstalledApp: (id) => apps.byId(id) !== null,
       frontTag: () => tools.frontTag.peek(),
       privateTags: () => tools.privateTags(),
       siteChoice: (origin) => permissions.carlosChoice(origin),

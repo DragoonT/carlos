@@ -111,7 +111,8 @@ class ToolsPane extends View {
    */
   _caption(owner, count) {
     if (owner.kind === "site") return t("tools.caption.site", { n: count });
-    return t(this._ownApp(owner) ? "tools.caption.app" : "tools.caption.other", { n: count });
+    if (this._ownApp(owner)) return t("tools.caption.app", { n: count });
+    return t(owner.kind === "app" && apps.byId(owner.id) !== null ? "tools.caption.installed" : "tools.caption.other", { n: count });
   }
 
   /**
