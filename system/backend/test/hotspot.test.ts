@@ -6,7 +6,15 @@ import { describe, it } from "node:test";
 import type { MobileData } from "@carlos/models/device.ts";
 import { Args } from "../host/service.ts";
 import { RunResult } from "../host/run.ts";
-import { Hotspot, HOTSPOT_WORDS, iwSupportsAp, parseLeases, parseStationDump, type Run } from "../src/hotspot.ts";
+import {
+  Hotspot,
+  HOTSPOT_WORDS,
+  iwSupportsAp,
+  parseLeases,
+  parseReverseName,
+  parseStationDump,
+  type Run,
+} from "../src/hotspot.ts";
 import { Network, networkService } from "../src/network.ts";
 
 const result = (stdout: string, status = 0, stderr = ""): RunResult => new RunResult(status, stdout, stderr, false);
@@ -34,12 +42,16 @@ interface FakeOptions {
   stations?: string;
   leases?: string;
   iwMissing?: boolean;
+  neighbours?: string;
+  addresses?: string;
+  lookup?: (ip: string, gateway: string) => RunResult;
 }
 
 interface Call {
   command: string;
   args: string[];
   stdin: string;
+  timeoutMs?: number;
 }
 
 const fake = (options: FakeOptions = {}) => {
@@ -53,7 +65,16 @@ const fake = (options: FakeOptions = {}) => {
   let failUpMessage = options.failUpMessage ?? "Error: Connection activation failed: secrets were required, but not provided";
   const deviceLine = options.device === undefined ? "wlan0:wifi\neth0:ethernet\n" : options.device;
   const run: Run = (command, args, runOptions) => {
-    calls.push({ command, args, stdin: runOptions?.stdin ?? "" });
+    calls.push({ command, args, stdin: runOptions?.stdin ?? "", timeoutMs: runOptions?.timeoutMs });
+    if (command === "ip") {
+      if (args[0] === "neigh") return Promise.resolve(result(options.neighbours ?? ""));
+      if (args[0] === "-4" && args[1] === "addr") return Promise.resolve(result(options.addresses ?? ""));
+      return Promise.resolve(result("", 1));
+    }
+    if (command === "nslookup") {
+      if (options.lookup !== undefined) return Promise.resolve(options.lookup(args[0] ?? "", args[1] ?? ""));
+      return Promise.resolve(result("", 1));
+    }
     if (command === "iw") {
       if (options.iwMissing === true) return Promise.resolve(result("", 1, "spawn iw ENOENT"));
       if (args[0] === "list") {
@@ -196,6 +217,12 @@ describe("hotspot parsing", () => {
     assert.equal(names.get("aa:bb:cc:dd:ee:02"), "Laptop");
     assert.equal(names.get("aa:bb:cc:dd:ee:03"), "Phone");
     assert.equal(names.get("aa:bb:cc:dd:ee:04"), undefined);
+  });
+
+  it("parses reverse DNS answers to the first host label", () => {
+    assert.equal(parseReverseName("193.0.42.10.in-addr.arpa\tname = Anas-iPhone\n"), "Anas-iPhone");
+    assert.equal(parseReverseName("193.0.42.10.in-addr.arpa name = Host.lan.\n"), "Host");
+    assert.equal(parseReverseName("Server: 10.42.0.1\n"), "");
   });
 
   it("reads iw list's supported interface modes without bleeding into other sections", () => {
@@ -360,6 +387,168 @@ describe("hotspot reading", () => {
       { mac: "aa:bb:cc:dd:ee:01", name: "", bytes: 1500, since: now - 120000 },
       { mac: "aa:bb:cc:dd:ee:02", name: "Laptop", bytes: 300, since: now - 50000 },
     ]);
+  });
+
+  const oneStation = (mac = "aa:bb:cc:dd:ee:01", seconds = 10): string =>
+    "Station " + mac + " (on wlan0)\n\trx bytes:\t10\n\ttx bytes:\t5\n\tconnected time:\t" + seconds + " seconds\n";
+
+  it("needs no nslookup for a station named from the leases file", async () => {
+    const leases = "1700000000 aa:bb:cc:dd:ee:01 10.42.0.193 Phone *\n";
+    const { hotspot, fake: f } = build(
+      {
+        exists: true,
+        active: true,
+        stations: oneStation(),
+        leases,
+        neighbours: "10.42.0.193 lladdr aa:bb:cc:dd:ee:01 REACHABLE\n",
+        addresses: "inet 10.42.0.1/24 scope global wlan0\n",
+        lookup: () => result("193.0.42.10.in-addr.arpa name = Other\n"),
+      },
+      mobile(),
+      () => 100000,
+    );
+    const reading = await hotspot.hotspot();
+    assert.equal(reading.clients[0]?.name, "Phone");
+    assert.equal(f.calls.some((call) => call.command === "nslookup"), false);
+  });
+
+  it("falls back to ip neigh and reverse DNS when the leases file is unreadable", async () => {
+    const seen: string[][] = [];
+    const { hotspot, fake: f } = build(
+      {
+        exists: true,
+        active: true,
+        stations: oneStation("aa:bb:cc:dd:ee:01"),
+        neighbours: [
+          "10.42.0.193 lladdr aa:bb:cc:dd:ee:01 REACHABLE",
+          "fe80::1234 lladdr aa:bb:cc:dd:ee:01 REACHABLE",
+          "",
+        ].join("\n"),
+        addresses: "2: wlan0: <BROADCAST,MULTICAST,UP>\n    inet 10.42.0.7/24 scope global wlan0\n",
+        lookup: (ip, gateway) => {
+          seen.push([ip, gateway]);
+          return result("193.0.42.10.in-addr.arpa\tname = Anas-iPhone\n");
+        },
+      },
+      mobile(),
+      () => 100000,
+    );
+    const reading = await hotspot.hotspot();
+    assert.equal(reading.clients[0]?.name, "Anas-iPhone");
+    assert.deepEqual(seen, [["10.42.0.193", "10.42.0.7"]]);
+    const lookup = f.calls.find((call) => call.command === "nslookup");
+    assert.deepEqual(lookup?.args, ["10.42.0.193", "10.42.0.7"]);
+    assert.equal(lookup?.timeoutMs, 3000);
+  });
+
+  it("skips FAILED and INCOMPLETE neighbour entries", async () => {
+    const stations = oneStation("aa:bb:cc:dd:ee:01") + oneStation("aa:bb:cc:dd:ee:02", 20);
+    const { hotspot, fake: f } = build(
+      {
+        exists: true,
+        active: true,
+        stations,
+        neighbours: [
+          "10.42.0.193 lladdr aa:bb:cc:dd:ee:01 FAILED",
+          "10.42.0.194 lladdr aa:bb:cc:dd:ee:02 INCOMPLETE",
+          "10.42.0.195  FAILED",
+          "",
+        ].join("\n"),
+        addresses: "inet 10.42.0.1/24 scope global wlan0\n",
+        lookup: () => result("193.0.42.10.in-addr.arpa name = ShouldNotHappen\n"),
+      },
+      mobile(),
+      () => 100000,
+    );
+    const reading = await hotspot.hotspot();
+    assert.deepEqual(reading.clients.map((client) => client.name), ["", ""]);
+    assert.equal(f.calls.some((call) => call.command === "nslookup"), false);
+  });
+
+  it("treats a failed lookup as no name and retries it only after two minutes", async () => {
+    let now = 100000;
+    let lookups = 0;
+    const { hotspot, fake: f } = build(
+      {
+        exists: true,
+        active: true,
+        stations: oneStation(),
+        neighbours: "10.42.0.193 lladdr aa:bb:cc:dd:ee:01 REACHABLE\n",
+        lookup: () => {
+          lookups += 1;
+          return lookups === 1 ? result("", 1, "not found") : result("193.0.42.10.in-addr.arpa name = Host.lan.\n");
+        },
+      },
+      mobile(),
+      () => now,
+    );
+    assert.equal((await hotspot.hotspot()).clients[0]?.name, "");
+    assert.equal(lookups, 1);
+    assert.deepEqual(f.calls.find((call) => call.command === "nslookup")?.args, ["10.42.0.193", "10.42.0.1"]);
+
+    now += 119_999;
+    f.calls.length = 0;
+    assert.equal((await hotspot.hotspot()).clients[0]?.name, "");
+    assert.equal(lookups, 1, "an unnamed MAC waits two minutes");
+    assert.equal(f.calls.some((call) => call.command === "nslookup"), false);
+
+    now += 1;
+    assert.equal((await hotspot.hotspot()).clients[0]?.name, "Host");
+    assert.equal(lookups, 2, "two minutes later it tries again");
+  });
+
+  it("uses the cached name on the next poll", async () => {
+    let now = 100000;
+    let lookups = 0;
+    const { hotspot, fake: f } = build(
+      {
+        exists: true,
+        active: true,
+        stations: oneStation(),
+        neighbours: "10.42.0.193 lladdr aa:bb:cc:dd:ee:01 REACHABLE\n",
+        addresses: "inet 10.42.0.1/24 scope global wlan0\n",
+        lookup: () => {
+          lookups += 1;
+          return result("193.0.42.10.in-addr.arpa name = Phone\n");
+        },
+      },
+      mobile(),
+      () => now,
+    );
+    assert.equal((await hotspot.hotspot()).clients[0]?.name, "Phone");
+    assert.equal(lookups, 1);
+    now += 30_000;
+    f.calls.length = 0;
+    assert.equal((await hotspot.hotspot()).clients[0]?.name, "Phone");
+    assert.equal(lookups, 1);
+    assert.equal(f.calls.some((call) => call.command === "nslookup"), false);
+    assert.equal(f.calls.some((call) => call.command === "ip"), false);
+  });
+
+  it("clears the name cache when the hotspot turns off", async () => {
+    let now = 100000;
+    let lookups = 0;
+    const { hotspot } = build(
+      {
+        exists: true,
+        active: true,
+        stations: oneStation(),
+        neighbours: "10.42.0.193 lladdr aa:bb:cc:dd:ee:01 REACHABLE\n",
+        addresses: "inet 10.42.0.1/24 scope global wlan0\n",
+        lookup: () => {
+          lookups += 1;
+          return result("193.0.42.10.in-addr.arpa name = Phone\n");
+        },
+      },
+      mobile(),
+      () => now,
+    );
+    assert.equal((await hotspot.hotspot()).clients[0]?.name, "Phone");
+    assert.equal(lookups, 1);
+    await hotspot.setHotspot(false);
+    await hotspot.setHotspot(true);
+    assert.equal((await hotspot.hotspot()).clients[0]?.name, "Phone");
+    assert.equal(lookups, 2, "the cache was cleared on the way off");
   });
 
   it("degrades gracefully when iw or the leases file is missing", async () => {

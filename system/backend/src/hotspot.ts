@@ -1,7 +1,7 @@
 /**
  * @file The Wi-Fi hotspot through NetworkManager's shared mode: one `carlos-hotspot` profile on
  * the Wi-Fi device, its name and password kept in carlOS's own private state file, and its
- * clients read from `iw` and NetworkManager's dnsmasq leases. Every outside reach is a field (the
+ * clients read from `iw` and named from NetworkManager's dnsmasq leases or reverse DNS. Every outside reach is a field (the
  * command runner, the file readers, the clock), so tests run it against fakes.
  *
  * The password never goes on a command line: it is written to nmcli's stdin at activation and is
@@ -26,6 +26,15 @@ export const AUTO_OFF_MS = 10 * 60 * 1000;
 
 /** How long a failed probe waits before looking for the Wi-Fi device or modem again. */
 export const PROBE_RETRY_MS = 5 * 60 * 1000;
+
+/** How long an unnamed station waits before another reverse-DNS lookup. */
+export const NAME_RETRY_MS = 2 * 60 * 1000;
+
+/** How long a reverse-DNS lookup may take. */
+const LOOKUP_TIMEOUT_MS = 3000;
+
+/** NetworkManager's shared-mode default gateway address. */
+const DEFAULT_GATEWAY = "10.42.0.1";
 
 const DEFAULT_CONFIG_FILE = "/var/lib/carlos/hotspot.json";
 const LEASES_DIR = "/var/lib/NetworkManager";
@@ -231,6 +240,45 @@ export const parseLeases = (text: string): Map<string, string> => {
   return names;
 };
 
+/** Parse `ip neigh show dev <dev>` into IPv4 addresses by lower-case MAC; skip lines without lladdr. */
+export const parseNeighbours = (text: string): Map<string, string> => {
+  const addresses = new Map<string, string>();
+  for (const raw of text.split("\n")) {
+    const fields = raw.trim().split(/\s+/);
+    const ip = fields[0] ?? "";
+    if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip)) continue;
+    const at = fields.indexOf("lladdr");
+    if (at < 0) continue;
+    const mac = (fields[at + 1] ?? "").toLowerCase();
+    if (!/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/.test(mac)) continue;
+    const state = fields[at + 2] ?? "";
+    if (state === "FAILED" || state === "INCOMPLETE") continue;
+    addresses.set(mac, ip);
+  }
+  return addresses;
+};
+
+/** Parse the hotspot device's own IPv4 from `ip -4 addr show dev <dev>`; "" when absent. */
+export const parseGateway = (text: string): string => {
+  for (const raw of text.split("\n")) {
+    const match = /^\s*inet\s+(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\/\d+/.exec(raw);
+    if (match !== null) return match[1] ?? "";
+  }
+  return "";
+};
+
+/** Parse the first host label from dnsmasq's reverse-DNS answer (`name = Host.lan.` gives `Host`). */
+export const parseReverseName = (text: string): string => {
+  for (const raw of text.split("\n")) {
+    const match = /\bname\s*=\s*(\S+)/i.exec(raw);
+    if (match === null) continue;
+    const full = (match[1] ?? "").replace(/\.+$/, "");
+    const label = full.split(".")[0] ?? "";
+    if (label.length > 0) return label;
+  }
+  return "";
+};
+
 /** Whether `iw list` lists AP under its supported interface modes. */
 export const iwSupportsAp = (text: string): boolean => {
   let inModes = false;
@@ -293,6 +341,8 @@ export class Hotspot {
   private lastGsmActive: boolean;
   /** Whether the last full mobile data answer said there is no SIM. */
   private lastNoSim: boolean;
+  /** Reverse-DNS names by lower-case MAC while the hotspot is on; "" is a failed lookup. */
+  private names: Map<string, { name: string; at: number }>;
 
   constructor(options: HotspotOptions = {}) {
     this.run = options.run ?? defaultRun;
@@ -312,6 +362,7 @@ export class Hotspot {
     this.polled = false;
     this.lastGsmActive = false;
     this.lastNoSim = false;
+    this.names = new Map();
   }
 
   /** The saved name, password and auto-off, making and saving defaults the first time. */
@@ -359,6 +410,7 @@ export class Hotspot {
     let clients: HotspotClient[] = [];
     if (!on) {
       this.lastSeen = null;
+      this.names.clear();
       return { present: true, on: false, problem, name: config.name, autoOff: config.autoOff, clients };
     }
     clients = await this.clients(probe.device, now);
@@ -372,6 +424,7 @@ export class Hotspot {
         on = false;
         clients = [];
         this.lastSeen = null;
+        this.names.clear();
       }
     }
     return { present: true, on, problem, name: config.name, autoOff: config.autoOff, clients: on ? clients : [] };
@@ -382,6 +435,7 @@ export class Hotspot {
     if (!on) {
       await this.run("nmcli", ["connection", "down", PROFILE]);
       this.lastSeen = null;
+      this.names.clear();
       return this.hotspot();
     }
     const probe = await this.hardware(this.clock());
@@ -417,6 +471,7 @@ export class Hotspot {
       const device = await this.wifiDevice();
       await this.run("nmcli", ["connection", "down", PROFILE]);
       this.lastSeen = null;
+      this.names.clear();
       if (device.length > 0) await this.start(device, next);
     }
     return this.hotspot();
@@ -597,16 +652,54 @@ export class Hotspot {
     this.lastSeen = this.clock();
   }
 
-  /** Who is joined, from iw's station dump joined with dnsmasq's leases by MAC. */
+  /** Who is joined: iw's station dump, names from leases and reverse DNS, cached by MAC while on. */
   private async clients(device: string, now: number): Promise<HotspotClient[]> {
     const dump = await this.run("iw", ["dev", device, "station", "dump"]);
     if (dump.code !== 0) return [];
     const stations = parseStationDump(dump.stdout);
     if (stations.length === 0) return [];
     const leases = parseLeases(this.readFile(LEASES_DIR + "/dnsmasq-" + device + ".leases"));
+    const names = new Map<string, string>();
+    const need: Station[] = [];
+    for (const station of stations) {
+      const leased = leases.get(station.mac) ?? "";
+      if (leased.length > 0) {
+        names.set(station.mac, leased);
+        this.names.set(station.mac, { name: leased, at: now });
+        continue;
+      }
+      const cached = this.names.get(station.mac);
+      if (cached !== undefined && (cached.name.length > 0 || now - cached.at < NAME_RETRY_MS)) {
+        names.set(station.mac, cached.name);
+        continue;
+      }
+      names.set(station.mac, "");
+      need.push(station);
+    }
+    if (need.length > 0) {
+      const neigh = await this.run("ip", ["neigh", "show", "dev", device]);
+      const addresses = neigh.code === 0 ? parseNeighbours(neigh.stdout) : new Map<string, string>();
+      const lookups: { station: Station; ip: string }[] = [];
+      for (const station of need) {
+        const ip = addresses.get(station.mac);
+        if (ip === undefined) this.names.set(station.mac, { name: "", at: now });
+        else lookups.push({ station, ip });
+      }
+      if (lookups.length > 0) {
+        const addr = await this.run("ip", ["-4", "addr", "show", "dev", device]);
+        const parsed = addr.code === 0 ? parseGateway(addr.stdout) : "";
+        const gateway = parsed.length > 0 ? parsed : DEFAULT_GATEWAY;
+        for (const { station, ip } of lookups) {
+          const reply = await this.run("nslookup", [ip, gateway], { timeoutMs: LOOKUP_TIMEOUT_MS });
+          const name = reply.code === 0 ? parseReverseName(reply.stdout) : "";
+          this.names.set(station.mac, { name, at: now });
+          names.set(station.mac, name);
+        }
+      }
+    }
     const clients: HotspotClient[] = stations.map((station) => ({
       mac: station.mac,
-      name: leases.get(station.mac) ?? "",
+      name: names.get(station.mac) ?? "",
       bytes: station.rx + station.tx,
       since: now - station.connectedSeconds * 1000,
     }));
