@@ -27,11 +27,13 @@ Video's edits as WebMCP tools (docs/video-tools.md), in the tools pane every app
 
 Holding the mustache over Video gives Carlos the open project: its length, its beats, what could be tightened. He edits through the tools while the person watches, as in the Browser canvas: the screen's edge in amber (Night's ground would not show), the strip saying what he is doing and where in the video, and the span he is changing marked in amber on the timeline and in the words, with his tag. Pause lets the person play the cut as it stands; Take over gives them the editor; at the end the face lists every change, who made it and the length before and after, with Undo all beside Keep. Deleting a project is the one thing that asks.
 
-- Ask: Hold the mustache over a video
-- Working: Carlos editing: the span in amber
-- Paused: Paused: play the cut
-- TakeOver: You have the editor
-- EditDone: Done: 0:48 → 0:43
+- Ask: 1 · Hold the mustache over a video
+- Fillers: 2 · Step 1: the filler words, in the words
+- Working: 3 · Step 2: a pause, on the timeline
+- Paused: 4 · Paused: play the cut
+- TakeOver: 5 · You have the editor
+- Music: 6 · Step 3: the music under the voice
+- EditDone: 7 · Done: 0:48 → 0:45
 - Undone: Undo all
 - Delete: The one thing that asks: delete
 

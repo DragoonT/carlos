@@ -88,45 +88,59 @@
       "y": 3330,
       "w": 390,
       "h": 844,
-      "title": "Hold the mustache over a video"
+      "title": "1 · Hold the mustache over a video"
     },
-    "Working.dc.html": {
+    "Fillers.dc.html": {
       "x": 510,
       "y": 3330,
       "w": 390,
       "h": 844,
-      "title": "Carlos editing: the span in amber"
+      "title": "2 · Step 1: the filler words, in the words"
     },
-    "Paused.dc.html": {
+    "Working.dc.html": {
       "x": 1020,
       "y": 3330,
       "w": 390,
       "h": 844,
-      "title": "Paused: play the cut"
+      "title": "3 · Step 2: a pause, on the timeline"
     },
-    "TakeOver.dc.html": {
+    "Paused.dc.html": {
       "x": 1530,
       "y": 3330,
       "w": 390,
       "h": 844,
-      "title": "You have the editor"
+      "title": "4 · Paused: play the cut"
     },
-    "EditDone.dc.html": {
+    "TakeOver.dc.html": {
       "x": 2040,
       "y": 3330,
       "w": 390,
       "h": 844,
-      "title": "Done: 0:48 → 0:43"
+      "title": "5 · You have the editor"
+    },
+    "Music.dc.html": {
+      "x": 2550,
+      "y": 3330,
+      "w": 390,
+      "h": 844,
+      "title": "6 · Step 3: the music under the voice"
+    },
+    "EditDone.dc.html": {
+      "x": 3060,
+      "y": 3330,
+      "w": 390,
+      "h": 844,
+      "title": "7 · Done: 0:48 → 0:45"
     },
     "Undone.dc.html": {
-      "x": 2550,
+      "x": 3570,
       "y": 3330,
       "w": 390,
       "h": 844,
       "title": "Undo all"
     },
     "Delete.dc.html": {
-      "x": 3060,
+      "x": 4080,
       "y": 3330,
       "w": 390,
       "h": 844,
@@ -134,14 +148,14 @@
     },
     "Desktop.dc.html": {
       "x": 0,
-      "y": 4790,
+      "y": 4809,
       "w": 1440,
       "h": 900,
       "title": "The pane docked in the editor"
     },
     "DesktopWorking.dc.html": {
       "x": 1560,
-      "y": 4790,
+      "y": 4809,
       "w": 1440,
       "h": 900,
       "title": "Carlos editing on the desktop"
@@ -160,9 +174,11 @@
     "Find.dc.html",
     "Changes.dc.html",
     "Ask.dc.html",
+    "Fillers.dc.html",
     "Working.dc.html",
     "Paused.dc.html",
     "TakeOver.dc.html",
+    "Music.dc.html",
     "EditDone.dc.html",
     "Undone.dc.html",
     "Delete.dc.html",
@@ -279,66 +295,78 @@
       "x": 0,
       "y": 4204,
       "w": 390,
-      "text": "Half risen over the editor, listening, with what Carlos sees: the project, its length and beats, and what it has that he could change (two filler words, three long pauses, music at full volume)."
+      "text": "Half risen over the editor, listening, with what Carlos sees: the project, its length and beats, and what it has that he could change (two filler words, three long pauses, music at full volume). The video stays in view above."
     },
-    "Working": {
+    "Fillers": {
       "x": 510,
       "y": 4204,
       "w": 390,
-      "text": "Step 1 of 3: removing “um” and “so” at 0:11. The two spans in the HTML clip are hatched in amber, the clip framed in amber, his tag above it; the edge is amber. The strip says what comes next; Pause, Take over, Stop."
+      "text": "Step 1 of 3 in the words view, where the change is: “um, so” marked in amber with his tag, the caption on the video showing the same words. The edge is amber; the strip says what comes next."
+    },
+    "Working": {
+      "x": 1020,
+      "y": 4204,
+      "w": 390,
+      "text": "Step 2 moves to the timeline, scrolled to 0:19: the pause at the start of CSS hatched in amber, the clip framed, his tag above it, the playhead on it. The video is already 0:47."
     },
     "Paused": {
-      "x": 1020,
+      "x": 1530,
       "y": 4204,
       "w": 390,
       "text": "Paused after step 2, the video already 0:46. The person plays the cut as it stands, the removed words struck in the transcript. The edge dims; Continue is the solid block."
     },
     "TakeOver": {
-      "x": 1530,
+      "x": 2040,
       "y": 4204,
       "w": 390,
       "text": "Take over: the person drags Result's end handle. The strip says Carlos waits and will read the change, so the end of the task names it."
     },
-    "EditDone": {
-      "x": 2040,
+    "Music": {
+      "x": 2550,
       "y": 4204,
       "w": 390,
-      "text": "The headline is the result in the person's terms, the length before and after. Each change on its line, the person's own trim among them. Undo all takes back Carlos's steps of this task only; Keep is the solid block."
+      "text": "After Continue, step 3 on the timeline at 0:41: the music bed framed in amber, its wave lowered where the person speaks and back up between sentences. The person's own trim is named at the end, read when they gave the editor back."
+    },
+    "EditDone": {
+      "x": 3060,
+      "y": 4204,
+      "w": 390,
+      "text": "The end, low on the screen so the video stays in view: the result in the person's terms, the length before and after, each change on its line with the person's own trim among them. Undo all takes back Carlos's steps of this task only; Keep is the solid block."
     },
     "Undone": {
-      "x": 2550,
+      "x": 3570,
       "y": 4204,
       "w": 390,
       "text": "After Undo all: back to 0:48, Carlos's three changes undone, the person's own trim and cut kept. Redo brings them back."
     },
     "Delete": {
-      "x": 3060,
+      "x": 4080,
       "y": 4204,
       "w": 390,
       "text": "Deleting a project can't be undone, so it is the one tool that asks, in Carlos's confirmation: the project, what is kept (its export in Videos), and Delete as the solid block."
     },
     "band-3": {
       "x": 0,
-      "y": 4551,
+      "y": 4570,
       "text": "On the desktop · Dec 16",
       "kind": "title1",
       "maxW": 1600
     },
     "band-3-note": {
       "x": 0,
-      "y": 4631,
+      "y": 4650,
       "w": 900,
       "text": "The desktop's editor (desktop canvas, Studio and editor) with the tools pane docked at its right. While Carlos works, the pane becomes his steps: what is done, what he is doing now, what is next, with Pause, Take over and Stop at its foot, so the person can watch the words, the stage and the timeline change beside it."
     },
     "Desktop": {
       "x": 0,
-      "y": 5720,
+      "y": 5739,
       "w": 620,
       "text": "The words at the left, the stage in the middle, the timeline under both, the tools pane docked at the right with Ask Carlos at its foot."
     },
     "DesktopWorking": {
       "x": 1560,
-      "y": 5720,
+      "y": 5739,
       "w": 620,
       "text": "The pane is Carlos's steps while he works; the words he is cutting are marked in amber, the spans hatched on the timeline, the window's edge amber."
     }
