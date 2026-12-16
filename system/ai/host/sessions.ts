@@ -60,15 +60,6 @@ interface PendingCall {
 const IDLE_MS = 600_000;
 const CALL_TIMEOUT_MS = 120_000;
 
-/**
- * A session whose agent can take a new tool list without restarting (Light's `updateTools`, which
- * also announces `notifications/tools/list_changed`). A build without it falls back to a new
- * process on the next turn.
- */
-interface UpdatableSession extends AgentSession {
-  updateTools?(tools: Tool[]): Promise<void>;
-}
-
 const toolSignature = (tools: Tool[]): string => JSON.stringify(tools.map((tool) => [tool.name, tool.inputSchema]));
 
 /** `name` with the MCP prefix an agent added removed (`mcp__phone__x` or `phone_x` become `x`). */
@@ -160,15 +151,16 @@ export class HostSessions {
   }
 
   /**
-   * Replace the session's tools. With an agent that has `updateTools` the running process takes
-   * them, keeping the conversation; without it the spec is updated and the next turn starts a new
-   * process. Unknown session answers false.
+   * Replace the session's tools. A running agent takes them through Light's `updateTools`, which
+   * announces `notifications/tools/list_changed`, keeping the conversation; a session with no
+   * process yet, or an agent without it, gets the new spec and starts a new process on its next
+   * turn. Unknown session answers false.
    */
   async updateTools(sessionId: string, tools: Tool[]): Promise<boolean> {
     const session = this.sessions.get(sessionId);
     if (session === undefined) return false;
     session.spec = { ...session.spec, tools };
-    const agent = session.agent as UpdatableSession | null;
+    const agent = session.agent;
     if (agent !== null && typeof agent.updateTools === "function") {
       await agent.updateTools(tools);
       session.stale = false;
