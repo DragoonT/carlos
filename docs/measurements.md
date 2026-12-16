@@ -562,6 +562,23 @@ runs spread over 7 MiB (363.7, 371.0, 364.5) while the flag-on ones held at 371.
 between nothing and about 7 MiB at rest here, inside the noise and not shown to be zero; the second
 run puts what there is in the renderers. To measure on the phone, where it matters.
 
+On the phone (2026-12-16, carlOS 0.6.6, Alpine's Chromium 158.0.8127.107 on arm64, 5.5 GB): a
+headless Chromium beside the running shell (the same binary, `--headless=new`, a fresh profile, a
+plain `file://` page, no tool registered), 35 s settled, the PSS of its nine processes summed, three
+runs each way, alternated. First, the feature is built in: the page sees `document.modelContext` as
+an object with `--enable-features=WebMCP` and `undefined` with it disabled.
+
+| Run | `--disable-features=WebMCP` | `--enable-features=WebMCP` |
+|---|---|---|
+| 1 | 217.4 MiB | 214.3 MiB |
+| 2 | 214.4 MiB | 214.0 MiB |
+| 3 | 213.9 MiB | 214.1 MiB |
+| Median | 214.4 MiB | 214.1 MiB |
+
+Nothing measurable: the flag costs no memory at rest on the phone. The running shell's own
+Chromium (controlled frames, the IWA, the backend's `WebMCP.enable` on each frame) was not
+restarted for this, since three restarts in two minutes bring the session's safe mode on.
+
 ## An app's tool reached in the turn that opened it (2026-12-14)
 
 `system/ai/suite`'s `en-app-tool` and `pt-app-tool` ask Carlos to open the Clock and start a five-minute
