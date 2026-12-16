@@ -195,6 +195,39 @@ describe("frame tools' schema", () => {
     assert.equal(tools.length, 1);
   });
 
+  it("offers a tool without input as an object's schema, since a model's tool list refuses any other", async () => {
+    called.length = 0;
+    const { tools, skipped } = frameTools(
+      [
+        frameTool({ name: "list_projects", inputSchema: {} }),
+        frameTool({ name: "status", inputSchema: undefined as unknown as WebMcpTool["inputSchema"] }),
+        frameTool({ name: "named", inputSchema: { properties: { slug: { type: "string" } }, required: ["slug"] } }),
+      ],
+      recordingOptions(),
+    );
+    assert.equal(skipped.length, 0);
+    assert.deepEqual(tools.map((tool) => tool.inputSchema), [
+      { type: "object", properties: {} },
+      { type: "object", properties: {} },
+      { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] },
+    ]);
+    const listed = tools[0];
+    assert.ok(listed !== undefined);
+    const outcome = await listed.run({} as Environment, {});
+    assert.equal(outcome.isError, undefined);
+    assert.equal(called[0]?.name, "list_projects");
+  });
+
+  it("leaves out a tool whose input is not an object, and keeps the others", () => {
+    const { tools, skipped } = frameTools(
+      [frameTool({ name: "shout", inputSchema: { type: "string" } as unknown as WebMcpTool["inputSchema"] }), frameTool()],
+      recordingOptions(),
+    );
+    assert.deepEqual(tools.map((tool) => tool.name), ["people__add_contact"]);
+    assert.equal(skipped[0]?.name, "people__shout");
+    assert.match(skipped[0]?.reason ?? "", /not an object/);
+  });
+
   it("refuses a wrong input without calling the frame", async () => {
     called.length = 0;
     const { tools } = frameTools([frameTool()], recordingOptions());
