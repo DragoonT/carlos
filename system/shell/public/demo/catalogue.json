@@ -1037,8 +1037,8 @@
         "media",
         "screen"
       ],
-      "version": "0.3.0",
-      "filesHash": "cacff17ddd4ea3d89e278c1c534cea307c0c1222529ba1b9752b01d2966120e7",
+      "version": "0.3.1",
+      "filesHash": "af0e2d1091204e370b4d28cff46f0a62a05e07512e807ea9fba2fde648cef367",
       "lock": null,
       "home": null,
       "source": "catalogue",
@@ -1125,7 +1125,7 @@
           "description": "Delete a project"
         }
       ],
-      "api": 6
+      "api": 7
     },
     {
       "id": "whatsapp",
