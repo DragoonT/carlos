@@ -18,6 +18,7 @@ import { findCode, parseFindResult, stepCode, stopCode } from "../lib/browser-fi
 import { parseReader, readableCode, readerCode } from "../lib/reader.js";
 import { errorPage } from "../lib/browser-errors.js";
 import { signal } from "@lightstart/light/signals";
+import { tagOf } from "../lib/frame-tag.js";
 
 /** @import { TabstripEvent } from "./carlos-browser-tabstrip.js" */
 /** @import { ToolbarEvent } from "./carlos-browser-toolbar.js" */
@@ -193,6 +194,22 @@ class BrowserApp extends View {
       const { default: settings } = await import("../controllers/settings.js");
       settings.openPage("network");
     } else if (id === "details") errorDetails.value = true;
+  }
+
+  /**
+   * Save the active tab's page as a PDF through the Browser controller, passing its frame's marker.
+   */
+  async _savePdf() {
+    const tab = browser.activeTab();
+    if (tab === null) return;
+    const frames = /** @type {{ frameFor: (id: string) => Element | null } | null} */ (/** @type {unknown} */ (this.$("carlos-browser-frames")));
+    const frame = frames === null ? null : frames.frameFor(tab.id);
+    if (frame === null) {
+      browser.pdfNotice.value = { kind: "error", text: t("browserShare.pdfNoFrame") };
+      return;
+    }
+    const title = tab.pageTitle.trim() || hostOf(tab.url) || "page";
+    await browser.printPage(tagOf(frame), title);
   }
 
   /** @param {MoreEvent} detail */
@@ -384,6 +401,7 @@ class BrowserApp extends View {
         <carlos-browser-share .open=${browser.shareOpen.value}
           @carlos-browser-share=${(/** @type {CustomEvent<ShareEvent>} */ event) => {
             if (event.detail.type === "close") browser.closeShare();
+            else if (event.detail.type === "save-pdf") void this._savePdf();
           }}></carlos-browser-share>
         ${browser.findOpen.value
           ? html`<carlos-browser-find class=${"browser-find" + (compact ? " compact" : "")} .query=${browser.findQuery.value} .count=${browser.findResult.value.count} .active=${browser.findResult.value.active}

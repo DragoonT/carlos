@@ -93,6 +93,20 @@ const validTag = (value: unknown): string | null => {
   return /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : null;
 };
 
+/**
+ * Read the shell's marker on a session's main document; anything invalid or failed is null.
+ * @param cdp the DevTools connection
+ * @param sessionId the frame's session
+ */
+export const readFrameTag = async (cdp: WebMcpCdp, sessionId: string): Promise<string | null> => {
+  try {
+    const reply = await cdp.send("Runtime.evaluate", { expression: "document.documentElement?.dataset?.carlosFrame ?? null", returnByValue: true }, sessionId);
+    return validTag(recordOf(reply["result"])["value"]);
+  } catch {
+    return null;
+  }
+};
+
 /** How long an invocation may take: 1 to 120 seconds. */
 const clampedTimeout = (ms: number): number => {
   if (!Number.isFinite(ms)) return 1000;
@@ -414,12 +428,7 @@ export class WebMcp {
   private async readTag(sessionId: string): Promise<string | null> {
     const cdp = this.cdp;
     if (cdp === null) return null;
-    try {
-      const reply = await cdp.send("Runtime.evaluate", { expression: "document.documentElement?.dataset?.carlosFrame ?? null", returnByValue: true }, sessionId);
-      return validTag(recordOf(reply["result"])["value"]);
-    } catch {
-      return null;
-    }
+    return readFrameTag(cdp, sessionId);
   }
 
   /** Keep a frame's marker and put it on the tools it holds. */

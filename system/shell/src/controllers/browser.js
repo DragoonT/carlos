@@ -110,6 +110,8 @@ class Browser extends Controller {
   libraryView = signal(/** @type {"history" | "bookmarks" | "readLater"} */ ("history"));
   moreOpen = signal(false);
   shareOpen = signal(false);
+  /** What Share says after Save as PDF: the file's name, or why it failed; null before. @type {Signal<{ kind: "saved", name: string } | { kind: "error", text: string } | null>} */
+  pdfNotice = signal(/** @type {{ kind: "saved", name: string } | { kind: "error", text: string } | null} */ (null));
   siteOpen = signal(false);
   sitePermissionsOpen = signal(false);
   downloadsOpen = signal(false);
@@ -333,11 +335,36 @@ class Browser extends Controller {
   /** Open the active tab's Share sheet, leaving the More sheet. */
   openShare() {
     this.moreOpen.value = false;
+    this.pdfNotice.value = null;
     this.shareOpen.value = true;
   }
 
   closeShare() {
     this.shareOpen.value = false;
+    this.pdfNotice.value = null;
+  }
+
+  /**
+   * Print the active tab's page (its frame's marker) to a PDF in Documents, and note the answer in
+   * Share: the file's name, or the error in plain words.
+   * @param {string} tag
+   * @param {string} title
+   * @returns {Promise<void>}
+   */
+  async printPage(tag, title) {
+    this.pdfNotice.value = null;
+    try {
+      const path = await backend().call.printPage(tag, title);
+      const text = typeof path === "string" ? path : "";
+      const name = text.slice(Math.max(text.lastIndexOf("/"), text.lastIndexOf("\\")) + 1);
+      this.pdfNotice.value = { kind: "saved", name: name.length > 0 ? name : text };
+    } catch (error) {
+      const raw = error instanceof Error ? error.message : String(error ?? "");
+      const text = raw.includes("no frame has that tag")
+        ? t("browserShare.pdfNoFrame")
+        : t("browserShare.pdfError", { reason: raw.length > 0 ? raw : t("browserShare.pdfUnknown") });
+      this.pdfNotice.value = { kind: "error", text };
+    }
   }
 
   /** Open the current tab's site permissions sheet, leaving the More and site sheets. */

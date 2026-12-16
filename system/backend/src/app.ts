@@ -22,7 +22,7 @@ import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts"
 import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
 import { Location } from "./location.ts";
 import { BridgePort, portShim } from "./port.ts";
-import { WebMcp } from "./webmcp.ts";
+import { WebMcp, readFrameTag } from "./webmcp.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 import type { GpuInfo, SystemInfo } from "../contract.ts";
 
@@ -199,6 +199,16 @@ const safeFileName = (value: string): string => {
   return name.replace(/[\u0000-\u001f\u007f]/g, "").trim();
 };
 
+/** A page title made safe for a PDF's file name, at most 80 characters. */
+const pdfBaseName = (title: string): string => {
+  const cleaned = String(title ?? "")
+    .replace(/[\u0000-\u001f\u007f\/\\:*?"<>|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const limited = Array.from(cleaned).slice(0, 80).join("").trim();
+  return limited.length > 0 ? limited : "page";
+};
+
 /** How many bytes of the blocklist one `blocklist` answer carries at most. */
 export const BLOCKLIST_PIECE = 256 * 1024;
 
@@ -247,6 +257,8 @@ export interface ChromiumAppOptions {
   flags?: string[];
   /** Where controlled frames' downloads land; defaults to `<userDataDir>/../downloads`. */
   downloads?: string;
+  /** The person's home, where saved PDFs go under Documents; defaults to `--home` or the image's home. */
+  home?: string;
   /** A hosts-format list of ad and tracker hosts; without one nothing is blocked. */
   blocklist?: string;
   /** Where blocking on or off is kept; the blocklist is empty while it is off. */
@@ -397,6 +409,7 @@ export class ChromiumApp {
   chromium: string;
   userDataDir: string;
   downloadsDir: string;
+  homeDir: string;
   flags: string[];
   iwa: boolean;
   iwaPort: number;
@@ -468,6 +481,7 @@ export class ChromiumApp {
     this.chromium = options.chromium;
     this.userDataDir = options.userDataDir;
     this.downloadsDir = options.downloads ?? join(dirname(this.userDataDir), "downloads");
+    this.homeDir = options.home ?? argValue("--home") ?? "/var/lib/carlos/home";
     this.flags = options.flags ?? [];
     this.iwa = options.iwa === true;
     this.iwaPort = options.iwaPort ?? 0;
@@ -1191,6 +1205,38 @@ export class ChromiumApp {
   }
 
   /**
+   * Print the page of the controlled frame carrying `tag` to a PDF in Documents.
+   * @param tag the shell's marker on the frame's document
+   * @param title the page's title, used for the file name
+   */
+  async printPage(tag: string, title: string): Promise<string> {
+    const cdp = this.cdp;
+    if (cdp === null) throw new Error("the browser is not started");
+    let session: string | null = null;
+    for (const id of this.webviewSessions) {
+      if ((await readFrameTag(cdp, id)) === tag) {
+        session = id;
+        break;
+      }
+    }
+    if (session === null) throw new Error("no frame has that tag");
+    const printed = await cdp.send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true }, session);
+    const data = printed["data"];
+    if (typeof data !== "string" || data.length === 0) throw new Error("the page could not be printed");
+    const dir = join(this.homeDir, "Documents");
+    mkdirSync(dir, { recursive: true });
+    const base = pdfBaseName(title);
+    let file = join(dir, base + ".pdf");
+    let suffix = 2;
+    while (existsSync(file)) {
+      file = join(dir, base + " (" + String(suffix) + ").pdf");
+      suffix += 1;
+    }
+    writeFileSync(file, Buffer.from(data, "base64"));
+    return file;
+  }
+
+  /**
    * What Chromium reports about the GPU, from SystemInfo.getInfo on the browser session (no
    * sessionId). The aux attributes name the actual GL implementation; the device strings are
    * the fallback when ANGLE has no value, and the driver fields when even those are empty.
@@ -1657,6 +1703,7 @@ export const shellService = (app: ChromiumApp): Service =>
       }),
       method("insertText", ["string"], (args) => app.insertText(args.str(0))),
       method("pressKey", ["string"], (args) => app.pressKey(args.str(0))),
+      method("printPage", ["string", "string"], (args) => app.printPage(args.str(0), args.str(1))),
       method("gpuInfo", [], () => app.gpuInfo()),
       method("systemInfo", [], () => {
         const info: SystemInfo = { hostname: hostname(), uptime: uptime(), kernel: release() };

@@ -15,7 +15,7 @@ import { hostOf } from "../lib/browser.js";
 import { choosePeople, colourForName, firstNameOf, initialOf, shareMessage } from "../lib/share.js";
 
 /** @import { ContactRow } from "../models/contact.js" */
-/** @typedef {{ type: "close" }} ShareEvent */
+/** @typedef {{ type: "close" } | { type: "save-pdf" }} ShareEvent */
 
 class BrowserShare extends View.props({
   open: T.boolean({ defaultValue: false }),
@@ -80,6 +80,10 @@ class BrowserShare extends View.props({
     this.qrOpen.value = !this.qrOpen.value;
   }
 
+  _savePdf() {
+    this.$emit("carlos-browser-share", /** @type {ShareEvent} */ ({ type: "save-pdf" }));
+  }
+
   render() {
     if (!this.open) return nothing;
     const tab = browser.activeTab();
@@ -115,11 +119,21 @@ class BrowserShare extends View.props({
             <span class="share-ci"><lc-icon name="os-qr"></lc-icon></span>
             <span>${t("browserShare.qr")}</span>
           </button>
+          <button type="button" class="share-cmd share-pdf" data-command="pdf" @click=${() => this._savePdf()}>
+            <span class="share-ci"><lc-icon name="os-download"></lc-icon></span>
+            <span>${t("browserShare.savePdf")}</span>
+          </button>
           <button type="button" class="share-cmd share-messages" data-command="messages" @click=${() => this._compose("", text)}>
             <span class="share-ci"><lc-icon name="os-message"></lc-icon></span>
             <span>${t("browserShare.messages")}</span>
           </button>
         </div>
+        ${(() => {
+          const notice = browser.pdfNotice.value;
+          if (notice === null) return nothing;
+          const status = notice.kind === "saved" ? t("browserShare.savedPdf", { name: notice.name }) : notice.text;
+          return html`<div class="share-status" role="status">${status}</div>`;
+        })()}
         ${qrSvg.length > 0
           ? html`<div class="share-qr" role="img" aria-label=${t("browserShare.qrLabel", { host })}>
               ${unsafeHTML(qrSvg)}

@@ -357,6 +357,10 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("exportFiles", () => Promise.resolve([]));
   app.handle("importData", () => Promise.resolve(true));
   app.handle("framePermission", () => Promise.resolve(undefined));
+  app.handle("printPage", (args: unknown[]) => {
+    const title = str(args, 1).replace(/[\u0000-\u001f\u007f\/\\:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80).trim() || "page";
+    return Promise.resolve("/home/demo/Documents/" + title + ".pdf");
+  });
   app.handle("locationInUse", () => Promise.resolve(undefined));
   app.handle("locateOnce", () => Promise.resolve({ latitude: -22.9, longitude: -43.2 }));
 

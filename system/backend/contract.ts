@@ -401,6 +401,8 @@ export interface Api {
   webmcpCall(frame: string, name: string, input: string, timeoutMs: number): WebMcpResult;
   /** Read the shell's marker on that frame's document now, and answer it (null when absent or invalid). */
   webmcpTag(frame: string): string | null;
+  /** Print the controlled frame whose document carries `tag` to a PDF in Documents; answers its path. */
+  printPage(tag: string, title: string): string;
   // Security: the data partition's encryption, changed through the root runner (nixos/data.nix);
   // a change answers "working" at once, and security() follows it.
   security(): SecurityState;
