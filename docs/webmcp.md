@@ -240,8 +240,9 @@ Steps 1 and 2, on 2026-12-13.
   `webmcpTools` through that function (`system/shell/src/lib/carlos-frame-tools.js`, used by
   `controllers/carlos.js`), trusting carlOS's own apps by their record's `system`; a backend that
   cannot list the tools, or takes over two seconds, leaves the turn with Carlos's own. No event
-  tells the page that a frame's tools changed: the loop asks after each call, which is enough for a
-  turn; the AI host's mid-turn update (step 3) is where such an event would be wanted.
+  told the page that a frame's tools changed then: the loop asks after each call, which is enough
+  for a turn. The backend now emits a `webmcp` event (below); the AI host's mid-turn update (step 3)
+  is where such an event is wanted.
 
 Step 3, the same day: the host models post the new list when a call changed it (`/v1/tools`, the
 sealed `/v2/tools`, `docs/ai.md`), and the host hands it to the running agent through Light's
@@ -292,6 +293,22 @@ question (`Place a call?`), a row under it says who offers it (`From Phone` for 
 apps, `From example.com, not carlOS` for a site or an untrusted app), the commit button says
 `Allow` instead of `Send` (kept for the built-in `send_message`), and the voice says both; the
 controller's `pending` keeps the tool's `source`, and the words are in both `en` and `pt`.
+
+- **Changes as events, and which tab or window a frame is** (2026-12-16): the backend emits a
+  `webmcp` event on the page's channel with `{ frame, tag, owner, count }` whenever a frame's tools
+  are added, removed, cleared by navigation or dropped with its detached session, only when
+  something changed; `count` is the frame's tools now (0 when cleared). `WebMcpTool` carries `tag`,
+  and the contract adds `webmcpTag(frame)` beside `webmcpTools` and `webmcpCall`. The tag is the
+  shell's marker on the frame's document, `document.documentElement?.dataset?.carlosFrame`: the
+  backend reads it with `Runtime.evaluate` in the frame's session (the main world) when tools are
+  added, when an event is about to be sent and on demand in `webmcpTag`, and keeps it only when it
+  is 1 to 64 characters of `[A-Za-z0-9_-]`. The shell sets it through the controlled frame's
+  `executeScript` after each load, and calls `webmcpTag` when a tool registered before the marker
+  existed. The marker only places tools under the right tab or window; the owner still comes from
+  the frame's URL, never from the page. Verified in `system/backend/test/webmcp.e2e.test.ts` with a
+  real Chromium: a marker set by `executeScript` is read, the tool is listed with that tag, the
+  `webmcp` event carries frame, tag, owner and count 1, and navigation fires it again with count 0
+  and no tag.
 
 Where the rest attaches:
 - step 4: an app's frame is already recognised by its `<id>.apps.localhost` origin, and

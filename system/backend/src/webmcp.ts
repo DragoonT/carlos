@@ -8,7 +8,7 @@
  * sends nothing, so the table is cleared on the frame's `Page.frameNavigated` and on the session's
  * detach. Annotations arrive renamed (`readOnly`, `consequential`, `untrustedContent`).
  */
-import type { WebMcpResult, WebMcpTool } from "../contract.ts";
+import type { Events, WebMcpOwner, WebMcpResult, WebMcpTool } from "../contract.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 
 /** The part of a DevTools connection this module uses. */
@@ -22,6 +22,8 @@ export interface WebMcpOptions {
   cdp?: WebMcpCdp;
   /** Where an enablement failure goes; the console otherwise. */
   log?: (text: string) => void;
+  /** Where a frame's tool list change goes; nothing when absent. */
+  emit?: (event: Events["webmcp"]) => void;
 }
 
 /** A tool invocation waiting for its `toolResponded`. */
@@ -85,6 +87,12 @@ const walkFrames = (node: unknown, into: Map<string, string>): void => {
   for (const child of children) walkFrames(child, into);
 };
 
+/** A shell marker's value when valid: 1 to 64 chars of [A-Za-z0-9_-]; null otherwise. */
+const validTag = (value: unknown): string | null => {
+  if (typeof value !== "string") return null;
+  return /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : null;
+};
+
 /** How long an invocation may take: 1 to 120 seconds. */
 const clampedTimeout = (ms: number): number => {
   if (!Number.isFinite(ms)) return 1000;
@@ -109,22 +117,30 @@ const resultOf = (params: Record<string, unknown>): WebMcpResult => {
 export class WebMcp {
   private cdp: WebMcpCdp | null;
   private log: (text: string) => void;
+  private notify: (event: Events["webmcp"]) => void;
   /** The sessions of the controlled frames this module watches. */
   private sessions = new Set<string>();
   /** Each watched frame's URL, by frame key, to name its owner. */
   private urls = new Map<string, string>();
   /** Each watched session's main frame id, from its frame tree. */
   private mainFrames = new Map<string, string>();
+  /** The shell's marker on each frame's document, by frame key. */
+  private tags = new Map<string, string | null>();
   /** The tools by frame key, then by name. */
   private table = new Map<string, Map<string, WebMcpTool>>();
   /** Invocations waiting for a response, by invocation id. */
   private pending = new Map<string, PendingInvocation>();
   /** A response that arrived before its invocation was registered (reply and event in one chunk). */
   private early = new Map<string, Record<string, unknown>>();
+  /** One ordered sequence of tag reads and events per session. */
+  private chains = new Map<string, Promise<void>>();
+  /** Bumped on reset, so a late tag read does not emit for a connection that is gone. */
+  private generation = 0;
 
   constructor(options: WebMcpOptions = {}) {
     this.cdp = options.cdp ?? null;
     this.log = options.log ?? ((text) => process.stderr.write("carlos-shell: " + text + "\n"));
+    this.notify = options.emit ?? (() => undefined);
     if (this.cdp !== null) this.bind(this.cdp);
   }
 
@@ -140,6 +156,8 @@ export class WebMcp {
 
   /** Forget every session, tool and invocation (a new connection, or the browser gone). */
   reset(): void {
+    this.generation += 1;
+    this.chains.clear();
     for (const pending of this.pending.values()) {
       clearTimeout(pending.timer);
       pending.resolve({ status: "gone", output: "", error: "the browser is gone" });
@@ -149,6 +167,7 @@ export class WebMcp {
     this.sessions.clear();
     this.urls.clear();
     this.mainFrames.clear();
+    this.tags.clear();
     this.table.clear();
   }
 
@@ -175,7 +194,17 @@ export class WebMcp {
   detach(sessionId: string): void {
     if (!this.sessions.has(sessionId)) return;
     this.sessions.delete(sessionId);
-    this.clearSession(sessionId);
+    const cleared = this.clearSession(sessionId);
+    for (const entry of cleared) this.queueEvent(sessionId, entry.key, entry.owner, 0);
+  }
+
+  /** Re-read a frame's shell marker on demand, store it and answer it. */
+  async tag(frame: string): Promise<string | null> {
+    const where = splitFrame(frame);
+    if (where === null || !this.sessions.has(where.sessionId)) return null;
+    const tag = await this.readTag(where.sessionId);
+    this.storeTag(frame, tag);
+    return tag;
   }
 
   /** The tools as they stand now. */
@@ -259,14 +288,19 @@ export class WebMcp {
     const url = frame["url"];
     if (typeof id !== "string" || typeof url !== "string") return;
     const parent = frame["parentId"];
+    const key = frameKey(sessionId, id);
     if (typeof parent !== "string") {
       // The main frame's navigation replaces every document in the session.
-      this.clearSession(sessionId);
+      const cleared = this.clearSession(sessionId);
       this.mainFrames.set(sessionId, id);
+      this.urls.set(key, url);
+      const owner = ownerFromUrl(url);
+      for (const entry of cleared) this.queueEvent(sessionId, entry.key, entry.key === key ? owner : entry.owner, 0);
     } else {
-      this.clearFrame(frameKey(sessionId, id));
+      const had = this.clearFrame(key);
+      this.urls.set(key, url);
+      if (had) this.queueEvent(sessionId, key, ownerFromUrl(url), 0);
     }
-    this.urls.set(frameKey(sessionId, id), url);
   }
 
   /** @param params a WebMCP.toolsAdded event's @param sessionId */
@@ -275,7 +309,18 @@ export class WebMcp {
     const tools = params["tools"];
     if (!Array.isArray(tools)) return;
     const add = (): void => {
-      for (const tool of tools) this.addTool(sessionId, recordOf(tool));
+      const changed = new Set<string>();
+      for (const tool of tools) {
+        const record = recordOf(tool);
+        const frameId = record["frameId"];
+        if (typeof frameId !== "string") continue;
+        const key = frameKey(sessionId, frameId);
+        if (this.addTool(sessionId, record)) changed.add(key);
+      }
+      for (const key of changed) {
+        const count = this.table.get(key)?.size ?? 0;
+        this.queueEvent(sessionId, key, this.ownerOf(key), count);
+      }
     };
     const missing = tools.some((tool) => {
       const frameId = recordOf(tool)["frameId"];
@@ -290,6 +335,7 @@ export class WebMcp {
     if (sessionId === undefined || !this.sessions.has(sessionId)) return;
     const tools = params["tools"];
     if (!Array.isArray(tools)) return;
+    const changed = new Set<string>();
     for (const tool of tools) {
       const record = recordOf(tool);
       const frameId = record["frameId"];
@@ -297,10 +343,15 @@ export class WebMcp {
       if (typeof frameId !== "string" || typeof name !== "string") continue;
       const key = frameKey(sessionId, frameId);
       const table = this.table.get(key);
-      if (table === undefined) continue;
+      if (table === undefined || !table.has(name)) continue;
       table.delete(name);
       if (table.size === 0) this.table.delete(key);
       this.settleFrame(key);
+      changed.add(key);
+    }
+    for (const key of changed) {
+      const count = this.table.get(key)?.size ?? 0;
+      this.queueEvent(sessionId, key, this.ownerOf(key), count);
     }
   }
 
@@ -324,15 +375,16 @@ export class WebMcp {
   }
 
   /** @param sessionId @param tool a Tool from toolsAdded */
-  private addTool(sessionId: string, tool: Record<string, unknown>): void {
+  private addTool(sessionId: string, tool: Record<string, unknown>): boolean {
     const frameId = tool["frameId"];
     const name = tool["name"];
-    if (typeof frameId !== "string" || typeof name !== "string" || name.length === 0) return;
+    if (typeof frameId !== "string" || typeof name !== "string" || name.length === 0) return false;
     const key = frameKey(sessionId, frameId);
     const annotations = recordOf(tool["annotations"]);
     const outputSchema = tool["outputSchema"];
     const entry: WebMcpTool = {
       frame: key,
+      tag: this.tags.get(key) ?? null,
       owner: ownerFromUrl(this.urls.get(key) ?? ""),
       name,
       title: typeof tool["title"] === "string" ? tool["title"] : name,
@@ -346,20 +398,77 @@ export class WebMcp {
       },
     };
     const table = this.table.get(key);
+    const previous = table?.get(name);
+    if (previous !== undefined && JSON.stringify(previous) === JSON.stringify(entry)) return false;
     if (table === undefined) this.table.set(key, new Map([[name, entry]]));
     else table.set(name, entry);
+    return true;
   }
 
-  /** Forget a frame's tools and answer its pending invocations as gone. */
-  private clearFrame(key: string): void {
+  /** A frame's owner from its URL, now. */
+  private ownerOf(key: string): WebMcpOwner {
+    return ownerFromUrl(this.urls.get(key) ?? "");
+  }
+
+  /** Read the shell's marker on a session's main document; anything invalid or failed is null. */
+  private async readTag(sessionId: string): Promise<string | null> {
+    const cdp = this.cdp;
+    if (cdp === null) return null;
+    try {
+      const reply = await cdp.send("Runtime.evaluate", { expression: "document.documentElement?.dataset?.carlosFrame ?? null", returnByValue: true }, sessionId);
+      return validTag(recordOf(reply["result"])["value"]);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Keep a frame's marker and put it on the tools it holds. */
+  private storeTag(key: string, tag: string | null): void {
+    this.tags.set(key, tag);
+    const table = this.table.get(key);
+    if (table === undefined) return;
+    for (const entry of table.values()) entry.tag = tag;
+  }
+
+  /** Re-read a frame's marker in order, then tell the page its tools changed. */
+  private queueEvent(sessionId: string, key: string, owner: WebMcpOwner, count: number): void {
+    const generation = this.generation;
+    const previous = this.chains.get(sessionId) ?? Promise.resolve();
+    const next = previous
+      .then(async () => {
+        if (generation !== this.generation) return;
+        const tag = await this.readTag(sessionId);
+        if (generation !== this.generation) return;
+        this.storeTag(key, tag);
+        this.notify({ frame: key, tag, owner, count });
+      })
+      .catch(() => undefined);
+    this.chains.set(sessionId, next);
+    void next.then(() => {
+      if (this.chains.get(sessionId) === next) this.chains.delete(sessionId);
+    });
+  }
+
+  /** Forget a frame's tools and answer its pending invocations as gone; true when it had tools. */
+  private clearFrame(key: string): boolean {
+    const table = this.table.get(key);
+    const had = table !== undefined && table.size > 0;
     this.table.delete(key);
+    this.tags.delete(key);
     this.settleFrame(key);
+    return had;
   }
 
-  /** Forget a session's frames, URLs and tools, and answer its pending invocations as gone. */
-  private clearSession(sessionId: string): void {
-    for (const key of [...this.table.keys()]) if (inSession(key, sessionId)) this.table.delete(key);
+  /** Forget a session's frames, URLs and tools, and answer its pending invocations as gone; answers the frames that had tools. */
+  private clearSession(sessionId: string): { key: string; owner: WebMcpOwner }[] {
+    const cleared: { key: string; owner: WebMcpOwner }[] = [];
+    for (const [key, table] of [...this.table]) {
+      if (!inSession(key, sessionId)) continue;
+      if (table.size > 0) cleared.push({ key, owner: this.ownerOf(key) });
+      this.table.delete(key);
+    }
     for (const key of [...this.urls.keys()]) if (inSession(key, sessionId)) this.urls.delete(key);
+    for (const key of [...this.tags.keys()]) if (inSession(key, sessionId)) this.tags.delete(key);
     this.mainFrames.delete(sessionId);
     for (const [id, pending] of [...this.pending]) {
       if (!inSession(pending.frame, sessionId)) continue;
@@ -367,6 +476,7 @@ export class WebMcp {
       clearTimeout(pending.timer);
       pending.resolve({ status: "gone", output: "", error: "the frame is gone" });
     }
+    return cleared;
   }
 
   /** Answer the pending invocations for one frame as gone. */
@@ -391,5 +501,7 @@ export const webmcpService = (webmcp: WebMcp): Service =>
       method("webmcpCall", ["string", "string", "string", "number"], (args) =>
         webmcp.call(args.str(0), args.str(1), args.str(2), args.num(3)),
       ),
+      method("webmcpTag", ["string"], (args) => webmcp.tag(args.str(0))),
     ],
+    events: ["webmcp"],
   });

@@ -399,6 +399,8 @@ export interface Api {
   webmcpTools(): WebMcpTool[];
   /** Run one of them; answers when it responds, fails or times out (then cancels it). */
   webmcpCall(frame: string, name: string, input: string, timeoutMs: number): WebMcpResult;
+  /** Read the shell's marker on that frame's document now, and answer it (null when absent or invalid). */
+  webmcpTag(frame: string): string | null;
   // Security: the data partition's encryption, changed through the root runner (nixos/data.nix);
   // a change answers "working" at once, and security() follows it.
   security(): SecurityState;
@@ -1389,11 +1391,20 @@ export interface AiAnswer {
   body: string;
 }
 
+/** Whom a WebMCP tool belongs to: a Light app at `<id>.apps.localhost`, or a site at its origin. */
+export interface WebMcpOwner {
+  kind: "app" | "site";
+  id: string;
+  origin: string;
+}
+
 /** A tool a controlled frame's page registered with WebMCP. */
 export interface WebMcpTool {
   /** Opaque: which frame registered it (the backend's own reference, e.g. session and frame id). */
   frame: string;
-  owner: { kind: "app" | "site"; id: string; origin: string };
+  /** The shell's marker on the frame's document, when it has one and it is valid; null otherwise. */
+  tag: string | null;
+  owner: WebMcpOwner;
   name: string;
   title: string;
   description: string;
@@ -1709,6 +1720,8 @@ export interface Events {
   open: string;
   download: DownloadEvent;
   siteNotification: SiteNotificationEvent;
+  /** A controlled frame's WebMCP tools changed: the frame, its tag, its owner and its tool count now (0 when cleared). */
+  webmcp: { frame: string; tag: string | null; owner: WebMcpOwner; count: number };
   /** The screen went off (false) or on (true): the power key or idle. */
   screen: boolean;
   /** Automatic sleep was turned off because the last sleep did not wake the device. */

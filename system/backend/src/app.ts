@@ -502,7 +502,7 @@ export class ChromiumApp {
     this.fallbackLogged = false;
     this.webviewSessions = new Set();
     this.webmcpEnabled = options.webmcp !== false;
-    this.webmcp = new WebMcp();
+    this.webmcp = new WebMcp({ emit: (event) => this.emit("webmcp", event) });
     this.location = new Location({
       log: (text) => process.stderr.write("carlos-shell: " + text + "\n"),
       frames: {

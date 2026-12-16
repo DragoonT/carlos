@@ -2142,6 +2142,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   // The demo has no controlled frames, so no page registers WebMCP tools.
   app.handle("webmcpTools", () => Promise.resolve([]));
   app.handle("webmcpCall", () => Promise.resolve({ status: "gone", output: "", error: "the demo has no frames" }));
+  app.handle("webmcpTag", () => Promise.resolve(null));
   app.handle("say", () => Promise.resolve(undefined));
   app.handle("sayStop", () => Promise.resolve(undefined));
   app.handle("voiceStatus", () => Promise.resolve({ ready: false, reason: "the demo has no voice" }));

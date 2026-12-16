@@ -86,6 +86,28 @@ window.__probe = { registered: 0, error: "" };
 </script>
 <p>site page</p>`;
 
+const TAG_PAGE = `<!doctype html><meta charset="utf-8"><title>webmcp-tagged</title>
+<script>
+window.__taggedProbe = { registered: false, error: "" };
+(async () => {
+  try {
+    while (!document.documentElement.dataset.carlosFrame) await new Promise((resolve) => setTimeout(resolve, 20));
+    await document.modelContext.registerTool({
+      name: "tagged_tool",
+      title: "Tagged tool",
+      description: "A tool in a tagged frame",
+      inputSchema: { type: "object", properties: {} },
+      annotations: { readOnlyHint: true, consequentialHint: false, untrustedContentHint: false },
+      async execute() { return "tagged"; },
+    });
+    window.__taggedProbe.registered = true;
+  } catch (error) {
+    window.__taggedProbe.error = error && error.message ? error.message : String(error);
+  }
+})();
+</script>
+<p>tagged page</p>`;
+
 const EMPTY_PAGE = `<!doctype html><meta charset="utf-8"><title>webmcp-empty</title><p>no tools</p>`;
 
 interface ProbePage {
@@ -98,8 +120,9 @@ const serveProbe = (): Promise<ProbePage> =>
     const server = createServer((request, response) => {
       const empty = request.url === "/empty";
       const site = request.url === "/site";
+      const tagged = request.url === "/tagged";
       response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-      response.end(empty ? EMPTY_PAGE : site ? SITE_PAGE : TOOL_PAGE);
+      response.end(empty ? EMPTY_PAGE : site ? SITE_PAGE : tagged ? TAG_PAGE : TOOL_PAGE);
     });
     server.on("error", reject);
     server.listen(0, "127.0.0.1", () => {
@@ -237,6 +260,105 @@ describe("WebMCP in a controlled frame", () => {
       await app.evaluate("window.__webmcpTest.remove(1)");
       const removed = await waitFor(async () => app.webmcp.tools().length === 0, 20000);
       assert.equal(removed, true, "the removed frame's tools are gone");
+    } finally {
+      if (started !== null) await stopApp(started.app, started.served);
+      await page.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reads the shell's tag marker from the frame and emits webmcp events", { timeout: 240000, skip: !existsSync(chromium) ? "no /usr/bin/chromium" : false }, async () => {
+    const root = mkdtempSync(join(tmpdir(), "carlos-webmcp-tag-"));
+    const page = await serveProbe();
+    const origin = "http://127.0.0.1:" + String(page.port);
+    let started: Awaited<ReturnType<typeof startApp>> | null = null;
+    try {
+      started = await startApp({ web: pageDir(), root });
+      const { app } = started;
+      const ready = await waitFor(async () => (await app.evaluate("typeof window.__shell === 'object'")) === true, 30000);
+      assert.equal(ready, true, "the page is up");
+      await app.evaluate(INSTALL);
+      await app.evaluate(`(() => {
+        window.__webmcpEvents = [];
+        window.__desktopPortListen((frame) => {
+          if (frame && frame.kind === "event" && frame.event === "webmcp") window.__webmcpEvents.push(frame.value);
+        });
+        return true;
+      })()`);
+
+      const cdp = app.cdp;
+      assert.ok(cdp !== null);
+      let configured = 0;
+      cdp.on("Runtime.consoleAPICalled", (params) => {
+        const args = params["args"];
+        if (!Array.isArray(args) || args.length === 0) return;
+        const first = args[0];
+        if (typeof first !== "object" || first === null) return;
+        if (params["type"] === "debug" && (first as Record<string, unknown>)["value"] === FRAME_READY) configured += 1;
+      });
+
+      await app.evaluate('window.__webmcpTest.make("persist:webmcp-tagged")');
+      assert.equal(await waitFor(async () => configured >= 1, 40000), true, "the frame was configured");
+      await app.evaluate(`(() => {
+        const frame = window.__webmcpTest.frames[0].frame;
+        window.__tagLoaded = false;
+        frame.addEventListener("loadstop", () => { window.__tagLoaded = true; });
+        return true;
+      })()`);
+      await app.evaluate(`window.__webmcpTest.go(0, ${JSON.stringify(origin + "/tagged")})`);
+      assert.equal(await waitFor(async () => (await app.evaluate("window.__tagLoaded === true")) === true, 20000), true, "the tagged page loaded");
+
+      const tag = "tab_tag-1";
+      await app.evaluate(`(() => {
+        const frame = window.__webmcpTest.frames[0].frame;
+        return Promise.resolve(frame.executeScript({ code: ${JSON.stringify("document.documentElement.dataset.carlosFrame = " + JSON.stringify(tag) + ";")} }));
+      })()`);
+
+      const listed = await waitFor(async () => app.webmcp.tools().length === 1 && app.webmcp.tools()[0]?.tag === tag, 20000);
+      assert.equal(listed, true, "the tagged frame's tool is listed with its tag");
+      const tool = app.webmcp.tools()[0];
+      assert.ok(tool);
+      assert.equal(tool.name, "tagged_tool");
+      assert.equal(tool.tag, tag);
+      assert.equal(tool.owner.kind, "site");
+      assert.equal(tool.owner.origin, origin);
+
+      const gotAdd = await waitFor(async () => {
+        const events = (await app.evaluate("window.__webmcpEvents")) as Array<Record<string, unknown>>;
+        return events.some((event) => event["frame"] === tool.frame && event["count"] === 1);
+      }, 20000);
+      assert.equal(gotAdd, true, "the webmcp event fired for the added tool");
+      const events = (await app.evaluate("window.__webmcpEvents")) as Array<Record<string, unknown>>;
+      const added = events.find((event) => event["frame"] === tool.frame && event["count"] === 1);
+      assert.deepEqual(added, {
+        frame: tool.frame,
+        tag,
+        owner: { kind: "site", id: "", origin },
+        count: 1,
+      });
+
+      const renamed = "tab_renamed-2";
+      await app.evaluate(`(() => {
+        const frame = window.__webmcpTest.frames[0].frame;
+        return Promise.resolve(frame.executeScript({ code: ${JSON.stringify("document.documentElement.dataset.carlosFrame = " + JSON.stringify(renamed) + ";")} }));
+      })()`);
+      assert.equal(await app.webmcp.tag(tool.frame), renamed);
+      assert.equal(app.webmcp.tools()[0]?.tag, renamed);
+
+      await app.evaluate(`window.__webmcpTest.go(0, ${JSON.stringify(origin + "/empty")})`);
+      const gotClear = await waitFor(async () => {
+        const list = (await app.evaluate("window.__webmcpEvents")) as Array<Record<string, unknown>>;
+        return list.some((event) => event["frame"] === tool.frame && event["count"] === 0);
+      }, 20000);
+      assert.equal(gotClear, true, "the webmcp event fired with count 0 after navigation");
+      const clearedEvents = (await app.evaluate("window.__webmcpEvents")) as Array<Record<string, unknown>>;
+      const cleared = clearedEvents.find((event) => event["frame"] === tool.frame && event["count"] === 0);
+      assert.deepEqual(cleared, {
+        frame: tool.frame,
+        tag: null,
+        owner: { kind: "site", id: "", origin },
+        count: 0,
+      });
     } finally {
       if (started !== null) await stopApp(started.app, started.served);
       await page.close();
