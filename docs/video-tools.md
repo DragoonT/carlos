@@ -29,8 +29,9 @@ editor's transport row overflows (`docs/creator-apps.md`, step 2).
 
 Every edit is an entry in the project's history, so every edit can be undone; edits change only
 the project, never a file outside it until Export. So the edits are `readOnly: false,
-consequential: false`, and, Video being carlOS's own app, they run without asking (the rule in
-`docs/webmcp.md`). What leaves the phone or deletes asks first.
+consequential: false`, and, Video being carlOS's own app (a system app since 0.3.7, shipped with
+the phone), they run without asking (the rule in `docs/webmcp.md`). What leaves the phone or
+deletes asks first.
 
 | Group | Tool | Input | What it does |
 |---|---|---|---|

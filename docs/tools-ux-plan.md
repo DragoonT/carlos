@@ -223,9 +223,10 @@ Built and committed: Steps 0 to 5 and the end tests of Step 6 on the laptop.
   Video asking for the screen on opening, the right-edge swipe dead over apps, opencode refusing
   every tool for one empty input schema, the cuts lost to an open editor's stale copy, and Undo
   all saying "Undone" when nothing was.
-- **Open**: on a phone Video is a Store app, not carlOS's own, so each edit asks and Undo all keeps
-  its steps (Carlos takes undos only from trusted apps): whether carlOS's catalogue apps are
-  trusted is the owner's decision. Also open: the request spoken rather than typed, and recorded
+- **Trust**: Video is a system app since 0.3.7, and Carlos trusts every app the person installed
+  (`docs/webmcp.md`, "Whom Carlos trusts"); run 4 edited without a confirmation and Undo all
+  restored the project byte for byte.
+- **Open**: the request spoken rather than typed, and recorded
   with carlOS's screen recording; Claude through the host (not logged in on the Mac); an app
   reinstalled while it runs keeps its old code until reopened; the stage and the project's poster
   show the library hash instead of the video's frame; Undo all's button draws over the step lines.

@@ -770,6 +770,21 @@ is reopened.
 
 DeepSeek ducked the music seven times, once per fragment the cuts made, each asking; the answer
 already covers every fragment. Undo all undid nothing: Carlos takes a step's undo only from a
-trusted app, and on the phone Video is not one, so every step was kept (the face said "Undone";
-it now says "Nothing could be undone"). Whether carlOS's own catalogue apps count as carlOS's is
-open; until then a Store app's edits ask each time and Undo all leaves them.
+trusted app, and on the phone Video was not one, so every step was kept (the face said "Undone";
+it now says "Nothing could be undone").
+
+Then Video became a system app (0.3.7, shipped with the phone) and Carlos came to trust every app
+the person installed. Run 4, the same request with carlOS `ec1b9208`:
+
+| Run 4 | |
+|---|---|
+| Carlos | "Done", 239 s, 48 steps (most of them reads and render_status while it waited), no confirmation |
+| Project after | 44.9 s: ducking, then the fillers (1.1 s) and the pauses (2 s) |
+| Render | 44.93 s (gst-discoverer), H.264 and AAC |
+| Undo all | the timeline byte for byte as before (sha256 d960da6b…), the render kept |
+| Chromium | 572 to 592 MiB while editing, 751 and 1,020 MiB while rendering |
+| Backend | 45 to 48 MiB, 88 MiB while rendering |
+| Available | 3,806 MiB at the least |
+
+The face then named 33 steps as kept (reads, render_status seventeen times, the model's own
+undo_changes); Undo all now names only what was left behind, here the render.

@@ -238,7 +238,7 @@ Steps 1 and 2, on 2026-12-13.
   every tool call, and the chat path sends the tools as they are at each round, so a tool a page
   registers after a call reaches the model on its next step. In the page, Carlos's turn reads
   `webmcpTools` through that function (`system/shell/src/lib/carlos-frame-tools.js`, used by
-  `controllers/carlos.js`), trusting carlOS's own apps by their record's `system`; a backend that
+  `controllers/carlos.js`), trusting the apps the person installed (carlOS's own among them); a backend that
   cannot list the tools, or takes over two seconds, leaves the turn with Carlos's own. No event
   told the page that a frame's tools changed then: the loop asks after each call, which is enough
   for a turn. The backend now emits a `webmcp` event (below); the AI host's mid-turn update (step 3)
@@ -312,7 +312,7 @@ controller's `pending` keeps the tool's `source`, and the words are in both `en`
 
 Where the rest attaches:
 - step 4: an app's frame is already recognised by its `<id>.apps.localhost` origin, and
-  `frameTools`'s `trusted` hook takes its record's `system` flag;
+  `frameTools`'s `trusted` hook asks whether the person installed it;
 - step 5: independent of the table;
 - step 6: only `system/backend/src/webmcp.ts` (the wire) and the pages' adapter know the API;
 - step 7: a Browser tab's tools already arrive as a site's and ask before anything but read-only.
@@ -342,10 +342,19 @@ Where the rest attaches:
 
 ### A step's undo
 
+**Whom Carlos trusts** (2026-12-16): the apps the person installed, carlOS's own and the Store's
+alike, since installing one is the person's choice to trust it. A trusted app's tools that change
+something run without asking and Carlos takes their undo; what it marks consequential still asks,
+and the person's choice for an app (read and ask, ask before everything, never) still holds. A
+site in the Browser, and an app frame that is not installed, ask before anything but a read-only
+tool. Until then only system apps were trusted, so on the phone Video from the Store asked before
+every edit and Undo all kept all of them.
+
 Carlos keeps each step's undo so Undo all and a correction can take steps back
 (`docs/browser.md`, Correcting him). A frame tool gives one by answering, beside its result,
 `"undo": { "tool": "<another of its own tools>", "input": { … } }` (Video's edits answer
-`undo_changes` since their own step). Carlos takes it only from carlOS's own apps (trusted by their
-record) and only when the named tool is not consequential, because Undo all runs it without asking
-again; a site's or an untrusted app's step is named as one that cannot be undone. Found by the
+`undo_changes` since their own step). Carlos takes it only from a trusted app and only when the
+named tool is not consequential, because Undo all runs it without asking again; a site's step is
+named as one that cannot be undone. A read, a failed step and the model's own call of the undo tool
+are neither undone nor named: they left nothing behind. Found by the
 editing test (`apps/video/test/carlos-editing.test.js`), where an app's steps had no undo at all.
