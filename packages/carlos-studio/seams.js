@@ -104,7 +104,7 @@ let snippetCache = { root: "", entries: [] };
 /** @param {string} root */
 const refreshSnippets = async (root) => {
   const dir = `${root}/${SNIPPETS_ROOT_NAME}`;
-  const entries = await files.list(dir);
+  const entries = await files.list(dir).catch(() => []);
   const out = [];
   for (const entry of entries) {
     if (entry.kind !== "file" || !entry.name.endsWith(".md")) continue;

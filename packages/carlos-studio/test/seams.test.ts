@@ -63,6 +63,19 @@ const main = async (): Promise<void> => {
   adminConfig.value = { title: "Studio test", folders: ["social"], tools: {} };
   const missing = await connectStudio();
   ok("a missing root is reported", (missing ?? "").includes("root is not set"));
+
+  // carlOS's files.list throws for a folder that is not there, as on a phone whose Videos has a
+  // project but no snippets folder (Video opened on "Studio is unavailable: no such folder").
+  const strict = new MemoryBackend();
+  const strictList = strict.list.bind(strict);
+  strict.list = async (dir: string) => {
+    if (![...strict.entries.keys()].some((path) => path.startsWith(`${dir}/`))) throw new Error("no such folder");
+    return await strictList(dir);
+  };
+  strict.entries.set("fresh/media/one/project.json", "{}");
+  configureHost({ files: strict, root: "fresh", config: { title: "Studio test", folders: ["fresh"] }, library: new MemoryLibrary(strict, "fresh") });
+  eq("a root with no snippets folder still wires Studio", String(await connectStudio()), "null");
+  eq("and lists no snippets", listUserSnippets().length, 0);
   done();
 };
 
