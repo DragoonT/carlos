@@ -1,8 +1,10 @@
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
+import hotspot from "../controllers/hotspot.js";
 import settings from "../controllers/settings.js";
 import system from "../controllers/system.js";
+import { hotspotValue } from "../lib/hotspot.js";
 import { stateWords } from "../lib/settings.js";
 import { apnSummary, mobileAdvice, mobileCaption } from "../lib/mobile.js";
 import { actionItem, checkIcon, group, item, signalIcon, toggle, valueText } from "./carlos-settings-parts.js";
@@ -35,6 +37,7 @@ class SettingsNetwork extends View {
     const wifi = settings.wifi.value;
     const mobile = settings.mobile.value;
     const network = settings.network.value;
+    const hotspotReading = hotspot.state.value;
     const compact = system.size.value === "compact";
     return html`
       ${settings.wifiError.value.length > 0 ? html`<p class="settings-error">${settings.wifiError.value}</p>` : nothing}
@@ -52,6 +55,9 @@ class SettingsNetwork extends View {
         ${group(t("settings.network.mobileGroup"), [
           item(t("settings.network.mobileData"), mobileCaption(mobile), toggle(mobile.on, t("settings.network.mobileData"), settings.mobileBusy.value, () => void settings.changeMobile())),
           mobile.problem === "no-sim" ? nothing : actionItem(t("settings.network.accessPoint"), t("settings.network.accessPointCaption"), valueText(apnSummary(mobile.apn)), () => void settings.openApn()),
+          hotspotReading !== null && hotspotReading.present === true
+            ? actionItem(t("settings.network.hotspot"), t("settings.network.hotspotCaption"), valueText(hotspotValue(hotspotReading)), () => settings.openPage("hotspot"))
+            : nothing,
         ])}
         ${mobileAdvice(mobile).length > 0 ? html`<p class="settings-note">${mobileAdvice(mobile)}</p>` : nothing}
       ` : nothing}

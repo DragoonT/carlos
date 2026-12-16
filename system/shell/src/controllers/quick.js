@@ -40,6 +40,8 @@ import { chooseEdge, edgePixels } from "../lib/quick-pull.js";
  *   tech?: string,
  *   name?: string,
  *   battery?: number,
+ *   clients?: number,
+ *   problem?: string,
  * }} Radio
  */
 
@@ -118,6 +120,12 @@ class Quick extends Controller {
     const reading = device.now("wifi");
     if (reading === null) return { present: false, on: false, connected: false, network: "" };
     return { present: reading.present, on: reading.on, connected: reading.connected, network: reading.network ?? "" };
+  });
+  /** @type {import("@lightstart/light/signals").Computed<Radio>} */
+  hotspot = computed(/** @returns {Radio} */ () => {
+    const reading = device.now("hotspot");
+    if (reading === null) return { present: false, on: false, clients: 0, problem: "" };
+    return { present: reading.present, on: reading.on, clients: reading.clients.length, problem: reading.problem };
   });
   /** @type {import("@lightstart/light/signals").Computed<Radio>} */
   mobile = computed(/** @returns {Radio} */ () => {
@@ -389,6 +397,11 @@ class Quick extends Controller {
   async toggleWifi() {
     if (!this.wifi.value.present) return;
     await this._attempt(() => act("device.setWifi", { on: !this.wifi.value.on }));
+  }
+
+  async toggleHotspot() {
+    if (!this.hotspot.value.present) return;
+    await this._attempt(() => act("device.setHotspot", { on: !this.hotspot.value.on }));
   }
 
   async toggleBluetooth() {

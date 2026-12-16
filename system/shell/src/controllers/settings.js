@@ -450,6 +450,7 @@ class Settings extends Controller {
     else if (name === "sound") await this.rereadDevice("volume");
     else if (name === "privacy") await this.rereadDevice("privacy");
     else if (name === "security") await this.loadSecurity();
+    else if (name === "hotspot") return;
     else if (name === "permissions" || name === "reset" || name === "weather" || name === "fitness") return;
     else await this.loadAbout();
   }

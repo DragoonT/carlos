@@ -6,11 +6,13 @@
  */
 import { interpolate, t } from "@lightstart/i18n";
 import { formatCount as countText, relativeTime as elapsedText } from "./locale.js";
+import { hotspotValue } from "./hotspot.js";
 /** @import { About, BluetoothState, Brightness, Display, Network, Privacy, SecurityState, Updates, Volume } from "../../../backend/contract.ts" */
+/** @import { Hotspot } from "@carlos/models/device.ts" */
 
 /**
  * @typedef {{ id: string, name: string, icon: string, tint: string, caption: string, view: string, order: number, hidden?: boolean }} Page
- * @typedef {{ network: Network | null, bluetooth: BluetoothState | null, display: Display | null, brightness: Brightness | null, sound: Volume | null, privacy: Privacy | null, security: Pick<SecurityState, "encrypted" | "unlock"> | null, updates: Updates | null, about: About | null }} SummaryState
+ * @typedef {{ network: Network | null, bluetooth: BluetoothState | null, hotspot: Hotspot | null, display: Display | null, brightness: Brightness | null, sound: Volume | null, privacy: Privacy | null, security: Pick<SecurityState, "encrypted" | "unlock"> | null, updates: Updates | null, about: About | null }} SummaryState
  * @typedef {ReadonlyArray<readonly [number | string, string, string?]>} Choices
  */
 
@@ -30,6 +32,7 @@ const tr = (key, fallback, params) => {
 export const PAGES = Object.freeze([
   { id: "network", name: "Network", icon: "globe", tint: "cobalt", caption: "What this machine is connected to, and how.", view: "carlos-settings-network", order: 1 },
   { id: "bluetooth", name: "Bluetooth", icon: "bluetooth", tint: "cobalt", caption: "What this phone pairs with, and how it is seen.", view: "carlos-settings-bluetooth", order: 1 },
+  { id: "hotspot", name: "Hotspot", icon: "hotspot", tint: "cobalt", caption: "Share this phone's mobile data with a laptop or another phone over Wi-Fi.", view: "carlos-settings-hotspot", order: 1 },
   { id: "display", name: "Display", icon: "gridview", tint: "violet", caption: "The screens and how they are laid out.", view: "carlos-settings-display", order: 2 },
   { id: "region", name: "Language & region", icon: "globe", tint: "cobalt", caption: "The interface's language, the formats of dates and times, and the time zone.", view: "carlos-settings-region", order: 2 },
   { id: "ai", name: "AI", icon: "nav-mustache", tint: "cobalt", caption: "Carlos, the computer that answers, and what may run behind the lock.", view: "carlos-settings-ai", order: 2 },
@@ -269,28 +272,33 @@ export const clampLevel = (level, min) => Math.max(min, Math.min(100, Math.round
 
 /**
  * Whether a page can be shown at all: Sound only when the machine has a speaker, Bluetooth only
- * when the machine has Bluetooth at all (an rfkill entry, hci devices or BlueZ installed).
+ * when the machine has Bluetooth at all (an rfkill entry, hci devices or BlueZ installed), and
+ * Hotspot only when the device can share one.
  * @param {string} id
  * @param {Volume | null} sound
  * @param {boolean} [bluetooth] whether the machine has Bluetooth at all
+ * @param {boolean} [hotspot] whether the device can share a hotspot at all
  * @returns {boolean}
  */
-export const pageAvailable = (id, sound, bluetooth = true) =>
+export const pageAvailable = (id, sound, bluetooth = true, hotspot = true) =>
   id === "sound"
     ? sound !== null && sound.present === true
     : id === "bluetooth"
       ? bluetooth
-      : true;
+      : id === "hotspot"
+        ? hotspot
+        : true;
 
 /**
  * The pages the nav and the list show, in their order.
  * @param {Volume | null} sound
  * @param {readonly Page[]} [pages]
  * @param {boolean} [bluetooth]
+ * @param {boolean} [hotspot]
  * @returns {Page[]}
  */
-export const visiblePages = (sound, pages = PAGES, bluetooth = true) =>
-  pages.filter((entry) => entry.hidden !== true && pageAvailable(entry.id, sound, bluetooth));
+export const visiblePages = (sound, pages = PAGES, bluetooth = true, hotspot = true) =>
+  pages.filter((entry) => entry.hidden !== true && pageAvailable(entry.id, sound, bluetooth, hotspot));
 
 /**
  * A version as a person reads it: the package release r0 is left out, any other kept.
@@ -468,6 +476,11 @@ export const summaryFor = (id, state) => {
     return connected === undefined
       ? tr("settings.summary.bluetoothOn", "On")
       : tr("settings.summary.bluetoothConnected", "Connected · {name}", { name: connected.name });
+  }
+  if (id === "hotspot") {
+    const hotspot = state.hotspot;
+    if (hotspot === null || hotspot.present !== true) return "";
+    return hotspotValue(hotspot);
   }
   if (id === "display") {
     const display = state.display;

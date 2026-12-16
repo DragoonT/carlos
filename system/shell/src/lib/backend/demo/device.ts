@@ -1,9 +1,10 @@
 /**
  * @file The demo's device: the readings the backend owns on carlOS (`@carlos/models/device.ts`)
  * with made-up values, and its actions on them, as the demo's worker serves them in a tab.
- * Airplane mode turns the radios off as on the phone.
+ * Airplane mode turns the radios off as on the phone; the hotspot shares the demo's mobile data
+ * and leaves Wi-Fi while it is on.
  */
-import type { Airplane, Brightness, DeviceActionName, DeviceReadings, MobileData, Network, Privacy, Volume, Wifi } from "@carlos/models/device.ts";
+import type { Airplane, Brightness, DeviceActionName, DeviceReadings, Hotspot, MobileData, Network, Privacy, Volume, Wifi } from "@carlos/models/device.ts";
 
 export interface DemoDevice {
   /** Every reading as it is now; a reading it does not own (the machine's form) is absent. */
@@ -26,6 +27,12 @@ const flagOf = (payload: unknown, key: string): boolean => {
   return flag;
 };
 
+/** The hotspot's password in the demo; it stays here and never in a reading. */
+let hotspotPassword = "lisbon-orange-42";
+
+/** The hotspot password the demo answers with; the one last saved when setHotspotConfig changed it. */
+export const demoHotspotPassword = (): string => hotspotPassword;
+
 /** The network of the shot machine. */
 const NETWORK: Network = {
   interfaces: [
@@ -47,6 +54,7 @@ export const createDemoDevice = (): DemoDevice => {
   let brightness: Brightness = { present: true, level: 60 };
   let volume: Volume = { present: true, level: 40, muted: false };
   let wifi: Wifi = { present: true, on: true, connected: true, network: "Home-5G" };
+  let wifiBeforeHotspot: Wifi | null = null;
   let mobile: MobileData = {
     present: true,
     on: true,
@@ -58,6 +66,23 @@ export const createDemoDevice = (): DemoDevice => {
   let privacy: Privacy = {
     blocking: true,
     hosts: 80412,
+  };
+  let hotspot: Hotspot = {
+    present: true,
+    on: false,
+    problem: "",
+    name: "Alan's carlOS",
+    autoOff: true,
+    clients: [],
+  };
+
+  const hotspotReading = (): Hotspot => {
+    const problem = mobile.problem === "no-sim" ? "no-sim" : !mobile.on ? "no-mobile-data" : "";
+    return {
+      ...hotspot,
+      problem,
+      clients: hotspot.clients.map((client) => ({ ...client })),
+    };
   };
 
   const setApn = (choice: Record<string, unknown>): void => {
@@ -80,6 +105,7 @@ export const createDemoDevice = (): DemoDevice => {
       modem: { present: true, signal: 71, tech: "4G", operator: "Claro", data: mobile.on },
       network: NETWORK,
       wifi: { ...wifi },
+      hotspot: hotspotReading(),
       mobileData: { ...mobile, carrier: { ...mobile.carrier }, apn: { ...mobile.apn } },
       airplane: { ...airplane },
       volume: { ...volume },
@@ -93,6 +119,51 @@ export const createDemoDevice = (): DemoDevice => {
       else if (name === "device.setWifi") {
         const on = flagOf(payload, "on");
         wifi = { ...wifi, on, connected: on, network: on ? "Home-5G" : "" };
+      } else if (name === "device.setHotspot") {
+        const on = flagOf(payload, "on");
+        if (on) {
+          if (mobile.problem === "no-sim") throw new Error("No SIM card");
+          if (!mobile.on) throw new Error("Mobile data is off");
+          wifiBeforeHotspot = { ...wifi };
+          const now = Date.now();
+          hotspot = {
+            present: true,
+            on: true,
+            problem: "",
+            name: hotspot.name,
+            autoOff: hotspot.autoOff,
+            clients: [
+              { mac: "02:00:00:00:01:01", name: "Ana's iPhone", bytes: 214 * 1024 * 1024, since: now - 25 * 60 * 1000 },
+              { mac: "F0:9F:C2:11:2B:7E", name: "ThinkPad-X1", bytes: 96 * 1024 * 1024, since: now - 9 * 60 * 1000 },
+            ],
+          };
+          wifi = { ...wifi, on: false, connected: false, network: "" };
+        } else {
+          hotspot = { ...hotspot, on: false, clients: [] };
+          if (wifiBeforeHotspot !== null) {
+            wifi = { ...wifiBeforeHotspot };
+            wifiBeforeHotspot = null;
+          }
+        }
+      } else if (name === "device.setHotspotConfig") {
+        const nextName = field(payload, "name");
+        const nextPassword = field(payload, "password");
+        const nextAutoOff = field(payload, "autoOff");
+        if (typeof nextName !== "string") throw new Error("The hotspot name is text");
+        const bytes = new TextEncoder().encode(nextName).length;
+        if (bytes < 1 || bytes > 32) throw new Error("The hotspot name must be 1 to 32 bytes");
+        if (nextName.trim().length === 0) throw new Error("The hotspot name cannot be blank");
+        if (typeof nextPassword !== "string") throw new Error("The hotspot password is text");
+        if (nextPassword.length > 0) {
+          if (nextPassword.length < 8 || nextPassword.length > 63) throw new Error("The hotspot password must be 8 to 63 characters");
+          for (let at = 0; at < nextPassword.length; at += 1) {
+            const code = nextPassword.charCodeAt(at);
+            if (code < 0x20 || code > 0x7e) throw new Error("The hotspot password must be printable ASCII");
+          }
+          hotspotPassword = nextPassword;
+        }
+        if (typeof nextAutoOff !== "boolean") throw new Error("autoOff is true or false");
+        hotspot = { ...hotspot, name: nextName, autoOff: nextAutoOff };
       } else if (name === "device.setMobileData") mobile = { ...mobile, on: flagOf(payload, "on") };
       else if (name === "device.setMobileApn") {
         const choice = field(payload, "choice");

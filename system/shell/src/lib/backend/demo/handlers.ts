@@ -71,6 +71,7 @@ import type {
   WorkoutSample,
   WorkoutState,
 } from "../../../../../backend/contract.ts";
+import { demoHotspotPassword } from "./device.ts";
 
 /** The catalogue file as `apps/catalogue.py` writes it: the apps and a fresh machine's defaults. */
 export interface DemoCatalogue {
@@ -1913,6 +1914,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("mobileApns", () =>
     Promise.resolve({ carrier: { ...mobileApns.carrier }, entries: mobileApns.entries.map((entry) => ({ ...entry })) }),
   );
+  app.handle("hotspotPassword", () => Promise.resolve(demoHotspotPassword()));
 
   // Settings: the display of the shot machine, updates as the image has them, and the About page
   // with the live host's own kernel and uptime.

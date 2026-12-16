@@ -195,6 +195,7 @@ class QuickView extends QuickBase {
     if (detail.type === "wifi") void quick.toggleWifi();
     else if (detail.type === "bluetooth") void quick.toggleBluetooth();
     else if (detail.type === "mobile") void quick.toggleMobile();
+    else if (detail.type === "hotspot") void quick.toggleHotspot();
     else if (detail.type === "airplane") void quick.toggleAirplane();
     else if (detail.type === "blocking") void quick.toggleBlocking();
     else if (detail.type === "quiet") notifications.setQuiet(!notifications.quiet.value);
@@ -202,6 +203,7 @@ class QuickView extends QuickBase {
     else if (detail.type === "power") void quick.power();
     else if (detail.type === "wifi-list") void quick.openSettingsPage("network");
     else if (detail.type === "bluetooth-list") void quick.openSettingsPage("bluetooth");
+    else if (detail.type === "hotspot-list") void quick.openSettingsPage("hotspot");
     else quick.openSettings();
   }
   /** @param {SliderEvent} detail */
@@ -238,7 +240,7 @@ class QuickView extends QuickBase {
           .using=${using} .actions=${true}
           @carlos-quick-head-open=${() => this._onUsing()}
           @carlos-quick-toggles=${(/** @type {CustomEvent<TogglesEvent>} */ event) => this._onToggles(event.detail)}></carlos-quick-head>
-        <carlos-quick-toggles .wifi=${quick.wifi.value} .bluetooth=${quick.bluetooth.value} .mobile=${quick.mobile.value} .airplane=${quick.airplane.value}
+        <carlos-quick-toggles .wifi=${quick.wifi.value} .bluetooth=${quick.bluetooth.value} .mobile=${quick.mobile.value} .hotspot=${quick.hotspot.value} .airplane=${quick.airplane.value}
           .blocking=${quick.blocking.value} .quiet=${notifications.quiet.value} .recording=${capture.state.value?.state === "recording"}
           .wide=${true}
           @carlos-quick-toggles=${(/** @type {CustomEvent<TogglesEvent>} */ event) => this._onToggles(event.detail)}></carlos-quick-toggles>

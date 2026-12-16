@@ -11,13 +11,14 @@ import { t } from "@lightstart/i18n";
 import quick from "../controllers/quick.js";
 import { formatCount } from "../lib/locale.js";
 
-/** @typedef {{ present: boolean, on: boolean, connected?: boolean, network?: string, carrier?: string, tech?: string, name?: string, battery?: number }} Radio */
-/** @typedef {"wifi" | "bluetooth" | "mobile" | "airplane" | "blocking" | "quiet" | "power" | "stop-recording" | "settings" | "wifi-list" | "bluetooth-list"} ToggleEventType */
+/** @typedef {{ present: boolean, on: boolean, connected?: boolean, network?: string, carrier?: string, tech?: string, name?: string, battery?: number, clients?: number }} Radio */
+/** @typedef {"wifi" | "bluetooth" | "hotspot" | "mobile" | "airplane" | "blocking" | "quiet" | "power" | "stop-recording" | "settings" | "wifi-list" | "bluetooth-list" | "hotspot-list"} ToggleEventType */
 /** @typedef {{ type: ToggleEventType }} TogglesEvent */
 
 const TogglesProps = View.props({
   wifi: /** @type {import("@lightstart/light/types").TypeDefinition<Radio>} */ (T.object({ attribute: false, defaultValue: { present: false, on: false, connected: false, network: "" } })),
   mobile: /** @type {import("@lightstart/light/types").TypeDefinition<Radio>} */ (T.object({ attribute: false, defaultValue: { present: false, on: false, carrier: "", tech: "" } })),
+  hotspot: /** @type {import("@lightstart/light/types").TypeDefinition<Radio>} */ (T.object({ attribute: false, defaultValue: { present: false, on: false, clients: 0 } })),
   airplane: /** @type {import("@lightstart/light/types").TypeDefinition<Radio>} */ (T.object({ attribute: false, defaultValue: { present: false, on: false } })),
   bluetooth: /** @type {import("@lightstart/light/types").TypeDefinition<Radio>} */ (T.object({ attribute: false, defaultValue: { present: false, on: false, connected: false, name: "", battery: -1 } })),
   blocking: T.boolean({ defaultValue: false }),
@@ -39,6 +40,7 @@ class QuickToggles extends TogglesProps {
       const state = (on) => on ? t("shell.quick.on") : t("shell.quick.off");
       /** @param {Radio} entry @returns {string} */
       const wifiDetail = (entry) => {
+        if (this.hotspot.on) return t("shell.quick.wifiOffWhileSharing");
         if (!entry.on) return state(false);
         const network = entry.network ?? "";
         return entry.connected === true && network.length > 0 ? network : state(true);
@@ -60,6 +62,13 @@ class QuickToggles extends TogglesProps {
         const parts = [entry.carrier ?? "", entry.tech ?? ""].filter((part) => part.length > 0);
         return parts.length > 0 ? parts.join(" · ") : state(true);
       };
+      /** @param {Radio} entry @returns {string} */
+      const hotspotDetail = (entry) => {
+        if (!entry.on) return state(false);
+        const count = entry.clients ?? 0;
+        if (count <= 0) return state(true);
+        return count === 1 ? t("shell.quick.hotspotDevice") : t("shell.quick.hotspotDevices", { count: formatCount(count) });
+      };
       const blockedToday = quick.blockedToday.value;
       const blockingDetail = () => {
         if (!this.blocking) return state(false);
@@ -74,6 +83,8 @@ class QuickToggles extends TogglesProps {
           @toggle=${() => this._toggle("bluetooth")} @hold=${() => this._toggle("bluetooth-list")}></carlos-quick-toggle>` : nothing}
         ${this.mobile.present ? html`<carlos-quick-toggle icon="os-mobile" .label=${t("shell.quick.mobile")} .detail=${mobileDetail(this.mobile)} ?on=${this.mobile.on}
           @toggle=${() => this._toggle("mobile")}></carlos-quick-toggle>` : nothing}
+        ${this.hotspot.present ? html`<carlos-quick-toggle icon="os-hotspot" .label=${t("shell.quick.hotspot")} .detail=${hotspotDetail(this.hotspot)} ?on=${this.hotspot.on}
+          @toggle=${() => this._toggle("hotspot")} @hold=${() => this._toggle("hotspot-list")}></carlos-quick-toggle>` : nothing}
         ${this.airplane.present ? html`<carlos-quick-toggle icon="os-plane" .label=${t("shell.quick.airplane")} .detail=${state(this.airplane.on)} ?on=${this.airplane.on}
           @toggle=${() => this._toggle("airplane")}></carlos-quick-toggle>` : nothing}
         <carlos-quick-toggle icon="os-shield" .label=${t("shell.quick.blocking")} .detail=${blockingDetail()} ?on=${this.blocking}
@@ -91,6 +102,8 @@ class QuickToggles extends TogglesProps {
         @toggle=${() => this._toggle("bluetooth")} @hold=${() => this._toggle("bluetooth-list")}></carlos-quick-toggle>` : nothing}
       ${this.mobile.present ? html`<carlos-quick-toggle icon="os-mobile" .label=${t("shell.quick.mobile")} ?on=${this.mobile.on}
         @toggle=${() => this._toggle("mobile")}></carlos-quick-toggle>` : nothing}
+      ${this.hotspot.present ? html`<carlos-quick-toggle icon="os-hotspot" .label=${t("shell.quick.hotspot")} ?on=${this.hotspot.on}
+        @toggle=${() => this._toggle("hotspot")} @hold=${() => this._toggle("hotspot-list")}></carlos-quick-toggle>` : nothing}
       ${this.airplane.present ? html`<carlos-quick-toggle icon="os-plane" .label=${t("shell.quick.airplane")} ?on=${this.airplane.on}
         @toggle=${() => this._toggle("airplane")}></carlos-quick-toggle>` : nothing}
       <carlos-quick-toggle icon="os-shield" .label=${t("shell.quick.blocking")} ?on=${this.blocking}

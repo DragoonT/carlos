@@ -1,0 +1,98 @@
+/* Hotspot: the Settings › Hotspot page, its Share and Change sheets, and the Network row's mark. */
+
+:where(carlos-settings-hotspot, carlos-settings-hotspot *) .settings-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-note {
+  margin: 14px 20px 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-action {
+  display: flex;
+  padding: 14px 20px 0;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-action lc-button {
+  flex: 1;
+  justify-content: center;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *) lc-input.hotspot-name {
+  min-width: 160px;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *) lc-list-row.hotspot-client {
+  width: 100%;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *) carlos-sheet {
+  --carlos-sheet-z-index: 70;
+  --carlos-sheet-align: flex-end;
+  --carlos-sheet-width: 100%;
+  --carlos-sheet-max-width: 100%;
+  --carlos-sheet-max-height: 100%;
+  --carlos-sheet-margin: 0;
+  --carlos-sheet-padding: 10px 20px calc(var(--layout-navbar-clear) + 16px);
+  --carlos-sheet-padding-compact: 10px 20px calc(var(--layout-navbar-clear) + 16px);
+  --carlos-sheet-grip-display: block;
+  --carlos-sheet-grip-margin: 0 auto 2px;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-sheet .settings-error {
+  margin: 0;
+  color: var(--color-danger);
+  font: var(--font-caption);
+}
+/* A camera reads dark modules on white best, whatever the theme: the code keeps paper's colours. */
+:where(carlos-settings-hotspot, carlos-settings-hotspot *) {
+  --carlos-hotspot-qr-paper: #fff;
+  --carlos-hotspot-qr-ink: #111;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-qr {
+  display: block;
+  box-sizing: content-box;
+  width: 200px;
+  height: 200px;
+  margin: 12px auto;
+  padding: 12px;
+  background: var(--carlos-hotspot-qr-paper);
+  color: var(--carlos-hotspot-qr-ink);
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-qr path {
+  stroke: none;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-join {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  padding: 10px 0;
+  font: var(--font-body);
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-join span {
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-join b {
+  color: var(--text-color);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-sheet-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *) lc-input.hotspot-password {
+  display: block;
+  width: 100%;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-sheet-row {
+  display: flex;
+  justify-content: flex-start;
+}
+:where(carlos-settings-hotspot, carlos-settings-hotspot *).hotspot-share {
+  margin-top: 20px;
+}

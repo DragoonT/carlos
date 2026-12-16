@@ -223,6 +223,7 @@ test("a list summary is built from what the page knows", () => {
   const state = {
     network: { interfaces: [{ name: "enp0s2", kind: "wired", state: "routable", mac: "", addresses: [], gateway: "", method: "" }], dns: [], online: true },
     bluetooth: null,
+    hotspot: null,
     display: { outputs: [{ name: "Virtual-1", description: "", current: { width: 1920, height: 1200, refresh: 60 }, modes: [], scale: 1 }] },
     brightness: { present: true, level: 60 },
     sound: { present: true, level: 40, muted: false },
