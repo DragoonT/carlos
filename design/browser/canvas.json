@@ -1,0 +1,610 @@
+{
+  "v": 3,
+  "title": "carlOS · the Browser, and every app's tools",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Page.dc.html": {
+      "x": 0,
+      "y": 296,
+      "w": 390,
+      "h": 844,
+      "title": "A site with tools: the wrench in the address, the handle on the edge"
+    },
+    "Article.dc.html": {
+      "x": 510,
+      "y": 296,
+      "w": 390,
+      "h": 844,
+      "title": "A site without tools: Reader instead"
+    },
+    "More.dc.html": {
+      "x": 1020,
+      "y": 296,
+      "w": 390,
+      "h": 844,
+      "title": "More: twelve commands, install, zoom"
+    },
+    "Find.dc.html": {
+      "x": 1530,
+      "y": 296,
+      "w": 390,
+      "h": 844,
+      "title": "Find in page"
+    },
+    "Reader.dc.html": {
+      "x": 2040,
+      "y": 296,
+      "w": 390,
+      "h": 844,
+      "title": "Reader, with Listen"
+    },
+    "Share.dc.html": {
+      "x": 2550,
+      "y": 296,
+      "w": 390,
+      "h": 844,
+      "title": "Share"
+    },
+    "Start.dc.html": {
+      "x": 0,
+      "y": 1870,
+      "w": 390,
+      "h": 844,
+      "title": "A new tab: the field, your sites, read later"
+    },
+    "Tabs.dc.html": {
+      "x": 510,
+      "y": 1870,
+      "w": 390,
+      "h": 844,
+      "title": "Tabs: cards, private, downloads"
+    },
+    "Private.dc.html": {
+      "x": 1020,
+      "y": 1870,
+      "w": 390,
+      "h": 844,
+      "title": "Private tabs, drawn inverted"
+    },
+    "Library.dc.html": {
+      "x": 1530,
+      "y": 1870,
+      "w": 390,
+      "h": 844,
+      "title": "History, bookmarks, read later"
+    },
+    "Site.dc.html": {
+      "x": 0,
+      "y": 3387,
+      "w": 390,
+      "h": 844,
+      "title": "The site sheet, from the lock"
+    },
+    "CarlosSite.dc.html": {
+      "x": 510,
+      "y": 3387,
+      "w": 390,
+      "h": 844,
+      "title": "Carlos and this site's tools"
+    },
+    "Ran.dc.html": {
+      "x": 1020,
+      "y": 3387,
+      "w": 390,
+      "h": 844,
+      "title": "What ran here"
+    },
+    "Offline.dc.html": {
+      "x": 1530,
+      "y": 3387,
+      "w": 390,
+      "h": 844,
+      "title": "Offline"
+    },
+    "Certificate.dc.html": {
+      "x": 2040,
+      "y": 3387,
+      "w": 390,
+      "h": 844,
+      "title": "A certificate that is wrong"
+    },
+    "Swipe.dc.html": {
+      "x": 0,
+      "y": 4980,
+      "w": 390,
+      "h": 844,
+      "title": "The swipe in from the right edge"
+    },
+    "Pane.dc.html": {
+      "x": 510,
+      "y": 4980,
+      "w": 390,
+      "h": 844,
+      "title": "The pane: largo.rio's tools"
+    },
+    "Run.dc.html": {
+      "x": 1020,
+      "y": 4980,
+      "w": 390,
+      "h": 844,
+      "title": "Running a tool by hand: the form"
+    },
+    "Result.dc.html": {
+      "x": 1530,
+      "y": 4980,
+      "w": 390,
+      "h": 844,
+      "title": "The answer"
+    },
+    "Raw.dc.html": {
+      "x": 2040,
+      "y": 4980,
+      "w": 390,
+      "h": 844,
+      "title": "The site's raw answer"
+    },
+    "Book.dc.html": {
+      "x": 2550,
+      "y": 4980,
+      "w": 390,
+      "h": 844,
+      "title": "A tool that changes something, run by hand"
+    },
+    "Error.dc.html": {
+      "x": 3060,
+      "y": 4980,
+      "w": 390,
+      "h": 844,
+      "title": "A tool that did not answer"
+    },
+    "AppPane.dc.html": {
+      "x": 3570,
+      "y": 4980,
+      "w": 390,
+      "h": 844,
+      "title": "Over carlOS's own app: People"
+    },
+    "NoTools.dc.html": {
+      "x": 4080,
+      "y": 4980,
+      "w": 390,
+      "h": 844,
+      "title": "A site with no tools"
+    },
+    "AskSite.dc.html": {
+      "x": 0,
+      "y": 6497,
+      "w": 390,
+      "h": 844,
+      "title": "Hold the mustache over a site"
+    },
+    "AnswerPage.dc.html": {
+      "x": 510,
+      "y": 6497,
+      "w": 390,
+      "h": 844,
+      "title": "An answer from the page"
+    },
+    "Steps.dc.html": {
+      "x": 1020,
+      "y": 6497,
+      "w": 390,
+      "h": 844,
+      "title": "Working through the site's tools"
+    },
+    "ConfirmSite.dc.html": {
+      "x": 1530,
+      "y": 6497,
+      "w": 390,
+      "h": 844,
+      "title": "The site's confirmation"
+    },
+    "Driving.dc.html": {
+      "x": 0,
+      "y": 8033,
+      "w": 390,
+      "h": 844,
+      "title": "Carlos working: the edge, the strip, the tag"
+    },
+    "Paused.dc.html": {
+      "x": 510,
+      "y": 8033,
+      "w": 390,
+      "h": 844,
+      "title": "Paused"
+    },
+    "TakeOver.dc.html": {
+      "x": 1020,
+      "y": 8033,
+      "w": 390,
+      "h": 844,
+      "title": "You have the page"
+    },
+    "TellHim.dc.html": {
+      "x": 1530,
+      "y": 8033,
+      "w": 390,
+      "h": 844,
+      "title": "Telling him something while paused"
+    },
+    "WorkDone.dc.html": {
+      "x": 2040,
+      "y": 8033,
+      "w": 390,
+      "h": 844,
+      "title": "Done: what happened, and who did what"
+    },
+    "Stopped.dc.html": {
+      "x": 2550,
+      "y": 8033,
+      "w": 390,
+      "h": 844,
+      "title": "Stopped"
+    },
+    "DesktopPane.dc.html": {
+      "x": 0,
+      "y": 9493,
+      "w": 1440,
+      "h": 900,
+      "title": "The pane docked in the window"
+    },
+    "DesktopDriving.dc.html": {
+      "x": 1560,
+      "y": 9493,
+      "w": 1440,
+      "h": 900,
+      "title": "Carlos at work on the desktop"
+    }
+  },
+  "order": [
+    "Page.dc.html",
+    "Article.dc.html",
+    "More.dc.html",
+    "Find.dc.html",
+    "Reader.dc.html",
+    "Share.dc.html",
+    "Start.dc.html",
+    "Tabs.dc.html",
+    "Private.dc.html",
+    "Library.dc.html",
+    "Site.dc.html",
+    "CarlosSite.dc.html",
+    "Ran.dc.html",
+    "Offline.dc.html",
+    "Certificate.dc.html",
+    "Swipe.dc.html",
+    "Pane.dc.html",
+    "Run.dc.html",
+    "Result.dc.html",
+    "Raw.dc.html",
+    "Book.dc.html",
+    "Error.dc.html",
+    "AppPane.dc.html",
+    "NoTools.dc.html",
+    "AskSite.dc.html",
+    "AnswerPage.dc.html",
+    "Steps.dc.html",
+    "ConfirmSite.dc.html",
+    "Driving.dc.html",
+    "Paused.dc.html",
+    "TakeOver.dc.html",
+    "TellHim.dc.html",
+    "WorkDone.dc.html",
+    "Stopped.dc.html",
+    "DesktopPane.dc.html",
+    "DesktopDriving.dc.html"
+  ],
+  "notes": {
+    "band-0": {
+      "x": 0,
+      "y": 0,
+      "text": "The page · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-0-note": {
+      "x": 0,
+      "y": 80,
+      "w": 900,
+      "text": "The Browser redrawn in the look the phone wears (Cobalt here), the page taking everything but the status bar and the address. The address stays at the bottom under the thumb, in the ground's colour: Back, the field, the tab counter, More. The field holds what the site is: the lock, the host, and two marks, the site's tools (the wrench and how many, the one solid mark, since it is something to use) and what was blocked (the shield and the count, quiet). An article adds Reader. More is a sheet of twelve commands in four columns, then Install as an app when the site can be one, and the zoom. Find in page, Reader with Listen, and Share are the features a browser used all day needs and the old one lacked."
+    },
+    "Page": {
+      "x": 0,
+      "y": 1170,
+      "w": 390,
+      "text": "largo.rio registered three WebMCP tools as it loaded, so the address shows the wrench with 3, solid in the ink, and the right edge shows the handle for three seconds: a short bar in the ground's colour, the hint that a swipe in from that edge opens the tools. The wrench opens the same pane. A site with none shows neither."
+    },
+    "Article": {
+      "x": 510,
+      "y": 1170,
+      "w": 390,
+      "text": "An article with no tools: the address has no wrench and no handle, only Reader (the open book) and the 23 things blocked. Reader appears when the page is an article."
+    },
+    "More": {
+      "x": 1020,
+      "y": 1170,
+      "w": 390,
+      "text": "More is a sheet in the layer's colour, the site's name and title at its head. Four columns of commands, each a square and a word: New tab, Private tab, Find in page, Share; Bookmark, Read later, Tools, Add to Start; Desktop site, Save as PDF, Downloads, History. Under them Install as an app, offered because largo.rio has a manifest (the Store's own sites are offered from the Store), and the zoom as a row of its own."
+    },
+    "Find": {
+      "x": 1530,
+      "y": 1170,
+      "w": 390,
+      "text": "Find in page sits on the keyboard: the field with what is typed, the count (1 of 1), next and previous, and close. Matches are marked in the page in yellow, the current one in orange, and the page scrolls to it."
+    },
+    "Reader": {
+      "x": 2040,
+      "y": 1170,
+      "w": 390,
+      "text": "Reader is the article in carlOS's type on the ground: the site and Reader in the eyebrow, the headline in the light face, the author and the reading time, the pictures kept, the body at 18 px. At the foot, the text size and Listen, which has Carlos's voice read it aloud (the voice chosen in Settings › AI). The page's ads and boxes are gone."
+    },
+    "Share": {
+      "x": 2550,
+      "y": 1170,
+      "w": 390,
+      "text": "Share sends the page to a person first: the four people messaged most, in their avatar colours, then Copy link, a QR code to show another phone, Save as PDF (to Files › Documents) and Messages. The sheet names what is shared."
+    },
+    "band-1": {
+      "x": 0,
+      "y": 1593,
+      "text": "Tabs, the start page, the library · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-1-note": {
+      "x": 0,
+      "y": 1673,
+      "w": 900,
+      "text": "A new tab is the start page: the field, the person's sites as squares (the same pins Start can hold), and what was saved to read later. The tabs page keeps its cards and gains two pivots, private and downloads; a tab whose site has tools says how many, so the person knows where Carlos could help. Private tabs are drawn inverted, the ink as the ground, so a private page is never mistaken for a normal one. Bookmarks, read later and history are one place with three pivots and one search."
+    },
+    "Start": {
+      "x": 0,
+      "y": 2744,
+      "w": 390,
+      "text": "The start page is a place, not a grid of ads: the field (search or an address), the person's own sites as squares in the site's colour with its letter (Add makes one from the page open), and Read later, the next two articles saved with their reading times."
+    },
+    "Tabs": {
+      "x": 510,
+      "y": 2744,
+      "w": 390,
+      "text": "The tabs keep their cards, two columns of live pictures with the title and close. A card whose site has tools says so under its picture (3 tools), so the person can see where Carlos can work. People's card is carlOS's app open in a tab. New tab is the one solid block."
+    },
+    "Private": {
+      "x": 1020,
+      "y": 2744,
+      "w": 390,
+      "text": "The private pivot inverts the ground: cream with cobalt words, and the address bar of a private tab inverts the same way, so the person always knows. The page says plainly what is not kept, what is (downloads), and that Carlos neither sees private tabs nor is offered their sites' tools."
+    },
+    "Library": {
+      "x": 1530,
+      "y": 2744,
+      "w": 390,
+      "text": "One place for what was kept: history, bookmarks and read later as pivots, the one open first as Metro scrolls it, and one search over all three. History groups by day, each row the site's mark, the page's title, the host and the time; a site that has tools says how many. Clear history is at the foot, by the hour or all."
+    },
+    "band-2": {
+      "x": 0,
+      "y": 3129,
+      "text": "The site · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-2-note": {
+      "x": 0,
+      "y": 3209,
+      "w": 900,
+      "text": "The lock opens the site sheet: who the site is and whether the connection is private, then a row for each thing the site holds or was given, each with its one action. The tools come first because they are what the person can do with the site; Carlos's permission for this site follows. A page that cannot load says what happened and what to do, in carlOS's words on the ground, never the engine's error codes."
+    },
+    "Site": {
+      "x": 0,
+      "y": 4261,
+      "w": 390,
+      "text": "The site's name, the connection in a line (private, the certificate's issuer). Rows: 3 tools (Show opens the pane), Carlos and this site (how he may use them), Location (allowed while open, Change), 9 blocked (from 3 companies), 2.1 MB stored (Clear), Install as an app. Nothing here is a toggle that does not say what it changes."
+    },
+    "CarlosSite": {
+      "x": 510,
+      "y": 4261,
+      "w": 390,
+      "text": "One choice per site, as a radio group: read without asking (the default, the rule carlOS already follows: a read-only tool runs, anything that changes asks), ask before everything, or never offer this site's tools to Carlos. Running a tool by hand is always the person's own. Private tabs never offer tools to Carlos."
+    },
+    "Ran": {
+      "x": 1020,
+      "y": 4261,
+      "w": 390,
+      "text": "Every tool run on the site, by the person or by Carlos, with the time and what it answered, kept 30 days and cleared from here. Nothing Carlos does in a site happens out of sight."
+    },
+    "Offline": {
+      "x": 1530,
+      "y": 4261,
+      "w": 390,
+      "text": "Offline says why in the phone's own terms (Wi-Fi is off, no signal), offers Try again and the Wi-Fi settings, and points to a page saved for reading offline."
+    },
+    "Certificate": {
+      "x": 2040,
+      "y": 4261,
+      "w": 390,
+      "text": "A certificate made for another name: the page says what it means for the person (someone could read what you send) and that nothing was sent, with Go back as the solid block and Details as a word. There is no Proceed button on the first screen."
+    },
+    "band-3": {
+      "x": 0,
+      "y": 4646,
+      "text": "The tools pane · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-3-note": {
+      "x": 0,
+      "y": 4726,
+      "w": 900,
+      "text": "One surface for every app's and site's tools, opened by a swipe in from the right edge over any app: a site in the Browser, a site installed from the Store, carlOS's own apps. carlOS goes back with the bar's Back, so the edges are free; the swipe starts in the outer 16 px only, so a page's carousels keep their swipes. The pane comes from that edge in the layer's colour, over a strip of the app it belongs to. It names the app or site and says whether it is carlOS's own; each tool is listed by its own title, its description in quotes as the site's words, and what it does in carlOS's words (reads only; changes something; asks you first, in amber). A tool runs by hand from a form drawn from its schema, its button named for the tool, and the answer comes back as lines, with the raw answer behind a toggle. At the pane's foot, Ask Carlos: two suggestions made from the tools, and the field."
+    },
+    "Swipe": {
+      "x": 0,
+      "y": 5854,
+      "w": 390,
+      "text": "The handle grows under the finger as it moves in from the edge, and the pane follows the finger (the finger leads, Principles). Released past a third of the way, it opens; before, it goes back."
+    },
+    "Pane": {
+      "x": 510,
+      "y": 5854,
+      "w": 390,
+      "text": "largo.rio, a website and not carlOS, three tools. Check availability and Today's menu read only; Book a table changes something and asks first, in amber. What ran here lists the last run. At the foot, Ask Carlos: Check a table for 2 tonight, What's vegetarian today?, and the field, which raises Carlos's face with this site as his context."
+    },
+    "Run": {
+      "x": 1020,
+      "y": 5854,
+      "w": 390,
+      "text": "Check availability's input, drawn from its JSON Schema: a date as a choice, the time as a field with the site's own hint, the party as a stepper; each says whether it is required. The button is named for the tool (Check), and the line beside it says it reads only and runs on largo.rio. The page stays visible to the left."
+    },
+    "Result": {
+      "x": 1530,
+      "y": 5854,
+      "w": 390,
+      "text": "The answer as lines: three free tables, each a time and where. The tool's own name, what was asked and how long it took sit under the headline. The site's raw answer is a row that opens. Book 20:00 is the next tool, filled from this answer; Ask Carlos takes the answer to him."
+    },
+    "Raw": {
+      "x": 2040,
+      "y": 5854,
+      "w": 390,
+      "text": "Opened, the raw answer is the site's JSON, monospaced, with Copy. For a person who wants to see exactly what the site said, and for whoever builds the site."
+    },
+    "Book": {
+      "x": 2550,
+      "y": 5854,
+      "w": 390,
+      "text": "Book a table changes something, so the form says what leaves the phone: the name comes from the person's card in People, the number too, and the line by the button says both go to largo.rio. Tapping Book the table is the person's own decision, so nothing asks again."
+    },
+    "Error": {
+      "x": 3060,
+      "y": 5854,
+      "w": 390,
+      "text": "A timeout in plain words, what it means (nothing was booked, the page still works), Try again as the solid block and Close."
+    },
+    "AppPane": {
+      "x": 3570,
+      "y": 5854,
+      "w": 390,
+      "text": "The same swipe over People opens People's tools: carlOS's own app, two tools, the descriptions in quotes as the app's words. Add a person changes something but does not ask first, being carlOS's own app; Carlos's rule is the same as for sites, read from the app's record."
+    },
+    "NoTools": {
+      "x": 4080,
+      "y": 5854,
+      "w": 390,
+      "text": "Over a site that offers none, the pane says so and what is left: Carlos can still read the page, and Reader shows it as text. Ask Carlos stays, with suggestions made from the page (Summarise this article)."
+    },
+    "band-4": {
+      "x": 0,
+      "y": 6239,
+      "text": "Carlos with the site · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-4-note": {
+      "x": 0,
+      "y": 6319,
+      "w": 900,
+      "text": "Holding the mustache over a page makes the page and its tools Carlos's context: his eyebrow names the site, and the face shows what he sees there before he is asked. He answers questions about the page from its text, read as the site's words and never as instructions; he works through the site's tools in steps, each a line; and anything that changes something stops on the site's own confirmation, which says it comes from largo.rio and not carlOS, and what leaves the phone."
+    },
+    "AskSite": {
+      "x": 0,
+      "y": 7371,
+      "w": 390,
+      "text": "Half risen over the page, Listening with the voice's ticks, and two lines of context: what this page is, and its tools. The eyebrow says Carlos · largo.rio."
+    },
+    "AnswerPage": {
+      "x": 510,
+      "y": 7371,
+      "w": 390,
+      "text": "A question about the page answered from it: the two vegetarian mains with their prices, and where the answer came from (today's menu, the site's own words). The note says what the safety rule is: the page's words are data. Book a table is offered as the next step, a word, not a block."
+    },
+    "Steps": {
+      "x": 1020,
+      "y": 7371,
+      "w": 390,
+      "text": "Carlos's steps, as in the AI canvas: what was said, what he checked (three times), what he picked and why, and the booking waiting for the person."
+    },
+    "ConfirmSite": {
+      "x": 1530,
+      "y": 7371,
+      "w": 390,
+      "text": "The confirmation as built in the shell: the tool's own title as the question, From largo.rio, not carlOS, and every field that will be sent. The note names what leaves the phone. Allow is the solid block; Change goes back to Carlos."
+    },
+    "band-5": {
+      "x": 0,
+      "y": 7737,
+      "text": "Carlos at work, you watching · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-5-note": {
+      "x": 0,
+      "y": 7817,
+      "w": 900,
+      "text": "When Carlos operates the phone, the person sees it happen and stays in charge. The screen's edge turns the ground's colour for as long as he acts, and the address gives way to a strip that says what he is doing now, where, and which step. Where he acts in the page, a small Carlos tag marks the field. Pause lets the step under way finish and holds; Take over gives the page to the person's fingers while he waits, and Continue gives it back, Carlos reading what changed; holding the mustache while paused tells him something to add to the task; Stop ends it at once, and the face says what was done and what was not. The edge dims while paused, so the state reads from across a table."
+    },
+    "Driving": {
+      "x": 0,
+      "y": 8907,
+      "w": 390,
+      "text": "Step 2: Setting the time to 20:00, the field marked on the page with the Carlos tag. The strip: Carlos · largo.rio, what he is doing, the steps so far; Pause, Take over and Stop, all words, Stop at the end."
+    },
+    "Paused": {
+      "x": 510,
+      "y": 8907,
+      "w": 390,
+      "text": "Paused after step 3, with what it found. The edge dims to the third ink. The strip says how to tell him something (hold the mustache) and offers Take over, Stop and Continue, the solid block."
+    },
+    "TakeOver": {
+      "x": 1020,
+      "y": 8907,
+      "w": 390,
+      "text": "Take over: the person taps 21:15 instead. The strip says Carlos waits and that he will read what changed. Continue is the solid block."
+    },
+    "TellHim": {
+      "x": 1530,
+      "y": 8907,
+      "w": 390,
+      "text": "Holding the mustache while paused raises the face half way, over the paused page: the task as it stands, and what is being added, as it is heard."
+    },
+    "WorkDone": {
+      "x": 2040,
+      "y": 8907,
+      "w": 390,
+      "text": "The end says what was done and by whom: what he checked, what the person changed (the time), what the person added (only the terrace), the booking with its code, and that the site sent an SMS."
+    },
+    "Stopped": {
+      "x": 2550,
+      "y": 8907,
+      "w": 390,
+      "text": "Stop ends at once: what was done (checked) and what was not (nothing booked), the page left where he was, and Start again."
+    },
+    "band-6": {
+      "x": 0,
+      "y": 9254,
+      "text": "On the desktop · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-6-note": {
+      "x": 0,
+      "y": 9334,
+      "w": 900,
+      "text": "At the desktop's size the tools pane docks at the window's right instead of covering the page, opened from the wrench in the address or the title bar's tab mark, and stays while the person works in the page. Carlos at work keeps the edge and the strip along the window's foot."
+    },
+    "DesktopPane": {
+      "x": 0,
+      "y": 10423,
+      "w": 620,
+      "text": "The tab strip marks the tab whose site has tools with the wrench; the address says 3 tools in the solid mark. The pane is the phone's, docked: the same tools, what ran, and Ask Carlos at its foot. The page narrows beside it."
+    },
+    "DesktopDriving": {
+      "x": 1560,
+      "y": 10423,
+      "w": 620,
+      "text": "The window's edge in the ground's colour, the Carlos tag on the field he is setting, and the strip along the window's foot with Pause, Take over and Stop."
+    }
+  },
+  "designSystems": []
+}
