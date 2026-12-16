@@ -555,6 +555,34 @@ describe("stopping, pausing and the task's history", () => {
     ]);
   });
 
+  it("undoSteps names only what was left behind: not a read, a failed step or the model's own undo", async () => {
+    const ran: string[] = [];
+    const frameTool = (name: string, readOnly: boolean): Tool => ({
+      name,
+      description: name,
+      inputSchema: { type: "object", properties: {} },
+      risk: "none",
+      personal: true,
+      readOnly,
+      async run() {
+        ran.push(name);
+        return { text: "ok" };
+      },
+    });
+    const tools = [frameTool("video__read_transcript", true), frameTool("video__cut_words", false), frameTool("video__undo_changes", false), frameTool("video__render", false)];
+    const records: StepRecord[] = [
+      { id: 1, tool: "video__read_transcript", input: {}, text: "words", isError: false },
+      { id: 2, tool: "video__cut_words", input: {}, text: "no such clip", isError: true },
+      { id: 3, tool: "video__cut_words", input: {}, text: "cut", isError: false, undo: { tool: "video__undo_changes", input: { since: 1 } } },
+      { id: 4, tool: "video__undo_changes", input: { since: 1 }, text: "undone", isError: false },
+      { id: 5, tool: "video__render", input: {}, text: "rendered", isError: false },
+    ];
+    const result = await undoSteps(records, tools, {} as Environment);
+    assert.deepEqual(result.undone.map((step) => step.id), [3]);
+    assert.deepEqual(result.couldNot.map((step) => step.tool), ["video__render"]);
+    assert.deepEqual(ran, ["video__undo_changes"]);
+  });
+
   it("writes the new turn's words for a corrected step with a later step that cannot be undone", () => {
     const records: StepRecord[] = [
       {

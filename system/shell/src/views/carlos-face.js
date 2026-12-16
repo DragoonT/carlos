@@ -117,7 +117,7 @@ class CarlosFace extends View {
     const notes = [];
     const kept = carlos.couldNot.value;
     if (kept.length > 0 && (phase === "done" || phase === "stopped")) {
-      const names = kept.map((step) => toolWord(step.tool)).join(", ");
+      const names = [...new Set(kept.map((step) => toolWord(step.tool)))].join(", ");
       notes.push(html`<div class="face-note">${say("carlos.keptSteps", "Kept: {names}", { names })}</div>`);
     }
     if (phase === "stopped") {

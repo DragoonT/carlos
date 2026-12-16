@@ -91,6 +91,8 @@ export interface Tool {
   inputSchema: ToolInputSchema;
   risk: ToolRisk;
   personal: boolean;
+  /** The tool only reads: a step of it changes nothing, so Undo all neither undoes nor keeps it. */
+  readOnly?: boolean;
   /** Where the tool came from, for the shell's confirmation; absent for Carlos's own tools. */
   source?: ToolSource;
   /**
@@ -181,6 +183,7 @@ const addTask: Tool = {
 
 const findContact: Tool = {
   name: "find_contact",
+  readOnly: true,
   description: "Find a person in the contacts, by name or number.",
   inputSchema: {
     type: "object",
@@ -267,6 +270,7 @@ const onContact = async (env: Environment, input: unknown, key: string, work: (n
 
 const readMessages: Tool = {
   name: "read_messages",
+  readOnly: true,
   description: "Read the last messages of a conversation with a contact.",
   inputSchema: {
     type: "object",
@@ -468,6 +472,7 @@ const quotedText = (text: string): string => flatText(text).replaceAll('"', "'")
 
 const listApps: Tool = {
   name: "list_apps",
+  readOnly: true,
   description: "List the apps installed on the phone.",
   inputSchema: { type: "object", properties: {} },
   risk: "none",
@@ -516,6 +521,7 @@ const openApp: Tool = {
 
 const deviceStatus: Tool = {
   name: "device_status",
+  readOnly: true,
   description: "Read the phone's battery, Wi-Fi, volume and brightness.",
   inputSchema: { type: "object", properties: {} },
   risk: "none",

@@ -433,6 +433,16 @@ export interface UndoStepsResult {
  * Run each step's undo through its tool, newest first, and answer which were undone and which
  * could not be (no undo, its tool is gone, or the undo failed).
  */
+/**
+ * Whether a step without an undo left something behind for Undo all to name: not a read, not a
+ * step that failed, and not a call of the tool the other steps undo with (the model undoing its own
+ * step, which Undo all goes past anyway).
+ */
+const leftBehind = (step: StepRecord, tools: readonly Tool[], undoTools: ReadonlySet<string>): boolean => {
+  if (step.isError || undoTools.has(step.tool)) return false;
+  return tools.find((entry) => entry.name === step.tool)?.readOnly !== true;
+};
+
 export const undoSteps = async (
   steps: readonly StepRecord[],
   tools: readonly Tool[],
@@ -440,10 +450,12 @@ export const undoSteps = async (
 ): Promise<UndoStepsResult> => {
   const undone: StepRecord[] = [];
   const couldNot: StepRecord[] = [];
+  const undoTools = new Set(steps.flatMap((step) => (step.undo === undefined ? [] : [step.undo.tool])));
   for (let position = steps.length - 1; position >= 0; position -= 1) {
     const step = steps[position];
     if (step === undefined) continue;
     if (step.undo === undefined) {
+      if (!leftBehind(step, tools, undoTools)) continue;
       couldNot.push(step);
       continue;
     }

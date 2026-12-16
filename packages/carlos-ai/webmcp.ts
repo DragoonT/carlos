@@ -246,6 +246,7 @@ export const frameTools = (list: WebMcpTool[], options: FrameToolsOptions): Fram
       inputSchema: schema as Tool["inputSchema"],
       risk: choice === "ask" ? "confirm" : riskFor(listed, trusted),
       personal: true,
+      readOnly: listed.annotations.readOnly,
       source,
       frame: { frame: listed.frame, name: listed.name, owner: listed.owner },
       async run(_env, input, runOptions): Promise<ToolOutcome> {
