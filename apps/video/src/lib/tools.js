@@ -7,6 +7,7 @@ import { history as studioHistory } from "@carlos/studio/host/index.js";
 import { library as studioLibrary } from "@carlos/studio/controllers/library.js";
 import { projectFile as studioProjectFile } from "@carlos/studio/timeline/ops.js";
 import { resourceReverted } from "@carlos/studio/timeline/reverted.js";
+import { markEdit } from "@carlos/studio/lib/edit-marks.js";
 import {
   addText,
   cutRange,
@@ -20,6 +21,7 @@ import {
   splitAt,
   tightenPauses,
   trimClip,
+  wordsToRanges,
 } from "@carlos/studio/lib/edits/index.js";
 
 /** @import { StudioProject, Timeline } from "@carlos/studio/types.ts" */
@@ -114,6 +116,74 @@ const rowOf = (project) => ({
 /** @param {Timeline} timeline @param {string} id @returns {Timeline["layers"][number] | undefined} */
 const layerOf = (timeline, id) => (timeline.layers ?? []).find((layer) => layer && layer.id === id);
 
+/** @typedef {{ startMs: number, endMs: number }} MarkRange */
+
+const PAUSE_MARK_MS = 120;
+
+/** @param {Timeline["layers"][number] | undefined} layer @returns {MarkRange[]} */
+const clipSpan = (layer) => {
+  if (!layer) return [];
+  const startMs = Number(layer.start) || 0;
+  const span = layer.type === "audio"
+    ? layer.out != null ? Number(layer.out) - (Number(layer.in) || 0) : Number(layer.duration) || 0
+    : Number(layer.duration) || 0;
+  return span > 0 ? [{ startMs, endMs: startMs + span }] : [];
+};
+
+/**
+ * The timeline ranges for an edit's marks, from its summary and resulting timeline.
+ * @param {string} label @param {unknown} rawSummary @param {Timeline} timeline @returns {MarkRange[]}
+ */
+const rangesFromSummary = (label, rawSummary, timeline) => {
+  const summary = fieldsOf(rawSummary);
+  if (label === "tighten_pauses") {
+    const pauses = Array.isArray(summary["pauses"]) ? summary["pauses"] : [];
+    return pauses.flatMap((raw) => {
+      const at = Number(fieldsOf(raw)["at"]);
+      return Number.isFinite(at) ? [{ startMs: at, endMs: at + PAUSE_MARK_MS }] : [];
+    });
+  }
+  if (label === "split_at") {
+    const clips = Array.isArray(summary["clips"]) ? summary["clips"] : [];
+    return clips.flatMap((raw) => {
+      const pair = fieldsOf(raw);
+      const ids = [pair["clipId"], pair["newClipId"]].filter((id) => typeof id === "string");
+      return ids.flatMap((id) => clipSpan(layerOf(timeline, String(id))));
+    });
+  }
+  if (label === "trim_clip" || label === "move_clip" || label === "set_volume" || label === "add_text") {
+    const clipId = typeof summary["clipId"] === "string" ? summary["clipId"] : "";
+    return clipId ? clipSpan(layerOf(timeline, clipId)) : [];
+  }
+  return [];
+};
+
+/**
+ * The relative ranges of transcript word indexes on the timeline, merged.
+ * @param {Transcript} transcript @param {Timeline["layers"][number]} clip @param {unknown} rawIndexes @returns {MarkRange[]}
+ */
+const rangesForIndexes = (transcript, clip, rawIndexes) => {
+  const indexes = Array.isArray(rawIndexes) ? rawIndexes.filter((index) => Number.isInteger(index)) : [];
+  const sorted = [...new Set(indexes)].sort((a, b) => a - b);
+  /** @type {MarkRange[]} */
+  const ranges = [];
+  for (let index = 0; index < sorted.length;) {
+    let end = index;
+    while (end + 1 < sorted.length && sorted[end + 1] === sorted[end] + 1) end += 1;
+    ranges.push(...wordsToRanges(transcript, clip, { from: sorted[index], to: sorted[end] }));
+    index = end + 1;
+  }
+  ranges.sort((a, b) => a.startMs - b.startMs);
+  /** @type {MarkRange[]} */
+  const merged = [];
+  for (const range of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && range.startMs <= last.endMs) last.endMs = Math.max(last.endMs, range.endMs);
+    else merged.push({ ...range });
+  }
+  return merged;
+};
+
 /**
  * Video's tools: list, describe, make, render, the transcript and history reads, the edits, the
  * history moves and delete.
@@ -199,7 +269,7 @@ export const videoTools = (video, deps = {}) => {
   /**
    * Run a pure edit on the project's timeline as one history step, save the history and reload any
    * open editor. `build` answers the edit's `{ timeline, summary }`.
-   * @param {string} slug @param {string} label @param {(timeline: Timeline) => { timeline: Timeline, summary: unknown } | Promise<{ timeline: Timeline, summary: unknown }>} build
+   * @param {string} slug @param {string} label @param {(timeline: Timeline) => { timeline: Timeline, summary: unknown, ranges?: MarkRange[] } | Promise<{ timeline: Timeline, summary: unknown, ranges?: MarkRange[] }>} build
    */
   const edit = async (slug, label, build) => {
     await ready(slug);
@@ -208,15 +278,20 @@ export const videoTools = (video, deps = {}) => {
     const result = await build(timeline);
     const afterMs = durationOf(result.timeline);
     const task = acting;
+    const author = task !== null ? "carlos" : "tool";
     const path = timelinePath(slug);
     await history.snapshot([path], label, () => video.writeTimeline({ slug, timeline: result.timeline }), {
-      author: task !== null ? "carlos" : "tool",
+      author,
       task,
       summary: result.summary,
     });
     await history.saveHistory(historyPath(slug));
     reverted.emit({ uri: path });
-    return { changed: label, before: timeLabel(beforeMs), after: timeLabel(afterMs), summary: result.summary };
+    const ranges = result.ranges ?? rangesFromSummary(label, result.summary, result.timeline);
+    markEdit({ ranges, label, by: author });
+    const step = history.steps().at(-1);
+    const undo = step === undefined ? {} : { undo: { tool: "undo_changes", input: { slug, since: step.id } } };
+    return { changed: label, before: timeLabel(beforeMs), after: timeLabel(afterMs), summary: result.summary, ...undo };
   };
 
   return [
@@ -395,11 +470,15 @@ export const videoTools = (video, deps = {}) => {
         const clip = stringAt(fields, "clip").trim();
         return edit(slug, "remove_fillers", async (timeline) => {
           const picked = await pickClip(timeline, clip);
-          return removeFillers(timeline, {
+          const result = removeFillers(timeline, {
             clipId: String(picked.layer.id),
             transcript: picked.transcript,
             ...(language.length > 0 ? { language } : {}),
           });
+          return {
+            ...result,
+            ranges: rangesForIndexes(picked.transcript, picked.layer, fieldsOf(result.summary).indexes),
+          };
         });
       },
     },
@@ -441,7 +520,11 @@ export const videoTools = (video, deps = {}) => {
         const clip = stringAt(fields, "clip").trim();
         return edit(slug, "cut_words", async (timeline) => {
           const picked = await pickClip(timeline, clip);
-          return cutWords(timeline, { clipId: String(picked.layer.id), transcript: picked.transcript, from, to });
+          const result = cutWords(timeline, { clipId: String(picked.layer.id), transcript: picked.transcript, from, to });
+          return {
+            ...result,
+            ranges: wordsToRanges(picked.transcript, picked.layer, { from, to }),
+          };
         });
       },
     },
@@ -456,7 +539,13 @@ export const videoTools = (video, deps = {}) => {
         const slug = requiredString(fields, "slug");
         const startMs = secondsToMs(requiredNumber(fields, "start"));
         const endMs = secondsToMs(requiredNumber(fields, "end"));
-        return edit(slug, "cut_range", (timeline) => cutRange(timeline, { startMs, endMs }));
+        return edit(slug, "cut_range", (timeline) => {
+          const result = cutRange(timeline, { startMs, endMs });
+          return {
+            ...result,
+            ranges: [{ startMs, endMs: Math.min(endMs, result.summary.before) }],
+          };
+        });
       },
     },
     {
@@ -474,20 +563,26 @@ export const videoTools = (video, deps = {}) => {
         return edit(slug, "duck_music", async (timeline) => {
           const picked = await pickClip(timeline, clip);
           const voiceId = String(picked.layer.id);
-          let music;
+          let musicIds;
           if (musicId.length > 0) {
-            music = layerOf(timeline, musicId);
-            if (!music) throw new Error(`no clip with id "${musicId}"`);
+            if (!layerOf(timeline, musicId)) throw new Error(`no clip with id "${musicId}"`);
+            musicIds = [musicId];
           } else {
-            music = (timeline.layers ?? []).find((layer) => layer && layer.type === "audio" && String(layer.id) !== voiceId);
-            if (!music) throw new Error("no music layer in this project; give music");
+            musicIds = (timeline.layers ?? []).filter((layer) => layer && layer.type === "audio" && String(layer.id) !== voiceId).map((layer) => String(layer.id));
+            if (musicIds.length === 0) throw new Error("no music layer in this project; give music");
           }
-          return duckUnderVoice(timeline, {
-            musicClipId: String(music.id),
-            voiceClipId: voiceId,
-            transcript: picked.transcript,
-            db,
-          });
+          let current = timeline;
+          let summary = null;
+          for (const id of musicIds) {
+            const ducked = duckUnderVoice(current, { musicClipId: id, voiceClipId: voiceId, transcript: picked.transcript, db });
+            current = ducked.timeline;
+            summary = ducked.summary;
+          }
+          return {
+            timeline: current,
+            summary: { ...(summary ?? {}), clips: musicIds.length },
+            ranges: musicIds.flatMap((id) => clipSpan(layerOf(current, id))),
+          };
         });
       },
     },

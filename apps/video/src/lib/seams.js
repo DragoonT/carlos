@@ -20,6 +20,7 @@ import { MemoryFilesBackend, MemoryLibrary } from "@carlos/studio/host/memory.js
 import { guessMime, kindForExt } from "@carlos/studio/host/assets.js";
 import { bytesOf, carlosFiles, extOf, granted, objectOf, servedLevel, textOf } from "@carlos/studio/host/carlos.js";
 import { seedDemo } from "./store.js";
+import { setActing } from "./tools.js";
 
 /** Studio's root is the person's Videos folder; its projects are in `Videos/Projects/<slug>`. */
 export const ROOT = "Videos";
@@ -63,6 +64,15 @@ transcodeEvent.on((value) => {
   if (textOf(progress["output"]) !== transcodeJob.output) return;
   const pct = typeof progress["pct"] === "number" ? progress["pct"] : 0;
   transcodeJob.onProgress(Math.max(0, Math.min(1, pct / 100)));
+});
+
+/** The `assistant.acting` occurrences carlOS relays at API level 7. @type {import("@lightstart/light/signals").Emitter<unknown>} */
+const actingEvent = event();
+actingEvent.on((value) => {
+  const fields = objectOf(value);
+  const task = textOf(fields["task"]);
+  const acting = fields["acting"] === true;
+  setActing(acting ? task : null);
 });
 
 /** @param {unknown} caught @returns {string} */
@@ -316,7 +326,11 @@ const connect = async () => {
   else {
     recorder.unavailable.value = "";
     captureCarlos = carlos;
-    relay(carlos.port, { "capture.state": captureEvent, "media.transcode": transcodeEvent });
+    relay(carlos.port, {
+      "capture.state": captureEvent,
+      "media.transcode": transcodeEvent,
+      ...(level >= 7 ? { "assistant.acting": actingEvent } : {}),
+    });
     void refreshCaptureState();
   }
   if (level < LEVEL || !granted(carlos, "files:videos")) return;

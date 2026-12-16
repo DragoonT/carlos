@@ -9,6 +9,7 @@ import {
   frameTools,
   runTurn,
   stepsToUndoAfter,
+  undoSteps,
 } from "../../../packages/carlos-ai/index.ts";
 import { setActing, videoTools } from "../src/lib/tools.js";
 import { fixture, projectFile, transcript } from "./fixtures/episode.js";
@@ -402,15 +403,12 @@ describe("Carlos editing Video through its WebMCP tools", () => {
     assert.ok(text.includes(corrected), "the correction text names the corrected line");
 
     const laterSteps = stepsToUndoAfter(records, 1);
-    const listed = await studio.invoke("video__list_changes", { slug: SLUG });
-    const laterChanges = /** @type {Array<Record<string, unknown>>} */ (listed.changes).slice(2);
-    let undoneLater = 0;
-    if (laterSteps.length === 0)
-      for (const change of [...laterChanges].reverse()) {
-        const answer = await studio.invoke("video__undo_changes", { slug: SLUG, since: Number(change.id) });
-        undoneLater += Number(answer.undone);
-      }
-    assert.equal(undoneLater, 1, "the later music step was undone first");
+    assert.deepEqual(laterSteps.map((step) => step.tool), ["video__duck_music"]);
+    assert.equal(laterSteps[0]?.undo?.tool, "video__undo_changes");
+    const undoneLater = await undoSteps(laterSteps, studio.framed.tools, studio.env);
+    assert.deepEqual(undoneLater.undone.map((step) => step.tool), ["video__duck_music"], "the later music step was undone first");
+    assert.deepEqual(undoneLater.couldNot, []);
+    assert.doesNotMatch(text, /cannot be undone/, "no step is called impossible to undo");
 
     const second = scripted([
       { name: "video__undo", input: { slug: SLUG } },
@@ -434,5 +432,11 @@ describe("Carlos editing Video through its WebMCP tools", () => {
     const fillers = words.filter((word) => /^(um|uh|hmm|erm)[.,!?]*$/i.test(word));
     assert.deepEqual(fillers, [], "the filler words stay removed");
     assert.ok(final.meta.duration < 46900, `expected fillers still cut and pauses at 0.4 s, got ${final.meta.duration} ms`);
+    const musicParts = final.layers.filter((layer) => layer.type === "audio");
+    assert.ok(musicParts.length > 1, "the cuts split the music bed");
+    for (const part of musicParts) {
+      const keyframes = /** @type {{ keyframes?: Array<{ prop: string }> }} */ (/** @type {unknown} */ (part)).keyframes ?? [];
+      assert.ok(keyframes.some((entry) => entry.prop === "volume"), `music fragment ${String(part.id)} is ducked`);
+    }
   });
 });

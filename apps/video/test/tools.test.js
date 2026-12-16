@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { captionsClipForMediaClip } from "@carlos/studio/lib/captions-build.js";
+import { editMarks, markEdit } from "@carlos/studio/lib/edit-marks.js";
 import { setActing, videoTools } from "../src/lib/tools.js";
 
 /** @typedef {import("../src/lib/tools.js").VideoSource} VideoSource */
@@ -387,6 +388,41 @@ describe("Video's editing tools", () => {
     assert.equal(calls.redos, 1);
     assert.equal(calls.saved.length, 5);
     assert.equal(reverted.emitted.length, 5);
+  });
+
+  it("marks the timeline ranges an edit changed, by its author", async () => {
+    const make = () => {
+      const { video, history } = studio();
+      const { library } = fakeLibrary();
+      const { reverted } = fakeReverted();
+      return videoTools(video, { history, library, projectFile, reverted });
+    };
+
+    await tool(make(), "cut_range").execute({ slug: "dead-zones", start: 1, end: 2 }, call());
+    assert.equal(editMarks.peek()?.label, "cut_range");
+    assert.equal(editMarks.peek()?.by, "tool");
+    assert.deepEqual(editMarks.peek()?.ranges, [{ startMs: 1000, endMs: 2000 }]);
+
+    await tool(make(), "duck_music").execute({ slug: "dead-zones" }, call());
+    assert.equal(editMarks.peek()?.label, "duck_music");
+    assert.deepEqual(editMarks.peek()?.ranges, [{ startMs: 0, endMs: 48000 }]);
+
+    await tool(make(), "trim_clip").execute({ slug: "dead-zones", clip: "hook", start: 1, end: 3 }, call());
+    assert.deepEqual(editMarks.peek()?.ranges, [{ startMs: 1000, endMs: 3000 }]);
+
+    setActing("t2");
+    /** @type {{ label: string, by: string, ranges: Array<{ startMs: number, endMs: number }> } | null} */
+    let mark = null;
+    try {
+      await tool(make(), "remove_fillers").execute({ slug: "dead-zones" }, call());
+      mark = editMarks.peek();
+    } finally {
+      setActing(null);
+      markEdit(null);
+    }
+    assert.equal(mark?.label, "remove_fillers");
+    assert.equal(mark?.by, "carlos");
+    assert.ok(mark && mark.ranges.length > 0);
   });
 
   it("reads the transcript, finds moments and makes no edit", async () => {

@@ -27,8 +27,8 @@
     "media",
     "screen"
   ],
-  "api": 6,
-  "version": "0.3.0",
+  "api": 7,
+  "version": "0.3.1",
   "tested": [],
   "actions": [
     {
