@@ -387,7 +387,7 @@ describe("Video editing end to end", () => {
             rt.skip("render unavailable headless: " + finding);
             return;
           }
-          const discovered = spawnSync("gst-discoverer-1.0", [outputFile], { encoding: "utf8", timeout: 60000 });
+          const discovered = spawnSync("gst-discoverer-1.0", ["-v", outputFile], { encoding: "utf8", timeout: 60000 });
           assert.equal(discovered.status, 0, "gst-discoverer reads the rendered file: " + discovered.stderr);
           const info = parseMediaInfo(discovered.stdout || "");
           const renderedDurationMs = info.duration;
@@ -396,6 +396,7 @@ describe("Video editing end to end", () => {
           rt.diagnostic("audio codecs in this Chromium: " + String(codecs));
           rt.diagnostic("page audio logs: " + frameConsole.filter((line) => /audio|codec|aac|opus|decode/i.test(line)).slice(-8).join(" | "));
           assert.ok(renderedDurationMs > 0, "gst-discoverer read the rendered file's duration");
+          assert.equal(info.audio, true, "the rendered file has an audio track");
           assert.ok(
             Math.abs(renderedDurationMs - expectedDurationMs) <= 100,
             "the rendered file is the timeline's length within 0.1 s: " + String(renderedDurationMs) + " ms vs " + String(expectedDurationMs) + " ms",

@@ -1,5 +1,6 @@
 /** @import { Timeline } from "../types.ts" */
 import { projectAssetUri } from "../timeline/ops.js";
+import { volumeCurve } from "../lib/volume-curve.js";
 
 const TARGET_SAMPLE_RATE = 48000;
 const TARGET_CHANNELS = 2;
@@ -8,8 +9,28 @@ const TARGET_CHANNELS = 2;
  * @param {string} slug
  * @param {string} src
  */
-const resolveAudioUri = (slug, src) =>
+export const resolveSourceUri = (slug, src) =>
   src.startsWith("file:///") ? src : projectAssetUri(slug, src.replace(/^assets\//, ""));
+
+/**
+ * Read a clip source the way frames do: a library address on the app origin,
+ * an http(s) or root-relative URL by fetch, else a project asset through fs.
+ * @param {{ slug: string, src: string, fs: any }} args
+ * @returns {Promise<Blob | null>}
+ */
+export const readSourceBlob = async ({ slug, src, fs }) => {
+  if (!src) return null;
+  const library = /^\/library\/([a-f0-9]+)$/i.exec(src);
+  if (library) {
+    const res = await fetch(`/.carlos/media/${library[1]}`).catch(() => null);
+    if (res?.ok) return await res.blob();
+  }
+  if (/^https?:\/\//.test(src) || src.startsWith("/")) {
+    const res = await fetch(src).catch(() => null);
+    return res?.ok ? await res.blob() : null;
+  }
+  return (await fs?.readFileAsBlob?.(resolveSourceUri(slug, src))) ?? null;
+};
 
 /**
  * Decode an audio asset Blob into an AudioBuffer. Uses a one-shot AudioContext.
@@ -24,32 +45,87 @@ const decodeBlob = async (blob) => {
 };
 
 /**
- * Mix all audio segments into a single AudioBuffer at TARGET_SAMPLE_RATE / TARGET_CHANNELS.
+ * The gain of a curve at `ms` into the clip, linear between points.
+ * @param {Array<{ atMs: number, gain: number }>} points
+ * @param {number} ms
+ */
+const curveGainAt = (points, ms) => {
+  if (!points.length) return 1;
+  if (ms <= points[0].atMs) return points[0].gain;
+  for (let i = 1; i < points.length; i++) {
+    const next = points[i];
+    if (ms <= next.atMs) {
+      const prev = points[i - 1];
+      const span = next.atMs - prev.atMs;
+      if (span <= 0) return next.gain;
+      return prev.gain + (next.gain - prev.gain) * ((ms - prev.atMs) / span);
+    }
+  }
+  return points[points.length - 1].gain;
+};
+
+/**
+ * Schedule a segment's volume curve together with its fades on its gain node.
+ * @param {AudioParam} param
+ * @param {Array<{ atMs: number, gain: number }>} curve
+ * @param {{ startSec: number, durationMs: number, fadeInMs: number, fadeOutMs: number }} timing
+ */
+const scheduleGain = (param, curve, { startSec, durationMs, fadeInMs, fadeOutMs }) => {
+  const times = new Set([0, durationMs]);
+  for (const point of curve) if (point.atMs > 0 && point.atMs < durationMs) times.add(point.atMs);
+  if (fadeInMs > 0 && fadeInMs < durationMs) times.add(fadeInMs);
+  const fadeOutStart = durationMs - fadeOutMs;
+  if (fadeOutMs > 0 && fadeOutStart > 0 && fadeOutStart < durationMs) times.add(fadeOutStart);
+  const sorted = [...times].filter((t) => Number.isFinite(t)).sort((a, b) => a - b);
+  const gainAt = (ms) => {
+    let gain = curveGainAt(curve, ms);
+    if (fadeInMs > 0 && ms < fadeInMs) gain *= Math.max(0, ms) / fadeInMs;
+    if (fadeOutMs > 0 && ms > fadeOutStart) {
+      const left = Math.min(fadeOutMs, durationMs - fadeOutStart);
+      gain *= left > 0 ? Math.max(0, (durationMs - ms) / left) : 0;
+    }
+    return gain;
+  };
+  param.setValueAtTime(gainAt(sorted[0] ?? 0), startSec + (sorted[0] ?? 0) / 1000);
+  for (const ms of sorted.slice(1))
+    param.linearRampToValueAtTime(gainAt(ms), startSec + ms / 1000);
+};
+
+/**
+ * Mix all audio-bearing segments (audio layers and video layers with sound)
+ * into a single AudioBuffer at TARGET_SAMPLE_RATE / TARGET_CHANNELS.
  * Returns null if there's no audio or all segments fail to load.
  *
  * @param {{ slug: string, timeline: Timeline, fs: any }} args
  * @returns {Promise<AudioBuffer | null>}
  */
 export const mixdownAudio = async ({ slug, timeline, fs }) => {
-  const segments = (timeline.layers || []).filter((l) => l.type === "audio");
-  if (!segments.length) return null;
-
   const hiddenGroupIds = new Set(
     (timeline.layers || []).filter((l) => l.type === "group" && l.hidden).map((l) => l.id),
   );
+  const segments = (timeline.layers || []).filter((l) => {
+    if (l.type !== "audio" && l.type !== "video") return false;
+    if (!l.src || l.muted || l.hidden) return false;
+    if (/** @type {any} */ (l).audioDetached || /** @type {any} */ (l).muteAudio || /** @type {any} */ (l).audioMuted) return false;
+    if (l.parentId && hiddenGroupIds.has(l.parentId)) return false;
+    return true;
+  });
+  if (!segments.length) return null;
 
   const decoded = [];
   for (const seg of segments) {
-    if (!seg.src) continue;
-    if (seg.muted) continue;
-    if (seg.parentId && hiddenGroupIds.has(seg.parentId)) continue;
     try {
-      const blob = await fs.readFileAsBlob?.(resolveAudioUri(slug, seg.src));
+      const blob = await readSourceBlob({ slug, src: seg.src, fs });
       if (!blob || blob.size === 0) continue;
-      const buf = await decodeBlob(blob);
+      let buf = null;
+      try {
+        buf = await decodeBlob(blob);
+      } catch (e) {
+        if (seg.type === "audio") console.warn(`[studio/audio] failed to decode ${seg.src}:`, e);
+      }
       if (buf) decoded.push({ seg, buf });
     } catch (e) {
-      console.warn(`[studio/audio] failed to decode ${seg.src}:`, e);
+      if (seg.type === "audio") console.warn(`[studio/audio] failed to decode ${seg.src}:`, e);
     }
   }
   if (!decoded.length) return null;
@@ -61,27 +137,19 @@ export const mixdownAudio = async ({ slug, timeline, fs }) => {
     const source = offline.createBufferSource();
     source.buffer = buf;
     const gainNode = offline.createGain();
-    const baseGain = seg.gain ?? 1;
 
     const startSec = (seg.start || 0) / 1000;
-    const inSec = (seg.in || 0) / 1000;
-    const segDurationSec = ((seg.out ?? (buf.duration * 1000 + (seg.in || 0))) - (seg.in || 0)) / 1000;
-    const fadeInSec = (seg.fadeIn || 0) / 1000;
-    const fadeOutSec = (seg.fadeOut || 0) / 1000;
+    const inMs = seg.in || 0;
+    const outMs = seg.out ?? ((seg.type === "video" && seg.duration != null) ? inMs + seg.duration : buf.duration * 1000 + inMs);
+    const segDurationMs = Math.max(0, outMs - inMs);
+    if (segDurationMs <= 0) continue;
+    const fadeInMs = seg.type === "audio" ? (seg.fadeIn || 0) : (/** @type {any} */ (seg).fadeIn || 0);
+    const fadeOutMs = seg.type === "audio" ? (seg.fadeOut || 0) : (/** @type {any} */ (seg).fadeOut || 0);
 
-    if (fadeInSec > 0) {
-      gainNode.gain.setValueAtTime(0, startSec);
-      gainNode.gain.linearRampToValueAtTime(baseGain, startSec + fadeInSec);
-    } else
-      gainNode.gain.setValueAtTime(baseGain, startSec);
-
-    if (fadeOutSec > 0) {
-      gainNode.gain.setValueAtTime(baseGain, startSec + segDurationSec - fadeOutSec);
-      gainNode.gain.linearRampToValueAtTime(0, startSec + segDurationSec);
-    }
+    scheduleGain(gainNode.gain, volumeCurve(seg), { startSec, durationMs: segDurationMs, fadeInMs, fadeOutMs });
 
     source.connect(gainNode).connect(offline.destination);
-    source.start(startSec, inSec, segDurationSec);
+    source.start(startSec, inMs / 1000, segDurationMs / 1000);
   }
 
   return await offline.startRendering();

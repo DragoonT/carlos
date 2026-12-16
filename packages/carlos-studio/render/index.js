@@ -90,7 +90,9 @@ export const renderTimeline = async ({ slug, timeline, fs, onProgress, signal, s
     } catch { }
   }
 
-  const hasAudioLayers = !noAudio && (timeline.layers || []).some((l) => l.type === "audio" && !l.muted);
+  const hasAudioLayers = !noAudio && (timeline.layers || []).some((l) =>
+    (l.type === "audio" || l.type === "video") && !l.muted && !l.hidden
+    && !/** @type {any} */ (l).audioDetached && !/** @type {any} */ (l).muteAudio && !/** @type {any} */ (l).audioMuted);
   const audioBuffer = hasAudioLayers ? await mixdownAudio({ slug, timeline, fs }) : null;
   const hasAudio = !!audioBuffer;
 
