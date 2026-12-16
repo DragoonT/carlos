@@ -159,7 +159,7 @@ const libraryFor = (carlos, live, backend) => {
     libraryHashFromUri: hashOfUri,
     async readTranscript(/** @type {string} */ hashOrUri) {
       const hash = hashOfUri(hashOrUri) ?? hashOrUri;
-      if (carlos !== null && live && granted(carlos, "library:all"))
+      if (carlos !== null && live && granted(carlos, "library:read"))
         try {
           const answer = await carlos.request("library.transcript", [{ hash }]);
           if (answer !== null && typeof answer === "object") return answer;
