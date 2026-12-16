@@ -5,7 +5,7 @@
 import T from "@lightstart/light/types";
 import { history as studioHistory } from "@carlos/studio/host/index.js";
 import { library as studioLibrary } from "@carlos/studio/controllers/library.js";
-import { projectFile as studioProjectFile } from "@carlos/studio/timeline/ops.js";
+import { projectFile as studioProjectFile, projectUri } from "@carlos/studio/timeline/ops.js";
 import { fsPath } from "@carlos/studio/controllers/snapshots.js";
 import { resourceReverted } from "@carlos/studio/timeline/reverted.js";
 import { markEdit } from "@carlos/studio/lib/edit-marks.js";
@@ -35,7 +35,7 @@ import {
 /** @typedef {{ libraryHashFromUri: (uri: string) => string | null, readTranscript: (hashOrUri: string) => Promise<{ words?: Array<{ text: string, start: number, end: number }> } | null> }} Library */
 /** @typedef {{ emit: (event: { uri: string }) => void }} Reverted */
 /** @typedef {(slug: string, file: string) => string} ProjectFile */
-/** @typedef {{ history?: History, library?: Library, projectFile?: ProjectFile, reverted?: Reverted, toPath?: (uri: string) => string }} VideoToolsDeps */
+/** @typedef {{ history?: History, library?: Library, projectFile?: ProjectFile, reverted?: Reverted, reload?: (slug: string) => Promise<boolean>, toPath?: (uri: string) => string }} VideoToolsDeps */
 /** @typedef {{ words: Array<{ text: string, start: number, end: number }> }} Transcript */
 
 /** @type {string | null} */
@@ -197,6 +197,7 @@ export const videoTools = (video, deps = {}) => {
   const library = deps.library ?? /** @type {Library} */ (/** @type {unknown} */ (studioLibrary));
   const projectFile = deps.projectFile ?? /** @type {ProjectFile} */ (/** @type {unknown} */ (studioProjectFile));
   const reverted = deps.reverted ?? /** @type {Reverted} */ (/** @type {unknown} */ (resourceReverted));
+  const reload = deps.reload ?? (async () => false);
   const toPath = deps.toPath ?? (deps.projectFile === undefined ? fsPath : (/** @type {string} */ uri) => uri);
 
   /** @type {Map<string, string>} */
@@ -222,6 +223,11 @@ export const videoTools = (video, deps = {}) => {
     try {
       await history.loadHistory(toPath(projectFile(slug, "history.json")));
     } catch {}
+  };
+
+  /** What a tool wrote reaches an open editor before anything reads the project again; a closed one reloads when opened. @param {string} slug */
+  const written = async (slug) => {
+    if (!(await reload(slug))) reverted.emit({ uri: projectUri(slug) });
   };
 
   /** @param {string} slug @returns {string} */
@@ -288,7 +294,7 @@ export const videoTools = (video, deps = {}) => {
       summary: result.summary,
     });
     await history.saveHistory(historyPath(slug));
-    reverted.emit({ uri: path });
+    await written(slug);
     const ranges = result.ranges ?? rangesFromSummary(label, result.summary, result.timeline);
     markEdit({ ranges, label, by: author });
     const step = history.steps().at(-1);
@@ -705,7 +711,7 @@ export const videoTools = (video, deps = {}) => {
         const step = ok ? before[before.length - 1] ?? null : null;
         if (ok) {
           await history.saveHistory(historyPath(slug));
-          reverted.emit({ uri: timelinePath(slug) });
+          await written(slug);
         }
         return { slug, undone: step ? step.label : null };
       },
@@ -724,7 +730,7 @@ export const videoTools = (video, deps = {}) => {
         const step = ok ? steps[steps.length - 1] ?? null : null;
         if (ok) {
           await history.saveHistory(historyPath(slug));
-          reverted.emit({ uri: timelinePath(slug) });
+          await written(slug);
         }
         return { slug, redone: step ? step.label : null };
       },
@@ -746,7 +752,7 @@ export const videoTools = (video, deps = {}) => {
         const count = since !== undefined ? await history.undoSince(since) : await history.undoTask(task);
         if (count > 0) {
           await history.saveHistory(historyPath(slug));
-          reverted.emit({ uri: timelinePath(slug) });
+          await written(slug);
         }
         return { slug, undone: count };
       },

@@ -346,9 +346,9 @@ describe("Video's editing tools", () => {
       "projects/dead-zones/history.json",
     ]);
     assert.deepEqual(reverted.emitted, [
-      { uri: "projects/dead-zones/timeline.json" },
-      { uri: "projects/dead-zones/timeline.json" },
-      { uri: "projects/dead-zones/timeline.json" },
+      { uri: "studio://project/dead-zones" },
+      { uri: "studio://project/dead-zones" },
+      { uri: "studio://project/dead-zones" },
     ]);
   });
 

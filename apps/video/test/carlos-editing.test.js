@@ -58,7 +58,9 @@ const fakeReverted = () => {
 /**
  * Video's tools, the real Studio history over an in-memory files backend, and the WebMCP frame
  * listing the backend would hand Carlos.
- * @param {{ onCall?: (name: string, input: unknown, signal?: AbortSignal) => Promise<void> | void }} [options]
+ * With `editor`, the project is open in an editor that answers `readProject` from the copy it
+ * loaded, as Studio's open document does, until the tools reload it.
+ * @param {{ onCall?: (name: string, input: unknown, signal?: AbortSignal) => Promise<void> | void, editor?: boolean }} [options]
  */
 const setup = async (options = {}) => {
   const files = new MemoryFilesBackend();
@@ -73,11 +75,22 @@ const setup = async (options = {}) => {
     return data.timeline;
   };
 
+  /** @type {string | null} */
+  let open = options.editor ? await files.read(projectFile(SLUG, "timeline.json")) : null;
+  let reloads = 0;
+  /** @param {string} slug @returns {Promise<boolean>} */
+  const reload = async (slug) => {
+    if (open === null || slug !== SLUG) return false;
+    open = await files.read(projectFile(slug, "timeline.json"));
+    reloads += 1;
+    return true;
+  };
+
   /** @type {VideoSource} */
   const video = {
     listProjects: async () => [{ slug: SLUG, name: "Dead Zones", kind: "video", updatedAt: "2026-12-14T10:00:00.000Z" }],
     readProject: async ({ slug }) => {
-      const text = await files.read(projectFile(slug, "timeline.json"));
+      const text = open !== null && slug === SLUG ? open : await files.read(projectFile(slug, "timeline.json"));
       return {
         slug,
         project: { slug, name: "Dead Zones", kind: "video" },
@@ -96,7 +109,7 @@ const setup = async (options = {}) => {
   const { library } = fakeLibrary();
   const { reverted } = fakeReverted();
   const history = /** @type {History} */ (/** @type {unknown} */ (studioHistory));
-  const raw = videoTools(video, { history, library, projectFile, reverted });
+  const raw = videoTools(video, { history, library, projectFile, reverted, reload });
 
   /** @type {WebMcpTool[]} */
   const listed = raw.map((entry) => {
@@ -173,6 +186,7 @@ const setup = async (options = {}) => {
     calls,
     reverted,
     invoke,
+    reloads: () => reloads,
     timeline: () => timelineOf(SLUG),
   };
 };
@@ -255,6 +269,19 @@ const captionWords = (timeline) =>
   );
 
 describe("Carlos editing Video through its WebMCP tools", () => {
+  it("keeps every step's change while the project is open in the editor, each step reading the last one's", async () => {
+    const studio = await setup({ editor: true });
+    await studio.invoke("video__remove_fillers", { slug: SLUG });
+    await studio.invoke("video__tighten_pauses", { slug: SLUG, longer_than: 0.6, keep: 0.25 });
+    await studio.invoke("video__duck_music", { slug: SLUG });
+    const text = await studio.files.read(projectFile(SLUG, "timeline.json"));
+    const onDisk = /** @type {import("@carlos/studio/types.ts").Timeline} */ (JSON.parse(text ?? "null"));
+    assert.ok(Number(onDisk.meta?.duration) < 46000, "the cuts are kept: " + String(onDisk.meta?.duration));
+    assert.ok(!captionWords(onDisk).includes("Um,"), "the fillers stay cut");
+    assert.ok(onDisk.layers.some((layer) => Array.isArray(/** @type {{ keyframes?: unknown[] }} */ (layer).keyframes)), "and the music is ducked");
+    assert.equal(studio.reloads(), 3);
+  });
+
   it("runs the three editing tools as task t1 and shortens the 48 s episode to about 45 s", async () => {
     const studio = await setup();
     const model = scripted([
