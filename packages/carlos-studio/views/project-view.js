@@ -28,6 +28,7 @@ import { renderFrame } from "../clips/index.js";
 import { findClipAtPoint } from "../clips/bbox.js";
 
 import { openClipContextMenu } from "./clip-menu.js";
+import { openContextMenu } from "./context-menu.js";
 
 import { createCanvasInteractionsController } from "./interactions/canvas-interactions.js";
 
@@ -179,6 +180,17 @@ export default defineComponent({
   _onCompactCommand(event) {
     const id = event.detail?.id;
     if (id === "split") studioDoc.splitAtPlayhead();
+    else if (id === "trim") {
+      const anchor = event.currentTarget instanceof Element ? event.currentTarget : this.querySelector(".compact-command-bar");
+      openContextMenu(null, {
+        anchor,
+        items: [
+          { label: "Trim start to playhead", icon: "arrow-right", action: () => studioDoc.trimSelectionToPlayhead("start") },
+          { label: "Trim end to playhead", icon: "arrow-left", action: () => studioDoc.trimSelectionToPlayhead("end") },
+        ],
+      });
+    }
+    else if (id === "move") studioDoc.moveSelectionToPlayhead();
     else if (id === "delete") studioDoc.deleteSelection();
   },
 
@@ -380,6 +392,8 @@ export default defineComponent({
     const hasSelection = this.selectedClipIds.length > 0;
     const commands = [
       { id: "split", icon: "split", short: "Split", long: "Split" },
+      { id: "trim", icon: "scissors", short: "Trim", long: "Trim" },
+      { id: "move", icon: "move", short: "Move", long: "Move" },
       { id: "delete", icon: "trash-2", short: "Delete", long: "Delete" },
     ];
     return html`

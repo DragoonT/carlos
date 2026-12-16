@@ -11,6 +11,7 @@ import { isLayerLocked } from "../../timeline/groups.js";
 import { rememberInsert } from "../../lib/insert-catalog.js";
 import { snapMs } from "../../timeline/geometry.js";
 import { mainPhotoLayer } from "../../timeline/animate-slide.js";
+import { moveClip, trimClip } from "../../lib/edits/clips.js";
 import { CLIP_TYPES } from "../../clips/index.js";
 import { getSnippet } from "../../snippets/registry.js";
 import { invalidateAudio } from "./playback-audio.js";
@@ -113,6 +114,33 @@ export const docClips = defineMixin(/** @satisfies {ThisType<StudioDocController
 
   splitAtPlayhead() {
     return this.splitLayers(this.selectedClipIds.slice());
+  },
+
+  /** @param {"start" | "end"} edge */
+  trimSelectionToPlayhead(edge) {
+    const tl = this.activeTimeline;
+    const clip = this.selectedClip;
+    if (!tl || !clip || (edge !== "start" && edge !== "end")) return null;
+    if (clip.type === "group" || isLayerLocked(tl.layers, clip)) return null;
+    const ms = this.playheadNow();
+    if (!Number.isFinite(ms)) return null;
+    const start = Number(clip.start) || 0;
+    const span = clip.type === "audio" ? (clip.out ?? 0) - (clip.in ?? 0) : clip.duration || 0;
+    if (!(ms > start && ms < start + span)) return null;
+    const options = edge === "start" ? { clipId: clip.id, startMs: ms } : { clipId: clip.id, endMs: ms };
+    const result = trimClip(tl, options);
+    return this.apply([{ op: "replace_scene", timeline: result.timeline }], edge === "start" ? "Trim start" : "Trim end");
+  },
+
+  moveSelectionToPlayhead() {
+    const tl = this.activeTimeline;
+    const clip = this.selectedClip;
+    if (!tl || !clip) return null;
+    if (clip.type === "group" || isLayerLocked(tl.layers, clip)) return null;
+    const ms = this.playheadNow();
+    if (!Number.isFinite(ms) || ms < 0 || ms === (Number(clip.start) || 0)) return null;
+    const result = moveClip(tl, { clipId: clip.id, toMs: ms });
+    return this.apply([{ op: "replace_scene", timeline: result.timeline }], "Move clip");
   },
 
   /** @param {string} [label] */

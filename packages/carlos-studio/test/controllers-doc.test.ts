@@ -60,6 +60,54 @@ const main = async (): Promise<void> => {
   if (previousCancel === undefined) delete globals.cancelAnimationFrame;
   else globals.cancelAnimationFrame = previousCancel;
 
+  await doc.addClip({ type: "shape", shape: "rect" });
+  const editClip = doc.selectedClip;
+  ok("the edit clip is selected", editClip !== null);
+  const editClipId = editClip?.id ?? "";
+  await doc.updateClip(editClipId, { start: 1000, duration: 4000 });
+  const clipStart = () => Number(doc.activeTimeline?.layers.find((layer) => layer.id === editClipId)?.start);
+  const clipDuration = () => Number(doc.activeTimeline?.layers.find((layer) => layer.id === editClipId)?.duration);
+
+  doc.selectClips([], "set");
+  eq("trim with nothing selected does nothing", String(doc.trimSelectionToPlayhead("start")), "null");
+  eq("move with nothing selected does nothing", String(doc.moveSelectionToPlayhead()), "null");
+
+  doc.selectClip(editClipId);
+  doc.setPlayhead(2000);
+  let stepCount = labels().length;
+  await doc.trimSelectionToPlayhead("start");
+  eq("trim start moves the start to the playhead", String(clipStart()), "2000");
+  eq("trim start shortens the clip", String(clipDuration()), "3000");
+  eq("trim start is one history step", String(labels().length), String(stepCount + 1));
+  await doc.undo();
+  await tick();
+  eq("undo restores the clip start", String(clipStart()), "1000");
+  eq("undo restores the clip duration", String(clipDuration()), "4000");
+
+  doc.selectClip(editClipId);
+  doc.setPlayhead(3000);
+  stepCount = labels().length;
+  await doc.trimSelectionToPlayhead("end");
+  eq("trim end moves the end to the playhead", String(clipDuration()), "2000");
+  eq("trim end is one history step", String(labels().length), String(stepCount + 1));
+  await doc.undo();
+  await tick();
+  eq("undo restores the trimmed end", String(clipDuration()), "4000");
+
+  doc.selectClip(editClipId);
+  doc.setPlayhead(1000);
+  eq("a playhead at the clip edge trims nothing", String(doc.trimSelectionToPlayhead("start")), "null");
+
+  doc.selectClip(editClipId);
+  doc.setPlayhead(5000);
+  stepCount = labels().length;
+  await doc.moveSelectionToPlayhead();
+  eq("move puts the clip start at the playhead", String(clipStart()), "5000");
+  eq("move is one history step", String(labels().length), String(stepCount + 1));
+  await doc.undo();
+  await tick();
+  eq("undo restores the moved clip", String(clipStart()), "1000");
+
   await doc.dispose();
   await studio.dispose();
   done();

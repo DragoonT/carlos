@@ -6,8 +6,13 @@ import { history } from "../host/index.js";
 import { fileUriToPath } from "../uri.js";
 import { root } from "./fs.js";
 
-/** @param {string} uri */
-const fsPath = (uri) => {
+/**
+ * The files path a Studio address names, as the undo history and `files` read it: a `file:///`
+ * address under the files root, or a path made relative to it.
+ * @param {string} uri
+ * @returns {string}
+ */
+export const fsPath = (uri) => {
   if (uri.startsWith("file:///")) return fileUriToPath(uri, root());
   return `${root()}/${uri.replace(/^\/+/, "")}`;
 };
