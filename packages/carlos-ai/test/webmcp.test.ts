@@ -348,3 +348,28 @@ describe("a frame tool's signal", () => {
     assert.equal(outcome.text, "ok");
   });
 });
+
+describe("a frame tool's undo", () => {
+  const answering = (output: string): FrameToolsOptions["call"] => async () => ({ status: "completed", output, error: "" });
+  const edit = frameTool({ owner: people, name: "cut", frame: "f1" });
+  const undoTool = frameTool({ owner: people, name: "undo_changes", frame: "f1" });
+  const book = frameTool({ owner: people, name: "book", frame: "f1", annotations: { readOnly: false, consequential: true, untrustedContent: false } });
+  const output = (tool: string) => JSON.stringify({ changed: "cut", undo: { tool, input: { since: 3 } } });
+
+  it("takes a trusted app's undo, naming another of its tools", async () => {
+    const tools = frameTools([edit, undoTool], recordingOptions({ trusted: () => true, call: answering(output("undo_changes")) })).tools;
+    const outcome = await only(tools).run(env, { name: "x" });
+    assert.deepEqual(outcome.undo, { tool: "people__undo_changes", input: { since: 3 } });
+  });
+
+  it("refuses an undo from a site, an untrusted app, a consequential tool or a tool it does not have", async () => {
+    const fromSite = frameTools([{ ...edit, owner: site }, { ...undoTool, owner: site }], recordingOptions({ trusted: () => false, call: answering(output("undo_changes")) })).tools;
+    assert.equal((await only(fromSite).run(env, { name: "x" })).undo, undefined);
+    const untrusted = frameTools([edit, undoTool], recordingOptions({ trusted: () => false, call: answering(output("undo_changes")) })).tools;
+    assert.equal((await only(untrusted).run(env, { name: "x" })).undo, undefined);
+    const consequential = frameTools([edit, book], recordingOptions({ trusted: () => true, call: answering(output("book")) })).tools;
+    assert.equal((await only(consequential).run(env, { name: "x" })).undo, undefined);
+    const unknown = frameTools([edit], recordingOptions({ trusted: () => true, call: answering(output("missing")) })).tools;
+    assert.equal((await only(unknown).run(env, { name: "x" })).undo, undefined);
+  });
+});

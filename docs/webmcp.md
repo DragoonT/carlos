@@ -339,3 +339,13 @@ Where the rest attaches:
 - CDP domain: https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/WebMCP.pdl
 - Google's example extension: https://github.com/GoogleChromeLabs/webmcp-extension
 - Polyfill: https://github.com/w3c-oss/webmcp-polyfill ; MCP-B: https://docs.mcp-b.ai/
+
+### A step's undo
+
+Carlos keeps each step's undo so Undo all and a correction can take steps back
+(`docs/browser.md`, Correcting him). A frame tool gives one by answering, beside its result,
+`"undo": { "tool": "<another of its own tools>", "input": { … } }` (Video's edits answer
+`undo_changes` since their own step). Carlos takes it only from carlOS's own apps (trusted by their
+record) and only when the named tool is not consequential, because Undo all runs it without asking
+again; a site's or an untrusted app's step is named as one that cannot be undone. Found by the
+editing test (`apps/video/test/carlos-editing.test.js`), where an app's steps had no undo at all.
