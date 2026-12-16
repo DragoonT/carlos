@@ -5,6 +5,7 @@ import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import browser from "../src/controllers/browser.js";
 import carlos from "../src/controllers/carlos.js";
+import lock from "../src/controllers/lock.js";
 import system from "../src/controllers/system.js";
 import tools from "../src/controllers/tools.js";
 import windows from "../src/controllers/windows.js";
@@ -200,6 +201,34 @@ describe("the tools pane, on the demo backend", () => {
       await opened().shows("Brightness set to 75%.");
     } finally {
       carlos._env = previousEnv;
+    }
+  });
+
+  it("lays the shell's own strip over the right edge on a phone, and a swipe from it opens the pane", async () => {
+    tools.closePane();
+    const wasLocked = lock.locked.value;
+    lock.locked.value = false;
+    try {
+      windows.open("browser");
+      await opened().find("carlos-app-browser");
+      const strip = await opened().find("carlos-tools-handle .tools-edge");
+      const y = Math.round(innerHeight / 2);
+      /** @param {string} type @param {number} at */
+      const pointer = (type, at) => strip.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, isPrimary: true, button: 0, pointerType: "touch", clientX: at, clientY: y }));
+      pointer("pointerdown", innerWidth - 4);
+      for (let at = innerWidth - 4; at >= Math.round(innerWidth * 0.4); at -= 24) pointer("pointermove", at);
+      pointer("pointerup", Math.round(innerWidth * 0.4));
+      await until(() => tools.paneOpen.value);
+      await opened().settle();
+      assert.equal(document.querySelector("carlos-tools-handle .tools-edge"), null, "the strip steps aside while the pane is open");
+      tools.closePane();
+      await opened().find("carlos-tools-handle .tools-edge");
+      lock.locked.value = true;
+      await opened().settle();
+      assert.equal(document.querySelector("carlos-tools-handle .tools-edge"), null, "and while the phone is locked");
+    } finally {
+      tools.closePane();
+      lock.locked.value = wasLocked;
     }
   });
 });

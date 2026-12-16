@@ -398,6 +398,19 @@
   overflow-wrap: anywhere;
 }
 
+/* The phone's right edge, between the status bar and the navigation bar: the shell's own strip,
+   so the swipe into the tools pane starts over an app's frame too; as wide as EDGE_PX in
+   lib/edge-swipe.js. */
+:where(carlos-tools-handle) .tools-edge {
+  position: fixed;
+  top: var(--layout-statusbar, 44px);
+  right: 0;
+  bottom: var(--layout-navbar-clear, 56px);
+  z-index: 35;
+  width: 16px;
+  touch-action: none;
+}
+
 /* The tools handle at the right edge, mid-height. */
 :where(carlos-tools-handle) .tools-handle {
   position: fixed;
