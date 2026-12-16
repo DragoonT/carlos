@@ -103,6 +103,18 @@ static int send_frame(int fd, unsigned char type, const void *payload, size_t le
 
 static void child_exec(const char *shell)
 {
+    /* The shell starts with every signal at its default and none blocked. An ignored signal
+     * survives exec, and the agent's launcher ignores SIGINT and SIGQUIT (and the agent SIGPIPE),
+     * so without this Ctrl+C in Terminal echoed ^C and stopped nothing. */
+    struct sigaction dfl;
+    memset(&dfl, 0, sizeof dfl);
+    dfl.sa_handler = SIG_DFL;
+    for (int sig = 1; sig < NSIG; sig++)
+        sigaction(sig, &dfl, NULL); /* SIGKILL and SIGSTOP refuse; nothing else to do for them */
+    sigset_t none;
+    sigemptyset(&none);
+    sigprocmask(SIG_SETMASK, &none, NULL);
+
     const char *home = getenv("HOME");
     if (!home || !*home) {
         home = "/root";

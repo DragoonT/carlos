@@ -182,6 +182,35 @@ async function main() {
     a.send(FRAME_INPUT, "exit\n");
     b.send(FRAME_INPUT, "exit\n");
     await waitFor(() => a.closed && b.closed, 3000);
+
+    // 5. Ctrl+C stops a command even when the agent was started with SIGINT ignored, as the
+    // phone's session starts it (an ignored signal survives exec): the shell must not inherit it.
+    const ignoredSock = path.join(tmp, "ignored.sock");
+    const ignored = spawn("/bin/sh", ["-c", `trap '' INT QUIT; exec "$0" --unix "$1" --shell /bin/sh`, bin, ignoredSock], {
+      stdio: ["ignore", "ignore", "ignore"],
+    });
+    try {
+      const listening = await waitFor(() => fs.existsSync(ignoredSock), 5000);
+      check("an agent started with SIGINT ignored listens", listening);
+      if (listening) {
+        const conn5 = await new Promise((resolve, reject) => {
+          const socket = net.createConnection({ path: ignoredSock }, () => resolve(new Conn(socket)));
+          socket.once("error", reject);
+        });
+        conn5.send(FRAME_OPEN, "80 24");
+        conn5.send(FRAME_INPUT, "sleep 30\n");
+        await sleep(400);
+        conn5.send(FRAME_INPUT, "\x03");
+        await sleep(200);
+        conn5.send(FRAME_INPUT, "echo after-$?\n");
+        const stopped = await waitFor(() => conn5.text().includes("after-130"), 3000);
+        check("Ctrl+C stops sleep though the agent ignores SIGINT (after-130)", stopped, conn5.text().slice(-200));
+        conn5.send(FRAME_INPUT, "exit\n");
+        await waitFor(() => conn5.closed, 3000);
+      }
+    } finally {
+      ignored.kill("SIGTERM");
+    }
   } finally {
     agent.kill("SIGTERM");
     await sleep(100);
