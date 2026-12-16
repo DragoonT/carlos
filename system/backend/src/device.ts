@@ -5,7 +5,7 @@
  * served beside carlOS's actions. A failed read keeps the last value with the read's error.
  */
 import type { MirrorSignal } from "@lightstart/rpc";
-import type { Airplane, Battery, Brightness, Form, MobileData, Modem, Network, Privacy, Reading, ReadingName, Volume, Wifi } from "@carlos/models/device.ts";
+import type { Airplane, Battery, Brightness, Form, Hotspot, MobileData, Modem, Network, Privacy, Reading, ReadingName, Volume, Wifi } from "@carlos/models/device.ts";
 import { POLLED_READINGS, READING_NAMES, readingSignal, readingsOf } from "@carlos/models/device.ts";
 
 const POLL = 30000;
@@ -16,6 +16,7 @@ export interface DeviceParts {
   modem(): Promise<Modem>;
   network(): Promise<Network>;
   wifi(): Promise<Wifi>;
+  hotspot(): Promise<Hotspot>;
   mobileData(): Promise<MobileData>;
   airplane(): Promise<Airplane>;
   volume(): Promise<Volume>;
@@ -27,6 +28,8 @@ export interface DeviceParts {
   setVolume(level: number): Promise<Volume>;
   setMuted(muted: boolean): Promise<Volume>;
   setWifi(on: boolean): Promise<Wifi>;
+  setHotspot(on: boolean): Promise<Hotspot>;
+  setHotspotConfig(name: string, password: string, autoOff: boolean): Promise<Hotspot>;
   setMobileData(on: boolean): Promise<MobileData>;
   /** The choice as the page sent it; the part checks it. */
   setMobileApn(choice: unknown): Promise<MobileData>;
@@ -69,6 +72,8 @@ export class OwnedReading implements MirrorSignal<unknown> {
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+const hotspotOn = (value: unknown): boolean => typeof value === "object" && value !== null && (value as Record<string, unknown>)["on"] === true;
+
 const field = (payload: unknown, key: string): unknown => (typeof payload === "object" && payload !== null ? (payload as Record<string, unknown>)[key] : undefined);
 
 const levelOf = (payload: unknown): number => {
@@ -81,6 +86,12 @@ const flagOf = (payload: unknown, key: string): boolean => {
   const flag = field(payload, key);
   if (typeof flag !== "boolean") throw new Error(key + " is true or false");
   return flag;
+};
+
+const stringOf = (payload: unknown, key: string): string => {
+  const value = field(payload, key);
+  if (typeof value !== "string") throw new Error(key + " is text");
+  return value;
 };
 
 export class DeviceState {
@@ -135,6 +146,29 @@ export class DeviceState {
       "device.setVolume": async (payload) => this.keep("volume", await parts.setVolume(levelOf(payload))),
       "device.setMuted": async (payload) => this.keep("volume", await parts.setMuted(flagOf(payload, "muted"))),
       "device.setWifi": async (payload) => this.keep("wifi", await parts.setWifi(flagOf(payload, "on"))),
+      "device.setHotspot": async (payload) => {
+        const on = flagOf(payload, "on");
+        try {
+          this.keep("hotspot", await parts.setHotspot(on));
+        } catch (error) {
+          await this.refresh(["hotspot", "wifi"]);
+          throw error;
+        }
+        await this.refresh(["wifi"]);
+        return null;
+      },
+      "device.setHotspotConfig": async (payload) => {
+        const name = stringOf(payload, "name");
+        const password = stringOf(payload, "password");
+        const autoOff = flagOf(payload, "autoOff");
+        try {
+          this.keep("hotspot", await parts.setHotspotConfig(name, password, autoOff));
+        } catch (error) {
+          await this.refresh(["hotspot"]);
+          throw error;
+        }
+        return null;
+      },
       "device.setMobileData": async (payload) => this.keep("mobileData", await parts.setMobileData(flagOf(payload, "on"))),
       "device.setMobileApn": async (payload) => this.keep("mobileData", await parts.setMobileApn(field(payload, "choice"))),
       "device.setAirplane": async (payload) => {
@@ -166,7 +200,10 @@ export class DeviceState {
 
   private async read(name: ReadingName): Promise<void> {
     try {
-      this.keep(name, await this.readOne(name));
+      const before = this.owned(name).reading().value;
+      const value = await this.readOne(name);
+      this.keep(name, value);
+      if (name === "hotspot" && hotspotOn(before) && !hotspotOn(value)) await this.read("wifi");
     } catch (error) {
       this.put(name, { value: this.owned(name).reading().value, error: messageOf(error) });
     }
@@ -178,6 +215,7 @@ export class DeviceState {
     if (name === "modem") return parts.modem();
     if (name === "network") return parts.network();
     if (name === "wifi") return parts.wifi();
+    if (name === "hotspot") return parts.hotspot();
     if (name === "mobileData") return parts.mobileData();
     if (name === "airplane") return parts.airplane();
     if (name === "volume") return parts.volume();

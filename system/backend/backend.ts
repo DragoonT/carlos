@@ -40,6 +40,7 @@ import { Auth } from "./src/auth.ts";
 import { Me } from "./src/me.ts";
 import { Devices } from "./src/devices.ts";
 import { Network } from "./src/network.ts";
+import { Hotspot } from "./src/hotspot.ts";
 import { defineApp } from "@lightstart/app";
 import { JsonlAdapterType } from "@lightstart/app/jsonl";
 import { MemoryAdapterType } from "@lightstart/app/stores.ts";
@@ -169,6 +170,7 @@ const settings = new Settings({
 app.blocking = () => settings.blocking();
 const devices = new Devices();
 const network = new Network({ stateFile: join(stateDir, "mobile-apn.json") });
+const hotspot = new Hotspot({ network, configFile: join(stateDir, "hotspot.json") });
 const auth = new Auth();
 const me = new Me({ home, stateDir });
 
@@ -349,6 +351,7 @@ host = new ServiceHost(
     bluetooth,
     gatt,
     devices,
+    hotspot,
     network,
     settings,
     security,
@@ -373,6 +376,7 @@ const device = new DeviceState({
   modem: () => (platform.modem ? modem({}) : Promise.resolve(absentModem)),
   network: () => settings.network(),
   wifi: () => devices.wifi(),
+  hotspot: () => hotspot.hotspot(),
   mobileData: () => network.mobileData(),
   airplane: () => network.airplane(),
   volume: () => devices.volume(),
@@ -391,6 +395,8 @@ const device = new DeviceState({
   },
   setMuted: (muted) => devices.setMuted(muted),
   setWifi: (on) => devices.setWifi(on),
+  setHotspot: (on) => hotspot.setHotspot(on),
+  setHotspotConfig: (name, password, autoOff) => hotspot.setHotspotConfig(name, password, autoOff),
   setMobileData: (on) => network.setMobileData(on),
   setMobileApn: (choice) => network.setMobileApn(choiceOf(choice)),
   setAirplane: (on) => network.setAirplane(on),

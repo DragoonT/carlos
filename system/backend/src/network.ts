@@ -24,6 +24,7 @@ import { recordOf } from "../host/check.ts";
 import { defineService, asyncMethod, type Service } from "../host/service.ts";
 import { run, type RunResult, type Runner } from "../host/run.ts";
 import { providersFor, resolveApn } from "./apn.ts";
+import { Hotspot } from "./hotspot.ts";
 
 export type Run = Runner;
 
@@ -612,13 +613,20 @@ export class Network {
   }
 }
 
-export const networkService = (network: Network): Service =>
-  defineService({
+export const networkService = (network: Network, hotspot?: Hotspot): Service => {
+  let fallback: Hotspot | null = hotspot ?? null;
+  const savedHotspot = (): Hotspot => {
+    if (fallback === null) fallback = new Hotspot({ network });
+    return fallback;
+  };
+  return defineService({
     name: "network",
     methods: [
       asyncMethod("wifiNetworks", [], () => network.wifiNetworks()),
       asyncMethod("joinWifi", ["string", "string"], (args) => network.joinWifi(args.str(0), args.str(1))),
       asyncMethod("mobileApns", [], () => network.mobileApns()),
+      asyncMethod("hotspotPassword", [], async () => savedHotspot().password()),
     ],
     events: [],
   });
+};

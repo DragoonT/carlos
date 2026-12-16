@@ -307,6 +307,8 @@ export interface Api {
   joinWifi(ssid: string, password: string): WifiJoin;
   /** The access points the provider database lists for the SIM's home carrier. */
   mobileApns(): MobileApns;
+  /** The hotspot's password, for Share and Change only; private: never logged. The rest of the hotspot is the device's hotspot reading. */
+  hotspotPassword(): string;
 
   // Passwords: carlOS's own store, on the phone only (docs/passwords.md). The page gets a password
   // only by asking for one login's, to fill it into its site or show it in Settings.

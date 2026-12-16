@@ -3,6 +3,7 @@
  * modules; this only lists their services so a missing or duplicated method is found before the
  * page can connect.
  */
+import { join } from "node:path";
 import type { ChromiumApp } from "./src/app.ts";
 import { shellService } from "./src/app.ts";
 import { Reset, resetService } from "./src/reset.ts";
@@ -40,6 +41,7 @@ import type { Devices } from "./src/devices.ts";
 import { devicesService } from "./src/devices.ts";
 import type { Network } from "./src/network.ts";
 import { networkService } from "./src/network.ts";
+import { Hotspot } from "./src/hotspot.ts";
 import type { SessionOptions } from "./src/session.ts";
 import { sessionService } from "./src/session.ts";
 import type { Settings } from "./src/settings.ts";
@@ -87,6 +89,7 @@ export interface Parts {
   gatt?: BluetoothGatt;
   devices: Devices;
   network: Network;
+  hotspot?: Hotspot;
   settings: Settings;
   security: Security;
   store: Store;
@@ -110,6 +113,7 @@ export const composeServices = (parts: Parts): Service[] => {
   const gatt = parts.gatt ?? new BluetoothGatt({ dir: stateDir, emit: (event, value) => parts.app.emit(event, value) });
   const heart = parts.heart ?? new Heart({ dir: stateDir, workout, gatt, emit: (event, value) => parts.app.emit(event, value) });
   const bluetooth = parts.bluetooth ?? new Bluetooth({ emit: (event, value) => parts.app.emit(event, value) });
+  const hotspot = parts.hotspot ?? new Hotspot({ network: parts.network, configFile: join(stateDir, "hotspot.json"), run: parts.network.run });
   return [
     shellService(parts.app),
     accessService(parts.app),
@@ -133,7 +137,7 @@ export const composeServices = (parts: Parts): Service[] => {
     bluetoothService(bluetooth),
     bluetoothGattService(gatt),
     devicesService(parts.devices),
-    networkService(parts.network),
+    networkService(parts.network, hotspot),
     sessionService(parts.session),
     settingsService(parts.settings),
     timeZoneService(new TimeZones()),

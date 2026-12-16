@@ -473,7 +473,7 @@ describe("network", () => {
     };
     const service = networkService(new Network({ run }));
     assert.equal(service.name, "network");
-    assert.deepEqual(service.methods.map((entry) => entry.name), ["wifiNetworks", "joinWifi", "mobileApns"]);
+    assert.deepEqual(service.methods.map((entry) => entry.name), ["wifiNetworks", "joinWifi", "mobileApns", "hotspotPassword"]);
     assert.deepEqual(await service.methods[1]?.invoke(new Args(["Cafe Wi-Fi", "hunter2"])), { ok: true, error: "" });
     assert.throws(() => choiceOf({ mode: "nonsense" }));
   });

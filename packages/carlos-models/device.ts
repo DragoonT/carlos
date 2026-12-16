@@ -1,7 +1,7 @@
 /**
  * @file The device's state, which the backend owns and the page mirrors: each reading (the battery,
- * the modem, the network, the Wi-Fi radio, mobile data, airplane mode, the volume, the brightness
- * and the privacy choices) is a signal on the backend, `device.<name>` on the channel, kept with
+ * the modem, the network, the Wi-Fi radio, the hotspot, mobile data, airplane mode, the volume,
+ * the brightness and the privacy choices) is a signal on the backend, `device.<name>` on the channel, kept with
  * its last error; and the device's actions, which change the device and answer once the reading
  * they touch holds the new state. In a tab the demo's worker owns the same readings.
  */
@@ -53,6 +53,38 @@ export interface Wifi {
   connected: boolean;
   /** The connected network's name, "" when not connected. */
   network: string;
+}
+
+/** A device joined to the hotspot. Its name and address are private: show them, never log them. */
+export interface HotspotClient {
+  /** Its hardware address, the client's key. */
+  mac: string;
+  /** The name it gave when it asked for an address, "" when it gave none. */
+  name: string;
+  /** Bytes sent to it and received from it since it joined. */
+  bytes: number;
+  /** When it joined, in milliseconds since the epoch. */
+  since: number;
+}
+
+/**
+ * The hotspot: the phone sharing its mobile data over Wi-Fi, through NetworkManager's shared mode.
+ * The password is not a reading (every page that mirrors the device would see it): the network
+ * service's hotspotPassword() answers it when the person asks to share or change it.
+ */
+export interface Hotspot {
+  /** A Wi-Fi device that can be an access point and a modem are present, and NetworkManager can share. */
+  present: boolean;
+  /** The access point is up. */
+  on: boolean;
+  /** Why it cannot start, "" when it can: mobile data is off, there is no SIM, or the last start failed. */
+  problem: "" | "no-mobile-data" | "no-sim" | "failed";
+  /** The network's name, what other devices see. */
+  name: string;
+  /** It turns itself off after ten minutes with nobody joined. */
+  autoOff: boolean;
+  /** Who is joined, in the order they joined; empty while off. */
+  clients: HotspotClient[];
 }
 
 export interface MobileCarrier {
@@ -138,6 +170,7 @@ export interface DeviceReadings {
   modem: Modem;
   network: Network;
   wifi: Wifi;
+  hotspot: Hotspot;
   mobileData: MobileData;
   airplane: Airplane;
   volume: Volume;
@@ -149,10 +182,10 @@ export interface DeviceReadings {
 export type ReadingName = keyof DeviceReadings;
 
 /** Every reading's name. */
-export const READING_NAMES: ReadingName[] = ["battery", "modem", "network", "wifi", "mobileData", "airplane", "volume", "brightness", "privacy", "form"];
+export const READING_NAMES: ReadingName[] = ["battery", "modem", "network", "wifi", "hotspot", "mobileData", "airplane", "volume", "brightness", "privacy", "form"];
 
 /** The readings the backend reads again on its own, every 30 seconds; the rest when asked and after a change. */
-export const POLLED_READINGS: ReadingName[] = ["battery", "modem", "network", "form"];
+export const POLLED_READINGS: ReadingName[] = ["battery", "modem", "network", "hotspot", "form"];
 
 /** A reading as the channel carries it: its last value (null until the first read) and the last read's error ("" when it went). */
 export interface Reading<T> {
@@ -171,6 +204,10 @@ export interface DeviceActions {
   "device.setVolume": { payload: { level: number }; result: null };
   "device.setMuted": { payload: { muted: boolean }; result: null };
   "device.setWifi": { payload: { on: boolean }; result: null };
+  /** The hotspot on or off; on leaves the Wi-Fi network the phone was on, off lets it join again. Wi-Fi is read again too. */
+  "device.setHotspot": { payload: { on: boolean }; result: null };
+  /** The hotspot's name, password (8 to 63 characters, "" keeps the current one) and auto-off; a running hotspot restarts with them. */
+  "device.setHotspotConfig": { payload: { name: string; password: string; autoOff: boolean }; result: null };
   "device.setMobileData": { payload: { on: boolean }; result: null };
   "device.setMobileApn": { payload: { choice: MobileApnChoice }; result: null };
   /** Airplane mode on or off; the radios it turns off are read again too. */
@@ -188,6 +225,8 @@ export const DEVICE_ACTION_NAMES: DeviceActionName[] = [
   "device.setVolume",
   "device.setMuted",
   "device.setWifi",
+  "device.setHotspot",
+  "device.setHotspotConfig",
   "device.setMobileData",
   "device.setMobileApn",
   "device.setAirplane",

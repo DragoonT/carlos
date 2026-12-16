@@ -78,6 +78,30 @@ describe("the device's state", () => {
     assert.deepEqual(device.reading("brightness").value, { present: true, level: 60 }, "a refused change leaves the reading as it was");
   });
 
+  it("reads wifi again after a hotspot poll turns it off, without looping", async () => {
+    let hotspotOn = true;
+    let wifiReads = 0;
+    let wifiNetwork = "Phone's hotspot";
+    const parts: DeviceParts = {
+      ...fixedDevice(),
+      hotspot: () => Promise.resolve({ present: true, on: hotspotOn, problem: "", name: "Phone", autoOff: true, clients: [] }),
+      wifi: () => {
+        wifiReads += 1;
+        return Promise.resolve({ present: true, on: true, connected: true, network: wifiNetwork });
+      },
+    };
+    const device = new DeviceState(parts);
+    await device.refresh(["hotspot"]);
+    assert.equal(wifiReads, 0, "a hotspot still on does not refresh wifi");
+    hotspotOn = false;
+    wifiNetwork = "Home-5G";
+    await device.refresh(["hotspot"]);
+    assert.equal(wifiReads, 1, "a hotspot that turned off refreshes wifi once");
+    assert.deepEqual(device.reading("wifi").value, { present: true, on: true, connected: true, network: "Home-5G" });
+    await device.refresh(["hotspot"]);
+    assert.equal(wifiReads, 1, "a hotspot that stays off does not loop");
+  });
+
   it("mirrors each reading to the page: once when the page says hello, then on each change", async () => {
     let level = 82;
     const device = new DeviceState({ ...fixedDevice(), battery: () => Promise.resolve({ present: true, level, charging: "no" }) });
