@@ -36,8 +36,23 @@ Each is a short spike with a written answer in this file before the step that ne
    belongs to.
 2. **Find in page in a controlled frame**: whether `<controlledframe>` has `find()` as `<webview>`
    had, or it goes through `executeScript` and the CDP.
+   **Answered (2026-12-16, a spike in the real backend's Chromium 158):** `<controlledframe>` has no
+   `find()` (its prototype is `WebViewElement` without it). The CSS Custom Highlight API through
+   `executeScript` does it without touching the page's DOM: text ranges from a `TreeWalker`, two
+   highlights (`carlos-find`, `carlos-find-active`) and their `::highlight` styles; the count, the
+   active match, next and previous (scrolling it into view), and stop clearing both, in about 7 ms
+   on a small page. `window.find` works but gives no count. Limits: iframes need it run in each
+   frame, open shadow roots need their own walk, a match split across elements is missed.
 3. **The page's text**: Readability-style extraction through `executeScript` (licence checked), or
    the accessibility tree over the CDP, for Reader and for Carlos.
+   **Answered (same spike, a 1,478-word test article with nav, ads and images):** Reader uses
+   Mozilla's Readability 0.6.0 (Apache-2.0, 90 KB unminified, cached on the page after the first
+   call): title, byline, clean text without nav, ads or footer, the article's images with their
+   `src` and `alt`, about 9 KB, 33 ms the first time and 5 ms after. Carlos reads the accessibility
+   tree (`Accessibility.getFullAXTree` in the frame's session, about 11 ms, 239 nodes) turned into
+   text without the banner, navigation, contentinfo, complementary, search and toolbar landmarks:
+   it works on any page, not only articles, and leaves hidden content out; Readability first for
+   an article, the tree for everything else.
 5. **Correcting a line with the agents on the host**: the chat model's messages can be rewritten,
    but Claude's and opencode's conversations cannot; the likely way is a new agent session seeded
    with the task so far, the corrected line in place, told to go on from it. Try it live.
