@@ -1,0 +1,19 @@
+#!/usr/sbin/nft -f
+# The Wi-Fi hotspot (NetworkManager's shared mode on wlan*): clients get DHCP and DNS from
+# NetworkManager's dnsmasq on wlan*, and their traffic is forwarded to the modem's data interface
+# (ModemManager's qmapmux* link over the IPA's rmnet on this phone, as nmcli shows it; rmnet* and
+# wwan* for other modems), with the replies back. Alpine's
+# base policy drops input and forwarding, so both are opened here; NetworkManager adds its own
+# masquerade table.
+table inet filter {
+	chain input {
+		iifname "wlan*" udp dport 67 accept comment "accept DHCP requests on the hotspot (wlan*)"
+		iifname "wlan*" udp dport 53 accept comment "accept DNS over UDP on the hotspot (wlan*)"
+		iifname "wlan*" tcp dport 53 accept comment "accept DNS over TCP on the hotspot (wlan*)"
+	}
+
+	chain forward {
+		iifname "wlan*" oifname { "qmapmux*", "rmnet*", "wwan*" } accept comment "forward hotspot clients (wlan*) to the modem"
+		iifname { "qmapmux*", "rmnet*", "wwan*" } oifname "wlan*" ct state { established, related } accept comment "forward the modem's replies to hotspot clients (wlan*)"
+	}
+}

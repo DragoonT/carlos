@@ -45,10 +45,14 @@ an image's interface after; installing it does the same. On an existing Alpine L
 (which provides the `postmarketos-base-init` virtual, at a higher provider priority),
 `postmarketos-base-ui` and `postmarketos-base-ui-networkmanager`, taken from pmaports branch
 v26.06. It keeps what carlOS uses and leaves out what it does not: avahi, haveged, xdg-utils, the
-artwork icons, pipewire-webrtc, pipewire-tools, networkmanager-tui, gojq, busctl, dnsmasq and USB
-tethering. Its dependencies name only real carlOS needs; the lock's PIN goes through `unix_chkpwd`
-(linux-pam), not ssh's PAM, and `postmarketos-bootsplash` brings `kill-plymouth`, without which
-OpenRC and Plymouth are known to hang.
+artwork icons, pipewire-webrtc, pipewire-tools, networkmanager-tui, gojq, busctl and USB tethering.
+`dnsmasq` is back for the Wi-Fi hotspot: NetworkManager runs its own instance for DHCP and DNS in
+shared mode (`ipv4.method shared`), only while the hotspot is on; its `dns=dnsmasq` plugin stays
+off, and Alpine's `dnsmasq` package installs its OpenRC service without enabling it. `iw` is in the
+dependencies for the backend's reading of joined clients (`iw dev wlan0 station dump`), and none of
+the other dependencies brings it. Its dependencies name only real carlOS needs; the lock's PIN goes
+through `unix_chkpwd` (linux-pam), not ssh's PAM, and `postmarketos-bootsplash` brings
+`kill-plymouth`, without which OpenRC and Plymouth are known to hang.
 
 It carries the files of those layers carlOS relies on: the `tmpfs` and `deferred-initcalls` init
 scripts (not `swapfile`: zram is the swap), NetworkManager's `50-connectivity.conf` and
@@ -72,13 +76,19 @@ networkmanager, wpa_supplicant and postmarketos-zram-swap enabled; logbookd and 
 development image put it there (`distribution/scripts/phone-image --ssh`), and a developer must not lose the way
 in to a phone they reach over ssh.
 
-**The firewall is carlOS's.** Alpine's base policy stays (input drop, established connections, ICMP,
-IPv6 SLAAC, DHCPv6 replies), with carlOS's own `/etc/nftables.d/` drop-ins: the modem is closed, and
-SSH (tcp 22, on Wi-Fi and USB only: the modem, `wwan*`, `qmapmux*` and `rmnet*`, is dropped) and USB networking (`usb*`, input) are opened only when the
-same `openssh-server` rule marks a development image, written and removed by the setup script.
+**The firewall is carlOS's.** Alpine's base policy stays (input drop, forward drop, established
+connections, ICMP, IPv6 SLAAC, DHCPv6 replies), with carlOS's own `/etc/nftables.d/` drop-ins: the
+modem is closed (`01_wwan.nft`: `wwan*`, `qmapmux*` and `rmnet*`), and `51_carlos_hotspot.nft` opens
+the Wi-Fi hotspot: DHCP (udp 67) and DNS (udp and tcp 53) arriving on `wlan*`, and forwarding from
+`wlan*` out to the modem's data interface (`qmapmux*`, ModemManager's link on the phone, and `rmnet*`
+and `wwan*`) with the established/related replies back; Alpine's forward policy drops, so that
+accept is needed, and NetworkManager's shared mode adds its own masquerade table. SSH (tcp 22, on
+Wi-Fi and USB only) and USB networking (`usb*`, input) are opened only when the same
+`openssh-server` rule marks a development image, written and removed by the setup script.
 `carlos-phone` replaces `postmarketos-config-nftables` and conflicts with it and its rule
-subpackages, so an upgrade cannot bring back its SSH-anywhere, AusweisApp2, mDNS, hotspot or USB
-internet rules; it also ships the NetworkManager `firewall-backend=nftables` setting.
+subpackages, so an upgrade cannot bring back its SSH-anywhere, AusweisApp2, mDNS or USB internet
+rules (carlOS ships its own hotspot rule in place of postmarketOS's); it also ships the
+NetworkManager `firewall-backend=nftables` setting.
 
 **Watch for postmarketOS drift.** The copy does not move by itself. `distribution/scripts/pmos-drift` fetches
 the current base packages (including `postmarketos-config-nftables`) from pmaports, compares the
