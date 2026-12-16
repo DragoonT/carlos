@@ -1035,121 +1035,170 @@
       "h": 844,
       "title": "An app asks through Web Bluetooth: the system's picker"
     },
+    "SettingsHotspot.dc.html": {
+      "x": 0,
+      "y": 34847,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › Hotspot: on, two devices"
+    },
+    "SettingsHotspotOff.dc.html": {
+      "x": 510,
+      "y": 34847,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › Hotspot: off"
+    },
+    "SettingsHotspotEmpty.dc.html": {
+      "x": 1020,
+      "y": 34847,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › Hotspot: on, nobody yet"
+    },
+    "SettingsHotspotNoData.dc.html": {
+      "x": 1530,
+      "y": 34847,
+      "w": 390,
+      "h": 844,
+      "title": "Settings › Hotspot: mobile data is off"
+    },
+    "HotspotShare.dc.html": {
+      "x": 2040,
+      "y": 34847,
+      "w": 390,
+      "h": 844,
+      "title": "Share the hotspot: the code"
+    },
+    "HotspotPassword.dc.html": {
+      "x": 2550,
+      "y": 34847,
+      "w": 390,
+      "h": 844,
+      "title": "Changing the password"
+    },
+    "QuickPanesHotspot.dc.html": {
+      "x": 3060,
+      "y": 34847,
+      "w": 390,
+      "h": 844,
+      "title": "Quick settings: the Hotspot tile, on"
+    },
     "Today.dc.html": {
       "x": 0,
-      "y": 34809,
+      "y": 36402,
       "w": 390,
       "h": 844,
       "title": "Morning: what Carlos got ready"
     },
     "TodayFinish.dc.html": {
       "x": 510,
-      "y": 34809,
+      "y": 36402,
       "w": 390,
       "h": 844,
       "title": "Finishing: one tap, and a way back"
     },
     "TodayRest.dc.html": {
       "x": 1020,
-      "y": 34809,
+      "y": 36402,
       "w": 390,
       "h": 844,
       "title": "The rest of the morning, and the end of the list"
     },
     "TodayDone.dc.html": {
       "x": 1530,
-      "y": 34809,
+      "y": 36402,
       "w": 390,
       "h": 844,
       "title": "Done: the morning finished"
     },
     "TodayNight.dc.html": {
       "x": 2040,
-      "y": 34809,
+      "y": 36402,
       "w": 390,
       "h": 844,
       "title": "Overnight: the lock while Carlos works"
     },
     "TodayLock.dc.html": {
       "x": 2550,
-      "y": 34809,
+      "y": 36402,
       "w": 390,
       "h": 844,
       "title": "Morning: the lock says what is ready"
     },
     "TodayHome.dc.html": {
       "x": 3060,
-      "y": 34809,
+      "y": 36402,
       "w": 390,
       "h": 844,
       "title": "The home: what is ready, one tap away"
     },
     "CalendarDay.dc.html": {
       "x": 0,
-      "y": 36402,
+      "y": 37995,
       "w": 390,
       "h": 844,
       "title": "The day: what happens, what is free, when to leave"
     },
     "CalendarWeeks.dc.html": {
       "x": 510,
-      "y": 36402,
+      "y": 37995,
       "w": 390,
       "h": 844,
       "title": "Weeks: every day as its busy hours"
     },
     "CalendarAdd.dc.html": {
       "x": 1020,
-      "y": 36402,
+      "y": 37995,
       "w": 390,
       "h": 844,
       "title": "Adding: one sentence, read back"
     },
     "CalendarEvent.dc.html": {
       "x": 1530,
-      "y": 36402,
+      "y": 37995,
       "w": 390,
       "h": 844,
       "title": "One event: where, when to leave, with whom, from where"
     },
     "TodayInvite.dc.html": {
       "x": 2040,
-      "y": 36402,
+      "y": 37995,
       "w": 390,
       "h": 844,
       "title": "Today: an invitation and a full day, prepared"
     },
     "DraftEdit.dc.html": {
       "x": 0,
-      "y": 37976,
+      "y": 39569,
       "w": 390,
       "h": 844,
       "title": "Edit: the draft in place"
     },
     "DraftSay.dc.html": {
       "x": 510,
-      "y": 37976,
+      "y": 39569,
       "w": 390,
       "h": 844,
       "title": "Hold the mustache: say how to change it"
     },
     "DraftGap.dc.html": {
       "x": 1020,
-      "y": 37976,
+      "y": 39569,
       "w": 390,
       "h": 844,
       "title": "A gap Carlos could not fill"
     },
     "DraftQuick.dc.html": {
       "x": 1530,
-      "y": 37976,
+      "y": 39569,
       "w": 390,
       "h": 844,
       "title": "Yes or no: three replies, in her language"
     },
     "DraftWhy.dc.html": {
       "x": 2040,
-      "y": 37976,
+      "y": 39569,
       "w": 390,
       "h": 844,
       "title": "Why this draft"
@@ -1303,6 +1352,13 @@
     "BluetoothPin.dc.html",
     "BluetoothDevice.dc.html",
     "BluetoothAppPicker.dc.html",
+    "SettingsHotspot.dc.html",
+    "SettingsHotspotOff.dc.html",
+    "SettingsHotspotEmpty.dc.html",
+    "SettingsHotspotNoData.dc.html",
+    "HotspotShare.dc.html",
+    "HotspotPassword.dc.html",
+    "QuickPanesHotspot.dc.html",
     "Today.dc.html",
     "TodayFinish.dc.html",
     "TodayRest.dc.html",
@@ -2493,7 +2549,7 @@
     "band-22": {
       "x": 0,
       "y": 34513,
-      "text": "The feed: Today · Dec 13, revised",
+      "text": "Hotspot · Dec 16",
       "kind": "title1",
       "maxW": 1600
     },
@@ -2501,133 +2557,188 @@
       "x": 0,
       "y": 34593,
       "w": 900,
-      "text": "Today is not a list of what happened: it is the work Carlos got ready while the phone charged overnight, and the person starts the day by finishing it (docs/feed.md). Each card is one piece of prepared work: what happened in a line, why it is on top, what Carlos prepared (a reply drafted, a clash with its fix, a voice message written out, a long chat read), and the one or two taps that finish it. Nothing is sent or changed until the person taps; what cannot be undone asks once more in the card, and what was done keeps Undo. No prompt and nothing to set up. What is going on now (a run, a song) stays in the lock's and the home's glance, not here. Drawn in Cobalt, the Mustache look, in the glance's grammar."
+      "text": "The hotspot shares the phone's mobile data with a laptop or another phone over Wi-Fi. It is its own page in Settings beside network and bluetooth, opened from the list, from a line in network's Mobile group, and by holding its tile in Quick settings. The switch first, then the name and the password, which stay there whether it is on or off so they can be set before it starts. While it is on, who is connected and how much each has used since it joined, and the one action is Share the hotspot: a code the other phone's camera reads. It turns itself off after 10 minutes with nobody connected, to save the battery. The phone's Wi-Fi chip cannot be a hotspot and join a network at once, so starting it leaves the network the phone was on and says so first. Security's hotspot pivot stays the security view of the same thing (bans, Block). Drawn in Cobalt, the Mustache look's theme."
     },
-    "Today": {
+    "SettingsHotspot": {
       "x": 0,
-      "y": 35683,
+      "y": 35721,
       "w": 390,
-      "text": "The greeting says how much is ready and when it was done; the pivots filter it (all, messages, calendar) and keep what was finished (done). Ana's question is on top because she has been waiting since last night, which the card says in one line, with the reply drafted under it and Send filled, the one action the page asks for. The clash between the handover and the dentist comes with its fix already found, Accept to apply it."
+      "text": "On, sharing Claro 4G with two devices: each with its kind's icon, what it has used since it joined and when. The name is a field to edit in place; the password stays hidden, and Change opens its sheet. Turn off on its own sits with the name and password, on by default. Share the hotspot is the page's one action, at the bottom under the thumb."
     },
-    "TodayFinish": {
+    "SettingsHotspotOff": {
       "x": 510,
-      "y": 35683,
+      "y": 35721,
       "w": 390,
-      "text": "Accept moved the dentist and told the clinic; the card shrinks to what was done, with Undo, and the count above drops to 4. Send holds the mail five seconds with Undo, the line under it running out, then sends: one tap to act and still a way back, in place of a second tap. A call cannot be held back, so Call back keeps its question."
+      "text": "Off, the name and password can still be set. One note says what the hotspot does and what starting it costs: the phone leaves Home-5G and uses mobile data itself. No device list and no Share while there is nothing to join."
     },
-    "TodayRest": {
+    "SettingsHotspotEmpty": {
       "x": 1020,
-      "y": 35683,
+      "y": 35721,
       "w": 390,
-      "text": "Bruno's two calls come with his voice message written out, so Call back is a decision, not a chore. The building's 38 messages are read and summed up in one line that says there is nothing to do, with Got it. What is due today in Tasks is a card here too, finished with Mark as done: Tasks has no today of its own. The list ends by saying so, and with what Carlos read overnight and when: on this phone, on the charger, nothing sent or changed without the person."
+      "text": "On with nobody connected: the Connected list says so in one quiet line and points at the code below, rather than showing an empty heading. The 10 minutes count from here."
     },
-    "TodayDone": {
+    "SettingsHotspotNoData": {
       "x": 1530,
-      "y": 35683,
+      "y": 35721,
       "w": 390,
-      "text": "When every card is finished the greeting says so and Done holds today's finished work, the person's and Carlos's, newest first, each with Undo while the tool still allows it. This is the feed's empty state: not a blank page, but the work that was done."
+      "text": "With mobile data off there is nothing to share: the switch is dimmed, its caption says why, and the page's one action is Turn on mobile data, which starts mobile data and leaves the hotspot for the person to start. With no SIM the note says to put one in, and the button is not there."
     },
-    "TodayNight": {
+    "HotspotShare": {
       "x": 2040,
-      "y": 35683,
+      "y": 35721,
       "w": 390,
-      "text": "Carlos works while the phone is on the charger, the screen off and the person asleep, on the phone's own model or the paired AI host. The lock says so quietly in one line, how far it got, beside the charge and the alarm; nothing lights up and nothing makes a sound."
+      "text": "Share the hotspot opens a sheet with a Wi-Fi code (WIFI:T:WPA;S:…;P:…;;) that any phone's camera reads to join. The name and password are written under it for a laptop, the only place the password is shown in full: the person opened it to give it away. Done closes it."
     },
-    "TodayLock": {
+    "HotspotPassword": {
       "x": 2550,
-      "y": 35683,
+      "y": 35721,
       "w": 390,
-      "text": "In the morning the lock's first line is what is ready, as a count and its kinds, never names or text behind the lock. The first unlock of the morning opens Today, not the home."
+      "text": "Change opens a sheet with the password in a field, 8 characters or more as WPA2 asks, and Make one up, which writes three words and a number that are easy to read out. It says which devices will be disconnected; Save restarts the hotspot with the new one."
     },
-    "TodayHome": {
+    "QuickPanesHotspot": {
       "x": 3060,
-      "y": 35683,
+      "y": 35721,
       "w": 390,
-      "text": "Later in the day the home's glance keeps the line while anything is ready, with Open at its end; it goes when the list is finished. The run and the song keep their lines here when they are going."
+      "text": "Hotspot is a tile in Quick settings when the phone has a modem: on, it says how many devices are connected; tapping it starts or stops the hotspot, holding it opens Settings › hotspot. Wi-Fi's tile says it is off while sharing, so the change is never a surprise."
     },
     "band-23": {
       "x": 0,
-      "y": 36125,
-      "text": "Calendar · Dec 14",
+      "y": 36106,
+      "text": "The feed: Today · Dec 13, revised",
       "kind": "title1",
       "maxW": 1600
     },
     "band-23-note": {
       "x": 0,
-      "y": 36205,
+      "y": 36186,
       "w": 900,
-      "text": "The calendar's subject is the person's time, not a grid of boxes (docs/calendar.md). The day is drawn in the glance's grammar, hours on the left, and free time is named like an event, quietly, with Keep it, which has Carlos turn invitations away from it. Something elsewhere says when to leave. A clash is shown where it happens with Carlos's fix, the same card Today shows. Weeks replace the month grid: each day is a bar of its busy hours, so a free afternoon shows across five weeks at once. Adding is one sentence, read back before it is added. Drawn in Cobalt, the Mustache look."
+      "text": "Today is not a list of what happened: it is the work Carlos got ready while the phone charged overnight, and the person starts the day by finishing it (docs/feed.md). Each card is one piece of prepared work: what happened in a line, why it is on top, what Carlos prepared (a reply drafted, a clash with its fix, a voice message written out, a long chat read), and the one or two taps that finish it. Nothing is sent or changed until the person taps; what cannot be undone asks once more in the card, and what was done keeps Undo. No prompt and nothing to set up. What is going on now (a run, a song) stays in the lock's and the home's glance, not here. Drawn in Cobalt, the Mustache look, in the glance's grammar."
     },
-    "CalendarDay": {
+    "Today": {
       "x": 0,
       "y": 37276,
       "w": 390,
-      "text": "The hours on the left, each thing in a line with its place and length. The handover is elsewhere, so the day says when to leave and how long the bus takes. It clashes with the dentist from 09:30: both stand side by side, dashed, with the fix found (Move it) under them. Free stretches are named, Free · 2½ h, with Keep it; now is a cream line across the day."
+      "text": "The greeting says how much is ready and when it was done; the pivots filter it (all, messages, calendar) and keep what was finished (done). Ana's question is on top because she has been waiting since last night, which the card says in one line, with the reply drafted under it and Send filled, the one action the page asks for. The clash between the handover and the dentist comes with its fix already found, Accept to apply it."
     },
-    "CalendarWeeks": {
+    "TodayFinish": {
       "x": 510,
       "y": 37276,
       "w": 390,
-      "text": "No month of empty squares: each day is a bar of twelve steps, 08 to 20, filled where something is. A free afternoon or a full Tuesday reads across five weeks at a glance, and the day opens on a tap. Today is the one filled number."
+      "text": "Accept moved the dentist and told the clinic; the card shrinks to what was done, with Undo, and the count above drops to 4. Send holds the mail five seconds with Undo, the line under it running out, then sends: one tap to act and still a way back, in place of a second tap. A call cannot be held back, so Call back keeps its question."
     },
-    "CalendarAdd": {
+    "TodayRest": {
       "x": 1020,
       "y": 37276,
       "w": 390,
-      "text": "The person types or says what it is, dinner with Ana friday 8 at Zazá, and the calendar reads it back as it will be added: the day, the time with an end it guessed, the place it found and Ana invited, and whether they are free. Add, or Change to fix a part."
+      "text": "Bruno's two calls come with his voice message written out, so Call back is a decision, not a chore. The building's 38 messages are read and summed up in one line that says there is nothing to do, with Got it. What is due today in Tasks is a card here too, finished with Mark as done: Tasks has no today of its own. The list ends by saying so, and with what Carlos read overnight and when: on this phone, on the charger, nothing sent or changed without the person."
     },
-    "CalendarEvent": {
+    "TodayDone": {
       "x": 1530,
       "y": 37276,
       "w": 390,
-      "text": "The event's sheet keeps the glance's grammar: where, when to leave and by what, who it is with, and where it came from (Ana's mail), so the person knows why it is there. Directions and Message Ana are what one does next; Move and Delete below."
+      "text": "When every card is finished the greeting says so and Done holds today's finished work, the person's and Carlos's, newest first, each with Undo while the tool still allows it. This is the feed's empty state: not a blank page, but the work that was done."
     },
-    "TodayInvite": {
+    "TodayNight": {
       "x": 2040,
       "y": 37276,
       "w": 390,
-      "text": "The calendar feeds Today. Ana's dinner suggestion comes with the person's evening already checked and the event and the reply ready in one tap; a Tuesday with five meetings and no lunch comes with the half hour to keep."
+      "text": "Carlos works while the phone is on the charger, the screen off and the person asleep, on the phone's own model or the paired AI host. The lock says so quietly in one line, how far it got, beside the charge and the alarm; nothing lights up and nothing makes a sound."
+    },
+    "TodayLock": {
+      "x": 2550,
+      "y": 37276,
+      "w": 390,
+      "text": "In the morning the lock's first line is what is ready, as a count and its kinds, never names or text behind the lock. The first unlock of the morning opens Today, not the home."
+    },
+    "TodayHome": {
+      "x": 3060,
+      "y": 37276,
+      "w": 390,
+      "text": "Later in the day the home's glance keeps the line while anything is ready, with Open at its end; it goes when the list is finished. The run and the song keep their lines here when they are going."
     },
     "band-24": {
       "x": 0,
-      "y": 37680,
-      "text": "Drafts · Dec 14",
+      "y": 37718,
+      "text": "Calendar · Dec 14",
       "kind": "title1",
       "maxW": 1600
     },
     "band-24-note": {
       "x": 0,
-      "y": 37760,
+      "y": 37798,
+      "w": 900,
+      "text": "The calendar's subject is the person's time, not a grid of boxes (docs/calendar.md). The day is drawn in the glance's grammar, hours on the left, and free time is named like an event, quietly, with Keep it, which has Carlos turn invitations away from it. Something elsewhere says when to leave. A clash is shown where it happens with Carlos's fix, the same card Today shows. Weeks replace the month grid: each day is a bar of its busy hours, so a free afternoon shows across five weeks at once. Adding is one sentence, read back before it is added. Drawn in Cobalt, the Mustache look."
+    },
+    "CalendarDay": {
+      "x": 0,
+      "y": 38869,
+      "w": 390,
+      "text": "The hours on the left, each thing in a line with its place and length. The handover is elsewhere, so the day says when to leave and how long the bus takes. It clashes with the dentist from 09:30: both stand side by side, dashed, with the fix found (Move it) under them. Free stretches are named, Free · 2½ h, with Keep it; now is a cream line across the day."
+    },
+    "CalendarWeeks": {
+      "x": 510,
+      "y": 38869,
+      "w": 390,
+      "text": "No month of empty squares: each day is a bar of twelve steps, 08 to 20, filled where something is. A free afternoon or a full Tuesday reads across five weeks at a glance, and the day opens on a tap. Today is the one filled number."
+    },
+    "CalendarAdd": {
+      "x": 1020,
+      "y": 38869,
+      "w": 390,
+      "text": "The person types or says what it is, dinner with Ana friday 8 at Zazá, and the calendar reads it back as it will be added: the day, the time with an end it guessed, the place it found and Ana invited, and whether they are free. Add, or Change to fix a part."
+    },
+    "CalendarEvent": {
+      "x": 1530,
+      "y": 38869,
+      "w": 390,
+      "text": "The event's sheet keeps the glance's grammar: where, when to leave and by what, who it is with, and where it came from (Ana's mail), so the person knows why it is there. Directions and Message Ana are what one does next; Move and Delete below."
+    },
+    "TodayInvite": {
+      "x": 2040,
+      "y": 38869,
+      "w": 390,
+      "text": "The calendar feeds Today. Ana's dinner suggestion comes with the person's evening already checked and the event and the reply ready in one tap; a Tuesday with five meetings and no lunch comes with the half hour to keep."
+    },
+    "band-25": {
+      "x": 0,
+      "y": 39273,
+      "text": "Drafts · Dec 14",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-25-note": {
+      "x": 0,
+      "y": 39353,
       "w": 900,
       "text": "Carlos's drafts say what they know and what they do not (docs/feed.md, Drafts). Edit puts the draft in the card with the keyboard. Holding the mustache over a card tells Carlos how to change it, by voice, and what he changed is marked in the text, words added underlined and words taken out faded. A word he cannot know is a gap with its choices, and Send waits for it. A question that wants yes or no gets three replies in the person's language. Why lists what the draft was built from. Send holds a message or a mail five seconds with Undo, in place of a second tap (TodayFinish); a call keeps its second tap."
     },
     "DraftEdit": {
       "x": 0,
-      "y": 38850,
+      "y": 40443,
       "w": 390,
       "text": "Edit turns the quoted draft into the field itself, the caret at its end and the keyboard up; the card says Carlos wrote it and that anything may change. Send sends what is there."
     },
     "DraftSay": {
       "x": 510,
-      "y": 38850,
+      "y": 40443,
       "w": 390,
       "text": "Holding the mustache while a card is in view asks Carlos about that card. The person says shorter, and say I'll bring wine; the draft changes in place, the wine underlined and the keys faded out, with a line saying what was done. Undo change gives the earlier draft back."
     },
     "DraftGap": {
       "x": 1020,
-      "y": 38850,
+      "y": 40443,
       "w": 390,
       "text": "Carlos does not guess what only the person knows: the number of sets of keys is a gap in the draft, the card says why, and the choices are under it. Send waits, faded, until the gap is filled."
     },
     "DraftQuick": {
       "x": 1530,
-      "y": 38850,
+      "y": 40443,
       "w": 390,
       "text": "Mãe asks about Sunday lunch in Portuguese, and the replies are in Portuguese, as the person writes to her: yes, late, or no. One tap sends it, with the same five seconds of Undo; Write my own opens the field."
     },
     "DraftWhy": {
       "x": 2040,
-      "y": 38850,
+      "y": 40443,
       "w": 390,
       "text": "Tapping the draft opens what it was built from: Ana's mail, the handover in the calendar, the contract marked done yesterday in Tasks, and how the person writes to Ana. Nothing else was read for it."
     }

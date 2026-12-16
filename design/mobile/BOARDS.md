@@ -259,6 +259,18 @@ Bluetooth as the person meets it: one switch in Settings and Quick settings, the
 - BluetoothDevice: One device: connect, disconnect, forget
 - BluetoothAppPicker: An app asks through Web Bluetooth: the system's picker
 
+## Hotspot · Dec 16
+
+The hotspot shares the phone's mobile data with a laptop or another phone over Wi-Fi. It is its own page in Settings beside network and bluetooth, opened from the list, from a line in network's Mobile group, and by holding its tile in Quick settings. The switch first, then the name and the password, which stay there whether it is on or off so they can be set before it starts. While it is on, who is connected and how much each has used since it joined, and the one action is Share the hotspot: a code the other phone's camera reads. It turns itself off after 10 minutes with nobody connected, to save the battery. The phone's Wi-Fi chip cannot be a hotspot and join a network at once, so starting it leaves the network the phone was on and says so first. Security's hotspot pivot stays the security view of the same thing (bans, Block). Drawn in Cobalt, the Mustache look's theme.
+
+- SettingsHotspot: Settings › Hotspot: on, two devices
+- SettingsHotspotOff: Settings › Hotspot: off
+- SettingsHotspotEmpty: Settings › Hotspot: on, nobody yet
+- SettingsHotspotNoData: Settings › Hotspot: mobile data is off
+- HotspotShare: Share the hotspot: the code
+- HotspotPassword: Changing the password
+- QuickPanesHotspot: Quick settings: the Hotspot tile, on
+
 ## The feed: Today · Dec 13, revised
 
 Today is not a list of what happened: it is the work Carlos got ready while the phone charged overnight, and the person starts the day by finishing it (docs/feed.md). Each card is one piece of prepared work: what happened in a line, why it is on top, what Carlos prepared (a reply drafted, a clash with its fix, a voice message written out, a long chat read), and the one or two taps that finish it. Nothing is sent or changed until the person taps; what cannot be undone asks once more in the card, and what was done keeps Undo. No prompt and nothing to set up. What is going on now (a run, a song) stays in the lock's and the home's glance, not here. Drawn in Cobalt, the Mustache look, in the glance's grammar.
