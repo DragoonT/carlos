@@ -934,6 +934,42 @@
       "api": 3
     },
     {
+      "id": "streaming",
+      "kind": "light",
+      "name": "Streaming",
+      "description": "Plays films from open providers, starting with the Internet Archive's public-domain films.",
+      "icon": {
+        "name": "play",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#6a00ff",
+      "categories": [
+        "Watch"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1120,
+        "height": 800,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [],
+      "version": "0.3.0",
+      "filesHash": "1aec8dd4b1e4e40c42660950be54c1cd27997045b3b2d7d9c2ea9b5d0cbf7d1c",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 2
+    },
+    {
       "id": "telegram",
       "kind": "site",
       "name": "Telegram",
