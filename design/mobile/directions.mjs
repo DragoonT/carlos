@@ -78,6 +78,17 @@ const css = `
 .keys .k { display: grid; place-items: center; flex: 1; background: var(--raised); font-size: 20px; }
 .keys .k.w { flex: 1.5; font-size: 13px; } .keys .k.sp { flex: 5; font-size: 14px; color: var(--text2); } .keys .k.go { flex: 1.5; background: var(--accent); }
 .keys .k svg { width: 20px; height: 20px; }
+.keys .xk { display: flex; gap: 4px; height: 44px; margin: -4px -3px 0; padding: 0 3px; border-bottom: 1px solid var(--surface); }
+.keys .xk span { flex: 1; display: grid; place-items: center; color: var(--text); font: 500 13px/1 var(--font); }
+.keys .xk span svg { width: 18px; height: 18px; }
+.keys .xk span.once { box-shadow: inset 0 0 0 2px var(--accent); }
+.keys .xk span.lock { background: var(--accent); }
+.keys .xk span.tg { flex: .8; color: var(--text2); }
+.keys .xk span.tg.on { color: var(--accent); }
+.keys .sugg .tg { flex: .5; color: var(--text2); }
+.term { flex: 1; padding: 6px 12px; background: #0b0e14; color: #d7dae0; font: 400 13px/1.55 ui-monospace, "DejaVu Sans Mono", monospace; overflow: hidden; white-space: pre; }
+.term b { color: #6ff0b0; font-weight: 400; }
+.term .cur { display: inline-block; width: 8px; height: 15px; vertical-align: -3px; background: #d7dae0; }
 .keys .k.held { position: relative; background: var(--accent); }
 .keys .accents { position: absolute; left: -6px; bottom: calc(100% + 8px); display: flex; gap: 3px; padding: 4px; background: var(--chrome); box-shadow: var(--shadow3); z-index: 3; }
 .keys .accents span { display: grid; place-items: center; width: 38px; height: 46px; font-size: 20px; }
@@ -1013,6 +1024,44 @@ const backspace = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const keyboardPress = keyboard.replace(suggestions(["", "", ""]), suggestions(["dias", "dia", "disse"])).replace('<span class="k">a</span>', '<span class="k press">a<span class="preview">a</span></span>');
 const keyboardAccents = keyboard.replace('<span class="k">e</span>', `<span class="k held">e<span class="accents">${["é", "è", "ê", "ë"].map((c, i) => `<span${i === 0 ? ' class="on"' : ""}>${c}</span>`).join("")}</span></span>`);
 
+// The symbols, two pages (issue #12: there was no = at all). &123 opens the first, as before; its
+// third row starts with =\<, which opens the second: every printable ASCII character the first page
+// lacks, programming's first (= _ < > [ ] { } | \), then ^ ~ ` and the common signs. ª and º are
+// long presses on a and o, with the other accents.
+const symKeys = (chars) => chars.split("").map((c) => `<span class="k">${c.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")}</span>`).join("");
+const keyboardSymbols = (page, held = "") => {
+  const rows = page === 1
+    ? ["1234567890", "@#$%&-+()/", "*\"':;!?"]
+    : ["=_<>[]{}|\\", "^~`€£¥°§•…", "©®™±×÷¶"];
+  const toggle = page === 1 ? "=\\&lt;" : "&amp;123";
+  const third = symKeys(rows[2]);
+  const keys = `<div class="kr">${symKeys(rows[0])}</div><div class="kr">${symKeys(rows[1])}</div><div class="kr"><span class="k w">${toggle}</span>${third}<span class="k w">${backspaceKey}</span></div><div class="kr"><span class="k w">abc</span><span class="k">,</span><span class="k sp">space</span><span class="k">.</span><span class="k go">${enterKey}</span></div>`;
+  const out = `<div class="keys">${suggestions(["", "", ""])}${keys}</div>`;
+  return held === "" ? out : out.replace(`<span class="k">${held}</span>`, `<span class="k press">${held}<span class="preview">${held}</span></span>`);
+};
+const symScreen = (value, kb) => `<div class="screen">${statusBar()}<div class="head"><div class="eyebrow">Messages</div><div style="font:300 30px/1.1 var(--font);margin-top:2px">Ana</div></div><div class="msgs grow"><div class="msg them">Quanto é 1+1?</div><div class="msgtime" style="align-self:flex-start">14:30</div></div><div class="compose">${field({ icon: "", value: value + '<span class="caret"></span>', touch: true })}<span class="send">${icon("send", 20)}</span></div>${kb}${navbar({ keyboard: true })}</div>`;
+const keyboardOrdinal = keyboard.replace('<span class="k">o</span>', `<span class="k held">o<span class="accents">${["ó", "ò", "ô", "õ", "ö", "º"].map((c, i) => `<span${i === 5 ? ' class="on"' : ""}>${c}</span>`).join("")}</span></span>`);
+
+// The extra keys (the rest of a PC keyboard): a row in the suggestion strip's place. Terminal shows
+// it always; elsewhere the keycap at the strip's left swaps suggestions and keys. Ctrl and Alt are
+// sticky: one tap holds them for the next key (outlined), a second locks them (filled). ⋯ opens a
+// page of Home, End, PgUp, PgDn, Ins, Del and F1 to F12 in the letters' place.
+const xkRow = ({ toggle = false, ctrl = "", alt = "" } = {}) => `<div class="xk">${toggle ? `<span class="tg on">${icon("keys", 18)}</span>` : ""}<span>Esc</span><span>Tab</span><span class="${ctrl}">Ctrl</span><span class="${alt}">Alt</span><span>${icon("left", 18)}</span><span>${icon("down", 18)}</span><span>${icon("up", 18)}</span><span>${icon("right", 18)}</span><span>${icon("more", 18)}</span></div>`;
+const keyboardKeys = (row) => keyboard.replace(suggestions(["", "", ""]), row);
+const keyboardSuggestToggle = keyboard.replace(suggestions(["", "", ""]), `<div class="sugg"><span class="tg">${icon("keys", 18)}</span><span>Bom</span><span class="best">Bom dia</span><span>Boa</span></div>`);
+const keyboardMore = (row) => `<div class="keys">${row}<div class="kr">${["Home", "End", "PgUp", "PgDn", "Ins", "Del"].map((k) => `<span class="k" style="font-size:14px">${k}</span>`).join("")}</div><div class="kr">${[1, 2, 3, 4, 5, 6].map((n) => `<span class="k" style="font-size:15px">F${n}</span>`).join("")}</div><div class="kr">${[7, 8, 9, 10, 11, 12].map((n) => `<span class="k" style="font-size:15px">F${n}</span>`).join("")}</div><div class="kr"><span class="k w">abc</span><span class="k w">&amp;123</span><span class="k sp">space</span><span class="k go">${enterKey}</span></div></div>`;
+const termScreen = (lines, kb) => `<div class="screen" style="background:#0b0e14">${statusBar()}<div class="term">${lines}</div>${kb}${navbar({ keyboard: true })}</div>`;
+const termPing = `<b>alan@carlos</b>:~$ ping trycarlos.dev
+PING trycarlos.dev (185.199.108.153): 56 data bytes
+64 bytes from 185.199.108.153: seq=0 ttl=57 time=18.4 ms
+64 bytes from 185.199.108.153: seq=1 ttl=57 time=17.9 ms
+64 bytes from 185.199.108.153: seq=2 ttl=57 time=19.2 ms
+`;
+const termStopped = termPing + `^C
+--- trycarlos.dev ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+<b>alan@carlos</b>:~$ <span class="cur"></span>`;
+
 const powerRow = (i, title, text) => `<div class="powerrow">${icon(i, 22)}<div><div>${title}</div>${text ? `<div class="caption">${text}</div>` : ""}</div></div>`;
 
 // The store: web apps from a reviewed catalogue, installed as apps of their own.
@@ -1706,6 +1755,13 @@ export default (tokensCss) => {
         B("NewMessage.dc.html", "New message: to a person", `<div class="screen">${statusBar()}<div class="head"><div class="eyebrow">Messages</div><div style="font:300 30px/1.1 var(--font);margin-top:2px">New message</div></div><div style="padding:6px var(--margin) 4px">${field({ icon: "user", text: "Name or number", touch: true })}</div><div class="eyebrow" style="margin:16px var(--margin) 4px">Suggestions</div><div class="rows">${["Ana", "Bruno", "Camila", "Elena", "Tennis group"].map((name) => `<div class="thread">${avatar(name)}<div class="grow"><div>${name}</div><div class="msgline">Message</div></div></div>`).join("")}</div><div style="flex:1"></div><div class="compose">${field({ icon: null, text: "Message", touch: true })}<span class="send">${icon("send", 20)}</span></div>${navbar()}</div>`, "A name or a number goes in the To field; the people the person writes to most are the suggestions under it, as the same rich rows. The compose field waits at the bottom, where the keyboard will meet it."),
         B("Typing.dc.html", "Typing: the key under the finger", `<div class="screen">${statusBar()}<div class="head"><div class="eyebrow">Messages</div><div style="font:300 30px/1.1 var(--font);margin-top:2px">Ana</div></div><div style="flex:1"></div><div class="compose">${field({ icon: "", value: 'Bom di<span class="caret"></span>', touch: true })}<span class="send">${icon("send", 20)}</span></div>${keyboardPress}${navbar({ keyboard: true })}</div>`, "Above the keys, three words for the one being typed (Portuguese and English, and the person's own words as they type them), the likeliest in the middle; a tap types it whole. A pressed letter shows above the finger, larger, in the accent, and types when the finger lifts; sliding to the next key moves it there first. Every touch goes to the nearest key, the margins beside a and l and the gaps between keys included, and a second thumb coming down types the first letter at once."),
         B("Accents.dc.html", "Accents: a long press on a letter", `<div class="screen">${statusBar()}<div class="head"><div class="eyebrow">Messages</div><div style="font:300 30px/1.1 var(--font);margin-top:2px">Ana</div></div><div style="flex:1"></div><div class="compose">${field({ icon: "", value: 'At<span class="caret"></span>', touch: true })}<span class="send">${icon("send", 20)}</span></div>${keyboardAccents}${navbar({ keyboard: true })}</div>`, "Held, a letter shows its accents above it; sliding picks one and letting go types it. A sentence starts with a capital, and two spaces end it with a full stop."),
+        B("Symbols.dc.html", "Symbols: the first page, with =\\< to the rest", symScreen("1+1", keyboardSymbols(1)), "&123 opens the numbers and the signs typed most, as before. The third row's first key, =\\<, opens the second page; it names = because = is what people look for first (issue #12: a friend could not type 1+1=2)."),
+        B("SymbolsMore.dc.html", "Symbols: the second page, every other character", symScreen("1+1=", keyboardSymbols(2, "=")), "The second page holds every printable ASCII character the first lacks, so nothing on a PC keyboard's character keys is out of reach: = _ < > [ ] { } | \\ first, the ones code, addresses and the terminal use, then ^ ~ ` and the common signs (€ £ ¥ ° § • …), then © ® ™ ± × ÷ ¶. &123 goes back; abc to the letters. A key types and stays on this page, as on the first."),
+        B("SymbolsOrdinal.dc.html", "ª and º: a long press on a and o", symScreen("1", keyboardOrdinal), "The ordinals Portuguese writes after numbers (1º, 1ª) sit at the end of o's and a's accents, so they are where a Portuguese writer already looks, not on a symbols page."),
+        B("KeysTerminal.dc.html", "Extra keys in Terminal: Ctrl held for the next key", termScreen(termPing, keyboardKeys(xkRow({ ctrl: "once" }))), "Terminal has no suggestions, so the extra keys take the strip for good: Esc, Tab, Ctrl, Alt, the four arrows and ⋯. Ctrl was tapped once: it is outlined and holds for the next key only, so c now sends Ctrl+C. The arrows repeat while held, like Backspace."),
+        B("KeysTerminalSent.dc.html", "Ctrl+C sent: Ctrl lets go", termScreen(termStopped, keyboardKeys(xkRow())), "c sent Ctrl+C and the ping stopped; Ctrl let go by itself. Tapping Ctrl twice locks it (filled) for several keys in a row, a third tap lets it go. Shift works with them: Ctrl, then Shift, then t sends Ctrl+Shift+T."),
+        B("KeysMore.dc.html", "⋯: Home, End, the page keys, F1 to F12", termScreen(termPing, keyboardMore(xkRow())), "⋯ opens a page in the letters' place with what a PC keyboard has beyond them: Home, End, Page Up, Page Down, Insert, Delete, and F1 to F12. abc and &123 go back; the extra keys stay above, so Ctrl+End or Alt+F4 is two taps."),
+        B("KeysToggle.dc.html", "Anywhere else: the keycap swaps suggestions and keys", symScreen("Bom", keyboardSuggestToggle), "Outside Terminal the strip keeps its suggestions, with a keycap at its left end. Tapping it swaps the strip for the extra keys (the keycap stays, lit, to swap back), and each app remembers which it last showed: a code editor in the Browser keeps its keys, Messages its words."),
         B("Notification.dc.html", "A message arrives over Files", filesScreen({ overlay: messageBanner }), "The banner slides from under the status bar, full width minus the margins, on the raised surface with the level 3 shadow. It leaves on its own after a few seconds; a tap opens the conversation, a swipe up dismisses it."),
         B("QuickSettingsMessages.dc.html", "The same notification, waiting in Quick settings", `<div class="screen" style="background:rgba(12,13,22,.94)">${statusBar()}<div style="padding:0 16px"><div class="row" style="justify-content:space-between;align-items:baseline;margin:4px 0 16px"><span class="display" style="font-size:48px">14:32</span><span class="caption">Sat 22 Nov · 82%</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:82px;gap:6px">${quickToggle({ i: "wifi", text: "Home-5G", on: true })}${qtile({ svg: mobileTile, text: "Mobile data", on: true })}${qtile({ svg: planeTile, text: "Airplane mode" })}${quickToggle({ i: "bluetooth", text: "Bluetooth" })}${quickToggle({ i: "moon", text: "Do not disturb" })}${quickToggle({ i: "shield", text: "Blocking", on: true })}${quickToggle({ i: "sun", text: "Night light" })}${quickToggle({ i: "lock", text: "Rotation lock" })}${quickToggle({ i: "power", text: "Power" })}${quickToggle({ i: "settings", text: "All settings" })}</div><div class="col" style="gap:14px;margin:18px 0">${slider(70, "sun")}${slider(45, "volume")}</div><div class="eyebrow" style="margin-bottom:10px">Notifications</div><div class="col" style="gap:6px">${notification({ kind: "teal", i: "message", title: "Ana", sub: "Are we still on for coffee at 4?" })}${notifications.map((n) => notification(n)).join("")}</div></div>${navbar()}</div>`, "The banner that went away is not lost: the same message waits as a notification row in Quick settings, with the Messages icon on teal, the app's colour.", true),
       ] },

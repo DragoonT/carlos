@@ -78,6 +78,9 @@ export const paths = {
   github: '<path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.5-1.3.1-2.7 0 0 .8-.3 2.8 1a9.5 9.5 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .6 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/>',
   wrench: '<path d="M14.5 4.5a4.5 4.5 0 0 0-5.3 6.2L4 15.9a2.1 2.1 0 0 0 3 3l5.2-5.2a4.5 4.5 0 0 0 6.2-5.3l-2.6 2.6-2.2-.7-.7-2.2z"/>',
   pin: '<path d="M12 21s-6.5-5.8-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.2 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>',
+  up: '<path d="M6 15l6-6 6 6"/>',
+  // The keyboard's extra keys (Esc, Tab, Ctrl, Alt, the arrows): a keycap with Ctrl's caret.
+  keys: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8.5 13.5L12 10l3.5 3.5"/>',
   // The hotspot: the phone at the centre, sending both ways.
   hotspot: '<circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><path d="M8.2 15.8a5.4 5.4 0 0 1 0-7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 18.7a9.5 9.5 0 0 1 0-13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>',
   qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM20 14v.01M14 20h.01M17.5 17.5H20V20h-2.5z"/>',
