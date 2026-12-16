@@ -37,20 +37,22 @@ body {
   user-select: none;
 }
 
-:where(html) button {
-  all: unset;
-  box-sizing: BORDER-BOX;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: default;
-}
+@layer carlos-reset {
+  :where(html) button {
+    all: unset;
+    box-sizing: border-box;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: default;
+  }
 
-:where(html) input {
-  all: unset;
-  box-sizing: BORDER-BOX;
-  font: inherit;
-  color: inherit;
+  :where(html) input {
+    all: unset;
+    box-sizing: border-box;
+    font: inherit;
+    color: inherit;
+  }
 }
 
 :where(html) input[type="search"] {

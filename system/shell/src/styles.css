@@ -1,3 +1,6 @@
+/* The shell's resets sit in the lowest layer, under Light's components (light-components), so a
+   component's own button and field styles win over them as they did before components were layered. */
+@layer carlos-reset;
 @import "../.light/components.css";
 /* The nav pane's stylesheet holds the pivots' look every app shares; Light loads a component's
    CSS only when it sees its tag used, and on a phone no app draws the nav pane, so it comes here. */

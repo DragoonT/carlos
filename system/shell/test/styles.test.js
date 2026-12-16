@@ -14,6 +14,8 @@ describe("the page's stylesheet", () => {
     const text = readFileSync(join(src, "styles.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const lines = text.split("\n").filter((line) => line.trim().length > 0);
     for (const line of lines) {
+      // The cascade's layer order (the shell's resets under Light's components) may come first.
+      if (/^@layer [a-z-]+(, [a-z-]+)*;$/.test(line.trim())) continue;
       const match = /^@import "([^"]+)";$/.exec(line.trim());
       assert.ok(match !== null, "not an @import: " + line);
       const path = match[1] ?? "";
