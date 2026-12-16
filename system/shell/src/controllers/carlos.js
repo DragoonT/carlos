@@ -911,6 +911,11 @@ class Carlos extends Controller {
     return this._tools;
   }
 
+  /** The Environment Carlos's tools run in, over the shell's controllers and the device. @returns {Promise<Environment>} */
+  async environment() {
+    return this._env ?? (await this._environment());
+  }
+
   /** @returns {Promise<Environment>} */
   async _environment() {
     if (this._env !== null) return this._env;

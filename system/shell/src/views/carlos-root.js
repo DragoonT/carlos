@@ -24,6 +24,7 @@ import lock from "../controllers/lock.js";
 import look from "../controllers/look.js";
 import power, { ACTIVITY } from "../controllers/power.js";
 import system from "../controllers/system.js";
+import tools from "../controllers/tools.js";
 import language from "../controllers/language.js";
 import weather from "../controllers/weather.js";
 import windows from "../controllers/windows.js";
@@ -32,6 +33,7 @@ import { htmlLangOf } from "../lib/locale.js";
 import { fieldAttrs, typeInto } from "../attach/type.js";
 import { watchPresses } from "../attach/press.js";
 import { attachAudio } from "../attach/audio.js";
+import { attachToolsEdge } from "../attach/tools-edge.js";
 import { hasControlledFrame } from "../attach/frame.js";
 import player from "../controllers/player.js";
 import preferences from "../controllers/preferences.js";
@@ -119,6 +121,7 @@ class Root extends View {
     });
     document.addEventListener("keydown", this._powerKey, true);
     this.$own(() => document.removeEventListener("keydown", this._powerKey, true));
+    this.$own(attachToolsEdge(document));
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const followMotion = () => {
       system.reducedMotion.value = motion.matches;
@@ -158,6 +161,13 @@ class Root extends View {
     if (event.key === "Power") {
       event.preventDefault();
       power.powerKey();
+      return;
+    }
+    if (system.size.value === "expanded" && event.ctrlKey && event.altKey && !event.shiftKey && !event.metaKey && event.key.toLowerCase() === "t") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (tools.paneOpen.value) tools.closePane();
+      else tools.openPane();
       return;
     }
     if (browser.shortcut({ key: event.key, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey })) {
@@ -233,6 +243,7 @@ class Root extends View {
       <carlos-call></carlos-call>
       <carlos-face></carlos-face>
       <carlos-tools-pane></carlos-tools-pane>
+      <carlos-tools-handle></carlos-tools-handle>
       <carlos-switcher></carlos-switcher>
       <carlos-desktop-switcher></carlos-desktop-switcher>
       <carlos-prompts></carlos-prompts>

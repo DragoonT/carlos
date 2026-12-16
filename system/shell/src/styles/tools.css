@@ -361,3 +361,77 @@
     transition: none;
   }
 }
+
+/* The pane follows the finger while the right-edge swipe pulls it in. */
+:where(carlos-tools-pane) .tpane.pulling {
+  box-shadow: var(--shadow-4);
+}
+
+/* What ran here, at the foot of the list. */
+:where(carlos-tools-pane) .ran {
+  margin-top: 24px;
+  padding-bottom: 18px;
+}
+
+:where(carlos-tools-pane) .ran-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 4px 8px;
+  padding: 10px 0;
+  box-shadow: 0 -1px 0 var(--color-layer-quiet, var(--color-hover));
+  font: var(--font-label);
+}
+
+:where(carlos-tools-pane) .ran-time,
+:where(carlos-tools-pane) .ran-who {
+  color: var(--color-layer-text-secondary, var(--text-secondary));
+  font-variant-numeric: tabular-nums;
+}
+
+:where(carlos-tools-pane) .ran-tool {
+  font-weight: 600;
+}
+
+:where(carlos-tools-pane) .ran-sum {
+  grid-column: 1 / -1;
+  color: var(--color-layer-text-secondary, var(--text-secondary));
+  overflow-wrap: anywhere;
+}
+
+/* The tools handle at the right edge, mid-height. */
+:where(carlos-tools-handle) .tools-handle {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  z-index: 36;
+  width: 5px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px 0 0 2px;
+  transform: translateY(-50%);
+  background: var(--color-primary);
+  cursor: pointer;
+}
+
+/* The Browser address field's tools mark: the wrench and how many tools the site offers. */
+:where(carlos-browser-address, carlos-browser-address *) .addr-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: var(--font-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:where(carlos-browser-address, carlos-browser-address *) .addr-tools lc-icon {
+  width: 14px;
+  height: 14px;
+}

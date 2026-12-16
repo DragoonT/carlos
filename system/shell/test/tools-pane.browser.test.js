@@ -4,6 +4,7 @@ import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import browser from "../src/controllers/browser.js";
+import carlos from "../src/controllers/carlos.js";
 import system from "../src/controllers/system.js";
 import tools from "../src/controllers/tools.js";
 import windows from "../src/controllers/windows.js";
@@ -113,5 +114,92 @@ describe("the tools pane, on the demo backend", () => {
     assert.match(answerRow.textContent ?? "", /Time/);
     assert.match(answerRow.textContent ?? "", /20:00/);
     await opened().shows("20:00");
+  });
+
+  it("records what ran per owner, newest first, and shows the last three in the pane", async () => {
+    tools.run = originalRun;
+    tools.closePane();
+    await opened().settle();
+
+    const owner = { kind: "site", id: "", origin: "https://largo.rio" };
+    const recorded = tools.ranFor(owner);
+    assert.equal(recorded[0]?.by, "you");
+    assert.equal(recorded[0]?.summary, "Time: 20:00");
+
+    tools.record({ owner, tool: "book_table", by: "carlos", summary: "Table booked" });
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    tools.record({ owner: "https://largo.rio", tool: "check_availability", by: "you", summary: "Time: 21:00" });
+
+    const entries = tools.ranFor(owner);
+    assert.equal(entries[0]?.summary, "Time: 21:00");
+    assert.equal(entries[1]?.summary, "Table booked");
+    assert.equal(entries[2]?.summary, "Time: 20:00");
+    assert.match(localStorage.getItem("carlos-tools-ran") ?? "", /Time: 21:00/);
+
+    const many = "https://many.example";
+    for (let index = 0; index < 55; index += 1) tools.record({ owner: many, tool: "x", by: "you", summary: "run " + String(index) });
+    assert.equal(tools.ranFor(many).length, 50);
+    assert.equal(tools.ranFor(many)[0]?.summary, "run 54");
+
+    tools.openPane();
+    await opened().find("carlos-tools-pane .tpane");
+    await opened().shows("What ran here");
+    await opened().shows("Time: 21:00");
+    await opened().shows("Table booked");
+    await opened().shows("Time: 20:00");
+    await opened().shows("You");
+    await opened().shows("Carlos");
+  });
+
+  it("is carlOS's own pane at home and runs its built-in device tools", async () => {
+    tools.run = originalRun;
+    tools.closePane();
+    windows.minimizeAll();
+    await opened().settle();
+    assert.equal(windows.front.value, null);
+
+    /** @type {{ action: string, payload: unknown }[]} */
+    const calls = [];
+    /** @type {import("@carlos/ai").Environment} */
+    const stub = {
+      act: async (action, payload) => {
+        calls.push({ action, payload });
+        return { ok: true };
+      },
+      contacts: async () => [],
+      apps: async () => [],
+      openApp: async () => {},
+      readings: async () => ({ brightness: { level: 60 } }),
+    };
+    const previousEnv = carlos._env;
+    carlos.use({ env: stub });
+    try {
+      tools.openPane();
+      await opened().find("carlos-tools-pane .tpane");
+      await opened().shows("carlOS");
+      await opened().shows("This phone's controls");
+      for (const title of ["Brightness", "Volume", "Mute", "Wi-Fi", "Mobile data", "Airplane mode", "Ad and tracker blocking", "This phone's status"]) {
+        await opened().shows(title);
+      }
+
+      const row = [...document.querySelectorAll("carlos-tools-pane .tool")].find((entry) => entry.textContent?.includes("Brightness"));
+      if (!(row instanceof HTMLElement)) throw new Error("Brightness is not in the home pane");
+      row.click();
+      await opened().find("carlos-tools-pane .ff lc-input input");
+      const field = /** @type {HTMLInputElement} */ (await opened().find("carlos-tools-pane .ff lc-input input"));
+      field.value = "75";
+      field.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+      await until(() => tools.values.value["level"] === "75");
+
+      const solid = /** @type {HTMLElement} */ (await opened().find("carlos-tools-pane .pfoot .solid"));
+      solid.click();
+      await until(() => tools.answer.value !== null);
+      await opened().settle();
+      assert.equal(tools.answer.value?.result.output, "Brightness set to 75%.");
+      assert.deepEqual(calls.find((call) => call.action === "device.setBrightness")?.payload, { level: 75 });
+      await opened().shows("Brightness set to 75%.");
+    } finally {
+      carlos._env = previousEnv;
+    }
   });
 });

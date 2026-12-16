@@ -10,6 +10,7 @@ import { t } from "@lightstart/i18n";
 import apps from "../controllers/apps.js";
 import system from "../controllers/system.js";
 import tools from "../controllers/tools.js";
+import windows from "../controllers/windows.js";
 import { answerLines, failureWords, rawText } from "../lib/tool-answer.js";
 import { formFields, labelOf } from "../lib/schema-form.js";
 import { siteNameOf } from "../lib/tools-front.js";
@@ -41,17 +42,22 @@ class ToolsPane extends View {
   _copiedFor = null;
 
   render() {
-    if (!tools.paneOpen.value) return nothing;
+    const open = tools.paneOpen.value;
+    const pull = Math.min(1, Math.max(0, tools.pull.value));
+    if (!open && pull <= 0) return nothing;
+    const dragging = !open && pull > 0;
     const docked = system.size.value === "expanded";
+    const home = windows.front.value === null;
     const owner = tools.frontOwner.value;
-    const ownerName = ownerNameOf(owner);
+    const ownerName = home ? t("tools.homeTitle") : ownerNameOf(owner);
     const selected = tools.selected.value;
     const answer = tools.answer.value;
-    const body = answer !== null ? this._answer(answer, ownerName) : selected !== null ? this._form(selected, ownerName) : this._list(owner, ownerName);
+    const body = answer !== null ? this._answer(answer, ownerName) : selected !== null ? this._form(selected, ownerName) : this._list(owner, ownerName, home);
     const foot = answer !== null ? this._answerFoot(answer) : selected !== null ? this._formFoot(selected, ownerName) : nothing;
+    const translate = dragging ? "transform: translateX(" + String(Math.round((1 - pull) * 100)) + "%)" : "";
     return html`
       ${docked ? nothing : html`<div class="scrim" @click=${() => tools.closePane()}></div>`}
-      <div class=${"tpane" + (docked ? " docked" : "")} role="dialog" aria-modal=${docked ? "false" : "true"} aria-label=${t("tools.title")}>
+      <div class=${"tpane" + (docked ? " docked" : "") + (dragging ? " pulling" : "")} style=${translate} role="dialog" aria-modal=${!docked && open ? "true" : "false"} aria-label=${t("tools.title")}>
         <div class="pin">${body}</div>
         ${foot}
       </div>
@@ -79,22 +85,53 @@ class ToolsPane extends View {
   }
 
   /**
-   * The list of the front frame's tools, or the words when it offers none.
+   * The list of the front frame's tools, carlOS's own at home, and what ran there.
    * @param {{ kind: "app" | "site", id: string, origin: string, name: string } | null} owner
    * @param {string} ownerName
+   * @param {boolean} home
    */
-  _list(owner, ownerName) {
-    const list = tools.front.value;
+  _list(owner, ownerName, home) {
+    const list = tools.paneTools.value;
     return html`
       <div class="peye">${t("tools.title")}</div>
       <div class="ptitle">${ownerName.length > 0 ? ownerName : t("tools.title")}</div>
-      ${owner === null ? nothing : html`<div class="pcap">${this._caption(owner, list.length)}</div>`}
+      ${home ? html`<div class="pcap">${t("tools.homeCaption")}</div>` : owner === null ? nothing : html`<div class="pcap">${this._caption(owner, list.length)}</div>`}
       ${list.length === 0
         ? html`<div class="empty">
             <div class="empty-hi">${owner !== null && owner.kind === "app" ? t("tools.noToolsApp") : t("tools.noToolsSite")}</div>
             <div class="pcap empty-cap">${t("tools.stillRead")}</div>
           </div>`
         : list.map((tool) => this._toolRow(tool))}
+      ${this._ranSection(home ? null : owner)}
+    `;
+  }
+
+  /** @param {number} at @returns {string} */
+  _timeText(at) {
+    const date = new Date(at);
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    return hours + ":" + minutes;
+  }
+
+  /**
+   * What ran on this owner, newest first, the last three.
+   * @param {{ kind: "app" | "site", id: string, origin: string, name: string } | null} owner
+   */
+  _ranSection(owner) {
+    const entries = tools.ranFor(owner).slice(0, 3);
+    return html`
+      <div class="ran">
+        <div class="peye ran-eye">${t("tools.ran")}</div>
+        ${entries.map(
+          (entry) => html`<div class="ran-row">
+            <span class="ran-time">${this._timeText(entry.at)}</span>
+            <span class="ran-who">${entry.by === "carlos" ? t("tools.byCarlos") : t("tools.byYou")}</span>
+            <span class="ran-tool">${entry.title.length > 0 ? entry.title : entry.tool}</span>
+            <span class="ran-sum">${entry.summary}</span>
+          </div>`,
+        )}
+      </div>
     `;
   }
 

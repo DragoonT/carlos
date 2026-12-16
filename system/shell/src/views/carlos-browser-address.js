@@ -2,6 +2,8 @@ import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
+import tools from "../controllers/tools.js";
+import windows from "../controllers/windows.js";
 import { splitAddress } from "../lib/address.js";
 
 /**
@@ -26,6 +28,8 @@ class BrowserAddress extends View.props({
     const url = this.url;
     const parts = splitAddress(url);
     const insecure = parts !== null && parts.scheme === "http";
+    const toolCount = tools.front.value.length;
+    const showsTools = toolCount > 0 && windows.front.value === "browser";
     return html`
       <div class="address-field" @mousedown=${(/** @type {MouseEvent} */ event) => {
         if (/** @type {Element} */ (event.target).closest("input") !== null) return;
@@ -63,6 +67,20 @@ class BrowserAddress extends View.props({
             event.preventDefault();
             this.$emit("carlos-browser-address", { type: "submit" });
           }}></lc-search>
+        ${showsTools
+          ? html`<button type="button" class="addr-tools" aria-label=${t("tools.mark", { n: toolCount })} title=${t("tools.title")}
+              @mousedown=${(/** @type {MouseEvent} */ event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+              @click=${(/** @type {MouseEvent} */ event) => {
+                event.stopPropagation();
+                tools.openPane();
+              }}>
+              <lc-icon name="os-wrench"></lc-icon>
+              <span>${String(toolCount)}</span>
+            </button>`
+          : nothing}
       </div>
     `;
   }
