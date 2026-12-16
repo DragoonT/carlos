@@ -1037,12 +1037,94 @@
         "media",
         "screen"
       ],
-      "version": "0.2.5",
-      "filesHash": "6d2f9a7ed7244397ba30cf22c5ced0b11d8740caf9001650f54ce5b1135b6210",
+      "version": "0.3.0",
+      "filesHash": "cacff17ddd4ea3d89e278c1c534cea307c0c1222529ba1b9752b01d2966120e7",
       "lock": null,
       "home": null,
       "source": "catalogue",
       "tested": [],
+      "actions": [
+        {
+          "name": "read_transcript",
+          "description": "Read a project's words with their times"
+        },
+        {
+          "name": "find_moments",
+          "description": "Find where something is said"
+        },
+        {
+          "name": "list_changes",
+          "description": "What changed in a project, and who did it"
+        },
+        {
+          "name": "remove_fillers",
+          "description": "Remove filler words like um and so"
+        },
+        {
+          "name": "tighten_pauses",
+          "description": "Shorten long pauses"
+        },
+        {
+          "name": "cut_words",
+          "description": "Cut words and their video"
+        },
+        {
+          "name": "cut_range",
+          "description": "Cut a span of time"
+        },
+        {
+          "name": "duck_music",
+          "description": "Lower the music while someone speaks"
+        },
+        {
+          "name": "split_at",
+          "description": "Split the clip at a time"
+        },
+        {
+          "name": "trim_clip",
+          "description": "Move a clip's start or end"
+        },
+        {
+          "name": "move_clip",
+          "description": "Move a clip in time"
+        },
+        {
+          "name": "set_volume",
+          "description": "Set a clip's volume"
+        },
+        {
+          "name": "add_text",
+          "description": "Add a title or a caption"
+        },
+        {
+          "name": "reframe",
+          "description": "Reframe for 9:16, 1:1 or 16:9"
+        },
+        {
+          "name": "undo",
+          "description": "Undo the last change"
+        },
+        {
+          "name": "undo_changes",
+          "description": "Undo every change since a point or of a task"
+        },
+        {
+          "name": "list_projects",
+          "description": "List the video projects"
+        },
+        {
+          "name": "make_project",
+          "description": "Make a video project"
+        },
+        {
+          "name": "render",
+          "description": "Export a project to Videos"
+        },
+        {
+          "name": "delete_project",
+          "description": "Delete a project"
+        }
+      ],
       "api": 6
     },
     {
