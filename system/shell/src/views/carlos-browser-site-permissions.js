@@ -11,9 +11,10 @@ import { t } from "@lightstart/i18n";
 import browser from "../controllers/browser.js";
 import permissions from "../controllers/permissions.js";
 import preferences from "../controllers/preferences.js";
+import system from "../controllers/system.js";
 import { hostOf } from "../lib/browser.js";
 import { originOfUrl } from "../lib/frame.js";
-import { PERMISSIONS, labelOf } from "../lib/permissions.js";
+import { PERMISSIONS, labelOf, sentenceKeyOf } from "../lib/permissions.js";
 import { PERMISSION_ANSWERS, PERMISSION_STATE_WORDS } from "../lib/settings.js";
 
 /** @typedef {{ granted: string[], refused: string[] }} Kept */
@@ -37,20 +38,30 @@ class BrowserSitePermissions extends View.props({
     if (!this.open) return nothing;
     const origin = originOfUrl(this.url);
     const host = hostOf(this.url);
+    const compact = system.size.value === "compact";
     const all = /** @type {SitePermissions} */ (preferences.saved.value?.sitePermissions ?? {});
     const kept = all[origin] ?? { granted: [], refused: [] };
     const asked = Object.values(PERMISSIONS).filter((permission) => permission.kind === "asked");
-    return html`<carlos-sheet class="site-permissions-sheet" ?open=${true} ?grip=${true}
+    const names = asked.map((permission) => labelOf(permission.id));
+    /** A row's hint: its state, and what it lets the site do when another row has the same name (read and write share one). @param {{ id: string, sentence: string }} permission @param {string} state */
+    const hintOf = (permission, state) => {
+      const words = PERMISSION_STATE_WORDS[/** @type {keyof typeof PERMISSION_STATE_WORDS} */ (state)];
+      if (names.filter((name) => name === labelOf(permission.id)).length < 2) return words;
+      const key = sentenceKeyOf(permission.id);
+      const sentence = t(key) === key ? permission.sentence : t(key);
+      return words + " · " + sentence;
+    };
+    return html`<carlos-sheet class="site-permissions-sheet" ?open=${true} ?grip=${true} ?closable=${true} closeLabel=${t("browser.close")}
       title=${t("browser.sitePermissions.title")} caption=${host}
       @close=${() => this.$emit("carlos-browser-site-permissions", { type: "close" })}>
       ${asked.map((permission) => {
         const state = stateOf(kept, permission.id);
-        return html`<div class="site-perm-row" data-permission=${permission.id}>
-          <lc-list-row static label=${labelOf(permission.id)} hint=${PERMISSION_STATE_WORDS[state]}>
-            <lc-segmented slot="trailing" block .options=${PERMISSION_ANSWERS.map(([value, label]) => ({ value, label }))}
-              value=${state} label=${labelOf(permission.id)}
-              @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => void permissions.set("site:" + origin, permission.id, /** @type {Answer} */ (event.detail.value))}></lc-segmented>
-          </lc-list-row>
+        const choice = html`<lc-segmented slot=${compact ? "" : "trailing"} block class="site-perm-choice" .options=${PERMISSION_ANSWERS.map(([value, label]) => ({ value, label }))}
+          value=${state} label=${labelOf(permission.id)}
+          @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => void permissions.set("site:" + origin, permission.id, /** @type {Answer} */ (event.detail.value))}></lc-segmented>`;
+        return html`<div class=${"site-perm-row" + (compact ? " stacked" : "")} data-permission=${permission.id}>
+          <lc-list-row static label=${labelOf(permission.id)} hint=${hintOf(permission, state)}>${compact ? nothing : choice}</lc-list-row>
+          ${compact ? choice : nothing}
         </div>`;
       })}
       <div slot="actions" class="site-perm-actions">

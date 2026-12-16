@@ -97,7 +97,7 @@ class BrowserShare extends View.props({
       ? toSvg(encode(url, { level: "M" }), { margin: 2, size: 220 })
       : "";
     return html`
-      <carlos-sheet class="share-sheet" ?open=${true} ?grip=${true}
+      <carlos-sheet class="share-sheet" ?open=${true} ?grip=${true} ?closable=${true} closeLabel=${t("browser.close")}
         title=${t("browserShare.title")} caption=${caption}
         @close=${() => this._close()}>
         ${people.length > 0

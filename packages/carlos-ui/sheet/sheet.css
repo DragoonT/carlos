@@ -175,9 +175,23 @@
 [data-size="compact"] :where(.carlos-sheet, carlos-sheet) [part~=carlos-sheet-panel] {
   width: var(--carlos-sheet-width-compact, 100%);
   max-width: var(--carlos-sheet-max-width-compact, var(--carlos-sheet-max-width, 100%));
-  max-height: var(--carlos-sheet-max-height-compact, var(--carlos-sheet-max-height, 100%));
+  /* A strip of the scrim always shows above a phone's sheet, so a tap outside it can close it
+     however long it is (trycarlos/carlos#13); the panel scrolls instead. */
+  max-height: var(--carlos-sheet-max-height-compact, var(--carlos-sheet-max-height, calc(100% - var(--layout-statusbar, 44px) - 56px)));
   margin: var(--carlos-sheet-margin-compact, var(--carlos-sheet-margin, 0));
   padding: var(--carlos-sheet-padding-compact, 0 20px calc(var(--layout-navbar-clear) + 16px));
+}
+
+:where(.carlos-sheet, carlos-sheet) [part~=carlos-sheet-close] {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-color);
 }
 
 [data-size="compact"] :where(.carlos-sheet, carlos-sheet) [part~=carlos-sheet-grip] {

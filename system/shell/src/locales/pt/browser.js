@@ -1,4 +1,5 @@
 export default {
+  close: "Fechar",
   newTab: "Nova aba",
   noTabs: "Nenhuma aba",
   address: {

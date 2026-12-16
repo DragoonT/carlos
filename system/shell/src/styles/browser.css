@@ -852,8 +852,8 @@
   outline-offset: 2px;
 }
 
-/* The site permissions sheet: one row per asked permission, its answer on the trailing edge, and
-   Forget under them. */
+/* The site permissions sheet: one row per asked permission, its answer on the trailing edge (on a
+   phone under the name, which the three answers would otherwise squeeze), and Forget under them. */
 :where(carlos-browser-site-permissions, carlos-browser-site-permissions *).site-permissions-sheet {
   --carlos-sheet-gap: 0;
 }
@@ -862,6 +862,13 @@
 }
 :where(carlos-browser-site-permissions, carlos-browser-site-permissions *).site-perm-row lc-segmented {
   --lc-segmented-option-size: 12px;
+}
+:where(carlos-browser-site-permissions, carlos-browser-site-permissions *).site-perm-row.stacked lc-list-row {
+  --lc-list-row-padding: 8px 0 4px;
+}
+:where(carlos-browser-site-permissions, carlos-browser-site-permissions *).site-perm-row.stacked .site-perm-choice {
+  display: block;
+  margin-bottom: 8px;
 }
 :where(carlos-browser-site-permissions, carlos-browser-site-permissions *).site-perm-actions {
   display: flex;

@@ -4,8 +4,8 @@ import { html, nothing } from "@lightstart/light/html";
 
 /**
  * @file The app's sheet: a centred dialog in a desktop window and a panel from the bottom edge on
- * a phone, from the same title, caption, body and action row; it closes on Escape, the scrim, or a
- * drag of the grip.
+ * a phone, from the same title, caption, body and action row; it closes on Escape, the scrim, a
+ * drag of the grip, or its Close button when `closable`.
  */
 
 export default defineComponent({
@@ -16,6 +16,10 @@ export default defineComponent({
     title: "",
     caption: "",
     grip: false,
+    /** A Close button that stays at the top while the sheet scrolls. */
+    closable: false,
+    /** The Close button's label, in the app's language. */
+    closeLabel: "Close",
   },
   events: {
     close: T.object({}),
@@ -67,6 +71,7 @@ export default defineComponent({
         <div part="carlos-sheet-scrim" @click=${() => this._close()}></div>
         <div class="on-layer" part="carlos-sheet-panel">
           ${this.grip === true ? html`<div part="carlos-sheet-grip"></div>` : nothing}
+          ${this.closable === true ? html`<button type="button" part="carlos-sheet-close" aria-label=${this.closeLabel} @click=${() => this._close()}><lc-icon name="os-x"></lc-icon></button>` : nothing}
           ${this.title ? html`<div part="carlos-sheet-title">${this.title.split(/(?=”)/).map((part) => part)}</div>` : nothing}
           ${this.caption ? html`<div part="carlos-sheet-caption">${this.caption}</div>` : nothing}
           <slot part="carlos-sheet-body"></slot>

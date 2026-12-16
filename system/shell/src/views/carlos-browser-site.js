@@ -126,7 +126,7 @@ class BrowserSite extends View.props({
       { value: "never", labelKey: "browserSite.carlosOptions.never.label", hintKey: "browserSite.carlosOptions.never.hint" },
     ];
     const stop = (/** @type {MouseEvent} */ event) => event.stopPropagation();
-    return html`<carlos-sheet class="site-sheet" ?open=${true} ?grip=${true}
+    return html`<carlos-sheet class="site-sheet" ?open=${true} ?grip=${true} ?closable=${true} closeLabel=${t("browser.close")}
       title=${host} caption=${connection}
       @close=${() => this.$emit("carlos-browser-site", { type: "close" })}>
       ${toolCount > 0

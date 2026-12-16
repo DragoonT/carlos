@@ -23,7 +23,7 @@ class BrowserMore extends View.props({
   render() {
     const zoom = this.zoom;
     return html`
-      <carlos-sheet class="more-sheet" ?open=${this.open} ?grip=${true} @close=${() => this.$emit("carlos-browser-more", { type: "close" })}>
+      <carlos-sheet class="more-sheet" ?open=${this.open} ?grip=${true} ?closable=${true} closeLabel=${t("browser.close")} @close=${() => this.$emit("carlos-browser-more", { type: "close" })}>
         <lc-list-row class="more-row more-information" label=${t("browserSite.info")} hint=${this.host} ?disabled=${this.host.length === 0} @select=${() => this.$emit("carlos-browser-more", { type: "site-information" })}><span slot="leading" class="more-icon"><lc-icon name="os-lock"></lc-icon></span></lc-list-row>
         <lc-list-row class="more-row more-forward" label=${t("browser.menu.forward")} ?disabled=${!this.canForward} @select=${() => this.$emit("carlos-browser-more", { type: "forward" })}><span slot="leading" class="more-icon"><lc-icon name="os-right"></lc-icon></span></lc-list-row>
         <lc-list-row class="more-row more-reload" label=${this.loading ? t("browser.menu.stop") : t("browser.menu.reload")} @select=${() => this.$emit("carlos-browser-more", { type: "reload" })}><span slot="leading" class="more-icon"><lc-icon name=${"os-" + (this.loading ? "x" : "reload")}></lc-icon></span></lc-list-row>

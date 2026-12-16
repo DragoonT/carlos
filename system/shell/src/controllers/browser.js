@@ -2,7 +2,8 @@ import { errorKind } from "../lib/browser-errors.js";
 import { paragraphsOf } from "../lib/reader.js";
 import { Controller } from "@lightstart/light/controller/class";
 import { t } from "@lightstart/i18n";
-import { computed, event, signal } from "@lightstart/light/signals";
+import { computed, effect, event, signal } from "@lightstart/light/signals";
+import device from "./device.js";
 import windows from "./windows.js";
 import apps from "./apps.js";
 import hub from "./hub.js";
@@ -157,6 +158,8 @@ class Browser extends Controller {
   _titleListeners = new Set();
   /** @type {ReadonlySet<string>} */
   _blockedHosts = new Set();
+  /** Whether the Privacy switch blocks ads and trackers now; null until it was read. @type {boolean | null} */
+  _blocking = null;
   /** @type {Map<string, SiteState>} */
   _siteStates = new Map();
   _next = 0;
@@ -187,7 +190,16 @@ class Browser extends Controller {
       if (this._blockedSaveTimer !== null) clearTimeout(this._blockedSaveTimer);
       if (this._blockedMidnightTimer !== null) clearTimeout(this._blockedMidnightTimer);
     });
-    void this._loadBlocklist();
+    // The Privacy switch applies to the next request, without a session restart
+    // (trycarlos/carlos#14): off drops the list, on reads it again.
+    const following = effect(() => {
+      const on = device.now("privacy")?.blocking !== false;
+      if (on === this._blocking) return;
+      this._blocking = on;
+      if (on) void this._loadBlocklist();
+      else this._blockedHosts = new Set();
+    });
+    this.$own(() => following.dispose());
     return null;
   }
 
@@ -398,6 +410,7 @@ class Browser extends Controller {
 
   /** @param {string} host @returns {boolean} */
   isBlocked(host) {
+    if (!this._blocking) return false;
     return isBlockedHost(host, this._blockedHosts);
   }
 
@@ -1130,6 +1143,22 @@ class Browser extends Controller {
 
   /** @returns {boolean} */
   back() {
+    if (this.sitePermissionsOpen.value) {
+      this.closeSitePermissions();
+      return true;
+    }
+    if (this.siteOpen.value) {
+      this.closeSite();
+      return true;
+    }
+    if (this.findOpen.value) {
+      this.closeFind();
+      return true;
+    }
+    if (this.reader.value !== null) {
+      this.closeReader();
+      return true;
+    }
     if (this.libraryOpen.value) {
       this.libraryOpen.value = false;
       return true;
