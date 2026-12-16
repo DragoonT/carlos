@@ -1102,6 +1102,10 @@
       "start": true
     },
     {
+      "id": "streaming",
+      "start": true
+    },
+    {
       "id": "instagram",
       "start": false
     },
