@@ -67,6 +67,14 @@ Messages owns teal. Conversations are one place for now, kept as a pivot so it s
 - NewMessage: New message: to a person
 - Typing: Typing: the key under the finger
 - Accents: Accents: a long press on a letter
+- Digits: The digits on the top row: a long press on w types 2
+- Symbols: Symbols: the first page, with =\< to the rest
+- SymbolsMore: Symbols: the second page, every other character
+- SymbolsOrdinal: ª and º: a long press on a and o
+- KeysTerminal: Extra keys in Terminal: Ctrl held for the next key
+- KeysTerminalSent: Ctrl+C sent: Ctrl lets go
+- KeysMore: ⋯: Home, End, the page keys, F1 to F12
+- KeysToggle: Anywhere else: the keycap swaps suggestions and keys
 - Notification: A message arrives over Files
 - QuickSettingsMessages: The same notification, waiting in Quick settings
 

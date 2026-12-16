@@ -223,15 +223,71 @@
       "h": 844,
       "title": "Accents: a long press on a letter"
     },
-    "Notification.dc.html": {
+    "Digits.dc.html": {
       "x": 2550,
+      "y": 9569,
+      "w": 390,
+      "h": 844,
+      "title": "The digits on the top row: a long press on w types 2"
+    },
+    "Symbols.dc.html": {
+      "x": 3060,
+      "y": 9569,
+      "w": 390,
+      "h": 844,
+      "title": "Symbols: the first page, with =\\< to the rest"
+    },
+    "SymbolsMore.dc.html": {
+      "x": 3570,
+      "y": 9569,
+      "w": 390,
+      "h": 844,
+      "title": "Symbols: the second page, every other character"
+    },
+    "SymbolsOrdinal.dc.html": {
+      "x": 4080,
+      "y": 9569,
+      "w": 390,
+      "h": 844,
+      "title": "ª and º: a long press on a and o"
+    },
+    "KeysTerminal.dc.html": {
+      "x": 4590,
+      "y": 9569,
+      "w": 390,
+      "h": 844,
+      "title": "Extra keys in Terminal: Ctrl held for the next key"
+    },
+    "KeysTerminalSent.dc.html": {
+      "x": 5100,
+      "y": 9569,
+      "w": 390,
+      "h": 844,
+      "title": "Ctrl+C sent: Ctrl lets go"
+    },
+    "KeysMore.dc.html": {
+      "x": 5610,
+      "y": 9569,
+      "w": 390,
+      "h": 844,
+      "title": "⋯: Home, End, the page keys, F1 to F12"
+    },
+    "KeysToggle.dc.html": {
+      "x": 6120,
+      "y": 9569,
+      "w": 390,
+      "h": 844,
+      "title": "Anywhere else: the keycap swaps suggestions and keys"
+    },
+    "Notification.dc.html": {
+      "x": 6630,
       "y": 9569,
       "w": 390,
       "h": 844,
       "title": "A message arrives over Files"
     },
     "QuickSettingsMessages.dc.html": {
-      "x": 3060,
+      "x": 7140,
       "y": 9569,
       "w": 390,
       "h": 844,
@@ -1236,6 +1292,14 @@
     "NewMessage.dc.html",
     "Typing.dc.html",
     "Accents.dc.html",
+    "Digits.dc.html",
+    "Symbols.dc.html",
+    "SymbolsMore.dc.html",
+    "SymbolsOrdinal.dc.html",
+    "KeysTerminal.dc.html",
+    "KeysTerminalSent.dc.html",
+    "KeysMore.dc.html",
+    "KeysToggle.dc.html",
     "Notification.dc.html",
     "QuickSettingsMessages.dc.html",
     "TasksProjects.dc.html",
@@ -1653,16 +1717,64 @@
       "x": 2040,
       "y": 10443,
       "w": 390,
-      "text": "Held, a letter shows its accents above it; sliding picks one and letting go types it. A sentence starts with a capital, and two spaces end it with a full stop."
+      "text": "Held, a letter shows its digit and its accents above it; the digit is first (press and release types it), and sliding picks an accent, here é. A sentence starts with a capital, and two spaces end it with a full stop."
+    },
+    "Digits": {
+      "x": 2550,
+      "y": 10443,
+      "w": 390,
+      "text": "As on Android, the top row's letters carry the digits 1 to 0 in their corner, and a long press types the digit without going to &123: the digit is first in the row of variants and lit, so press and release is enough. A letter with accents lists the digit first and its accents after it (e: 3 é è ê ë), one slide away."
+    },
+    "Symbols": {
+      "x": 3060,
+      "y": 10443,
+      "w": 390,
+      "text": "&123 opens the numbers and the signs typed most, as before. The third row's first key, =\\<, opens the second page; it names = because = is what people look for first (issue #12: a friend could not type 1+1=2)."
+    },
+    "SymbolsMore": {
+      "x": 3570,
+      "y": 10443,
+      "w": 390,
+      "text": "The second page holds every printable ASCII character the first lacks, so nothing on a PC keyboard's character keys is out of reach: = _ < > [ ] { } | \\ first, the ones code, addresses and the terminal use, then ^ ~ ` and the common signs (€ £ ¥ ° § • …), then © ® ™ ± × ÷ ¶. &123 goes back; abc to the letters. A key types and stays on this page, as on the first."
+    },
+    "SymbolsOrdinal": {
+      "x": 4080,
+      "y": 10443,
+      "w": 390,
+      "text": "The ordinals Portuguese writes after numbers (1º, 1ª) sit at the end of o's and a's accents, so they are where a Portuguese writer already looks, not on a symbols page."
+    },
+    "KeysTerminal": {
+      "x": 4590,
+      "y": 10443,
+      "w": 390,
+      "text": "Terminal has no suggestions, so the extra keys take the strip for good: Esc, Tab, Ctrl, Alt, the four arrows and ⋯. Ctrl was tapped once: it is outlined and holds for the next key only, so c now sends Ctrl+C. The arrows repeat while held, like Backspace."
+    },
+    "KeysTerminalSent": {
+      "x": 5100,
+      "y": 10443,
+      "w": 390,
+      "text": "c sent Ctrl+C and the ping stopped; Ctrl let go by itself. Tapping Ctrl twice locks it (filled) for several keys in a row, a third tap lets it go. Shift works with them: Ctrl, then Shift, then t sends Ctrl+Shift+T."
+    },
+    "KeysMore": {
+      "x": 5610,
+      "y": 10443,
+      "w": 390,
+      "text": "⋯ opens a page in the letters' place with what a PC keyboard has beyond them: Home, End, Page Up, Page Down, Insert, Delete, and F1 to F12. abc and &123 go back; the extra keys stay above, so Ctrl+End or Alt+F4 is two taps."
+    },
+    "KeysToggle": {
+      "x": 6120,
+      "y": 10443,
+      "w": 390,
+      "text": "Outside Terminal the strip keeps its suggestions, with a keycap at its left end. Tapping it swaps the strip for the extra keys (the keycap stays, lit, to swap back), and each app remembers which it last showed: a code editor in the Browser keeps its keys, Messages its words."
     },
     "Notification": {
-      "x": 2550,
+      "x": 6630,
       "y": 10443,
       "w": 390,
       "text": "The banner slides from under the status bar, full width minus the margins, on the raised surface with the level 3 shadow. It leaves on its own after a few seconds; a tap opens the conversation, a swipe up dismisses it."
     },
     "QuickSettingsMessages": {
-      "x": 3060,
+      "x": 7140,
       "y": 10443,
       "w": 390,
       "text": "The banner that went away is not lost: the same message waits as a notification row in Quick settings, with the Messages icon on teal, the app's colour."
