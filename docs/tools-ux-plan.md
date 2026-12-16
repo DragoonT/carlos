@@ -199,3 +199,22 @@ Step 0 and Step 1 come first, since everything stands on them. Then Step 2 and S
 the Browser (Step 4) and Video (Step 5) after them in parallel, and Step 6's tests built alongside
 the steps they check, not at the end. A step is done when its tests pass, `scripts/check --quick`
 passes, its board matches a screenshot at 390 and 1440 px, and the docs say it is built.
+
+## Where it stands (2026-12-16)
+
+Built and committed: Steps 0 to 5 and the end tests of Step 6 on the laptop.
+
+- **The end tests**: Carlos editing Video's real project with a scripted model
+  (`apps/video/test/carlos-editing.test.js`), the same in real Chromium down to the rendered file's
+  length and sound (`system/backend/test/video-editing.e2e.test.ts`), the Browser and the pane in
+  real Chromium (`system/backend/test/browser-tools.e2e.test.ts`), and the suite's Video tasks live:
+  Claude 4/4, opencode 4/4 (`docs/measurements.md`).
+- **What the tests found and what was fixed**: Video did not start under carlOS (its demo's files
+  were not in the bundle); its edits failed on a real project (a file:/// address given to the undo
+  history); it never read the person's transcripts (it asked for library:all instead of
+  library:read); an app's steps could not be undone by Carlos (the undo convention in
+  `docs/webmcp.md`); ducking touched one fragment of the music; renders had no sound (the voice,
+  the library's music and the ducking were all left out of the mix); the store still served API
+  level 6; the phone's navigation bar was squeezed by a cascade-layer change in Light; and
+  Chromium 158's WebMCP drops a tool's title, so the pane shows the name made readable.
+- **Not yet**: the run on the phone (Step 6, item 4), which needs a build installed there.
