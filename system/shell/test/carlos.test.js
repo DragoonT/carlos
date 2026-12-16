@@ -358,3 +358,305 @@ test("the answer's streamed pieces are joined as they came", async () => {
   await carlos.ask("text Ana");
   assert.equal(carlos.answer.value, "I texted Ana.");
 });
+
+/**
+ * @param {{ name: string, input: unknown }[][]} turns
+ * @returns {{ model: Model, texts: string[] }}
+ */
+const planned = (turns) => {
+  /** @type {string[]} */
+  const texts = [];
+  /** @type {Model} */
+  const model = {
+    answeredBy: "Test",
+    async *turn(text, _tools, runTool) {
+      texts.push(text);
+      const calls = turns.shift() ?? [];
+      for (const call of calls) {
+        const outcome = await runTool(call.name, call.input);
+        yield { type: "text", text: outcome.text };
+      }
+      yield { type: "done" };
+    },
+  };
+  return { model, texts };
+};
+
+/** @param {unknown} value @param {string} key @returns {number} */
+const numberIn = (value, key) => {
+  if (typeof value !== "object" || value === null) return 0;
+  const entry = Reflect.get(value, key);
+  return typeof entry === "number" ? entry : 0;
+};
+
+test("Stop aborts the turn at once, runs no tool after it, and offers the same words again", async () => {
+  const { env } = fakeEnv();
+  /** @type {number[]} */
+  const ran = [];
+  let release = () => {};
+  const gate = new Promise((resolve) => {
+    release = () => resolve(undefined);
+  });
+  /** @type {Tool} */
+  const spy = {
+    name: "spy",
+    description: "A test tool.",
+    inputSchema: { type: "object", properties: { n: { type: "number" } } },
+    risk: "none",
+    personal: false,
+    async run(_env, input) {
+      const n = numberIn(input, "n");
+      ran.push(n);
+      if (n === 1) await gate;
+      return { text: `spy ${n}` };
+    },
+  };
+  /** @type {string[]} */
+  const texts = [];
+  /** @type {Model} */
+  const model = {
+    answeredBy: "Test",
+    async *turn(text, _tools, runTool) {
+      texts.push(text);
+      if (texts.length > 1) return;
+      await runTool("spy", { n: 1 });
+      await gate;
+      await runTool("spy", { n: 2 });
+      yield { type: "text", text: "finished" };
+      yield { type: "done" };
+    },
+  };
+  const carlos = new Carlos({ ...config(env, model), tools: async () => [spy] });
+  const turn = carlos.ask("do two things");
+  await until(() => ran.length === 1);
+  carlos.cancel();
+  release();
+  await turn;
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(carlos.phase.value, "stopped");
+  assert.deepEqual(ran, [1], "no tool ran after Stop");
+  assert.equal(carlos.heard.value, "do two things");
+  assert.equal(carlos.records.value.length, 0);
+  assert.ok(carlos.steps.value.some((step) => step.tool === "spy" && (step.status === "running" || step.status === "stopped")));
+  await carlos.startAgain();
+  assert.equal(texts[1], "do two things");
+});
+
+test("Pause waits for the step under way, takes a note, and Continue runs with it", async () => {
+  const { env } = fakeEnv();
+  let start = () => {};
+  let release = () => {};
+  const started = new Promise((resolve) => {
+    start = () => resolve(undefined);
+  });
+  const gate = new Promise((resolve) => {
+    release = () => resolve(undefined);
+  });
+  /** @type {string[]} */
+  const seen = [];
+  /** @type {Tool} */
+  const spy = {
+    name: "spy",
+    description: "A test tool.",
+    inputSchema: { type: "object", properties: { n: { type: "number" } } },
+    risk: "none",
+    personal: false,
+    async run(_env, input) {
+      const n = numberIn(input, "n");
+      if (n === 1) {
+        start();
+        await gate;
+      }
+      return { text: `spy ${n}` };
+    },
+  };
+  /** @type {Model} */
+  const model = {
+    answeredBy: "Test",
+    async *turn(_text, _tools, runTool) {
+      seen.push((await runTool("spy", { n: 1 })).text);
+      seen.push((await runTool("spy", { n: 2 })).text);
+      yield { type: "text", text: "all done" };
+      yield { type: "done" };
+    },
+  };
+  const carlos = new Carlos({ ...config(env, model), tools: async () => [spy] });
+  const turn = carlos.ask("do it");
+  await started;
+  carlos.pause();
+  release();
+  await until(() => carlos.paused.value);
+  assert.equal(carlos.phase.value, "working");
+  carlos.tell("only the terrace");
+  await turn;
+  assert.equal(carlos.phase.value, "done");
+  assert.match(seen[1], /only the terrace/);
+  assert.equal(carlos.note.value, "only the terrace");
+  carlos.dismiss();
+});
+
+test("Take over pauses, and Continue sends the model the note about what the person changed", async () => {
+  const { env } = fakeEnv();
+  let start = () => {};
+  let release = () => {};
+  const started = new Promise((resolve) => {
+    start = () => resolve(undefined);
+  });
+  const gate = new Promise((resolve) => {
+    release = () => resolve(undefined);
+  });
+  /** @type {string[]} */
+  const seen = [];
+  /** @type {Tool} */
+  const spy = {
+    name: "spy",
+    description: "A test tool.",
+    inputSchema: { type: "object", properties: { n: { type: "number" } } },
+    risk: "none",
+    personal: false,
+    async run(_env, input) {
+      const n = numberIn(input, "n");
+      if (n === 1) {
+        start();
+        await gate;
+      }
+      return { text: `spy ${n}` };
+    },
+  };
+  /** @type {Model} */
+  const model = {
+    answeredBy: "Test",
+    async *turn(_text, _tools, runTool) {
+      seen.push((await runTool("spy", { n: 1 })).text);
+      seen.push((await runTool("spy", { n: 2 })).text);
+      yield { type: "done" };
+    },
+  };
+  const carlos = new Carlos({ ...config(env, model), tools: async () => [spy] });
+  carlos.where.value = "largo.rio";
+  const turn = carlos.ask("book a table");
+  await started;
+  carlos.takeOver();
+  release();
+  await until(() => carlos.paused.value);
+  assert.equal(carlos.over.value, true);
+  carlos.continueTurn();
+  await turn;
+  assert.equal(carlos.over.value, false);
+  assert.match(seen[1], /The person changed things in largo\.rio while you waited; look again before going on\./);
+});
+
+test("Done keeps every step, and Undo all undoes them newest first and names those it cannot", async () => {
+  const { env, calls } = fakeEnv();
+  const carlos = new Carlos(config(env, scripted([{ name: "set_brightness", input: { level: 40 } }, { name: "set_volume", input: { level: 20 } }])));
+  await carlos.ask("dim and quiet");
+  assert.equal(carlos.phase.value, "done");
+  assert.deepEqual(carlos.records.value.map((step) => step.tool), ["set_brightness", "set_volume"]);
+  calls.length = 0;
+  await carlos.undoAll();
+  assert.deepEqual(
+    calls.map((call) => ({ name: call.name, level: typeof call.payload === "object" && call.payload !== null && "level" in call.payload ? call.payload.level : null })),
+    [
+      { name: "device.setVolume", level: 40 },
+      { name: "device.setBrightness", level: 60 },
+    ],
+  );
+  assert.equal(carlos.couldNot.value.length, 0);
+});
+
+test("Undo all names a frame tool that has no undo", async () => {
+  const { env } = fakeEnv();
+  const source = { kind: /** @type {const} */ ("site"), id: "", origin: "https://largo.rio/", trusted: false, title: "Book a table" };
+  /** @type {Tool} */
+  const book = {
+    name: "largo__book_table",
+    description: "Book a table",
+    inputSchema: { type: "object", properties: {} },
+    risk: "confirm",
+    personal: true,
+    source,
+    async run() {
+      return { text: "booked" };
+    },
+  };
+  /** @type {Tool} */
+  const bright = TOOLS.find((tool) => tool.name === "set_brightness") ?? TOOLS[0];
+  const carlos = new Carlos({ ...config(env, scripted([{ name: "set_brightness", input: { level: 40 } }, { name: "largo__book_table", input: {} }])), tools: async () => [bright, book] });
+  const turn = carlos.ask("dim and book");
+  await until(() => carlos.phase.value === "confirm");
+  carlos.confirm(true);
+  await turn;
+  await carlos.undoAll();
+  assert.deepEqual(carlos.couldNot.value.map((step) => step.tool), ["largo__book_table"]);
+});
+
+test("Correcting what the person said undoes the turn and runs a new turn from their words", async () => {
+  const { env, calls } = fakeEnv();
+  const { model, texts } = planned([
+    [{ name: "set_brightness", input: { level: 40 } }, { name: "set_volume", input: { level: 20 } }],
+    [],
+  ]);
+  const carlos = new Carlos(config(env, model));
+  await carlos.ask("dim and quiet");
+  calls.length = 0;
+  await carlos.submitEdit("heard", "set the brightness to 30 percent");
+  assert.deepEqual(texts, ["dim and quiet", "set the brightness to 30 percent"]);
+  assert.equal(carlos.heard.value, "set the brightness to 30 percent");
+  assert.ok(carlos.yours.value.includes("heard"));
+  assert.deepEqual(calls.map((call) => call.name), ["device.setVolume", "device.setBrightness"]);
+  assert.equal(carlos.phase.value, "done");
+});
+
+test("Correcting a step undoes only the later steps and goes on from the corrected line", async () => {
+  const { env, calls } = fakeEnv();
+  const { model, texts } = planned([
+    [{ name: "set_brightness", input: { level: 40 } }, { name: "set_volume", input: { level: 20 } }],
+    [],
+  ]);
+  const carlos = new Carlos(config(env, model));
+  await carlos.ask("dim then quiet");
+  calls.length = 0;
+  await carlos.submitEdit("step:0", "brightness 50 percent");
+  assert.equal(texts.length, 2);
+  assert.match(texts[1] ?? "", /The person asked: "dim then quiet"/);
+  assert.match(texts[1] ?? "", /brightness 50 percent/);
+  assert.match(texts[1] ?? "", /go on from/);
+  assert.equal(carlos.heard.value, "dim then quiet");
+  assert.deepEqual(calls.map((call) => call.name), ["device.setVolume"]);
+  assert.deepEqual(carlos.marked.value, [{ tool: "set_brightness", text: "brightness 50 percent" }]);
+});
+
+test("a frame tool's run is recorded in the tools pane's log as Carlos's", async () => {
+  const { env } = fakeEnv();
+  const source = { kind: /** @type {const} */ ("site"), id: "", origin: "https://largo.rio/", trusted: false, title: "Check availability" };
+  /** @type {Tool} */
+  const check = {
+    name: "largo__check",
+    description: "Check availability",
+    inputSchema: { type: "object", properties: {} },
+    risk: "none",
+    personal: true,
+    source,
+    async run() {
+      return { text: "3 free tables" };
+    },
+  };
+  const { default: tools } = await import("../src/controllers/tools.js");
+  const pane = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (tools));
+  const before = pane["record"];
+  /** @type {unknown[]} */
+  const recorded = [];
+  pane["record"] = (/** @type {unknown} */ entry) => {
+    recorded.push(entry);
+  };
+  try {
+    const carlos = new Carlos({ ...config(env, scripted([{ name: "largo__check", input: {} }])), tools: async () => [check] });
+    await carlos.ask("check largo");
+  } finally {
+    if (before === undefined) delete pane["record"];
+    else pane["record"] = before;
+  }
+  assert.deepEqual(recorded, [
+    { owner: { kind: "site", id: "", origin: "https://largo.rio/" }, tool: "largo__check", by: "carlos", summary: "3 free tables" },
+  ]);
+});

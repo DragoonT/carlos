@@ -133,4 +133,114 @@ describe("Carlos's face on the demo backend", () => {
     await check(frameTool("example_com__book_table", "Book a table", { kind: "site", id: "", origin: "https://example.com/", trusted: false, title: "Book a table" }), {}, "Book a table?", "From example.com, not carlOS", "Allow");
     await check({ name: "send_message", description: "Send a message", inputSchema: { type: "object", properties: { name: { type: "string" }, text: { type: "string" } } }, risk: "confirm", personal: true, async run() { return { text: "sent" }; } }, { name: "Ana Souza", text: "I'm running late" }, "Text Ana Souza?", "", "Send");
   });
+
+  it("works in the strip, pauses, continues and ends with every step and its where", async () => {
+    let start = () => {};
+    let release = () => {};
+    const started = new Promise((resolve) => {
+      start = () => resolve(undefined);
+    });
+    const gate = new Promise((resolve) => {
+      release = () => resolve(undefined);
+    });
+    /** @param {() => boolean} done @param {number} [timeout] @returns {Promise<void>} */
+    const wait = async (done, timeout = 4000) => {
+      const end = Date.now() + timeout;
+      while (!done()) {
+        if (Date.now() >= end) throw new Error("the page did not get there in time");
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    };
+    /** @param {string} title @returns {import("@carlos/ai").ToolSource} */
+    const site = (title) => ({ kind: /** @type {const} */ ("site"), id: "", origin: "https://largo.rio/", trusted: false, title });
+    /** @type {import("@carlos/ai").Tool} */
+    const check = {
+      name: "largo__check_tables",
+      description: "Check availability",
+      inputSchema: { type: "object", properties: {} },
+      risk: "none",
+      personal: false,
+      source: site("Check availability"),
+      async run() {
+        start();
+        await gate;
+        return { text: "3 free tables" };
+      },
+    };
+    /** @type {import("@carlos/ai").Tool} */
+    const book = {
+      name: "largo__book_table",
+      description: "Book a table",
+      inputSchema: { type: "object", properties: { time: { type: "string" } } },
+      risk: "none",
+      personal: false,
+      source: site("Book a table"),
+      async run() {
+        return { text: "Booked for 20:00" };
+      },
+    };
+    /** @type {import("@carlos/ai").Model} */
+    const model = {
+      answeredBy: "Test",
+      async *turn(_text, _tools, runTool) {
+        await runTool(check.name, {});
+        carlos.pause();
+        await runTool(book.name, { time: "20:00" });
+        yield { type: "text", text: "A table for 2 is booked." };
+        yield { type: "done" };
+      },
+    };
+    carlos.use({
+      model,
+      tools: async () => [check, book],
+      env: {
+        async act() {
+          return null;
+        },
+        async contacts() {
+          return [];
+        },
+        async apps() {
+          return [];
+        },
+        async openApp() {},
+        async readings() {
+          return {};
+        },
+      },
+      speech: { sayAnswer: () => undefined, stop: () => undefined },
+      locked: () => false,
+      config: { url: "http://127.0.0.1:8765", token: "test", agent: "claude" },
+      textDefault: true,
+    });
+    const turn = carlos.ask("check and book a table");
+    await started;
+    await opened().find("carlos-strip .strip");
+    const stripNow = await opened().find("carlos-strip .now");
+    assert.equal(stripNow.textContent?.trim(), "largo check tables");
+    const stripSub = await opened().find("carlos-strip .sub");
+    assert.match(stripSub.textContent ?? "", /Step 1/);
+    await opened().find("carlos-edge .edge");
+    assert.equal(await opened().find("carlos-face .face.open", { timeout: 100 }).catch(() => null), null, "the full face stays collapsed to the strip");
+    const pause = [...document.querySelectorAll("carlos-strip .strip-act")].find((entry) => entry.textContent?.trim() === "Pause");
+    assert.ok(pause instanceof HTMLElement, "Pause is on the strip");
+    release();
+    await wait(() => carlos.paused.value);
+    await opened().shows("Paused");
+    await opened().find("carlos-edge .edge.paused");
+    const controls = [...document.querySelectorAll("carlos-strip .strip-act")].map((entry) => entry.textContent?.trim());
+    assert.deepEqual(controls, ["Take over", "Stop", "Continue"]);
+    const resume = document.querySelector("carlos-strip .strip-act.commit");
+    assert.ok(resume instanceof HTMLElement);
+    resume.click();
+    await turn;
+    assert.equal(carlos.phase.value, "done");
+    await opened().shows("A table for 2 is booked.");
+    const lines = await opened().find("carlos-face .face-lines");
+    assert.match(lines.textContent ?? "", /3 free tables/);
+    assert.match(lines.textContent ?? "", /Booked for 20:00/);
+    assert.match(lines.textContent ?? "", /largo\.rio/);
+    const actions = [...document.querySelectorAll("carlos-face .face-act")].map((entry) => entry.textContent?.trim());
+    assert.deepEqual(actions, ["Undo all", "Keep"]);
+  });
 });
