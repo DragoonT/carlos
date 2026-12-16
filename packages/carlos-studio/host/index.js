@@ -170,10 +170,38 @@ export const configureHost = (/** @type {HostOptions} */ options) => {
   adminTitle.value = title;
 };
 
-/** @type {Array<{ label: string, before: Array<{ path: string, content: string | Blob | null }>, after: Array<{ path: string, content: string | Blob | null }> }>} */
+/** @typedef {string | Blob | null} SnapshotContent */
+/** @typedef {{ path: string, content: SnapshotContent }} SnapshotFile */
+/** @typedef {"person" | "carlos" | "tool"} StepAuthor */
+/** @typedef {{ author?: StepAuthor, task?: string, summary?: unknown }} StepMeta */
+/** @typedef {{ id: number, label: string, author: StepAuthor, task: string | null, summary: unknown, time: number, before: SnapshotFile[], after: SnapshotFile[] }} HistoryStep */
+/** @typedef {null | { kind: "string", text: string } | { kind: "blob", type: string, base64: string }} SerializedContent */
+/** @typedef {{ path: string, content: SerializedContent }} SerializedFile */
+/** @typedef {{ id: number, label: string, author: StepAuthor, task: string | null, summary: unknown, time: number, before: SerializedFile[], after: SerializedFile[] }} SerializedStep */
+
+/** @type {HistoryStep[]} */
 const past = [];
-/** @type {typeof past} */
+/** @type {HistoryStep[]} */
 const future = [];
+let lastStepId = 0;
+
+const STEP_AUTHORS = ["person", "carlos", "tool"];
+
+/** @param {unknown} value @returns {value is Record<string, unknown>} */
+const plainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** @param {unknown} raw @returns {{ author: StepAuthor, task: string | null, summary: unknown }} */
+const stepMetaOf = (raw) => {
+  if (raw === undefined) return { author: "person", task: null, summary: null };
+  if (!plainObject(raw)) throw new Error("snapshot: meta must be an object");
+  const meta = /** @type {StepMeta} */ (raw);
+  const author = String(meta.author ?? "person");
+  if (!STEP_AUTHORS.includes(author))
+    throw new Error(`snapshot: author must be "person", "carlos" or "tool" (got "${author}")`);
+  const task = meta.task ?? null;
+  if (task !== null && typeof task !== "string") throw new Error("snapshot: task must be a string");
+  return { author: /** @type {StepAuthor} */ (author), task, summary: meta.summary ?? null };
+};
 
 /** Whether there is a step to undo. */
 export const canUndo = signal(false);
@@ -186,15 +214,15 @@ const publishHistory = () => {
   canRedo.value = future.length > 0;
 };
 
-/** @param {readonly string[]} paths */
+/** @param {readonly string[]} paths @returns {Promise<SnapshotFile[]>} */
 const capture = async (paths) => {
-  /** @type {Array<{ path: string, content: string | Blob | null }>} */
+  /** @type {SnapshotFile[]} */
   const out = [];
   for (const path of paths) out.push({ path, content: await files.readBlob(path) });
   return out;
 };
 
-/** @param {readonly { path: string, content: string | Blob | null }[]} snapshots */
+/** @param {readonly SnapshotFile[]} snapshots */
 const restore = async (snapshots) => {
   for (const snapshot of snapshots) {
     if (snapshot.content === null) await files.delete(snapshot.path);
@@ -204,18 +232,31 @@ const restore = async (snapshots) => {
 
 /**
  * Run `fn` with the paths' contents recorded before and after it, as one undo
- * step named `label`. A failed `fn` records no step.
+ * step named `label`. A failed `fn` records no step. `meta` names who made the
+ * step, the task it belongs to and what changed in the person's terms.
  * @template Result
  * @param {readonly string[]} paths
  * @param {string} label
  * @param {() => Result | Promise<Result>} fn
+ * @param {StepMeta} [meta]
  * @returns {Promise<Result>}
  */
-export const snapshot = async (paths, label, fn) => {
+export const snapshot = async (paths, label, fn, meta) => {
+  const details = stepMetaOf(meta);
   const before = await capture(paths);
   const result = await fn();
   const after = await capture(paths);
-  past.push({ label, before, after });
+  lastStepId += 1;
+  past.push({
+    id: lastStepId,
+    label,
+    author: details.author,
+    task: details.task,
+    summary: details.summary,
+    time: Date.now(),
+    before,
+    after,
+  });
   future.length = 0;
   publishHistory();
   return result;
@@ -244,15 +285,245 @@ export const redo = async () => {
 /** The undo steps' labels, oldest first. */
 export const labels = () => past.map((step) => step.label);
 
+/**
+ * The undo steps, oldest first: id, label, who made it, task and summary.
+ * @returns {Array<{ id: number, label: string, author: StepAuthor, task: string | null, summary: unknown, time: number }>}
+ */
+export const steps = () => past.map((step) => ({
+  id: step.id,
+  label: step.label,
+  author: step.author,
+  task: step.task,
+  summary: step.summary,
+  time: step.time,
+}));
+
+/**
+ * Undo every step with an id at least `id`, newest first, and answer how many
+ * steps were undone.
+ * @param {number} id
+ * @returns {Promise<number>}
+ */
+export const undoSince = async (id) => {
+  if (typeof id !== "number" || !Number.isFinite(id)) throw new Error("undoSince: id must be a number");
+  let count = 0;
+  while (past.length > 0) {
+    const step = past[past.length - 1];
+    if (step.id < id) break;
+    past.pop();
+    await restore(step.before);
+    future.push(step);
+    count += 1;
+  }
+  if (count > 0) publishHistory();
+  return count;
+};
+
+/** @param {HistoryStep} step @returns {Set<string>} */
+const pathsOfStep = (step) => new Set([...step.before, ...step.after].map((file) => file.path));
+
+/**
+ * Undo every step of `task`, newest first, and answer how many were undone.
+ * Refuses when a later step by another author touches the same files.
+ * @param {string} task
+ * @returns {Promise<number>}
+ */
+export const undoTask = async (task) => {
+  if (typeof task !== "string" || task.length === 0) throw new Error("undoTask: task must be a non-empty string");
+  const positions = [];
+  for (let index = 0; index < past.length; index += 1) {
+    if (past[index].task === task) positions.push(index);
+  }
+  if (!positions.length) return 0;
+  for (const position of positions) {
+    const step = past[position];
+    const touched = pathsOfStep(step);
+    for (let later = position + 1; later < past.length; later += 1) {
+      const other = past[later];
+      if (other.task === task) continue;
+      if (other.author === step.author) continue;
+      const otherPaths = pathsOfStep(other);
+      const conflict = [...touched].find((path) => otherPaths.has(path));
+      if (conflict !== undefined) {
+        throw new Error(
+          `undoTask: cannot undo task "${task}": ${other.author}'s later step "${other.label}" (#${other.id}) touches "${conflict}"`,
+        );
+      }
+    }
+  }
+  let count = 0;
+  for (let index = past.length - 1; index >= 0; index -= 1) {
+    if (past[index].task !== task) continue;
+    const [step] = past.splice(index, 1);
+    await restore(step.before);
+    future.push(step);
+    count += 1;
+  }
+  publishHistory();
+  return count;
+};
+
 /** Forget every step. */
 export const clearHistory = () => {
   past.length = 0;
   future.length = 0;
+  lastStepId = 0;
   publishHistory();
 };
 
-/** The undo stack over `files`. */
-export const history = { snapshot, undo, redo, canUndo, canRedo, labels, clear: clearHistory };
+/** @param {Uint8Array} bytes @returns {string} */
+const bytesToBase64 = (bytes) => {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  return btoa(binary);
+};
+
+/** @param {string} value @returns {Uint8Array} */
+const base64ToBytes = (value) => {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+};
+
+/** @param {SnapshotContent} content @returns {Promise<SerializedContent>} */
+const serializeContent = async (content) => {
+  if (content === null) return null;
+  if (typeof content === "string") return { kind: "string", text: content };
+  const bytes = new Uint8Array(await content.arrayBuffer());
+  return { kind: "blob", type: content.type || "", base64: bytesToBase64(bytes) };
+};
+
+/** @param {unknown} raw @param {string} path @returns {SnapshotContent} */
+const deserializeContent = (raw, path) => {
+  if (raw === null || raw === undefined) return null;
+  if (!plainObject(raw)) throw new Error(`loadHistory: "${path}" has an invalid content entry`);
+  if (raw.kind === "string" && typeof raw.text === "string") return raw.text;
+  if (raw.kind === "blob" && typeof raw.base64 === "string") {
+    const bytes = base64ToBytes(raw.base64);
+    return new Blob([/** @type {BlobPart} */ (bytes)], { type: typeof raw.type === "string" ? raw.type : "" });
+  }
+  throw new Error(`loadHistory: "${path}" has an unknown content entry`);
+};
+
+/** @param {SnapshotFile[]} filesList @returns {Promise<SerializedFile[]>} */
+const serializeFiles = async (filesList) => {
+  /** @type {SerializedFile[]} */
+  const out = [];
+  for (const file of filesList) out.push({ path: file.path, content: await serializeContent(file.content) });
+  return out;
+};
+
+/** @param {HistoryStep} step @returns {Promise<SerializedStep>} */
+const serializeStep = async (step) => ({
+  id: step.id,
+  label: step.label,
+  author: step.author,
+  task: step.task,
+  summary: step.summary,
+  time: step.time,
+  before: await serializeFiles(step.before),
+  after: await serializeFiles(step.after),
+});
+
+/** @param {unknown} raw @param {string} path @returns {SnapshotFile[]} */
+const deserializeFiles = (raw, path) => {
+  if (!Array.isArray(raw)) throw new Error(`loadHistory: "${path}" has a step without before/after files`);
+  return raw.map((entry) => {
+    if (!plainObject(entry) || typeof entry.path !== "string")
+      throw new Error(`loadHistory: "${path}" has a file without a path`);
+    return { path: entry.path, content: deserializeContent(entry.content, path) };
+  });
+};
+
+/** @param {unknown} raw @param {string} path @returns {HistoryStep} */
+const deserializeStep = (raw, path) => {
+  if (!plainObject(raw)) throw new Error(`loadHistory: "${path}" has an invalid step`);
+  const id = Number(raw.id);
+  if (!Number.isFinite(id)) throw new Error(`loadHistory: "${path}" has a step without an id`);
+  const author = STEP_AUTHORS.includes(String(raw.author)) ? /** @type {StepAuthor} */ (String(raw.author)) : "person";
+  return {
+    id,
+    label: typeof raw.label === "string" ? raw.label : "",
+    author,
+    task: typeof raw.task === "string" ? raw.task : null,
+    summary: raw.summary ?? null,
+    time: typeof raw.time === "number" && Number.isFinite(raw.time) ? raw.time : 0,
+    before: deserializeFiles(raw.before, path),
+    after: deserializeFiles(raw.after, path),
+  };
+};
+
+/**
+ * Write the history (steps with their before/after contents, Blobs as base64)
+ * to a file the app chose, so it survives a reload.
+ * @param {string} path
+ * @returns {Promise<void>}
+ */
+export const saveHistory = async (path) => {
+  if (typeof path !== "string" || path.length === 0) throw new Error("saveHistory: path must be a non-empty string");
+  /** @type {SerializedStep[]} */
+  const pastSteps = [];
+  for (const step of past) pastSteps.push(await serializeStep(step));
+  /** @type {SerializedStep[]} */
+  const futureSteps = [];
+  for (const step of future) futureSteps.push(await serializeStep(step));
+  await files.write(path, JSON.stringify({ version: 1, lastStepId, past: pastSteps, future: futureSteps }, null, 2));
+};
+
+/**
+ * Read the history saved at `path`, replacing the current one, and answer how
+ * many steps (past and future) it held.
+ * @param {string} path
+ * @returns {Promise<number>}
+ */
+export const loadHistory = async (path) => {
+  if (typeof path !== "string" || path.length === 0) throw new Error("loadHistory: path must be a non-empty string");
+  const text = await files.read(path);
+  if (text === null) {
+    clearHistory();
+    return 0;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error(`loadHistory: "${path}" is not valid JSON`);
+  }
+  if (!plainObject(parsed) || !Array.isArray(parsed.past) || !Array.isArray(parsed.future))
+    throw new Error(`loadHistory: "${path}" is not a history file`);
+  const pastSteps = parsed.past.map((step) => deserializeStep(step, path));
+  const futureSteps = parsed.future.map((step) => deserializeStep(step, path));
+  past.length = 0;
+  future.length = 0;
+  past.push(...pastSteps);
+  future.push(...futureSteps);
+  const highest = Math.max(0, ...pastSteps.map((step) => step.id), ...futureSteps.map((step) => step.id));
+  lastStepId = typeof parsed.lastStepId === "number" && Number.isFinite(parsed.lastStepId) && parsed.lastStepId >= highest
+    ? parsed.lastStepId
+    : highest;
+  publishHistory();
+  return pastSteps.length + futureSteps.length;
+};
+
+/** The undo stack over `files`, with step metadata and optional persistence. */
+export const history = {
+  snapshot,
+  undo,
+  redo,
+  canUndo,
+  canRedo,
+  labels,
+  clear: clearHistory,
+  steps,
+  undoSince,
+  undoTask,
+  saveHistory,
+  loadHistory,
+};
 
 /** What the shell draws; null when nothing asks. */
 export const activeDialog = signal(/** @type {ActiveDialog | null} */ (null));
