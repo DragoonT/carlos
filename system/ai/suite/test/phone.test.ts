@@ -166,6 +166,28 @@ describe("the suite's checks", () => {
     assert.deepEqual(closed.phone.timers, []);
   });
 
+  it("in the app-tools mode, offers Messages' tools instead of the built-ins once Messages is open", async () => {
+    const phone = new SimulatedPhone({ appTools: true });
+    const names = (): string[] => phone.tools().map((listed) => listed.name);
+    assert.ok(!names().includes("send_message"));
+    assert.ok(!names().includes("messages__send_message"));
+    const events: TurnEvent[] = [];
+    for await (const event of runTurn({
+      text: "text Ana I'm running late",
+      model: scripted([
+        { name: "open_app", input: { id: "messages" } },
+        { name: "use_new_tool", input: { name: "messages__send_message", input: { to: "Ana", text: "I'm running late" } } },
+      ], "Sent."),
+      tools: () => phone.tools(),
+      env: phone,
+      locked: false,
+      confirm: async () => true,
+    })) events.push(event);
+    assert.ok(names().includes("messages__send_message"));
+    assert.deepEqual(phone.sentMessages, [{ number: ANA, text: "I'm running late" }]);
+    assert.equal(judge(task("en-text-ana-late"), phone, events), null);
+  });
+
   it("every task has a unique id, a language and a category", () => {
     assert.equal(new Set(TASKS.map((entry) => entry.id)).size, TASKS.length);
     assert.equal(TASKS.filter((entry) => entry.lang === "en").length, TASKS.filter((entry) => entry.lang === "pt").length);

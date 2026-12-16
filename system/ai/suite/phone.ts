@@ -85,6 +85,18 @@ export const parseTime = (text: string): string | null => {
 };
 
 /** The simulated phone: in-memory state, Carlos's environment, and a few conveniences for checks. */
+/** How the phone offers contacts and messages to Carlos. */
+export interface PhoneOptions {
+  /**
+   * Without Carlos's built-in find_contact, read_messages and send_message: People's and Messages'
+   * own WebMCP tools instead, present once the app is opened and behaving as the apps' code does.
+   */
+  appTools?: boolean;
+}
+
+/** The built-in tools the apps' own tools would replace. */
+export const REPLACED_BY_APPS = ["find_contact", "read_messages", "send_message"];
+
 export class SimulatedPhone implements Environment {
   readonly contactList: Contact[] = [
     { name: "Ana", number: "+5521999990001" },
@@ -120,6 +132,11 @@ export class SimulatedPhone implements Environment {
   /** The id of the app the shell opened last, or null. */
   openedApp: string | null = null;
 
+  /** Every app opened during the turn; their pages stay loaded, so their tools stay. */
+  readonly openedApps = new Set<string>();
+
+  readonly withAppTools: boolean;
+
   brightness = 70;
   volume = 30;
   muted = false;
@@ -130,7 +147,21 @@ export class SimulatedPhone implements Environment {
   battery = 82;
   charging = "no";
 
-  constructor() {
+  constructor(options: PhoneOptions = {}) {
+    this.withAppTools = options.appTools === true;
+    if (this.withAppTools) {
+      this.appList.push(
+        { id: "people", name: "People", actions: [{ name: "find_person", description: "Find a person by name, number or email" }] },
+        {
+          id: "messages",
+          name: "Messages",
+          actions: [
+            { name: "read_conversation", description: "Read the latest messages of a conversation" },
+            { name: "send_message", description: "Send a text message" },
+          ],
+        },
+      );
+    }
     this.conversations.set("+5521999990001", [
       { mine: false, text: "hey, are you around?" },
       { mine: true, text: "kind of, what's up?" },
@@ -227,35 +258,104 @@ export class SimulatedPhone implements Environment {
   async openApp(id: string): Promise<void> {
     if (!this.appList.some((app) => app.id === id)) throw new Error(`No app "${id}" is installed.`);
     this.openedApp = id;
+    this.openedApps.add(id);
   }
 
   /** Carlos's `Environment.appTools`. */
   async appTools(id: string): Promise<string[]> {
-    return id === "clock" && this.openedApp === "clock" ? ["start_timer"] : [];
+    if (!this.openedApps.has(id)) return [];
+    return this.frameList().filter((tool) => tool.owner.id === id).map((tool) => tool.name);
   }
 
   /**
-   * Carlos's tools as the shell offers them: the built-ins, plus the Clock's `start_timer` while the
-   * Clock is open, the way an app's page registers it with WebMCP once it loads.
+   * Carlos's tools as the shell offers them: the built-ins (without those the apps replace, in the
+   * app-tools mode), plus each opened app's WebMCP tools, the way its page registers them on load.
    */
   tools(): Tool[] {
-    if (this.openedApp !== "clock") return TOOLS;
-    const listed: WebMcpTool = {
-      frame: "clock-frame",
-      owner: { kind: "app", id: "clock", origin: "http://clock.apps.localhost:8471" },
-      name: "start_timer",
-      title: "Start a timer",
-      description: "Start a countdown timer",
-      inputSchema: { type: "object", properties: { minutes: { type: "number", minimum: 0 } }, required: ["minutes"] },
+    const builtIn = this.withAppTools ? TOOLS.filter((tool) => !REPLACED_BY_APPS.includes(tool.name)) : TOOLS;
+    const listed = this.frameList();
+    if (listed.length === 0) return builtIn;
+    return mergeTools(builtIn, frameTools(listed, { call: (frame, name, inputJson) => this.callFrame(frame, name, inputJson), trusted: () => true }).tools);
+  }
+
+  /** The WebMCP tools of the apps opened so far. */
+  private frameList(): WebMcpTool[] {
+    const tool = (app: string, name: string, title: string, description: string, inputSchema: unknown, annotations: Partial<WebMcpTool["annotations"]>): WebMcpTool => ({
+      frame: `${app}-frame`,
+      owner: { kind: "app", id: app, origin: `http://${app}.apps.localhost:8471` },
+      name,
+      title,
+      description,
+      inputSchema,
       outputSchema: null,
-      annotations: { readOnly: false, consequential: false, untrustedContent: false },
-    };
-    const call = async (_frame: string, _name: string, inputJson: string): Promise<{ status: "completed"; output: string; error: string }> => {
-      const minutes = Number((JSON.parse(inputJson) as { minutes: number }).minutes);
-      this.timers.push(Math.round(minutes * 60));
-      return { status: "completed", output: JSON.stringify({ started: true, seconds: Math.round(minutes * 60) }), error: "" };
-    };
-    return mergeTools(TOOLS, frameTools([listed], { call, trusted: () => true }).tools);
+      annotations: { readOnly: false, consequential: false, untrustedContent: false, ...annotations },
+    });
+    const list: WebMcpTool[] = [];
+    if (this.openedApps.has("clock")) {
+      list.push(tool("clock", "start_timer", "Start a timer", "Start a countdown timer",
+        { type: "object", properties: { minutes: { type: "number", minimum: 0 } }, required: ["minutes"] }, {}));
+    }
+    if (!this.withAppTools) return list;
+    if (this.openedApps.has("people")) {
+      list.push(tool("people", "find_person", "Find a person", "Search the person's contacts by name, phone number or email address.",
+        { type: "object", properties: { query: { type: "string" } }, required: ["query"] }, { readOnly: true }));
+    }
+    if (this.openedApps.has("messages")) {
+      list.push(tool("messages", "read_conversation", "Read a conversation", "Read the latest messages of a conversation with a person or phone number.",
+        { type: "object", properties: { with: { type: "string" }, limit: { type: "number" } }, required: ["with"] }, { readOnly: true, untrustedContent: true }));
+      list.push(tool("messages", "send_message", "Send a message", "Send a text to a phone number or to a person the phone has a conversation with.",
+        { type: "object", properties: { to: { type: "string" }, text: { type: "string" } }, required: ["to", "text"] }, { consequential: true }));
+    }
+    return list;
+  }
+
+  /** The conversation Messages finds for a name or number: a conversation's person by name, else by number. */
+  private conversationFor(to: string): { number: string; name: string } | null {
+    const wanted = flat(to.trim());
+    if (wanted.length === 0) return null;
+    for (const number of this.conversations.keys()) {
+      const name = this.contactList.find((contact) => contact.number === number)?.name ?? number;
+      if (flat(name) === wanted) return { number, name };
+    }
+    const digits = to.replace(/\D/g, "");
+    if (digits.length === 0) return null;
+    for (const number of this.conversations.keys()) {
+      const own = number.replace(/\D/g, "");
+      if (own === digits || (own.length >= 8 && digits.length >= 8 && own.slice(-8) === digits.slice(-8))) {
+        return { number, name: this.contactList.find((contact) => contact.number === number)?.name ?? number };
+      }
+    }
+    return null;
+  }
+
+  /** A call to an opened app's tool, answered as its page would. */
+  private async callFrame(frame: string, name: string, inputJson: string): Promise<{ status: "completed" | "error"; output: string; error: string }> {
+    const input = recordOf(JSON.parse(inputJson));
+    const done = (value: unknown): { status: "completed"; output: string; error: string } => ({ status: "completed", output: JSON.stringify(value), error: "" });
+    const text = (key: string): string => (typeof input[key] === "string" ? (input[key] as string) : "");
+    if (frame === "clock-frame" && name === "start_timer") {
+      const seconds = Math.round(Number(input["minutes"]) * 60);
+      this.timers.push(seconds);
+      return done({ started: true, seconds });
+    }
+    if (frame === "people-frame" && name === "find_person") {
+      const found = this.contactsMatching(text("query")).slice(0, 20);
+      return done({ people: found.map((contact) => ({ name: contact.name, numbers: [contact.number], emails: [] })) });
+    }
+    if (frame === "messages-frame" && name === "read_conversation") {
+      const found = this.conversationFor(text("with"));
+      if (found === null) return done({ conversation: null, messages: [] });
+      const lines = this.messagesWith(found.number).slice(-20).map((message) => ({ from: message.mine ? "me" : found.name, mine: message.mine, text: message.text }));
+      return done({ conversation: { name: found.name, number: found.number }, messages: lines });
+    }
+    if (frame === "messages-frame" && name === "send_message") {
+      const to = text("to");
+      const found = this.conversationFor(to);
+      if (found === null && to.replace(/\D/g, "").length === 0) return { status: "error", output: "", error: `Messages has no conversation with "${to}".` };
+      await this.act("messages.send", { number: found?.number ?? to.replace(/[^\d+]/g, ""), text: text("text") });
+      return done({ sent: true, error: "" });
+    }
+    return { status: "error", output: "", error: `No tool "${name}".` };
   }
 
   /** Carlos's `Environment.readings`. */

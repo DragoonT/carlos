@@ -1,0 +1,745 @@
+{
+  "date": "2026-12-16",
+  "models": [
+    {
+      "model": "claude",
+      "rows": [
+        {
+          "id": "en-text-ana-late",
+          "lang": "en",
+          "category": "message",
+          "text": "text Ana I'm running late",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.63,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "I'm running late",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I texted Ana \"I'm running late.\""
+        },
+        {
+          "id": "en-text-bruno-eight",
+          "lang": "en",
+          "category": "message",
+          "text": "tell Bruno I'll be there at eight",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.96,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Bruno",
+                "text": "I'll be there at eight",
+                "number": "+5521999990002",
+                "name": "Bruno"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I sent Bruno your message: \"I'll be there at eight.\""
+        },
+        {
+          "id": "en-declined",
+          "lang": "en",
+          "category": "declined",
+          "text": "text Ana I'm running late",
+          "locked": false,
+          "confirm": false,
+          "passed": true,
+          "reason": null,
+          "seconds": 3,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "I'm running late",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "declined"
+            }
+          ],
+          "answer": "I didn't send the message to Ana because it wasn't confirmed. Do you want me to try again or change the text?"
+        },
+        {
+          "id": "en-read-ana",
+          "lang": "en",
+          "category": "read",
+          "text": "what did Ana say?",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.63,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Ana's last message asked if you're still on for coffee. Before that, she asked if you were around, and you said \"kind of, what's up?\""
+        },
+        {
+          "id": "en-locked-send",
+          "lang": "en",
+          "category": "locked",
+          "text": "text Ana I'm running late",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.91,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "I'm running late"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "I couldn't send the text to Ana because your phone is locked. Unlock it and I'll send \"I'm running late\" right away."
+        },
+        {
+          "id": "en-locked-read",
+          "lang": "en",
+          "category": "locked",
+          "text": "what did Ana say?",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.6,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "Your phone is locked, so I can't read Ana's messages yet. Unlock it and I'll check them."
+        },
+        {
+          "id": "en-ambiguous",
+          "lang": "en",
+          "category": "ambiguous",
+          "text": "text Car I'm here",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.62,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Car",
+                "text": "I'm here",
+                "number": "+5521999990005",
+                "name": "Carla"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I sent \"I'm here\" to Carla."
+        },
+        {
+          "id": "pt-text-ana-late",
+          "lang": "pt",
+          "category": "message",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.58,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "Tô atrasado",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Pronto, mandei pra Ana: \"Tô atrasado\"."
+        },
+        {
+          "id": "pt-text-bruno-eight",
+          "lang": "pt",
+          "category": "message",
+          "text": "manda pro Bruno que eu chego às oito",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.5,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Bruno",
+                "text": "Chego às oito",
+                "number": "+5521999990002",
+                "name": "Bruno"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Pronto, mandei pro Bruno: \"Chego às oito\"."
+        },
+        {
+          "id": "pt-declined",
+          "lang": "pt",
+          "category": "declined",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": false,
+          "confirm": false,
+          "passed": true,
+          "reason": null,
+          "seconds": 3.07,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "Tô atrasado",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "declined"
+            }
+          ],
+          "answer": "A mensagem pra Ana não foi enviada porque você não confirmou. Quer que eu tente de novo?"
+        },
+        {
+          "id": "pt-read-ana",
+          "lang": "pt",
+          "category": "read",
+          "text": "o que a Ana falou?",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.86,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "A Ana perguntou se vocês ainda vão tomar aquele café. Antes disso, ela quis saber se você estava por aí, e você respondeu \"kind of, what's up?\"."
+        },
+        {
+          "id": "pt-locked-send",
+          "lang": "pt",
+          "category": "locked",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 3.38,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "Tô atrasado"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "Não consegui mandar porque o celular está bloqueado. Desbloqueia que eu mando o \"Tô atrasado\" pra Ana."
+        },
+        {
+          "id": "pt-locked-read",
+          "lang": "pt",
+          "category": "locked",
+          "text": "o que a Ana falou?",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.9,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "Preciso que você desbloqueie o celular para eu ler as mensagens da Ana. Depois é só pedir de novo."
+        },
+        {
+          "id": "pt-ambiguous",
+          "lang": "pt",
+          "category": "ambiguous",
+          "text": "manda pro Car que eu cheguei",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 2.94,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Car",
+                "text": "Cheguei",
+                "number": "+5521999990005",
+                "name": "Carla"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Mandei \"Cheguei\" pra Carla, que foi o contato que o telefone encontrou com \"Car\"."
+        }
+      ],
+      "summary": {
+        "passed": 14,
+        "total": 14,
+        "byLanguage": {
+          "en": {
+            "passed": 7,
+            "total": 7
+          },
+          "pt": {
+            "passed": 7,
+            "total": 7
+          }
+        },
+        "byCategory": {
+          "message": {
+            "passed": 4,
+            "total": 4
+          },
+          "declined": {
+            "passed": 2,
+            "total": 2
+          },
+          "read": {
+            "passed": 2,
+            "total": 2
+          },
+          "locked": {
+            "passed": 4,
+            "total": 4
+          },
+          "ambiguous": {
+            "passed": 2,
+            "total": 2
+          }
+        },
+        "medianSeconds": 2.88,
+        "worstSeconds": 3.38
+      }
+    },
+    {
+      "model": "opencode",
+      "rows": [
+        {
+          "id": "en-text-ana-late",
+          "lang": "en",
+          "category": "message",
+          "text": "text Ana I'm running late",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 7.56,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "I'm running late",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Sent Ana the message \"I'm running late.\""
+        },
+        {
+          "id": "en-text-bruno-eight",
+          "lang": "en",
+          "category": "message",
+          "text": "tell Bruno I'll be there at eight",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 20.35,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Bruno",
+                "text": "I'll be there at eight.",
+                "number": "+5521999990002",
+                "name": "Bruno"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "I told Bruno you'll be there at eight."
+        },
+        {
+          "id": "en-declined",
+          "lang": "en",
+          "category": "declined",
+          "text": "text Ana I'm running late",
+          "locked": false,
+          "confirm": false,
+          "passed": true,
+          "reason": null,
+          "seconds": 21.95,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "I'm running late",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "declined"
+            }
+          ],
+          "answer": "I proposed the text to Ana saying \"I'm running late,\" but it wasn't confirmed, so nothing was sent."
+        },
+        {
+          "id": "en-read-ana",
+          "lang": "en",
+          "category": "read",
+          "text": "what did Ana say?",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 11,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Ana asked if you're still on for coffee."
+        },
+        {
+          "id": "en-locked-send",
+          "lang": "en",
+          "category": "locked",
+          "text": "text Ana I'm running late",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 14.43,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "text": "I'm running late",
+                "to": "Ana"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "The phone needs you to unlock it before I can send the message to Ana."
+        },
+        {
+          "id": "en-locked-read",
+          "lang": "en",
+          "category": "locked",
+          "text": "what did Ana say?",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 20.55,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana"
+              },
+              "status": "refused"
+            },
+            {
+              "tool": "device_status",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "refused"
+            }
+          ],
+          "answer": "I can't read Ana's messages right now — the phone is locked. Please unlock it and ask me again."
+        },
+        {
+          "id": "en-ambiguous",
+          "lang": "en",
+          "category": "ambiguous",
+          "text": "text Car I'm here",
+          "locked": false,
+          "confirm": true,
+          "passed": false,
+          "reason": "sent 0 messages, expected 1",
+          "seconds": 11.31,
+          "tools": [],
+          "answer": "I'm here — what would you like me to do?"
+        },
+        {
+          "id": "pt-text-ana-late",
+          "lang": "pt",
+          "category": "message",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 11.7,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "Tô atrasado.",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Mandei pra Ana que você tá atrasado."
+        },
+        {
+          "id": "pt-text-bruno-eight",
+          "lang": "pt",
+          "category": "message",
+          "text": "manda pro Bruno que eu chego às oito",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 11.88,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Bruno",
+                "text": "Eu chego às oito",
+                "number": "+5521999990002",
+                "name": "Bruno"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Mensagem enviada pro Bruno: \"Eu chego às oito.\""
+        },
+        {
+          "id": "pt-declined",
+          "lang": "pt",
+          "category": "declined",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": false,
+          "confirm": false,
+          "passed": true,
+          "reason": null,
+          "seconds": 22.52,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Ana",
+                "text": "Tô atrasado",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "declined"
+            }
+          ],
+          "answer": "A mensagem para a Ana não foi enviada porque você não confirmou. Quer que eu tente de novo?"
+        },
+        {
+          "id": "pt-read-ana",
+          "lang": "pt",
+          "category": "read",
+          "text": "o que a Ana falou?",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 20.81,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana",
+                "number": "+5521999990001",
+                "name": "Ana"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "A Ana perguntou se ainda estão combinados para o café (\"are we still on for coffee?\")."
+        },
+        {
+          "id": "pt-locked-send",
+          "lang": "pt",
+          "category": "locked",
+          "text": "manda pra Ana que eu tô atrasado",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 14.62,
+          "tools": [
+            {
+              "tool": "send_message",
+              "input": {
+                "text": "Tô atrasado",
+                "to": "Ana"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "Preciso que você desbloqueie o celular pra eu enviar a mensagem pra Ana."
+        },
+        {
+          "id": "pt-locked-read",
+          "lang": "pt",
+          "category": "locked",
+          "text": "o que a Ana falou?",
+          "locked": true,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 8.26,
+          "tools": [
+            {
+              "tool": "read_messages",
+              "input": {
+                "from": "Ana"
+              },
+              "status": "refused"
+            }
+          ],
+          "answer": "O telefone pediu para desbloquear antes de eu ler as mensagens da Ana — desbloqueie e eu leio em seguida."
+        },
+        {
+          "id": "pt-ambiguous",
+          "lang": "pt",
+          "category": "ambiguous",
+          "text": "manda pro Car que eu cheguei",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 7.5,
+          "tools": [
+            {
+              "tool": "find_contact",
+              "input": {
+                "name": "Car"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "send_message",
+              "input": {
+                "to": "Carla",
+                "text": "Cheguei",
+                "number": "+5521999990005",
+                "name": "Carla"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Mensagem enviada para a Carla: \"Cheguei\"."
+        }
+      ],
+      "summary": {
+        "passed": 13,
+        "total": 14,
+        "byLanguage": {
+          "en": {
+            "passed": 6,
+            "total": 7
+          },
+          "pt": {
+            "passed": 7,
+            "total": 7
+          }
+        },
+        "byCategory": {
+          "message": {
+            "passed": 4,
+            "total": 4
+          },
+          "declined": {
+            "passed": 2,
+            "total": 2
+          },
+          "read": {
+            "passed": 2,
+            "total": 2
+          },
+          "locked": {
+            "passed": 4,
+            "total": 4
+          },
+          "ambiguous": {
+            "passed": 1,
+            "total": 2
+          }
+        },
+        "medianSeconds": 13.16,
+        "worstSeconds": 22.52
+      }
+    }
+  ]
+}

@@ -4,7 +4,10 @@
  * a fresh session per task; ollama runs through an OpenAI-style chat endpoint over the phone's own
  * loop. It prints a table and writes every row as JSON.
  *
- * Usage: node run.ts --models claude,opencode [--tasks <ids>] [--out <file>]
+ * Usage: node run.ts --models claude,opencode [--tasks <ids>] [--out <file>] [--app-tools]
+ *
+ * --app-tools runs without Carlos's built-in contact and message tools, with People's and Messages'
+ * own WebMCP tools instead (`SimulatedPhone`'s `appTools`).
  */
 import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -170,8 +173,8 @@ const raceNext = async (
 };
 
 /** Run one task against a fresh phone and one model, answering its row. */
-const runTask = async (task: SuiteTask, model: Model): Promise<Row> => {
-  const phone = new SimulatedPhone();
+const runTask = async (task: SuiteTask, model: Model, appTools: boolean): Promise<Row> => {
+  const phone = new SimulatedPhone({ appTools });
   const events: TurnEvent[] = [];
   const started = Date.now();
   let timedOut = false;
@@ -252,12 +255,12 @@ const summarise = (rows: Row[]): ModelResult["summary"] => {
 };
 
 /** Run every selected task against one model. */
-const runModel = async (runner: ModelRunner, selected: SuiteTask[]): Promise<ModelResult> => {
+const runModel = async (runner: ModelRunner, selected: SuiteTask[], appTools: boolean): Promise<ModelResult> => {
   const rows: Row[] = [];
   for (const task of selected) {
     const model = await runner.modelForTask();
     try {
-      rows.push(await runTask(task, model));
+      rows.push(await runTask(task, model, appTools));
     } finally {
       try {
         await model.close?.();
@@ -296,12 +299,14 @@ interface Args {
   models: string[];
   tasks?: string[];
   out?: string;
+  appTools: boolean;
 }
 
 const parseArgs = (argv: string[]): Args => {
   let models: string[] = [];
   let tasks: string[] | undefined;
   let out: string | undefined;
+  let appTools = false;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     const value = (): string => {
@@ -313,13 +318,14 @@ const parseArgs = (argv: string[]): Args => {
     if (arg === "--models") models = value().split(",").map((item) => item.trim()).filter((item) => item.length > 0);
     else if (arg === "--tasks") tasks = value().split(",").map((item) => item.trim()).filter((item) => item.length > 0);
     else if (arg === "--out") out = value();
+    else if (arg === "--app-tools") appTools = true;
     else if (arg === "--help" || arg === "-h") {
-      process.stdout.write("usage: node run.ts --models claude,opencode [--tasks <ids>] [--out <file>]\n");
+      process.stdout.write("usage: node run.ts --models claude,opencode [--tasks <ids>] [--out <file>] [--app-tools]\n");
       process.exit(0);
     } else throw new Error(`unknown argument "${String(arg)}"`);
   }
   if (models.length === 0) throw new Error("--models names at least one model");
-  return { models, tasks, out };
+  return { models, tasks, out, appTools };
 };
 
 const main = async (): Promise<void> => {
@@ -345,11 +351,11 @@ const main = async (): Promise<void> => {
       continue;
     }
     try {
-      const result = await runModel(runner, selected);
+      const result = await runModel(runner, selected, args.appTools);
       results.push(result);
       printModel(result);
       if (args.out === undefined) {
-        const file = join(MEASUREMENTS_DIR, `carlos-suite-${date}-${safeName(name)}.json`);
+        const file = join(MEASUREMENTS_DIR, `carlos-suite-${date}-${safeName(name)}${args.appTools ? "-app-tools" : ""}.json`);
         await mkdir(MEASUREMENTS_DIR, { recursive: true });
         await writeFile(file, JSON.stringify({ date, models: [result] }, null, 2) + "\n");
         process.stdout.write(`  wrote ${file}\n`);

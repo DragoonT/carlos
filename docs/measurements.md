@@ -689,3 +689,24 @@ HEVC where the elements exist, ffmpeg in software elsewhere and as its fallback.
 slower than it plays, so streaming waits for the lead `playableStreamable` asks (about 11 s for a
 minute of video). Not yet measured: a real iPhone video (10-bit HDR, whose decode the hardware may
 not take) and HEIC pictures (`heif-dec` was not installed).
+
+## Carlos's own contact and message tools against the apps' (2026-12-16)
+
+Whether People's and Messages' WebMCP tools could replace Carlos's built-in `find_contact`,
+`read_messages` and `send_message` (`docs/webmcp.md`, step 5). `system/ai/suite`'s `--app-tools`
+runs without the three built-ins, People's and Messages' tools appearing once the app is opened and
+answering as the apps' code does (Messages finds a person only among its conversations). The 14
+contact and message tasks (texting, reading, declining, behind the lock, a shortened name), English
+and Portuguese (`docs/measurements/carlos-suite-2026-12-16-messages-*.json`):
+
+| Model | Built-ins: passed, median, worst | Apps' tools: passed, median, worst |
+|---|---|---|
+| Claude (`claude -p`) | 14/14, 2.9 s, 3.4 s | 14/14, 5.8 s, 9.3 s |
+| opencode (DeepSeek v4.1 flash) | 13/14, 13.2 s, 22.5 s | 13/14, 12.2 s, 25.4 s |
+
+Both miss the same task (opencode's "text Car I'm here" sends nothing either way). With the built-ins
+a text is one step (`send_message`); with the apps' tools Claude takes five (`list_apps`, `open_app`
+twice, `people__find_person`, `messages__send_message`), opening People and Messages on the screen,
+and its confirmation can only say "Send a message? From Messages", where the built-in's says
+"Text Ana Souza?". So the built-ins stay: they are the system's own tools over the same rows, and
+the apps' tools cover what they do not (adding a person, the recent calls, placing a call).
