@@ -1,9 +1,11 @@
 #!/usr/sbin/nft -f
 # A development image only: carlos-phone-setup writes this file when openssh-server is in
-# /etc/apk/world (distribution/scripts/phone-image --ssh), and removes it otherwise. SSH is accepted on every
-# interface except the modem's, where 01_wwan.nft drops everything first.
+# /etc/apk/world (distribution/scripts/phone-image --ssh), and removes it otherwise. SSH is accepted
+# only on Wi-Fi and USB networking, named, never "every interface but the modem's": the modem's link
+# is qmapmux* on the phone, not wwan*, and an interface left out of a deny list is open to the
+# internet (the modem has a global IPv6 address). 01_wwan.nft drops the modem's interfaces as well.
 table inet filter {
 	chain input {
-		iifname != "wwan*" tcp dport 22 accept comment "accept SSH (development image)"
+		iifname { "wlan*", "usb*" } tcp dport 22 accept comment "accept SSH on Wi-Fi and USB (development image)"
 	}
 }

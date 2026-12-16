@@ -74,7 +74,7 @@ in to a phone they reach over ssh.
 
 **The firewall is carlOS's.** Alpine's base policy stays (input drop, established connections, ICMP,
 IPv6 SLAAC, DHCPv6 replies), with carlOS's own `/etc/nftables.d/` drop-ins: the modem is closed, and
-SSH (tcp 22, every interface but wwan) and USB networking (`usb*`, input) are opened only when the
+SSH (tcp 22, on Wi-Fi and USB only: the modem, `wwan*`, `qmapmux*` and `rmnet*`, is dropped) and USB networking (`usb*`, input) are opened only when the
 same `openssh-server` rule marks a development image, written and removed by the setup script.
 `carlos-phone` replaces `postmarketos-config-nftables` and conflicts with it and its rule
 subpackages, so an upgrade cannot bring back its SSH-anywhere, AusweisApp2, mDNS, hotspot or USB

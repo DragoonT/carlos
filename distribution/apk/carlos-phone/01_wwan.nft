@@ -1,8 +1,11 @@
 #!/usr/sbin/nft -f
-# Keep the modem's interface closed to everything coming in, as postmarketOS's base does: its data
-# path is connections the phone makes, never ones made to it.
+# Keep the modem's interfaces closed to everything coming in, as postmarketOS's base does: its data
+# path is connections the phone makes, never ones made to it. The modem's link has more than one
+# name: wwan* for a qmi_wwan modem, and on the phone's IPA ModemManager's qmapmux* link over rmnet*
+# (as nmcli lists it); naming only wwan* left the phone's real link open. The base ruleset accepts
+# replies, ICMP and IPv6 SLAAC before this drop, so mobile data's own traffic still flows.
 table inet filter {
 	chain input {
-		iifname "wwan*" drop comment "drop all incoming connections on wwan"
+		iifname { "wwan*", "qmapmux*", "rmnet*" } drop comment "drop all incoming connections on the modem"
 	}
 }
