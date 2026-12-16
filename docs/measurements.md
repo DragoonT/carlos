@@ -710,3 +710,29 @@ twice, `people__find_person`, `messages__send_message`), opening People and Mess
 and its confirmation can only say "Send a message? From Messages", where the built-in's says
 "Text Ana Souza?". So the built-ins stay: they are the system's own tools over the same rows, and
 the apps' tools cover what they do not (adding a person, the recent calls, placing a call).
+
+## Carlos editing a video, live (2026-12-16)
+
+`system/ai/suite`'s Video tasks: "cut the ums, tighten the pauses and make the music quieter when
+I talk" and "make the video under 45 seconds", in English and Portuguese, against a Video whose
+WebMCP tools are Video's real tools over Studio's real history and the 48 s episode; the model must
+find the project, and each task is judged on the project itself (its length, the words cut, the
+music's volume keyframes). `node run.ts --models claude,opencode --tasks en-video-tidy,pt-video-tidy,en-video-under-45,pt-video-under-45`
+(`docs/measurements/carlos-suite-2026-12-16-video-*.json`):
+
+| Model | Passed | Median | Worst |
+|---|---|---|---|
+| Claude (`claude -p`) | 4/4 | 17.6 s | 25.1 s |
+| opencode (DeepSeek v4.1 flash) | 4/4 | 73.0 s | 105.1 s |
+
+The first run passed 2 of 4 for each: Claude ducked the music twice and undid one because
+`duck_music`'s answer covered only the last fragment of a bed the cuts had split, and the check
+wanted every fragment ducked although one had no speech under it; opencode timed out at 120 s
+re-reading the transcript. With the answer covering every fragment and the check asking for a
+standing duck, both pass. The models still check the duck afterwards (`list_changes`,
+`describe_project`) and sometimes undo and redo it, so it is the step they trust least.
+
+The same edits in real Chromium (`system/backend/test/video-editing.e2e.test.ts`): Video served as an
+app, its 23 tools called through the backend, 48 s to 44.75 s, the cut rendered with its sound and
+read back by gst-discoverer at 44.77 s, Undo all restoring the project file byte for byte; about
+50 s in all, most of it opening the shell and Video (12 s) and rendering (25 s).

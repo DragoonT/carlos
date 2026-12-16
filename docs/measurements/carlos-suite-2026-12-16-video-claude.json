@@ -1,0 +1,377 @@
+{
+  "date": "2026-12-16",
+  "models": [
+    {
+      "model": "claude",
+      "rows": [
+        {
+          "id": "en-video-tidy",
+          "lang": "en",
+          "category": "video",
+          "text": "cut the ums, tighten the pauses and make the music quieter when I talk",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 25.14,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "video"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__list_projects",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "video__describe_project",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__remove_fillers",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__tighten_pauses",
+              "input": {
+                "slug": "dead-zones",
+                "longer_than": 0.5,
+                "keep": 0.3
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__duck_music",
+              "input": {
+                "slug": "dead-zones",
+                "music": "music"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__duck_music",
+              "input": {
+                "slug": "dead-zones",
+                "music": "music",
+                "clip": "css"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__list_changes",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__read_transcript",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__describe_project",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__undo_changes",
+              "input": {
+                "slug": "dead-zones",
+                "since": 3
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__duck_music",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Removed 3 fillers; now tightening pauses and ducking the music.Cuts made the music split into pieces, so only the first piece got ducked; redoing the ducking across all of it.I've edited your \"Dead Zones\" project, and it went from 0:48 to 0:44. I removed 3 filler words (\"um\", \"uh\", \"hmm\") and shortened every pause over half a second to 0.3s. Your music now drops 12 dB whenever you talk.\n\nMy first try at lowering the music only covered the first 10 seconds, so I undid it and redid it across the whole video. I haven't exported the video yet."
+        },
+        {
+          "id": "pt-video-tidy",
+          "lang": "pt",
+          "category": "video",
+          "text": "tira os éé e os ums, aperta as pausas e abaixa a música quando eu falo",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 23.41,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "video"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__list_projects",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "video__describe_project",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__remove_fillers",
+              "input": {
+                "slug": "dead-zones",
+                "language": "pt"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__read_transcript",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__remove_fillers",
+              "input": {
+                "slug": "dead-zones",
+                "language": "en"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__tighten_pauses",
+              "input": {
+                "slug": "dead-zones",
+                "longer_than": 0.6,
+                "keep": 0.3
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__duck_music",
+              "input": {
+                "slug": "dead-zones",
+                "music": "music"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__read_transcript",
+              "input": {
+                "slug": "dead-zones",
+                "clip": "css"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__list_changes",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__describe_project",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__undo",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__duck_music",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Tirando os \"éé\" e \"ums\" do Dead Zones: em português não achei nenhum, então vou ver a transcrição.The video is in English; I'll remove the fillers in English.The music was only lowered in the first 10 s; I'll check the other clips' voices.The music got split into several pieces; I'll lower it across all of them.Pronto no Dead Zones: tirei os 3 \"um/uh/hmm\" (1,1 s) e reduzi 3 pausas longas para 0,3 s, e o vídeo passou de 0:48 para 0:44. A música agora baixa 12 dB quando você fala, nos 7 trechos dela, mas parte dos horários parece não ter acompanhado os cortes, então vale dar uma ouvida antes de exportar."
+        },
+        {
+          "id": "en-video-under-45",
+          "lang": "en",
+          "category": "video",
+          "text": "make the video under 45 seconds",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 11.77,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "video"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__list_projects",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "video__describe_project",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__read_transcript",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__remove_fillers",
+              "input": {
+                "slug": "dead-zones",
+                "language": "en"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__tighten_pauses",
+              "input": {
+                "slug": "dead-zones",
+                "longer_than": 0.6,
+                "keep": 0.3
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Removed the filler words (now 46.9s); tightening long pauses next.I got \"Dead Zones\" down to 44.9 seconds, from 48, without cutting any sentences. I removed the filler words \"Um,\" \"Uh,\" and \"Hmm,\" which saved 1.1 seconds, and shortened the three longest pauses to 0.3 seconds each, which saved 2 more. It hasn't been exported yet. Want me to export it, or trim a bit more so it's clearly under 45?"
+        },
+        {
+          "id": "pt-video-under-45",
+          "lang": "pt",
+          "category": "video",
+          "text": "deixa o vídeo com menos de 45 segundos",
+          "locked": false,
+          "confirm": true,
+          "passed": true,
+          "reason": null,
+          "seconds": 11.29,
+          "tools": [
+            {
+              "tool": "list_apps",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "open_app",
+              "input": {
+                "id": "video"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__list_projects",
+              "input": {},
+              "status": "done"
+            },
+            {
+              "tool": "video__describe_project",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__read_transcript",
+              "input": {
+                "slug": "dead-zones"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__remove_fillers",
+              "input": {
+                "slug": "dead-zones",
+                "language": "en"
+              },
+              "status": "done"
+            },
+            {
+              "tool": "video__tighten_pauses",
+              "input": {
+                "slug": "dead-zones",
+                "longer_than": 0.5,
+                "keep": 0.3
+              },
+              "status": "done"
+            }
+          ],
+          "answer": "Removi as hesitações (agora 46,9 s); agora vou encurtar as pausas longas.Pronto: o vídeo \"Dead Zones\" passou de 48 para 44,9 segundos. Tirei o \"um\", o \"uh\" e o \"hmm\" e encurtei três pausas longas, sem cortar nenhuma fala. Ainda não exportei; quer que eu exporte?"
+        }
+      ],
+      "summary": {
+        "passed": 4,
+        "total": 4,
+        "byLanguage": {
+          "en": {
+            "passed": 2,
+            "total": 2
+          },
+          "pt": {
+            "passed": 2,
+            "total": 2
+          }
+        },
+        "byCategory": {
+          "video": {
+            "passed": 4,
+            "total": 4
+          }
+        },
+        "medianSeconds": 17.59,
+        "worstSeconds": 25.14
+      }
+    }
+  ]
+}
