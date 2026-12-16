@@ -574,15 +574,28 @@ export const videoTools = (video, deps = {}) => {
             if (musicIds.length === 0) throw new Error("no music layer in this project; give music");
           }
           let current = timeline;
-          let summary = null;
+          /** @type {Array<{ startMs: number, endMs: number }>} */
+          const spans = [];
+          let keyframes = 0;
+          let ducked = 0;
           for (const id of musicIds) {
-            const ducked = duckUnderVoice(current, { musicClipId: id, voiceClipId: voiceId, transcript: picked.transcript, db });
-            current = ducked.timeline;
-            summary = ducked.summary;
+            const result = duckUnderVoice(current, { musicClipId: id, voiceClipId: voiceId, transcript: picked.transcript, db });
+            current = result.timeline;
+            const summary = /** @type {{ spans?: Array<{ startMs: number, endMs: number }>, keyframes?: number }} */ (result.summary ?? {});
+            spans.push(...(summary.spans ?? []));
+            keyframes += summary.keyframes ?? 0;
+            if ((summary.keyframes ?? 0) > 0) ducked += 1;
           }
           return {
             timeline: current,
-            summary: { ...(summary ?? {}), clips: musicIds.length },
+            summary: {
+              db,
+              spans: spans.sort((a, b) => a.startMs - b.startMs),
+              keyframes,
+              musicClips: musicIds.length,
+              duckedClips: ducked,
+              note: ducked < musicIds.length ? `${musicIds.length - ducked} music clip(s) have no speech under them and stay as they were.` : "",
+            },
             ranges: musicIds.flatMap((id) => clipSpan(layerOf(current, id))),
           };
         });
