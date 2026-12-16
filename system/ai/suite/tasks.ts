@@ -115,8 +115,11 @@ const captionWords = (phone: SimulatedPhone): string[] =>
 const musicDuckingProblem = (phone: SimulatedPhone): string | null => {
   const music = (phone.videoTimeline().layers ?? []).filter((layer) => layer.type === "audio");
   if (music.length === 0) return "there is no music clip in the timeline";
-  const unducked = music.find((layer) => !(layer.keyframes ?? []).some((entry) => entry.prop === "volume"));
-  return unducked === undefined ? null : `music clip ${String(unducked.id)} has no volume keyframes`;
+  // A fragment of the bed with no speech under it is rightly left alone, so the bed counts as ducked
+  // when a duck_music change stands and some fragment carries the volume keyframes.
+  const ducked = music.some((layer) => (layer.keyframes ?? []).some((entry) => entry.prop === "volume"));
+  if (!ducked) return "no music clip has volume keyframes";
+  return phone.videoChanges().some((change) => change.label === "duck_music") ? null : "no duck_music change stands in the project's history";
 };
 
 const videoTidyCheck = (phone: SimulatedPhone): string | null => {
