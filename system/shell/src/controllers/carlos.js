@@ -657,7 +657,9 @@ class Carlos extends Controller {
     const result = await this._undoSteps(records);
     this.couldNot.value = result.couldNot;
     this.undo.value = null;
-    if (this.phase.value !== "error") this.answer.value = t("carlos.undone");
+    if (this.phase.value === "error") return;
+    if (result.undone.length === 0) this.answer.value = t("carlos.nothingUndone");
+    else this.answer.value = t(result.couldNot.length > 0 ? "carlos.partlyUndone" : "carlos.undone");
   }
 
   /** The turn's step records, or its step events as records before the loop's done. @returns {StepRecord[]} */

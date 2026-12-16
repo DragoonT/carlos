@@ -32,6 +32,8 @@ export default {
   undo: "Undo",
   notSetUp: "This computer isn't set up",
   undone: "Undone",
+  nothingUndone: "Nothing could be undone",
+  partlyUndone: "Undone, but not all of it",
   running: "working",
   refused: "unlock to do this",
   declined: "not confirmed",

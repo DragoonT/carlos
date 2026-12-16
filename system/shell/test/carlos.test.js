@@ -3,6 +3,7 @@ import { TOOLS } from "@carlos/ai";
 import test from "node:test";
 import { contactMatches, createEnvironment, phoneDigits, waitForAppTools } from "../src/lib/carlos-env.js";
 import { Carlos } from "../src/controllers/carlos.js";
+import { t } from "@lightstart/i18n";
 
 /** @import { Environment, Model, Tool, ToolOutcome } from "@carlos/ai" */
 
@@ -562,6 +563,7 @@ test("Done keeps every step, and Undo all undoes them newest first and names tho
     ],
   );
   assert.equal(carlos.couldNot.value.length, 0);
+  assert.equal(carlos.answer.value, t("carlos.undone"));
 });
 
 test("Undo all names a frame tool that has no undo", async () => {
@@ -588,6 +590,32 @@ test("Undo all names a frame tool that has no undo", async () => {
   await turn;
   await carlos.undoAll();
   assert.deepEqual(carlos.couldNot.value.map((step) => step.tool), ["largo__book_table"]);
+  assert.equal(carlos.answer.value, t("carlos.partlyUndone"), "it says the undo was partial");
+});
+
+test("Undo all does not say Undone when no step could be undone", async () => {
+  const { env } = fakeEnv();
+  const source = { kind: /** @type {const} */ ("app"), id: "video", origin: "http://video.apps.localhost:8471", trusted: false, title: "Cut words" };
+  /** @type {Tool} */
+  const cut = {
+    name: "video__cut_words",
+    description: "Cut words",
+    inputSchema: { type: "object", properties: {} },
+    risk: "confirm",
+    personal: true,
+    source,
+    async run() {
+      return { text: "cut" };
+    },
+  };
+  const carlos = new Carlos({ ...config(env, scripted([{ name: "video__cut_words", input: {} }])), tools: async () => [cut] });
+  const turn = carlos.ask("cut the ums");
+  await until(() => carlos.phase.value === "confirm");
+  carlos.confirm(true);
+  await turn;
+  await carlos.undoAll();
+  assert.deepEqual(carlos.couldNot.value.map((step) => step.tool), ["video__cut_words"]);
+  assert.equal(carlos.answer.value, t("carlos.nothingUndone"));
 });
 
 test("Correcting what the person said undoes the turn and runs a new turn from their words", async () => {

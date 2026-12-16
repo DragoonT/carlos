@@ -32,6 +32,8 @@ export default {
   undo: "Desfazer",
   notSetUp: "Este computador não está configurado",
   undone: "Desfeito",
+  nothingUndone: "Nada pôde ser desfeito",
+  partlyUndone: "Desfeito, mas não tudo",
   running: "trabalhando",
   refused: "desbloqueie para fazer isso",
   declined: "não confirmado",
