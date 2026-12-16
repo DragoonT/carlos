@@ -8,11 +8,12 @@
  * times a second rather than every frame; the canvas draws from the exact clock
  * separately. See `controllers/doc/playback.js`.
  *
- * On a phone it keeps play, the timecode and a More menu that holds the rest,
- * so the row never overflows; the desktop row is unchanged.
+ * On a phone it keeps play, the timecode, undo and redo, and a More menu that
+ * holds the rest, so the row never overflows; the desktop row is unchanged.
  *
  * Shape of `ctx`:
  *  { meta, project, playing, loop, playheadMs, editingDuration, zoomLabel, safeGuide, phone,
+ *    canUndo, canRedo,
  *    on: { zoomIn(), zoomOut(), zoomFit() } }
  */
 import { html } from "@lightstart/light/html";
@@ -24,10 +25,11 @@ import { formatTime } from "../../controllers/doc/shared.js";
 /**
  * @param {{ meta: any, project: StudioProject | null, playing: boolean, loop: boolean,
  *   playheadMs: number, editingDuration: boolean, zoomLabel: string, safeGuide: boolean,
- *   phone?: boolean, on: { zoomIn: () => void, zoomOut: () => void, zoomFit: () => void } }} ctx
+ *   phone?: boolean, canUndo?: boolean, canRedo?: boolean,
+ *   on: { zoomIn: () => void, zoomOut: () => void, zoomFit: () => void } }} ctx
  */
 export const renderProjectTransport = (ctx) => {
-  const { meta, project, playing, loop, playheadMs, editingDuration, zoomLabel, safeGuide, phone = false, on } = ctx;
+  const { meta, project, playing, loop, playheadMs, editingDuration, zoomLabel, safeGuide, phone = false, canUndo = false, canRedo = false, on } = ctx;
   const doc = studioDoc;
   const isVideo = (project?.kind || "video") === "video";
   const timecode = html`
@@ -79,6 +81,14 @@ export const renderProjectTransport = (ctx) => {
           ${timecode}
         ` : ""}
         <div class="transport-spacer"></div>
+        <button class="loop-button compact-undo" title="Undo" aria-label="Undo" data-transport-undo
+          ?disabled=${!canUndo} @click=${() => doc.undo()}>
+          <lc-icon name="undo-2" size="16"></lc-icon>
+        </button>
+        <button class="loop-button compact-redo" title="Redo" aria-label="Redo" data-transport-redo
+          ?disabled=${!canRedo} @click=${() => doc.redo()}>
+          <lc-icon name="redo-2" size="16"></lc-icon>
+        </button>
         <button class="loop-button" title="More" data-transport-more
           @click=${(/** @type {MouseEvent} */ e) => /** @type {any} */ (e.currentTarget)?.parentElement?.querySelector("#pv-transport-more")?.toggle(e.currentTarget)}>
           <lc-icon name="ellipsis-vertical" size="16"></lc-icon>

@@ -13,7 +13,7 @@ import { renderProjectTransport } from "./project/transport.js";
 import { defineComponent } from "@lightstart/light";
 
 import { withWindowKeys } from "./with-window-keys.js";
-import { env } from "@lightstart/light/env";
+import { isCompact, onCompact } from "../lib/size.js";
 import studioDoc from "../controllers/studio-doc.js";
 import { dialogs } from "../host/index.js";
 
@@ -86,6 +86,9 @@ export default defineComponent({
     templateInfo: /** @type {Prop<DocTemplateInfo | null>} */ (T.object({ defaultValue: null, sync: "studioDoc" })),
     templatePreviewOn: T.boolean({ defaultValue: true, sync: "studioDoc" }),
     phone: T.boolean({ defaultValue: false }),
+    compact: T.boolean({ defaultValue: false }),
+    compactPivot: T.string({ defaultValue: "words" }),
+    compactMediaOpen: T.boolean({ defaultValue: false }),
     now: 0,
     _clock: T.number({ reactive: false, defaultValue: 0 }),
     _canvasCtl: /** @type {Prop<ReturnType<typeof createCanvasInteractionsController>>} */ (T.object({ reactive: false, defaultValue: null })),
@@ -120,12 +123,18 @@ export default defineComponent({
     this._clock = window.setInterval(() => {
       this.now = Date.now();
     }, 30000);
-    this.phone = env.width < 600;
+    this.compact = isCompact();
+    this.phone = this.compact;
+    this._syncSizeClass();
     this.$own([
       () => this._io.disconnect(),
       () => clearInterval(this._clock),
       doc.onFrame(() => this._drawPreview()),
-      env.subscribe((snapshot) => { this.phone = snapshot.width < 600; }),
+      onCompact(() => {
+        this.compact = isCompact();
+        this.phone = this.compact;
+        this._syncSizeClass();
+      }),
     ]);
     if (!(await whenStudioReady()).ready) return;
     return doc.open(this._projectUri());
@@ -155,6 +164,24 @@ export default defineComponent({
     root.classList.toggle(name, !open);
   },
 
+  _syncSizeClass() {
+    if (typeof document === "undefined") return;
+    const size = this.compact ? "compact" : "expanded";
+    if (document.documentElement.dataset.size !== size) document.documentElement.dataset.size = size;
+  },
+
+  /** @param {string} pivot */
+  _setCompactPivot(pivot) {
+    this.compactPivot = pivot;
+  },
+
+  /** @param {CustomEvent<{ id: string }>} event */
+  _onCompactCommand(event) {
+    const id = event.detail?.id;
+    if (id === "split") studioDoc.splitAtPlayhead();
+    else if (id === "delete") studioDoc.deleteSelection();
+  },
+
   _openExportPanel() {
     const panel = /** @type {{ open?: boolean, toggle?: (anchor: Element) => void } | null} */ (this.querySelector("#pv-export-panel"));
     const button = this.querySelector("[data-export]");
@@ -175,6 +202,7 @@ export default defineComponent({
     if (["assetsReady", "assets", "timeline", "pages", "templatePreviewOn"].some((key) => changedProps.has(key)))
       this._drawPreview();
     if (changedProps.has("exportOpenRequest") && this.exportOpenRequest > 0) this._openExportPanel();
+    this._syncSizeClass();
   },
 
   _drawPreview() {
@@ -335,6 +363,159 @@ export default defineComponent({
     });
   },
 
+  /** @param {Timeline} timeline */
+  _compactCaptionsClip(timeline) {
+    const found = timeline.layers.find((layer) => layer.type === "captions");
+    return found || { id: "", type: "captions", start: 0, duration: 0, pages: [] };
+  },
+
+  /** @param {Timeline} timeline @param {Timeline["meta"]} meta @param {string} aspect */
+  _renderCompact(timeline, meta, aspect) {
+    const doc = studioDoc;
+    const kind = this.project?.kind || "video";
+    const isCarousel = kind === "carousel";
+    const isImage = kind === "image";
+    const pivots = /** @type {const} */ (["words", "timeline", "layers"]);
+    const pivot = pivots.includes(/** @type {any} */ (this.compactPivot)) ? this.compactPivot : "words";
+    const hasSelection = this.selectedClipIds.length > 0;
+    const commands = [
+      { id: "split", icon: "split", short: "Split", long: "Split" },
+      { id: "delete", icon: "trash-2", short: "Delete", long: "Delete" },
+    ];
+    return html`
+      <div class="project-view-root is-compact flex flex-col h-full text-default" data-compact-editor>
+        ${renderProjectHeader({
+          project: this.project, slug: this._slug(), template: this.templateInfo, templatePreviewOn: this.templatePreviewOn,
+          saveLabel: saveStateLabel({ saving: this.saving, dirty: this.dirty, savedAt: this.savedAt, now: this.now || Date.now() }),
+          canUndo: this.canUndo, canRedo: this.canRedo, undoLabel: this.undoLabel, redoLabel: this.redoLabel,
+          exporting: this.exporting, exportIndex: this.exportIndex, exportTotal: this.exportTotal, exportPct: this.exportPct,
+          exportPanel: {
+            project: this.project, meta, slug: this._slug(), pages: this.pages, exportScaleId: this.exportScaleId,
+            renderProgress: this.renderProgress, renders: this.renders, renderThumbs: this.renderThumbs,
+            renderScaleId: this.renderScaleId, renderFps: this.renderFps, renderSpeed: this.renderSpeed, renderNoAudio: this.renderNoAudio,
+          },
+          on: { query: (sel) => this.querySelector(sel) },
+        })}
+        <div class="canvas-stage compact-stage"
+          @mousedown=${(/** @type {MouseEvent} */ e) => this._onCanvasDown(e)}
+          @contextmenu=${(/** @type {MouseEvent} */ e) => this._onCanvasContextMenu(e)}
+          @dragover=${(/** @type {DragEvent} */ e) => this._onAssetDragOver(e)}
+          @drop=${(/** @type {DragEvent} */ e) => this._onAssetDrop(e)}>
+          <div class="canvas-frame" style=${`aspect-ratio:${meta.width}/${meta.height};`}>
+            <canvas style="background:${meta.background || "#000"};max-width:100%;"></canvas>
+            ${renderCanvasOverlays({
+              timeline, tool: this.tool, safeGuide: this.safeGuide,
+              selectedClipIds: this.selectedClipIds, drillInId: this.drillInId, playheadMs: this.playheadMs,
+              canvas: this.querySelector("canvas"), assets: doc.assets,
+              marquee: this._canvasCtl?.marqueeState?.(), guides: this._canvasCtl?.alignGuides?.(),
+              on: {
+                bodyDown: (e, clipId) => this._onBodyDown(e, clipId),
+                handleDown: (e, handle, clipId) => this._onHandleDown(e, handle, clipId),
+              },
+            })}
+            <div class="canvas-badge">
+              <span class="text-primary">●</span> ${meta.width}×${meta.height} · ${aspect} · ${this._zoomLabel()}
+            </div>
+          </div>
+        </div>
+        ${renderProjectTransport({
+          meta, project: this.project, playing: this.playing, loop: this.loop,
+          playheadMs: this.playheadMs, editingDuration: this.editingDuration,
+          zoomLabel: this._zoomLabel(), safeGuide: this.safeGuide, phone: true,
+          canUndo: this.canUndo, canRedo: this.canRedo,
+          on: { zoomIn: () => this._zoomIn(), zoomOut: () => this._zoomOut(), zoomFit: () => this._zoomFit() },
+        })}
+        <div class="compact-pivots" role="tablist">
+          ${pivots.map((name) => html`
+            <button type="button" role="tab" class="compact-pivot ${pivot === name ? "is-active" : ""}"
+              aria-selected=${pivot === name ? "true" : "false"} data-compact-pivot=${name}
+              @click=${() => this._setCompactPivot(name)}>${name}</button>
+          `)}
+        </div>
+        <div class="compact-pivot-panel ${hasSelection ? "has-selection" : ""}" data-compact-panel=${pivot}>
+          ${pivot === "words" ? html`
+            <studio-captions-panel class="compact-words" .clip=${this._compactCaptionsClip(timeline)} .slug=${this._slug()}></studio-captions-panel>
+          ` : pivot === "timeline" ? html`
+            <studio-timeline-view
+              .timeline=${timeline}
+              .selectedClipIds=${this.selectedClipIds}
+              .playheadMs=${this.playheadMs}
+              class="timeline-panel compact-timeline">
+            </studio-timeline-view>
+          ` : html`
+            <div class="compact-layers">
+              <studio-layer-panel
+                .timeline=${timeline}
+                .selectedClipIds=${this.selectedClipIds}
+                class="layer-panel compact-layer-panel">
+              </studio-layer-panel>
+              <studio-inspector class="compact-inspector"></studio-inspector>
+              <div class="compact-layers-foot">
+                <button type="button" class="compact-add-media" data-add-media @click=${() => { this.compactMediaOpen = true; }}>
+                  <lc-icon name="plus" size="14"></lc-icon><span>Add media</span>
+                </button>
+              </div>
+            </div>
+          `}
+        </div>
+        ${hasSelection ? html`
+          <carlos-command-bar class="compact-command-bar" .items=${commands} @command=${(/** @type {CustomEvent<{ id: string }>} */ e) => this._onCompactCommand(e)}></carlos-command-bar>
+        ` : ""}
+        <carlos-sheet class="compact-media-sheet" ?open=${this.compactMediaOpen} ?grip=${true} title="Add media"
+          @close=${() => { this.compactMediaOpen = false; }}>
+          <studio-insert-browser class="compact-insert-browser"></studio-insert-browser>
+        </carlos-sheet>
+
+        ${isImage ? "" : html`
+          <studio-screen-recorder
+            ?open=${this.modal === "recorder"}
+            @recorded=${(/** @type {CustomEvent<{ blob?: Blob, durationMs?: number, ext?: string }>} */ e) => this._onRecorded(e)}
+            @close=${() => doc.closeModal()}>
+          </studio-screen-recorder>
+        `}
+        ${isImage ? html`
+          <studio-image-export-modal
+            ?open=${this.modal === "image-export"}
+            .meta=${meta}
+            @export=${(/** @type {CustomEvent<{ format?: string, quality?: number, transparent?: boolean, scale?: number }>} */ e) => this._onImageExport(e)}
+            @close=${() => doc.closeModal()}>
+          </studio-image-export-modal>
+        ` : ""}
+        <studio-snippet-fill-modal
+          ?open=${this.modal === "snippet-fill"}
+          .snippetId=${String(this.modalPayload.snippetId || "")}
+          @insert=${(/** @type {CustomEvent<{ snippetId: string, inputs: Record<string, unknown> | undefined }>} */ e) => { doc.applySnippet(e.detail.snippetId, undefined, e.detail.inputs); }}
+          @close=${() => doc.closeModal()}>
+        </studio-snippet-fill-modal>
+        <studio-save-snippet-modal
+          ?open=${this.modal === "save-snippet"}
+          .groupId=${String(this.modalPayload.groupId || "")}
+          .timeline=${this.timeline}
+          .slug=${this._slug()}
+          @close=${() => doc.closeModal()}>
+        </studio-save-snippet-modal>
+        ${this.project?.templateKind ? html`
+          <studio-template-swap-modal
+            ?open=${this.modal === "template-swap"}
+            .slug=${this._slug()}
+            .project=${this.project}
+            @close=${() => doc.closeModal()}>
+          </studio-template-swap-modal>
+        ` : ""}
+        ${isCarousel ? html`
+          <studio-design-swap-modal
+            ?open=${this.modal === "design-swap"}
+            .slug=${this._slug()}
+            .page=${this.pages[Number(this.modalPayload.idx) || 0] || null}
+            .pageIdx=${Number(this.modalPayload.idx) || 0}
+            @apply=${(/** @type {CustomEvent<{ idx: number, templateId: string, inputs: Record<string, unknown> | undefined }>} */ e) => doc.applyPageDesign(e.detail.idx, e.detail.templateId, e.detail.inputs)}
+            @close=${() => doc.closeModal()}>
+          </studio-design-swap-modal>
+        ` : ""}
+      </div>
+    `;
+  },
+
   render() {
     const doc = studioDoc;
     if (this.loading)
@@ -353,6 +534,8 @@ export default defineComponent({
     const frameStyle = zoomed
       ? `width:${meta.width * this.zoom}px;height:${meta.height * this.zoom}px;`
       : `aspect-ratio:${meta.width}/${meta.height};`;
+
+    if (this.compact) return this._renderCompact(timeline, meta, aspect);
 
     return html`
       <div class="project-view-root flex flex-col h-full text-default">

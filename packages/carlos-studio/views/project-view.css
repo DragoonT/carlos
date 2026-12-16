@@ -504,4 +504,199 @@
     border-color: var(--border-control, var(--text-muted));
     opacity: 1;
   }
+
+  /* Compact editor (a phone's width): stage, transport, pivots and one pivot's panel. */
+  .project-view-root.is-compact {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--color-surface-darker);
+  }
+  .project-view-root.is-compact .project-header {
+    flex: 0 0 auto;
+    height: 48px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .project-view-root.is-compact .project-header .save-state,
+  .project-view-root.is-compact .project-header .header-divider,
+  .project-view-root.is-compact .project-header lc-button[icon="share-2"],
+  .project-view-root.is-compact .project-header [data-undo],
+  .project-view-root.is-compact .project-header [data-redo] { display: none; }
+  .project-view-root.is-compact .project-name { max-width: 48%; }
+
+  .project-view-root.is-compact .compact-stage {
+    flex: 0 0 40%;
+    height: 40%;
+    min-height: 0;
+    padding: 8px 12px;
+  }
+  .project-view-root.is-compact .compact-stage .canvas-frame {
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .project-view-root.is-compact .transport.is-phone {
+    flex: 0 0 auto;
+    padding: 6px 12px 0;
+    gap: 6px;
+  }
+  .project-view-root.is-compact .transport.is-phone .play-button,
+  .project-view-root.is-compact .transport.is-phone .loop-button {
+    width: 40px;
+    height: 40px;
+  }
+  .project-view-root.is-compact .transport.is-phone .loop-button {
+    border-color: transparent;
+    color: var(--text-color);
+  }
+  .project-view-root.is-compact .transport.is-phone .loop-button:disabled {
+    opacity: 0.4;
+  }
+  .project-view-root.is-compact .transport.is-phone .timecode {
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .project-view-root.is-compact .compact-pivots {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    flex: 0 0 auto;
+    padding: 4px 16px 0;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .project-view-root.is-compact .compact-pivot {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 300;
+    letter-spacing: -0.01em;
+    color: var(--text-muted);
+    cursor: default;
+  }
+  .project-view-root.is-compact .compact-pivot.is-active {
+    color: var(--text-color);
+  }
+
+  .project-view-root.is-compact .compact-pivot-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px 16px 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .project-view-root.is-compact .compact-pivot-panel.has-selection {
+    padding-bottom: 84px;
+  }
+
+  .project-view-root.is-compact .compact-words {
+    display: block;
+    min-width: 0;
+  }
+  .project-view-root.is-compact .compact-words .cp-list { max-height: none; }
+
+  .project-view-root.is-compact .compact-timeline {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .project-view-root.is-compact .compact-layers {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .project-view-root.is-compact .compact-layer-panel {
+    flex: 0 0 auto;
+    display: block;
+    max-height: 45%;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+  }
+  .project-view-root.is-compact .compact-layer-panel .lp-root {
+    height: auto;
+    min-height: 0;
+    border-top: 0;
+  }
+  .project-view-root.is-compact .compact-layer-panel .lp-list {
+    max-height: 30vh;
+  }
+  .project-view-root.is-compact .compact-inspector {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--color-surface);
+  }
+  .project-view-root.is-compact .compact-inspector .rs-root {
+    height: 100%;
+    overflow: auto;
+  }
+  .project-view-root.is-compact .compact-layers-foot {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 2px;
+  }
+  .project-view-root.is-compact .compact-add-media {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: default;
+  }
+
+  .project-view-root.is-compact .compact-command-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    order: 0;
+    margin-bottom: 0;
+  }
+  .project-view-root.is-compact .compact-command-bar [part~="carlos-command-bar-bar"] {
+    justify-content: space-around;
+    padding: 8px 16px;
+    background: var(--color-bar, var(--color-surface));
+  }
+  .project-view-root.is-compact .compact-command-bar [part~="carlos-command-bar-item"] {
+    text-transform: none;
+  }
+
+  .project-view-root.is-compact .compact-insert-browser {
+    display: block;
+    height: min(60vh, 520px);
+    min-height: 280px;
+  }
 }
