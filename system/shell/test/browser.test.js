@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { appForSiteNotification, colourFor, downloadIcon, downloadMeta, formatBytes, hostForTab, hostOf, isBlockedHost, letterFor, parseBlocklist, notifyHostsOf, opensInFrame, shortcutFor } from "../src/lib/browser.js";
+import { WEB_PARTITION, appForSiteNotification, colourFor, downloadIcon, downloadMeta, formatBytes, hostForTab, hostOf, isBlockedHost, letterFor, parseBlocklist, notifyHostsOf, opensInFrame, privatePartition, shortcutFor } from "../src/lib/browser.js";
 
 /**
  * An installed record with only the fields these tests read.
@@ -66,6 +66,7 @@ describe("shortcutFor", () => {
   it("maps the browser's keys", () => {
     assert.equal(shortcutFor({ key: "l", ctrlKey: true }), "address");
     assert.equal(shortcutFor({ key: "T", ctrlKey: true }), "new-tab");
+    assert.equal(shortcutFor({ key: "N", ctrlKey: true, shiftKey: true }), "new-private-tab");
     assert.equal(shortcutFor({ key: "Tab", ctrlKey: true, shiftKey: true }), "previous-tab");
     assert.equal(shortcutFor({ key: "9", ctrlKey: true }), "last-tab");
     assert.equal(shortcutFor({ key: "ArrowLeft", altKey: true }), "back");
@@ -75,6 +76,16 @@ describe("shortcutFor", () => {
   it("leaves other keys alone", () => {
     assert.equal(shortcutFor({ key: "a" }), "");
     assert.equal(shortcutFor({ key: "l" }), "");
+  });
+});
+
+describe("private partitions", () => {
+  it("names a private session without the persist prefix, and a new session differently", () => {
+    assert.equal(WEB_PARTITION, "persist:web");
+    assert.equal(privatePartition(0), "private-0");
+    assert.equal(privatePartition(1), "private-1");
+    assert.notEqual(privatePartition(0), privatePartition(1));
+    assert.equal(privatePartition(0).startsWith("persist:"), false);
   });
 });
 

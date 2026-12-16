@@ -1176,3 +1176,92 @@
 :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).tabs-library[hidden] {
   display: none;
 }
+
+/* A private tab is drawn inverted: the ink as the ground, the ground as the ink (the Private
+   board), so a private page is never mistaken for a normal one. */
+:where(carlos-browser-toolbar, carlos-browser-toolbar *).toolbar.private {
+  background: var(--text-color);
+}
+:where(html)[data-size="compact"] :where(carlos-app-browser, carlos-app-browser *) .browser-app .toolbar.private {
+  background: var(--text-color);
+}
+:where(carlos-browser-toolbar, carlos-browser-toolbar *).toolbar.private .nb,
+:where(carlos-browser-toolbar, carlos-browser-toolbar *).toolbar.private .tabs-count,
+:where(carlos-browser-toolbar, carlos-browser-toolbar *).toolbar.private .zoom-badge {
+  color: var(--canvas-background);
+}
+:where(carlos-browser-toolbar, carlos-browser-toolbar *).toolbar.private .nb:hover {
+  background: var(--canvas-background);
+  color: var(--text-color);
+}
+:where(carlos-browser-address, carlos-browser-address *).address-field.private {
+  background: var(--text-secondary);
+  color: var(--canvas-background);
+  --lc-search-background: var(--text-secondary);
+  --lc-search-color: var(--canvas-background);
+  --lc-search-placeholder: var(--canvas-background);
+  --lc-search-icon-color: var(--canvas-background);
+}
+:where(carlos-browser-address, carlos-browser-address *).address-field.private .addr-status,
+:where(carlos-browser-address, carlos-browser-address *).address-field.private .addr-host,
+:where(carlos-browser-address, carlos-browser-address *).address-field.private .addr-rest,
+:where(carlos-browser-address, carlos-browser-address *).address-field.private .addr-host.placeholder {
+  color: var(--canvas-background);
+}
+:where(carlos-browser-address, carlos-browser-address *).address-field.private .addr-status:focus-visible,
+:where(carlos-browser-address, carlos-browser-address *).address-field.private lc-search .search-input:focus-visible {
+  outline: var(--layout-focus-ring) solid var(--canvas-background);
+}
+:where(html)[data-size="compact"] :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).tabs-page.private {
+  background: var(--text-color);
+  color: var(--canvas-background);
+}
+:where(html)[data-size="compact"] :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).tabs-page.private lc-segmented.pivots {
+  --lc-segmented-track-background: var(--text-secondary);
+  --lc-segmented-color: var(--canvas-background);
+  --lc-segmented-hover-color: var(--canvas-background);
+  --lc-segmented-hover-background: var(--text-secondary);
+  --lc-segmented-selected-background: var(--canvas-background);
+  --lc-segmented-selected-color: var(--text-color);
+}
+:where(html)[data-size="compact"] :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).private-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+:where(html)[data-size="compact"] :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).private-pane[hidden] {
+  display: none;
+}
+:where(html)[data-size="compact"] :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).private-head {
+  padding: 24px var(--layout-margin) 0;
+}
+:where(html)[data-size="compact"] :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).private-title {
+  color: var(--canvas-background);
+  font: 300 26px/1.2 var(--font-family-base);
+}
+:where(html)[data-size="compact"] :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).private-body {
+  margin: 10px 0 0;
+  color: var(--canvas-background);
+  font: 400 15px/1.45 var(--font-family-base);
+}
+:where(html)[data-size="compact"] :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).tabs-new-private {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  margin: 8px 0 16px;
+  padding: 0 24px;
+  background: var(--canvas-background);
+  color: var(--text-color);
+  font: var(--font-label);
+  font-weight: 600;
+}
+:where(html)[data-size="compact"] :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).tabs-new-private[hidden] {
+  display: none;
+}
+:where(html)[data-size="compact"] :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).tabs-new-private lc-icon {
+  width: 18px;
+  height: 18px;
+}

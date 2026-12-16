@@ -98,3 +98,20 @@ test("a site's choice for Carlos: never leaves its tools out, ask makes them ask
   assert.equal(tools.some((tool) => tool.name.startsWith("news_example")), false);
   assert.equal(tools.find((tool) => tool.name === "people__add_contact")?.risk, "none");
 });
+
+
+test("a private tab's tools are left out of Carlos's list", async () => {
+  const tools = await turnTools({
+    call: {
+      webmcpTools: async () => [
+        listed({ tag: "private-tag", name: "secret", frame: "s1/f1", owner: { kind: "site", id: "", origin: "https://secret.example" } }),
+        listed({ tag: "public-tag", name: "open", frame: "s2/f1", owner: { kind: "site", id: "", origin: "https://open.example" } }),
+      ],
+      webmcpCall: async () => ({ status: "completed", output: "\"ok\"", error: "" }),
+    },
+    isSystemApp: () => false,
+    privateTags: () => new Set(["private-tag"]),
+  })();
+  const frameNames = tools.slice(TOOLS.length).map((tool) => tool.name);
+  assert.deepEqual(frameNames, ["open_example__open"]);
+});

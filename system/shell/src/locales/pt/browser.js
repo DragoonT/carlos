@@ -53,6 +53,12 @@ export default {
     title: "Permissões do site",
     forget: "Esquecer este site",
   },
+  private: {
+    title: "Privadas",
+    newTab: "Nova aba privada",
+    empty: "Nada destas abas é guardado.",
+    body: "O histórico, os cookies e o que você digita somem quando a última aba privada fecha. Os downloads ficam em Arquivos. Carlos não vê abas privadas, e as ferramentas dos sites delas não são oferecidas a ele.",
+  },
   download: {
     saved: "Salvo",
     failed: "Falhou",

@@ -11,7 +11,7 @@ import preferences from "./preferences.js";
 import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
 import { resolveAddress } from "../lib/address.js";
-import { clampZoom, hostForTab, hostOf, isBlockedHost, parseBlocklist, parseUnread, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
+import { WEB_PARTITION, clampZoom, hostForTab, hostOf, isBlockedHost, parseBlocklist, parseUnread, privatePartition, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
 import { sentLogin } from "../lib/frame.js";
 import { PULL_THRESHOLD, pullBand, pullLine } from "../lib/pull.js";
 import library from "./library.js";
@@ -36,6 +36,7 @@ import library from "./library.js";
  *   token: string,
  *   attachable: boolean,
  *   attached: boolean,
+ *   partition: string,
  *   private?: boolean,
  * }} BrowserTab
  */
@@ -102,8 +103,8 @@ class Browser extends Controller {
   addressFocused = signal(false);
   addressText = signal("");
   showTabs = signal(false);
-  /** @type {Signal<"tabs" | "downloads">} */
-  tabsView = signal(/** @type {"tabs" | "downloads"} */ ("tabs"));
+  /** @type {Signal<"tabs" | "private" | "downloads">} */
+  tabsView = signal(/** @type {"tabs" | "private" | "downloads"} */ ("tabs"));
   libraryOpen = signal(false);
   /** @type {Signal<"history" | "bookmarks" | "readLater">} */
   libraryView = signal(/** @type {"history" | "bookmarks" | "readLater"} */ ("history"));
@@ -156,6 +157,7 @@ class Browser extends Controller {
   /** @type {Map<string, SiteState>} */
   _siteStates = new Map();
   _next = 0;
+  _privateSession = 0;
 
   /** The tab a pulled refresh is waiting on; "" when none. */
   _pullTab = "";
@@ -526,9 +528,10 @@ class Browser extends Controller {
   /**
    * @param {string} url
    * @param {boolean} [attachable] a frame a new window attaches to: it starts without a document.
+   * @param {boolean} [isPrivate] a tab of a private session, with its own in-memory frame partition.
    * @returns {BrowserTab}
    */
-  createTab(url = "", attachable = false) {
+  createTab(url = "", attachable = false, isPrivate = false) {
     const resolved = url.length > 0 ? this._resolve(url) : "";
     const tab = {
       id: "tab-" + String(++this._next),
@@ -544,6 +547,8 @@ class Browser extends Controller {
       token: this._token(),
       attachable,
       attached: false,
+      partition: isPrivate ? privatePartition(this._privateSession) : WEB_PARTITION,
+      ...(isPrivate ? { private: true } : {}),
     };
     this.tabs.value = [...this.tabs.value, tab];
     this.activeId.value = tab.id;
@@ -576,8 +581,10 @@ class Browser extends Controller {
   closeTab(id) {
     const index = this.tabs.value.findIndex((tab) => tab.id === id);
     if (index < 0) return;
+    const closing = this.tabs.value[index];
     if (this._pullTab === id) this._pullDone(id);
     const rest = this.tabs.value.filter((tab) => tab.id !== id);
+    if (closing?.private === true && !rest.some((tab) => tab.private === true)) this._privateSession += 1;
     this.tabs.value = rest;
     if (rest.length === 0) {
       this.createTab("");
@@ -589,6 +596,13 @@ class Browser extends Controller {
   newTab() {
     this.createTab("");
     this.focusAddress();
+  }
+
+  /** @returns {BrowserTab} */
+  newPrivateTab() {
+    const tab = this.createTab("", false, true);
+    this.focusAddress();
+    return tab;
   }
 
   /** @param {string} id @param {string} input */
@@ -692,7 +706,7 @@ class Browser extends Controller {
     this.reloadTick.value += 1;
   }
 
-  /** @param {"tabs" | "downloads"} view */
+  /** @param {"tabs" | "private" | "downloads"} view */
   setTabsView(view) {
     this.tabsView.value = view;
   }
@@ -1027,6 +1041,7 @@ class Browser extends Controller {
     else if (action === "previous-tab") this._step(-1);
     else if (action === "address") this.focusAddress();
     else if (action === "new-tab") this.newTab();
+    else if (action === "new-private-tab") this.newPrivateTab();
     else if (action === "close-tab") {
       const tab = this.activeTab();
       if (tab !== null) this.closeTab(tab.id);

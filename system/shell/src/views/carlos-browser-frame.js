@@ -72,6 +72,7 @@ export const shortcutScript = (token) => `(() => {
     if (event.ctrlKey && !event.altKey && !event.metaKey) {
       const key = event.key.toLowerCase();
       if (key === "l" || key === "t" || key === "w" || key === "r" || key === "tab") return true;
+      if (key === "n" && event.shiftKey) return true;
       if (key === "+" || key === "=" || key === "-" || key === "0") return true;
       if (/^[1-9]$/.test(key)) return true;
     }
@@ -208,7 +209,7 @@ class BrowserFrame extends View.props({
       return element("controlledframe", {
         class: "view",
         "data-tab": tab.id,
-        partition: "persist:web",
+        partition: tab.partition,
         style,
         ...src,
         "@loadstart": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadstart", id: tab.id, event }),

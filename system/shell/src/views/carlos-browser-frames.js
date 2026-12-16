@@ -237,7 +237,7 @@ class BrowserFrames extends View.props({
       if (frame === null) continue;
       live.add(tab.id);
       this._registered.add(tab.id);
-      tools.register("tab", tab.id, tagOf(frame));
+      tools.register("tab", tab.id, tagOf(frame), tab.private === true);
       this._applyZoom(tab.id);
     }
     for (const id of [...this._registered]) {

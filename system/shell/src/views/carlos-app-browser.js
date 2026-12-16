@@ -208,6 +208,9 @@ class BrowserApp extends View {
     } else if (detail.type === "new-tab") {
       browser.moreOpen.value = false;
       browser.newTab();
+    } else if (detail.type === "new-private") {
+      browser.moreOpen.value = false;
+      browser.newPrivateTab();
     } else if (detail.type === "site-permissions") {
       browser.openSitePermissions();
     } else if (detail.type === "site-information") {
@@ -334,7 +337,7 @@ class BrowserApp extends View {
           : html`<carlos-browser-tabstrip .tabs=${tabs} .activeId=${browser.activeId.value} @carlos-browser-tabstrip=${(/** @type {CustomEvent<TabstripEvent>} */ event) => this._onTabstrip(event.detail)}></carlos-browser-tabstrip>`}
         <carlos-browser-toolbar .url=${url} .focused=${browser.addressFocused.value} .text=${browser.addressText.value}
           .loading=${loading} .canBack=${browser.canGoBack()} .canForward=${browser.canGoForward()}
-          .zoom=${zoom} .blocked=${browser.blockedCount.value} .tabCount=${tabs.length}
+          .zoom=${zoom} .blocked=${browser.blockedCount.value} .tabCount=${tabs.length} .isPrivate=${tab !== null && tab.private === true}
           @carlos-browser-toolbar=${(/** @type {CustomEvent<ToolbarEvent>} */ event) => this._onToolbar(event.detail)}></carlos-browser-toolbar>
         <div class="progress" ?hidden=${!loading}><i></i></div>
         <div class="views">

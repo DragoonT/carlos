@@ -16,6 +16,7 @@ class BrowserAddress extends View.props({
   url: T.string({ defaultValue: "" }),
   focused: T.boolean({ defaultValue: false }),
   text: T.string({ defaultValue: "" }),
+  isPrivate: T.boolean({ defaultValue: false }),
 }) {
   _focused = false;
 
@@ -32,7 +33,7 @@ class BrowserAddress extends View.props({
     const toolCount = tools.front.value.length;
     const showsTools = toolCount > 0 && windows.front.value === "browser";
     return html`
-      <div class="address-field" @mousedown=${(/** @type {MouseEvent} */ event) => {
+      <div class=${"address-field" + (this.isPrivate ? " private" : "")} @mousedown=${(/** @type {MouseEvent} */ event) => {
         if (/** @type {Element} */ (event.target).closest("input") !== null) return;
         event.preventDefault();
         this.$emit("carlos-browser-address", { type: "focus" });

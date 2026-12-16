@@ -53,6 +53,12 @@ export default {
     title: "Site permissions",
     forget: "Forget this site",
   },
+  private: {
+    title: "Private",
+    newTab: "New private tab",
+    empty: "Nothing from these tabs is kept.",
+    body: "History, cookies and what you type go when the last private tab closes. Downloads stay in Files. Carlos does not see private tabs, and their sites' tools are not offered to him.",
+  },
   download: {
     saved: "Saved",
     failed: "Failed",

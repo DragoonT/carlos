@@ -24,7 +24,7 @@ const LIST_TIMEOUT_MS = 2000;
  * A function answering the turn's tools now: Carlos's own and the frames', the front frame's tools
  * first and the rest kept, the frames' left out when the backend cannot be asked (Carlos keeps his
  * own).
- * @param {{ call: FrameToolCalls, isSystemApp: (id: string) => boolean, frontTag?: () => string | null, siteChoice?: (origin: string) => CarlosChoice, log?: (text: string) => void }} options
+ * @param {{ call: FrameToolCalls, isSystemApp: (id: string) => boolean, frontTag?: () => string | null, privateTags?: () => Set<string>, siteChoice?: (origin: string) => CarlosChoice, log?: (text: string) => void }} options
  * @returns {() => Promise<Tool[]>}
  */
 export const turnTools = (options) => async () => {
@@ -38,7 +38,9 @@ export const turnTools = (options) => async () => {
   } catch {
     return TOOLS;
   }
-  const { tools, skipped } = frameTools(frontFirst(listed, options.frontTag?.() ?? null), {
+  const privateTags = options.privateTags?.() ?? new Set();
+  const visible = privateTags.size === 0 ? listed : listed.filter((tool) => typeof tool.tag !== "string" || !privateTags.has(tool.tag));
+  const { tools, skipped } = frameTools(frontFirst(visible, options.frontTag?.() ?? null), {
     call: (frame, name, input, timeoutMs) => options.call.webmcpCall(frame, name, input, timeoutMs),
     trusted: (owner) => owner.kind === "app" && options.isSystemApp(owner.id),
     choice: (owner) => (owner.kind === "site" ? options.siteChoice?.(owner.origin) ?? "read" : "read"),

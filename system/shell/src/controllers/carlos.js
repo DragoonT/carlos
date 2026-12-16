@@ -950,6 +950,7 @@ class Carlos extends Controller {
       },
       isSystemApp: (id) => apps.byId(id)?.system === true,
       frontTag: () => tools.frontTag.peek(),
+      privateTags: () => tools.privateTags(),
       siteChoice: (origin) => permissions.carlosChoice(origin),
       log: (text) => console.warn(text),
     });

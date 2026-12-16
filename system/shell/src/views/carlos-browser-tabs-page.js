@@ -11,9 +11,9 @@ import { colourFor, hostForTab, letterFor } from "../lib/browser.js";
  * The phone's tabs page: the tabs and downloads pivots, the tabs as cards, the downloads list
  * and New tab.
  * @typedef {{
- *   type: "view" | "activate" | "close" | "new" | "icon-failed" | "library",
+ *   type: "view" | "activate" | "close" | "new" | "new-private" | "icon-failed" | "library",
  *   id?: string,
- *   view?: "tabs" | "downloads",
+ *   view?: "tabs" | "private" | "downloads",
  * }} TabsPageEvent
  */
 class BrowserTabsPage extends View.props({
@@ -50,11 +50,20 @@ class BrowserTabsPage extends View.props({
   }
 
   render() {
+    const normal = this.tabs.filter((tab) => tab.private !== true);
+    const privateTabs = this.tabs.filter((tab) => tab.private === true);
     return html`
-      <div class="tabs-page" ?hidden=${!this.open}>
-        <lc-segmented class="pivots" block aria-label=${t("browser.toolbar.tabs")} .options=${[{ value: "tabs", label: t("browser.toolbar.tabs") }, { value: "downloads", label: t("browser.downloads.title") }]} value=${this.view}
-          @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-browser-tabs-page", { type: "view", view: /** @type {"tabs" | "downloads"} */ (event.detail.value) })}></lc-segmented>
-        <div class="tab-cards" ?hidden=${this.view !== "tabs"}>${this.tabs.map((tab) => key(tab.id, this._card(tab)))}</div>
+      <div class=${"tabs-page" + (this.view === "private" ? " private" : "")} ?hidden=${!this.open}>
+        <lc-segmented class="pivots" block aria-label=${t("browser.toolbar.tabs")} .options=${[{ value: "tabs", label: t("browser.toolbar.tabs") }, { value: "private", label: t("browser.private.title") }, { value: "downloads", label: t("browser.downloads.title") }]} value=${this.view}
+          @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => this.$emit("carlos-browser-tabs-page", { type: "view", view: /** @type {"tabs" | "private" | "downloads"} */ (event.detail.value) })}></lc-segmented>
+        <div class="tab-cards tabs-cards" ?hidden=${this.view !== "tabs"}>${normal.map((tab) => key(tab.id, this._card(tab)))}</div>
+        <div class="private-pane" ?hidden=${this.view !== "private"}>
+          <div class="private-head">
+            <div class="private-title">${t("browser.private.empty")}</div>
+            <p class="private-body">${t("browser.private.body")}</p>
+          </div>
+          <div class="tab-cards private-cards">${privateTabs.map((tab) => key(tab.id, this._card(tab)))}</div>
+        </div>
         <div class="downloads-list" ?hidden=${this.view !== "downloads"}>
           ${this.downloads.length === 0
             ? html`<lc-empty-state description=${t("browser.downloads.emptyShort")}></lc-empty-state>`
@@ -62,6 +71,7 @@ class BrowserTabsPage extends View.props({
         </div>
         <button type="button" class="tabs-library" ?hidden=${this.view !== "tabs"} @click=${() => this.$emit("carlos-browser-tabs-page", { type: "library" })}><lc-icon name="os-clock"></lc-icon>${t("browserLibrary.pivots.history")}</button>
         <button type="button" class="tabs-new" ?hidden=${this.view !== "tabs"} @click=${() => this.$emit("carlos-browser-tabs-page", { type: "new" })}><lc-icon name="os-plus"></lc-icon>${t("browser.newTab")}</button>
+        <button type="button" class="tabs-new-private" ?hidden=${this.view !== "private"} @click=${() => this.$emit("carlos-browser-tabs-page", { type: "new-private" })}><lc-icon name="os-shield"></lc-icon>${t("browser.private.newTab")}</button>
       </div>
     `;
   }

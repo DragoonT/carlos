@@ -22,6 +22,7 @@ class BrowserToolbar extends View.props({
   zoom: T.number({ defaultValue: 1 }),
   blocked: T.number({ defaultValue: 0 }),
   tabCount: T.number({ defaultValue: 0 }),
+  isPrivate: T.boolean({ defaultValue: false }),
 }) {
   /** @param {AddressEvent} detail */
   _address(detail) {
@@ -32,11 +33,11 @@ class BrowserToolbar extends View.props({
     const zoom = this.zoom;
     const blocked = this.blocked;
     return html`
-      <div class="toolbar">
+      <div class=${"toolbar" + (this.isPrivate ? " private" : "")}>
         <button type="button" class="nb" aria-label=${t("browser.toolbar.back")} title=${t("browser.toolbar.back")} ?disabled=${!this.canBack} @click=${() => this.$emit("carlos-browser-toolbar", { type: "back" })}><lc-icon name="os-left"></lc-icon></button>
         <button type="button" class="nb" aria-label=${t("browser.toolbar.forward")} title=${t("browser.toolbar.forward")} ?disabled=${!this.canForward} @click=${() => this.$emit("carlos-browser-toolbar", { type: "forward" })}><lc-icon name="os-right"></lc-icon></button>
         <button type="button" class="nb" aria-label=${this.loading ? t("browser.toolbar.stop") : t("browser.toolbar.reload")} title=${this.loading ? t("browser.toolbar.stop") : t("browser.toolbar.reload")} @click=${() => this.$emit("carlos-browser-toolbar", { type: "reload" })}><lc-icon name=${"os-" + (this.loading ? "x" : "reload")}></lc-icon></button>
-        <carlos-browser-address .url=${this.url} .focused=${this.focused} .text=${this.text} @carlos-browser-address=${(/** @type {CustomEvent<AddressEvent>} */ event) => this._address(event.detail)}></carlos-browser-address>
+        <carlos-browser-address .url=${this.url} .focused=${this.focused} .text=${this.text} .isPrivate=${this.isPrivate} @carlos-browser-address=${(/** @type {CustomEvent<AddressEvent>} */ event) => this._address(event.detail)}></carlos-browser-address>
         <button type="button" class="badge zoom-badge" ?hidden=${Math.abs(zoom - 1) < 0.001} title=${t("browser.toolbar.resetZoom")} aria-label=${t("browser.toolbar.resetZoom")} @click=${() => this.$emit("carlos-browser-toolbar", { type: "reset-zoom" })}>${String(Math.round(zoom * 100)) + "%"}</button>
         <span id="blocked" class="badge blocked-badge" ?hidden=${blocked === 0} title=${t("browser.toolbar.blockedTitle")}>${blocked > 0 ? t("browser.toolbar.blockedCount", { count: String(blocked) }) : ""}</span>
         <button type="button" class="nb" id="downloads" aria-label=${t("browser.toolbar.downloads")} title=${t("browser.toolbar.downloads")} @click=${() => this.$emit("carlos-browser-toolbar", { type: "downloads" })}><lc-icon name="os-download"></lc-icon></button>

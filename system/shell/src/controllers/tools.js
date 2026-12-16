@@ -166,12 +166,18 @@ class Tools extends Controller {
   all = signal(/** @type {WebMcpTool[]} */ ([]));
   /** The frame tags the frame views registered, by kind and id. @type {Signal<Map<string, string>>} */
   _tags = signal(/** @type {Map<string, string>} */ (new Map()));
+  /** The tags of frames in private tabs, which Carlos never sees. @type {Signal<Set<string>>} */
+  _privateTags = signal(/** @type {Set<string>} */ (new Set()));
   /** The listed tools grouped by their frame tag. */
   byTag = computed(() => toolsByTag(this.all.value));
   /** The tag of the frame in front: the Browser's active tab, or an app window's; null when none. */
   frontTag = computed(() => frontTagOf(windows.front.value, browser.activeId.value, this._tags.value));
-  /** The tools whose tag is the one in front. */
-  front = computed(() => toolsInFront(this.all.value, this.frontTag.value));
+  /** The tools whose tag is the one in front; none when the front tab is private. */
+  front = computed(() => {
+    const tag = this.frontTag.value;
+    if (tag !== null && this._privateTags.value.has(tag)) return [];
+    return toolsInFront(this.all.value, tag);
+  });
   /** carlOS's own controls at home: Carlos's built-in device tools. */
   homeTools = computed(() => homeToolsOf());
   /** The tools the pane lists: the front frame's, or carlOS's own at home. */
@@ -181,7 +187,7 @@ class Tools extends Controller {
     const front = windows.front.value;
     const activeId = browser.activeId.value;
     const tab = browser.tabs.value.find((entry) => entry.id === activeId) ?? null;
-    const activeTabOrigin = tab === null ? "" : originOfUrl(tab.url);
+    const activeTabOrigin = tab === null || tab.private === true ? "" : originOfUrl(tab.url);
     const frontTools = this.front.value;
     const firstOwner = frontTools[0]?.owner;
     let appId = "";
@@ -232,16 +238,26 @@ class Tools extends Controller {
    * @param {string} kind
    * @param {string} id
    * @param {string} tag
+   * @param {boolean} [isPrivate] whether the frame is a private tab's.
    * @returns {void}
    */
-  register(kind, id, tag) {
+  register(kind, id, tag, isPrivate = false) {
     if (id.length === 0 || tag.length === 0) return;
     const key = frameKey(kind, id);
     const current = this._tags.peek();
-    if (current.get(key) === tag) return;
-    const next = new Map(current);
-    next.set(key, tag);
-    this._tags.value = next;
+    const oldTag = current.get(key);
+    if (oldTag !== tag) {
+      const next = new Map(current);
+      next.set(key, tag);
+      this._tags.value = next;
+    }
+    const currentPrivate = this._privateTags.peek();
+    const nextPrivate = new Set(currentPrivate);
+    if (oldTag !== undefined && oldTag !== tag) nextPrivate.delete(oldTag);
+    if (isPrivate) nextPrivate.add(tag);
+    else nextPrivate.delete(tag);
+    if (nextPrivate.size !== currentPrivate.size || [...nextPrivate].some((entry) => !currentPrivate.has(entry)))
+      this._privateTags.value = nextPrivate;
   }
 
   /**
@@ -254,9 +270,21 @@ class Tools extends Controller {
     const key = frameKey(kind, id);
     const current = this._tags.peek();
     if (!current.has(key)) return;
+    const oldTag = current.get(key);
     const next = new Map(current);
     next.delete(key);
     this._tags.value = next;
+    const currentPrivate = this._privateTags.peek();
+    if (oldTag !== undefined && currentPrivate.has(oldTag)) {
+      const nextPrivate = new Set(currentPrivate);
+      nextPrivate.delete(oldTag);
+      this._privateTags.value = nextPrivate;
+    }
+  }
+
+  /** The tags of the frames in private tabs, which Carlos is never offered. @returns {Set<string>} */
+  privateTags() {
+    return new Set(this._privateTags.peek());
   }
 
   /** Read the backend's list again now. @returns {Promise<void>} */

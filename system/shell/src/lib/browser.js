@@ -282,6 +282,20 @@ export const downloadIcon = (file) => {
 };
 
 /**
+ * The partition of a normal tab's controlled frame: the person's web profile, kept on the phone.
+ * @type {string}
+ */
+export const WEB_PARTITION = "persist:web";
+
+/**
+ * The partition of the private tabs in one private session: in memory, since it has no "persist:"
+ * prefix, so nothing is written down and a new session starts clean.
+ * @param {number} session
+ * @returns {string}
+ */
+export const privatePartition = (session) => "private-" + String(session);
+
+/**
  * The action a key event in a tab means; "" when it means nothing.
  * @param {ShortcutData} data
  * @returns {string}
@@ -296,6 +310,7 @@ export const shortcutFor = (data) => {
     const lower = key.toLowerCase();
     if (lower === "l") return "address";
     if (lower === "t") return "new-tab";
+    if (lower === "n" && shift) return "new-private-tab";
     if (lower === "w") return "close-tab";
     if (lower === "r") return "reload";
     if (lower === "f") return "find";
