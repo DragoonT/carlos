@@ -18,6 +18,52 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export const CATALOGUE_URL =
   "https://raw.githubusercontent.com/trycarlos/carlos/main/apps/streaming/catalogue/archive.json";
 
+/**
+ * Whether the page is being served by `light serve` rather than from a production build. The dev
+ * page names `.light/main.js` in its script tag and its modules live under `/src/`.
+ * @returns {boolean}
+ */
+export const isDevServer = (): boolean => {
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  try {
+    if (document.querySelector('script[src$="/.light/main.js"]') !== null) return true;
+    return /\/src\//.test(new URL(import.meta.url).pathname);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The catalogue URL an app runs against: `localStorage["streaming.catalogueUrl"]` when set, else
+ * the development copy beside the app when `light serve` is serving sources, else CATALOGUE_URL.
+ * @returns {string}
+ */
+export const resolveCatalogueUrl = (): string => {
+  try {
+    const storage = globalThis.localStorage;
+    if (storage !== undefined && storage !== null) {
+      const stored = storage.getItem(CATALOGUE_URL_KEY);
+      if (typeof stored === "string" && stored.trim().length > 0) return stored.trim();
+    }
+  } catch {
+    // Blocked storage falls through to the development and production URLs.
+  }
+  if (isDevServer()) {
+    try {
+      return new URL(DEV_CATALOGUE_PATH, globalThis.location?.href ?? "http://localhost/").href;
+    } catch {
+      return DEV_CATALOGUE_PATH;
+    }
+  }
+  return CATALOGUE_URL;
+};
+
+/** The storage key a development override of the catalogue URL is kept under. */
+export const CATALOGUE_URL_KEY = "streaming.catalogueUrl";
+
+/** The catalogue served beside the app during development. */
+export const DEV_CATALOGUE_PATH = "/catalogue/archive.json";
+
 /** Only parts under this prefix may be played; anything else is dropped. */
 export const ARCHIVE_DOWNLOAD_PREFIX = "https://archive.org/download/";
 
@@ -356,6 +402,8 @@ export interface ArchiveProvider extends Provider {
   readonly catalogueUrl: string;
   load(): Promise<void>;
   refresh(): Promise<void>;
+  /** Whether the catalogue currently in use came from the stored copy rather than a fresh fetch. */
+  isStoredCopy(): boolean;
 }
 
 /**
@@ -366,7 +414,7 @@ export interface ArchiveProvider extends Provider {
  * @returns {ArchiveProvider}
  */
 export const createArchiveProvider = (options: ArchiveProviderOptions = {}): ArchiveProvider => {
-  const url = options.catalogueUrl ?? CATALOGUE_URL;
+  const url = options.catalogueUrl ?? resolveCatalogueUrl();
   const cache = options.cache ?? indexedDbCatalogueCache(ARCHIVE_ID);
   const now = options.now ?? (() => Date.now());
   const pageSize = options.pageSize ?? PAGE_SIZE;
@@ -374,6 +422,7 @@ export const createArchiveProvider = (options: ArchiveProviderOptions = {}): Arc
 
   let catalogue: Catalogue | null = null;
   let fetchedAt = 0;
+  let fromStored = false;
   let loaded: Promise<void> | null = null;
   let refreshing: Promise<void> | null = null;
 
@@ -389,6 +438,7 @@ export const createArchiveProvider = (options: ArchiveProviderOptions = {}): Arc
         const at = now();
         catalogue = parsed;
         fetchedAt = at;
+        fromStored = false;
         await cache.write({ catalogue: parsed, fetchedAt: at });
       } catch {
         // Offline, a failed request or a bad file: keep the last good copy.
@@ -415,6 +465,7 @@ export const createArchiveProvider = (options: ArchiveProviderOptions = {}): Arc
         if (parsed !== null) {
           catalogue = parsed;
           fetchedAt = stored.fetchedAt;
+          fromStored = true;
         }
       }
       const hasCopy = catalogue !== null;
@@ -458,6 +509,7 @@ export const createArchiveProvider = (options: ArchiveProviderOptions = {}): Arc
     catalogueUrl: url,
     load,
     refresh,
+    isStoredCopy: () => fromStored,
     shelves,
 
     async browse(shelfId: string, page: number = 1): Promise<FilmPage> {

@@ -6,7 +6,7 @@
   "icon": {
     "name": "play"
   },
-  "color": "#b23a48",
+  "color": "#6a00ff",
   "categories": [
     "Watch"
   ],
@@ -23,7 +23,7 @@
   "adapter": null,
   "uses": [],
   "api": 2,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "tested": [],
   "notes": "Films stream over the network from providers such as archive.org, or play in a provider's own player. They are free to watch, but they use mobile data; the Archive's catalogue is cached so browsing and search work offline."
 }
