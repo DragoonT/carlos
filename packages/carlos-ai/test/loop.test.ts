@@ -3,8 +3,8 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { runTurn } from "../loop.ts";
-import type { TurnEvent } from "../loop.ts";
+import { correctionText, createTurnControl, runTurn, stepsToUndoAfter, undoSteps } from "../loop.ts";
+import type { StepRecord, TurnEvent } from "../loop.ts";
 import { toolsNow } from "../models.ts";
 import type { Model, ModelEvent } from "../models.ts";
 import { toolNamed } from "../tools.ts";
@@ -334,5 +334,254 @@ describe("a tool list that changes mid-turn", () => {
     const fixed = scripted([{ name: "use_new_tool", input: { name: "a" } }]);
     await collect(runTurn({ text: "go", model: fixed.model, tools: [plainTool("a", [])], env: fakeEnv(), locked: false, confirm: async () => true }));
     assert.match(fixed.seen[0]?.text ?? "", /Unknown tool "use_new_tool"/);
+  });
+});
+
+describe("stopping, pausing and the task's history", () => {
+  it("stops before the second tool call and ends with stopped before done", async () => {
+    const env = fakeEnv({ brightness: { level: 40 } });
+    const controller = new AbortController();
+    const seen: string[] = [];
+    const ran: number[] = [];
+    const model: Model = {
+      answeredBy: "the test model",
+      async *turn(_text, _tools, runTool): AsyncGenerator<ModelEvent> {
+        ran.push(1);
+        await runTool("set_brightness", { level: 70 });
+        controller.abort();
+        const second = await runTool("set_brightness", { level: 90 });
+        seen.push(second.text);
+        ran.push(2);
+        yield { type: "text", text: "never" };
+        yield { type: "done" };
+      },
+    };
+    const events = await collect(runTurn({
+      text: "brighter",
+      model,
+      tools: [tool("set_brightness")],
+      env,
+      locked: false,
+      confirm: async () => true,
+      signal: controller.signal,
+    }));
+    assert.deepEqual(env.recorded, [{ action: "device.setBrightness", payload: { level: 70 } }], "the second tool never ran");
+    assert.equal(seen[0], "Stopped.");
+    assert.ok(steps(events).some((step) => step.status === "stopped" && step.text === "Stopped."));
+    const stoppedAt = events.findIndex((event) => event.type === "stopped");
+    const doneAt = events.findIndex((event) => event.type === "done");
+    assert.ok(stoppedAt >= 0, "a stopped event was emitted");
+    assert.ok(doneAt > stoppedAt, "stopped came before done");
+  });
+
+  it("stops promptly while a confirmation waits, and runs nothing", async () => {
+    const env = fakeEnv({}, { "messages.send": { ok: true, error: "" } }, [{ name: "Ana", number: "+5511999999999" }]);
+    const controller = new AbortController();
+    const { model } = scripted([{ name: "send_message", input: { to: "Ana", text: "late" } }]);
+    const events: TurnEvent[] = [];
+    const run = (async () => {
+      for await (const event of runTurn({
+        text: "text Ana",
+        model,
+        tools: [tool("send_message")],
+        env,
+        locked: false,
+        confirm: () => new Promise<boolean>(() => {}),
+        signal: controller.signal,
+      })) {
+        events.push(event);
+        if (event.type === "confirm") controller.abort();
+      }
+    })();
+    await Promise.race([
+      run,
+      new Promise<never>((_, reject) => {
+        const timer = setTimeout(() => reject(new Error("the turn did not stop promptly")), 1000);
+        timer.unref();
+      }),
+    ]);
+    assert.deepEqual(env.recorded, []);
+    assert.ok(events.some((event) => event.type === "confirm"));
+    assert.ok(steps(events).some((step) => step.status === "stopped" && step.text === "Stopped."));
+    const stoppedAt = events.findIndex((event) => event.type === "stopped");
+    const doneAt = events.findIndex((event) => event.type === "done");
+    assert.ok(stoppedAt >= 0 && doneAt > stoppedAt);
+  });
+
+  it("ends promptly when a model ignores the signal", async () => {
+    const controller = new AbortController();
+    const model: Model = {
+      answeredBy: "stubborn",
+      async *turn(): AsyncGenerator<ModelEvent> {
+        yield { type: "text", text: "thinking" };
+        await new Promise<never>(() => {});
+      },
+    };
+    const events: TurnEvent[] = [];
+    const run = (async () => {
+      for await (const event of runTurn({
+        text: "hi",
+        model,
+        tools: [],
+        env: fakeEnv(),
+        locked: false,
+        confirm: async () => true,
+        signal: controller.signal,
+      })) {
+        events.push(event);
+        if (event.type === "text") controller.abort();
+      }
+    })();
+    await Promise.race([
+      run,
+      new Promise<never>((_, reject) => {
+        const timer = setTimeout(() => reject(new Error("the turn did not stop promptly")), 1000);
+        timer.unref();
+      }),
+    ]);
+    assert.deepEqual(events.map((event) => event.type), ["heard", "text", "stopped", "done"]);
+  });
+
+  it("pauses after a step, resumes with a note, and puts the note in the next outcome", async () => {
+    const env = fakeEnv({ brightness: { level: 10 } });
+    const control = createTurnControl();
+    const seen: string[] = [];
+    const model: Model = {
+      answeredBy: "the test model",
+      async *turn(_text, _tools, runTool): AsyncGenerator<ModelEvent> {
+        seen.push((await runTool("set_brightness", { level: 20 })).text);
+        control.pause();
+        seen.push((await runTool("set_brightness", { level: 30 })).text);
+        yield { type: "text", text: "Done." };
+        yield { type: "done" };
+      },
+    };
+    const events: TurnEvent[] = [];
+    for await (const event of runTurn({
+      text: "brighter",
+      model,
+      tools: [tool("set_brightness")],
+      env,
+      locked: false,
+      confirm: async () => true,
+      control,
+    })) {
+      events.push(event);
+      if (event.type === "paused") control.resume("only 30 percent");
+    }
+    assert.equal(control.paused, false);
+    assert.deepEqual(events.map((event) => event.type), ["heard", "step", "step", "paused", "resumed", "step", "step", "text", "done"]);
+    assert.equal(seen[0], "Brightness set to 20%.");
+    assert.equal(seen[1], 'Brightness set to 30%.\n\nThe person paused you and said: "only 30 percent". Take it into account.');
+  });
+
+  it("keeps every step with its undo in done.steps", async () => {
+    const env = fakeEnv({ brightness: { level: 40 }, volume: { level: 60 } });
+    const { model } = scripted([
+      { name: "set_brightness", input: { level: 70 } },
+      { name: "set_volume", input: { level: 20 } },
+    ]);
+    const events = await collect(runTurn({
+      text: "brighter and quieter",
+      model,
+      tools: [tool("set_brightness"), tool("set_volume")],
+      env,
+      locked: false,
+      confirm: async () => true,
+    }));
+    const done = events.at(-1);
+    assert.equal(done?.type, "done");
+    const records = done?.type === "done" ? done.steps : [];
+    assert.deepEqual(records.map((step) => step.id), [1, 2]);
+    assert.deepEqual(records.map((step) => step.tool), ["set_brightness", "set_volume"]);
+    assert.deepEqual(records.map((step) => step.input), [{ level: 70 }, { level: 20 }]);
+    assert.deepEqual(records.map((step) => step.text), ["Brightness set to 70%.", "Volume set to 20%."]);
+    assert.deepEqual(records.map((step) => step.isError), [false, false]);
+    assert.deepEqual(records.map((step) => step.undo), [
+      { tool: "set_brightness", input: { level: 40 } },
+      { tool: "set_volume", input: { level: 60 } },
+    ]);
+    assert.deepEqual(done?.type === "done" ? done.undo : undefined, { tool: "set_volume", input: { level: 60 } });
+  });
+
+  it("undoSteps runs the undos newest first and names the steps it could not undo", async () => {
+    const env = fakeEnv({ brightness: { level: 40 }, volume: { level: 60 } }, { "messages.send": { ok: true, error: "" } }, [{ name: "Ana", number: "+5511999999999" }]);
+    const { model } = scripted([
+      { name: "set_brightness", input: { level: 70 } },
+      { name: "set_volume", input: { level: 20 } },
+      { name: "send_message", input: { to: "Ana", text: "late" } },
+    ]);
+    const events = await collect(runTurn({
+      text: "do three things",
+      model,
+      tools: [tool("set_brightness"), tool("set_volume"), tool("send_message")],
+      env,
+      locked: false,
+      confirm: async () => true,
+    }));
+    const done = events.at(-1);
+    const records = done?.type === "done" ? done.steps : [];
+    env.recorded.length = 0;
+    const result = await undoSteps(records, [tool("set_brightness"), tool("set_volume")], env);
+    assert.deepEqual(result.undone.map((step) => step.tool), ["set_volume", "set_brightness"]);
+    assert.deepEqual(result.couldNot.map((step) => step.tool), ["send_message"]);
+    assert.deepEqual(env.recorded, [
+      { action: "device.setVolume", payload: { level: 60 } },
+      { action: "device.setBrightness", payload: { level: 40 } },
+    ]);
+  });
+
+  it("writes the new turn's words for a corrected step with a later step that cannot be undone", () => {
+    const records: StepRecord[] = [
+      {
+        id: 1,
+        tool: "set_volume",
+        input: { level: 50 },
+        text: "Volume set to 50%.",
+        isError: false,
+        undo: { tool: "set_volume", input: { level: 20 } },
+      },
+      {
+        id: 2,
+        tool: "set_brightness",
+        input: { level: 80 },
+        text: "Brightness set to 80%.",
+        isError: false,
+        undo: { tool: "set_brightness", input: { level: 40 } },
+      },
+      {
+        id: 3,
+        tool: "send_message",
+        input: { to: "Ana", text: "late" },
+        text: "Message sent to Ana.",
+        isError: false,
+      },
+    ];
+    const words = correctionText({ request: "quieter, brighter and text Ana", steps: records, index: 1, corrected: "the brightness was 40 percent" });
+    assert.match(words, /quieter, brighter and text Ana/);
+    assert.match(words, /Volume set to 50%\./);
+    assert.match(words, /done; do not repeat them:/);
+    assert.match(words, /set_brightness/);
+    assert.match(words, /person's correction/);
+    assert.match(words, /go on from/);
+    assert.match(words, /the brightness was 40 percent/);
+    assert.match(words, /Message sent to Ana\./);
+    assert.match(words, /already done and cannot be undone; never repeat them:/);
+  });
+
+  it("stepsToUndoAfter answers the later steps that have an undo, newest first", () => {
+    const record = (id: number, undo: boolean): StepRecord => ({
+      id,
+      tool: `tool_${id}`,
+      input: {},
+      text: "",
+      isError: false,
+      ...(undo ? { undo: { tool: `tool_${id}`, input: {} } } : {}),
+    });
+    const records = [record(1, true), record(2, true), record(3, true), record(4, false)];
+    assert.deepEqual(stepsToUndoAfter(records, 0).map((step) => step.id), [3, 2]);
+    assert.deepEqual(stepsToUndoAfter(records, 1).map((step) => step.id), [3]);
+    const three = [record(1, true), record(2, true), record(3, false)];
+    assert.deepEqual(stepsToUndoAfter(three, 1), []);
   });
 });

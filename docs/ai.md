@@ -69,6 +69,17 @@ reachable on mainline.
 - **When Carlos cannot do it**, the sheet says so plainly, and offers the AI host when one is
   reachable.
 
+## Carlos at work
+
+While a turn runs, an `AbortSignal` is a real stop: no tool runs after it, the model's turn is
+ended and the loop finishes promptly with a `stopped` event before `done`. The person can pause
+between tool calls and resume with a note, which reaches the model in the next tool's outcome.
+The turn keeps every step it ran (`StepRecord`: the tool, input, outcome and its undo), `done`
+carries them, and `undoSteps` undoes them newest first. Correcting a step keeps the steps before
+it, names the later ones that cannot be undone, and gives the new turn the person's corrected
+outcome to go on from (`stepsToUndoAfter`, `correctionText`); correcting the heard words simply
+runs a new turn with the corrected words after undoing the whole task.
+
 ## Speech to text
 
 Measured on 2026-12-10 (see "Where it stands"): Parakeet v3 through whisper.cpp is the choice, about

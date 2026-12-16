@@ -38,7 +38,7 @@ export interface WebMcpResult {
 }
 
 /** The backend's way to call a frame's tool, with the input as the JSON string it expects. */
-export type WebMcpCall = (frame: string, name: string, inputJson: string, timeoutMs: number) => Promise<WebMcpResult>;
+export type WebMcpCall = (frame: string, name: string, inputJson: string, timeoutMs: number, signal?: AbortSignal) => Promise<WebMcpResult>;
 
 /** How `frameTools` turns the backend's list into Carlos's tools. */
 export interface FrameToolsOptions {
@@ -192,12 +192,12 @@ export const frameTools = (list: WebMcpTool[], options: FrameToolsOptions): Fram
       personal: true,
       source,
       frame: { frame: listed.frame, name: listed.name, owner: listed.owner },
-      async run(_env, input): Promise<ToolOutcome> {
+      async run(_env, input, runOptions): Promise<ToolOutcome> {
         const invalid = validateInput(schema, input);
         if (invalid !== null) return { text: `Invalid input for ${name}: ${invalid}`, isError: true };
         let result: WebMcpResult;
         try {
-          result = await options.call(listed.frame, listed.name, JSON.stringify(input), timeoutMs);
+          result = await options.call(listed.frame, listed.name, JSON.stringify(input), timeoutMs, runOptions?.signal);
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           return { text: `The tool "${flat(listed.title) || listed.name}" in the ${ownerPhrase(listed.owner)} failed: ${message}`, isError: true };

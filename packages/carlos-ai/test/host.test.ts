@@ -235,3 +235,53 @@ describe("hostModel", () => {
     }
   });
 });
+
+describe("hostModel stop", () => {
+  it("posts /v1/cancel once with the session when its signal aborts", async () => {
+    const calls: { path: string; body: Record<string, unknown>; authorization: string }[] = [];
+    const controller = new AbortController();
+    const fakeFetch = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const path = new URL(String(input)).pathname;
+      const body = recordOf(JSON.parse(String(init?.body ?? "{}")));
+      calls.push({ path, body, authorization: String((init?.headers as Record<string, string> | undefined)?.["authorization"] ?? "") });
+      if (path === "/v1/turn") {
+        const encoder = new TextEncoder();
+        const stream = new ReadableStream<Uint8Array>({
+          start(streamController) {
+            streamController.enqueue(encoder.encode(JSON.stringify({ type: "session", session: "s9" }) + "\n"));
+            streamController.enqueue(encoder.encode(JSON.stringify({ type: "text", text: "Working" }) + "\n"));
+            init?.signal?.addEventListener("abort", () => {
+              try {
+                streamController.error(new DOMException("Aborted", "AbortError"));
+              } catch {
+                // The stream already ended.
+              }
+            });
+          },
+        });
+        return new Response(stream, { status: 200, headers: { "content-type": "application/x-ndjson" } });
+      }
+      if (path === "/v1/cancel") {
+        return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response("{}", { status: 404, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    const model = hostModel({ url: "http://host.test", token: "t", agent: "claude", fetch: fakeFetch });
+    const turn = model.turn("go", [], async () => ({ text: "done" }), { signal: controller.signal })[Symbol.asyncIterator]();
+    const first = await turn.next();
+    assert.equal(first.value?.type, "text");
+    controller.abort();
+    const rest: ModelEvent[] = [];
+    for (;;) {
+      const next = await turn.next();
+      if (next.done) break;
+      rest.push(next.value);
+    }
+    const cancels = calls.filter((call) => call.path === "/v1/cancel");
+    assert.equal(cancels.length, 1, "one cancel was posted");
+    assert.deepEqual(cancels[0]?.body, { session: "s9" });
+    assert.equal(cancels[0]?.authorization, "Bearer t");
+    assert.equal(calls.filter((call) => call.path === "/v1/turn").length, 1);
+    assert.deepEqual(rest, []);
+  });
+});

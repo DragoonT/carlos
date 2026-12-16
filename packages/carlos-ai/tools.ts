@@ -103,7 +103,8 @@ export interface Tool {
    * number and name), or answers why it cannot; a tool without it runs on its input as given.
    */
   prepare?(env: Environment, input: unknown): Promise<{ input: unknown } | { error: string }>;
-  run(env: Environment, input: unknown): Promise<ToolOutcome>;
+  /** Runs the tool; `options.signal` aborts the work when the person stops Carlos. */
+  run(env: Environment, input: unknown, options?: { signal?: AbortSignal }): Promise<ToolOutcome>;
 }
 
 /** A record when the value is a plain object, {} otherwise. */
@@ -141,11 +142,16 @@ export const validateInput = (schema: unknown, input: unknown): string | null =>
 };
 
 /** Validate an input and run the tool, answering an error outcome instead of throwing. */
-export const runTool = async (tool: Tool, env: Environment, input: unknown): Promise<ToolOutcome> => {
+export const runTool = async (
+  tool: Tool,
+  env: Environment,
+  input: unknown,
+  options?: { signal?: AbortSignal },
+): Promise<ToolOutcome> => {
   const problem = validateInput(tool.inputSchema, input);
   if (problem !== null) return { text: `Invalid input for ${tool.name}: ${problem}`, isError: true };
   try {
-    return await tool.run(env, input);
+    return await tool.run(env, input, options);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { text: `${tool.name} failed: ${message}`, isError: true };

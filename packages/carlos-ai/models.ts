@@ -25,7 +25,7 @@ export interface Model {
   /** Who answered, for the sheet ("Claude on alans-laptop", "DeepSeek", "Qwen 0.6B on this phone"). */
   readonly answeredBy: string;
   /** One turn; `tools` read again whenever the model is about to see them, as a page's may change. */
-  turn(text: string, tools: ToolList, runTool: RunTool): AsyncIterable<ModelEvent>;
+  turn(text: string, tools: ToolList, runTool: RunTool, context?: { signal?: AbortSignal }): AsyncIterable<ModelEvent>;
   /** End the conversation, when the model keeps one. */
   close?(): Promise<void>;
 }
@@ -151,11 +151,12 @@ export const hostModel = (options: HostModelOptions): Model => {
   let sent: WireTool[] = [];
   const agentName = options.agent === "claude" ? "Claude" : options.model ?? "DeepSeek";
 
-  const post = async (path: string, body: unknown): Promise<unknown> => {
+  const post = async (path: string, body: unknown, signal?: AbortSignal): Promise<unknown> => {
     const response = await options.fetch(endpoint(options.url, path), {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${options.token}` },
       body: JSON.stringify(body),
+      ...(signal === undefined ? {} : { signal }),
     });
     return response.json();
   };
@@ -164,80 +165,137 @@ export const hostModel = (options: HostModelOptions): Model => {
     get answeredBy() {
       return options.answeredBy ?? `${agentName} on ${hostName}`;
     },
-    async *turn(text, tools, runTool) {
-      let response: Response;
-      const offered = toolsNow(tools).map(wireTool);
-      sent = offered;
-      try {
-        response = await options.fetch(endpoint(options.url, "/v1/turn"), {
-          method: "POST",
-          headers: { "content-type": "application/json", authorization: `Bearer ${options.token}` },
-          body: JSON.stringify({
-            ...(session === undefined ? {} : { session }),
-            agent: options.agent,
-            ...(options.model === undefined ? {} : { model: options.model }),
-            text,
-            tools: offered,
-            system: SYSTEM_PROMPT,
-          }),
-        });
-      } catch (error) {
-        yield { type: "error", message: `The AI host could not be reached: ${error instanceof Error ? error.message : String(error)}` };
-        return;
-      }
-      if (!response.ok) {
-        yield { type: "error", message: `The AI host answered ${response.status}.` };
-        return;
-      }
-      if (response.body === null) {
-        yield { type: "error", message: "The AI host sent no answer." };
-        return;
-      }
-      let ended = false;
-      for await (const line of streamLines(response.body as unknown as ByteStream)) {
-        if (line.trim().length === 0) continue;
-        let parsed: unknown;
-        try {
-          parsed = JSON.parse(line);
-        } catch {
-          continue;
-        }
-        const event = recordOf(parsed);
-        const type = event["type"];
-        if (type === "session") {
-          if (typeof event["session"] === "string") session = event["session"];
-          if (typeof event["host"] === "string" && event["host"].length > 0) hostName = event["host"];
-        } else if (type === "text") {
-          if (typeof event["text"] === "string") yield { type: "text", text: event["text"] };
-        } else if (type === "call") {
-          const id = typeof event["id"] === "string" ? event["id"] : "";
-          const name = typeof event["name"] === "string" ? event["name"] : "";
-          const outcome = await runTool(name, event["input"]);
-          const current = toolsNow(tools).map(wireTool);
-          if (session !== undefined && !sameTools(current, sent)) {
+    async *turn(text, tools, runTool, context) {
+      const signal = context?.signal;
+      let cancelPromise: Promise<void> | undefined;
+      const cancel = (): Promise<void> => {
+        if (cancelPromise === undefined) {
+          cancelPromise = (async () => {
             try {
-              await post("/v1/tools", { session, tools: current });
-              sent = current;
-            } catch (error) {
-              yield { type: "error", message: `The AI host could not take the new tools: ${error instanceof Error ? error.message : String(error)}` };
-              return;
+              await post("/v1/cancel", { session: session ?? "" });
+            } catch {
+              // The host is gone; there is nothing to cancel.
             }
-          }
-          try {
-            await post("/v1/result", { session: session ?? "", id, text: outcome.text, isError: outcome.isError === true });
-          } catch (error) {
-            yield { type: "error", message: `The AI host could not take the result: ${error instanceof Error ? error.message : String(error)}` };
+          })();
+        }
+        return cancelPromise;
+      };
+      const onAbort = (): void => {
+        void cancel();
+      };
+      if (signal?.aborted) {
+        await cancel();
+        return;
+      }
+      signal?.addEventListener("abort", onAbort, { once: true });
+      try {
+        let response: Response;
+        const offered = toolsNow(tools).map(wireTool);
+        sent = offered;
+        try {
+          response = await options.fetch(endpoint(options.url, "/v1/turn"), {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${options.token}` },
+            body: JSON.stringify({
+              ...(session === undefined ? {} : { session }),
+              agent: options.agent,
+              ...(options.model === undefined ? {} : { model: options.model }),
+              text,
+              tools: offered,
+              system: SYSTEM_PROMPT,
+            }),
+            ...(signal === undefined ? {} : { signal }),
+          });
+        } catch (error) {
+          if (signal?.aborted) {
+            await cancel();
             return;
           }
-        } else if (type === "error") {
-          ended = true;
-          yield { type: "error", message: typeof event["message"] === "string" ? event["message"] : "The AI host failed." };
-        } else if (type === "done") {
-          ended = true;
-          yield { type: "done" };
+          yield { type: "error", message: `The AI host could not be reached: ${error instanceof Error ? error.message : String(error)}` };
+          return;
         }
+        if (signal?.aborted) {
+          await cancel();
+          return;
+        }
+        if (!response.ok) {
+          yield { type: "error", message: `The AI host answered ${response.status}.` };
+          return;
+        }
+        if (response.body === null) {
+          yield { type: "error", message: "The AI host sent no answer." };
+          return;
+        }
+        let ended = false;
+        for await (const line of streamLines(response.body as unknown as ByteStream)) {
+          if (signal?.aborted) {
+            await cancel();
+            return;
+          }
+          if (line.trim().length === 0) continue;
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(line);
+          } catch {
+            continue;
+          }
+          const event = recordOf(parsed);
+          const type = event["type"];
+          if (type === "session") {
+            if (typeof event["session"] === "string") session = event["session"];
+            if (typeof event["host"] === "string" && event["host"].length > 0) hostName = event["host"];
+          } else if (type === "text") {
+            if (typeof event["text"] === "string") yield { type: "text", text: event["text"] };
+          } else if (type === "call") {
+            const id = typeof event["id"] === "string" ? event["id"] : "";
+            const name = typeof event["name"] === "string" ? event["name"] : "";
+            const outcome = await runTool(name, event["input"]);
+            if (signal?.aborted) {
+              await cancel();
+              return;
+            }
+            const current = toolsNow(tools).map(wireTool);
+            if (session !== undefined && !sameTools(current, sent)) {
+              try {
+                await post("/v1/tools", { session, tools: current }, signal);
+                sent = current;
+              } catch (error) {
+                if (signal?.aborted) {
+                  await cancel();
+                  return;
+                }
+                yield { type: "error", message: `The AI host could not take the new tools: ${error instanceof Error ? error.message : String(error)}` };
+                return;
+              }
+            }
+            try {
+              await post("/v1/result", { session: session ?? "", id, text: outcome.text, isError: outcome.isError === true }, signal);
+            } catch (error) {
+              if (signal?.aborted) {
+                await cancel();
+                return;
+              }
+              yield { type: "error", message: `The AI host could not take the result: ${error instanceof Error ? error.message : String(error)}` };
+              return;
+            }
+          } else if (type === "error") {
+            ended = true;
+            yield { type: "error", message: typeof event["message"] === "string" ? event["message"] : "The AI host failed." };
+          } else if (type === "done") {
+            ended = true;
+            yield { type: "done" };
+          }
+        }
+        if (!ended) yield { type: "done" };
+      } catch (error) {
+        if (signal?.aborted) {
+          await cancel();
+          return;
+        }
+        yield { type: "error", message: error instanceof Error ? error.message : String(error) };
+      } finally {
+        signal?.removeEventListener("abort", onAbort);
       }
-      if (!ended) yield { type: "done" };
     },
     async close() {
       const ending = session;
@@ -266,7 +324,7 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
   let hostName = options.hostName ?? "your computer";
   let sent: WireTool[] = [];
 
-  const openSession = async (): Promise<OpenedSession> => {
+  const openSession = async (signal?: AbortSignal): Promise<OpenedSession> => {
     let deliverFirst: ((message: Bytes) => void) | undefined;
     const first = new Promise<Bytes>((resolve) => {
       deliverFirst = resolve;
@@ -294,6 +352,7 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ m: encodeBase64(message1) }),
+        ...(signal === undefined ? {} : { signal }),
       });
       try {
         answer = recordOf(await response.json());
@@ -317,12 +376,13 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
     return { id: answer["session"], session };
   };
 
-  const postSession = async (path: string, opened: OpenedSession, plaintext: string): Promise<Record<string, unknown>> => {
+  const postSession = async (path: string, opened: OpenedSession, plaintext: string, signal?: AbortSignal): Promise<Record<string, unknown>> => {
     const sealed = await opened.session.send.seal(encoder.encode(plaintext));
     const response = await options.fetch(endpoint(options.url, path), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ session: opened.id, m: encodeBase64(sealed) }),
+      ...(signal === undefined ? {} : { signal }),
     });
     let answer: Record<string, unknown> = {};
     try {
@@ -340,134 +400,204 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
     get answeredBy() {
       return options.answeredBy ?? `${agentName} on ${hostName}`;
     },
-    async *turn(text, tools, runTool) {
-      let retried = false;
-      for (;;) {
-        let opened = active;
-        if (opened === undefined) {
-          try {
-            opened = await openSession();
-          } catch (error) {
-            yield { type: "error", message: error instanceof Error ? error.message : String(error) };
-            return;
-          }
-          active = opened;
+    async *turn(text, tools, runTool, context) {
+      const signal = context?.signal;
+      let current: OpenedSession | undefined;
+      let cancelPromise: Promise<void> | undefined;
+      const cancel = (): Promise<void> => {
+        const opened = current ?? active;
+        if (opened === undefined) return Promise.resolve();
+        if (cancelPromise === undefined) {
+          cancelPromise = (async () => {
+            try {
+              const answer = await postSession("/v2/cancel", opened, "cancel");
+              if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));
+            } catch {
+              // The host is gone or has forgotten the session; there is nothing to cancel.
+            }
+          })();
         }
-        const offered = toolsNow(tools).map(wireTool);
-        sent = offered;
-        const body = {
-          agent: options.agent,
-          ...(options.model === undefined ? {} : { model: options.model }),
-          text,
-          tools: offered,
-          system: SYSTEM_PROMPT,
-        };
-        let sealed: Bytes;
-        try {
-          sealed = await opened.session.send.seal(encoder.encode(JSON.stringify(body)));
-        } catch (error) {
-          yield { type: "error", message: `The AI host could not be reached: ${error instanceof Error ? error.message : String(error)}` };
-          return;
-        }
-        let response: Response;
-        try {
-          response = await options.fetch(endpoint(options.url, "/v2/turn"), {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ session: opened.id, m: encodeBase64(sealed) }),
-          });
-        } catch (error) {
-          yield { type: "error", message: `The AI host could not be reached: ${error instanceof Error ? error.message : String(error)}` };
-          return;
-        }
-        if ((response.status === 400 || response.status === 403 || response.status === 404) && !retried) {
-          retried = true;
-          active = undefined;
-          try {
-            await response.body?.cancel();
-          } catch {
-            // The answer is being dropped anyway.
-          }
-          continue;
-        }
-        if (!response.ok) {
-          yield { type: "error", message: `The AI host answered ${response.status}.` };
-          return;
-        }
-        if (response.body === null) {
-          yield { type: "error", message: "The AI host sent no answer." };
-          return;
-        }
-        let ended = false;
-        for await (const line of streamLines(response.body as unknown as ByteStream)) {
-          if (line.trim().length === 0) continue;
-          let parsed: unknown;
-          try {
-            parsed = JSON.parse(line);
-          } catch {
-            ended = true;
-            yield { type: "error", message: "The AI host sent a line that is not JSON." };
-            return;
-          }
-          const message = recordOf(parsed)["m"];
-          if (typeof message !== "string") {
-            ended = true;
-            yield { type: "error", message: "The AI host sent a line without a message." };
-            return;
-          }
-          let plain: Bytes;
-          try {
-            plain = await opened.session.receive.open(decodeBase64(message));
-          } catch {
-            ended = true;
-            yield { type: "error", message: "The AI host's line could not be opened." };
-            return;
-          }
-          let event: Record<string, unknown>;
-          try {
-            event = recordOf(JSON.parse(decoder.decode(plain)));
-          } catch {
-            ended = true;
-            yield { type: "error", message: "The AI host's line is not an event." };
-            return;
-          }
-          const type = event["type"];
-          if (type === "session") {
-            if (typeof event["host"] === "string" && event["host"].length > 0) hostName = event["host"];
-          } else if (type === "text") {
-            if (typeof event["text"] === "string") yield { type: "text", text: event["text"] };
-          } else if (type === "call") {
-            const id = typeof event["id"] === "string" ? event["id"] : "";
-            const name = typeof event["name"] === "string" ? event["name"] : "";
-            const outcome = await runTool(name, event["input"]);
-            const current = toolsNow(tools).map(wireTool);
-            if (!sameTools(current, sent)) {
-              try {
-                const answer = await postSession("/v2/tools", opened, JSON.stringify({ tools: current }));
-                if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));
-                sent = current;
-              } catch (error) {
-                yield { type: "error", message: `The AI host could not take the new tools: ${error instanceof Error ? error.message : String(error)}` };
+        return cancelPromise;
+      };
+      const onAbort = (): void => {
+        void cancel();
+      };
+      if (signal?.aborted) {
+        await cancel();
+        return;
+      }
+      signal?.addEventListener("abort", onAbort, { once: true });
+      try {
+        let retried = false;
+        for (;;) {
+          let opened = active;
+          if (opened === undefined) {
+            try {
+              opened = await openSession(signal);
+            } catch (error) {
+              if (signal?.aborted) {
+                await cancel();
                 return;
               }
-            }
-            try {
-              const answer = await postSession("/v2/result", opened, JSON.stringify({ id, text: outcome.text, isError: outcome.isError === true }));
-              if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));
-            } catch (error) {
-              yield { type: "error", message: `The AI host could not take the result: ${error instanceof Error ? error.message : String(error)}` };
+              yield { type: "error", message: error instanceof Error ? error.message : String(error) };
               return;
             }
-          } else if (type === "error") {
-            ended = true;
-            yield { type: "error", message: typeof event["message"] === "string" ? event["message"] : "The AI host failed." };
-          } else if (type === "done") {
-            ended = true;
-            yield { type: "done" };
+            active = opened;
           }
+          current = opened;
+          if (signal?.aborted) {
+            await cancel();
+            return;
+          }
+          const offered = toolsNow(tools).map(wireTool);
+          sent = offered;
+          const body = {
+            agent: options.agent,
+            ...(options.model === undefined ? {} : { model: options.model }),
+            text,
+            tools: offered,
+            system: SYSTEM_PROMPT,
+          };
+          let sealed: Bytes;
+          try {
+            sealed = await opened.session.send.seal(encoder.encode(JSON.stringify(body)));
+          } catch (error) {
+            yield { type: "error", message: `The AI host could not be reached: ${error instanceof Error ? error.message : String(error)}` };
+            return;
+          }
+          let response: Response;
+          try {
+            response = await options.fetch(endpoint(options.url, "/v2/turn"), {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ session: opened.id, m: encodeBase64(sealed) }),
+              ...(signal === undefined ? {} : { signal }),
+            });
+          } catch (error) {
+            if (signal?.aborted) {
+              await cancel();
+              return;
+            }
+            yield { type: "error", message: `The AI host could not be reached: ${error instanceof Error ? error.message : String(error)}` };
+            return;
+          }
+          if (signal?.aborted) {
+            await cancel();
+            return;
+          }
+          if ((response.status === 400 || response.status === 403 || response.status === 404) && !retried) {
+            retried = true;
+            active = undefined;
+            try {
+              await response.body?.cancel();
+            } catch {
+              // The answer is being dropped anyway.
+            }
+            continue;
+          }
+          if (!response.ok) {
+            yield { type: "error", message: `The AI host answered ${response.status}.` };
+            return;
+          }
+          if (response.body === null) {
+            yield { type: "error", message: "The AI host sent no answer." };
+            return;
+          }
+          let ended = false;
+          for await (const line of streamLines(response.body as unknown as ByteStream)) {
+            if (signal?.aborted) {
+              await cancel();
+              return;
+            }
+            if (line.trim().length === 0) continue;
+            let parsed: unknown;
+            try {
+              parsed = JSON.parse(line);
+            } catch {
+              ended = true;
+              yield { type: "error", message: "The AI host sent a line that is not JSON." };
+              return;
+            }
+            const message = recordOf(parsed)["m"];
+            if (typeof message !== "string") {
+              ended = true;
+              yield { type: "error", message: "The AI host sent a line without a message." };
+              return;
+            }
+            let plain: Bytes;
+            try {
+              plain = await opened.session.receive.open(decodeBase64(message));
+            } catch {
+              ended = true;
+              yield { type: "error", message: "The AI host's line could not be opened." };
+              return;
+            }
+            let event: Record<string, unknown>;
+            try {
+              event = recordOf(JSON.parse(decoder.decode(plain)));
+            } catch {
+              ended = true;
+              yield { type: "error", message: "The AI host's line is not an event." };
+              return;
+            }
+            const type = event["type"];
+            if (type === "session") {
+              if (typeof event["host"] === "string" && event["host"].length > 0) hostName = event["host"];
+            } else if (type === "text") {
+              if (typeof event["text"] === "string") yield { type: "text", text: event["text"] };
+            } else if (type === "call") {
+              const id = typeof event["id"] === "string" ? event["id"] : "";
+              const name = typeof event["name"] === "string" ? event["name"] : "";
+              const outcome = await runTool(name, event["input"]);
+              if (signal?.aborted) {
+                await cancel();
+                return;
+              }
+              const currentTools = toolsNow(tools).map(wireTool);
+              if (!sameTools(currentTools, sent)) {
+                try {
+                  const answer = await postSession("/v2/tools", opened, JSON.stringify({ tools: currentTools }), signal);
+                  if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));
+                  sent = currentTools;
+                } catch (error) {
+                  if (signal?.aborted) {
+                    await cancel();
+                    return;
+                  }
+                  yield { type: "error", message: `The AI host could not take the new tools: ${error instanceof Error ? error.message : String(error)}` };
+                  return;
+                }
+              }
+              try {
+                const answer = await postSession("/v2/result", opened, JSON.stringify({ id, text: outcome.text, isError: outcome.isError === true }), signal);
+                if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));
+              } catch (error) {
+                if (signal?.aborted) {
+                  await cancel();
+                  return;
+                }
+                yield { type: "error", message: `The AI host could not take the result: ${error instanceof Error ? error.message : String(error)}` };
+                return;
+              }
+            } else if (type === "error") {
+              ended = true;
+              yield { type: "error", message: typeof event["message"] === "string" ? event["message"] : "The AI host failed." };
+            } else if (type === "done") {
+              ended = true;
+              yield { type: "done" };
+            }
+          }
+          if (!ended) yield { type: "done" };
+          return;
         }
-        if (!ended) yield { type: "done" };
-        return;
+      } catch (error) {
+        if (signal?.aborted) {
+          await cancel();
+          return;
+        }
+        yield { type: "error", message: error instanceof Error ? error.message : String(error) };
+      } finally {
+        signal?.removeEventListener("abort", onAbort);
       }
     },
     async close() {
@@ -497,12 +627,14 @@ const MAX_ROUNDS = 8;
 /** The chat endpoint's client: it runs the tool loop here, at most eight rounds a turn. */
 export const chatModel = (options: ChatModelOptions): Model => ({
   answeredBy: options.answeredBy ?? options.model,
-  async *turn(text, tools, runTool) {
+  async *turn(text, tools, runTool, context) {
+    const signal = context?.signal;
     const messages: ChatMessage[] = [
       { role: "system", content: options.systemSuffix === undefined ? SYSTEM_PROMPT : `${SYSTEM_PROMPT} ${options.systemSuffix}` },
       { role: "user", content: text },
     ];
     for (let round = 0; round < MAX_ROUNDS; round += 1) {
+      if (signal?.aborted) return;
       const wireTools = toolsNow(tools).map((tool) => ({ type: "function", function: { name: tool.name, description: tool.description, parameters: tool.inputSchema } }));
       let response: Response;
       try {
@@ -513,11 +645,14 @@ export const chatModel = (options: ChatModelOptions): Model => ({
             ...(options.apiKey === undefined ? {} : { authorization: `Bearer ${options.apiKey}` }),
           },
           body: JSON.stringify({ model: options.model, messages, tools: wireTools, stream: false }),
+          ...(signal === undefined ? {} : { signal }),
         });
       } catch (error) {
+        if (signal?.aborted) return;
         yield { type: "error", message: `The chat endpoint could not be reached: ${error instanceof Error ? error.message : String(error)}` };
         return;
       }
+      if (signal?.aborted) return;
       if (!response.ok) {
         yield { type: "error", message: `The chat endpoint answered ${response.status}.` };
         return;
@@ -535,6 +670,7 @@ export const chatModel = (options: ChatModelOptions): Model => ({
       if (content !== null && content.length > 0) yield { type: "text", text: content };
       messages.push({ role: "assistant", content, tool_calls: calls });
       for (const entry of calls) {
+        if (signal?.aborted) return;
         const call = recordOf(entry);
         const id = typeof call["id"] === "string" ? call["id"] : "";
         const name = typeof recordOf(call["function"])["name"] === "string" ? (recordOf(call["function"])["name"] as string) : "";
@@ -550,6 +686,7 @@ export const chatModel = (options: ChatModelOptions): Model => ({
           input = raw;
         }
         const outcome = await runTool(name, input);
+        if (signal?.aborted) return;
         messages.push({ role: "tool", tool_call_id: id, content: outcome.text });
       }
     }

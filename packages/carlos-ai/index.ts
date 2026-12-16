@@ -12,7 +12,7 @@ export { SYSTEM_PROMPT, chatModel, hostModel, pairedHostModel, toolsNow } from "
 export type { ChatModelOptions, Fetch, HostModelOptions, Model, ModelEvent, PairedHostModelOptions, RunTool, ToolList } from "./models.ts";
 export { pairWithHost, pairWithLink } from "./pairing.ts";
 export type { PairWithHostOptions, PairWithLinkOptions, PairedHost, Pairing } from "./pairing.ts";
-export { runTurn } from "./loop.ts";
-export type { RunTurnOptions, TurnEvent } from "./loop.ts";
+export { correctionText, createTurnControl, runTurn, stepsToUndoAfter, undoSteps } from "./loop.ts";
+export type { CorrectionTextOptions, RunTurnOptions, StepRecord, TurnControl, TurnEvent, UndoStepsResult } from "./loop.ts";
 export { brazilianAccent, brazilianWord, phonemeIds } from "./voice.ts";
 export type { PhonemeIdMap } from "./voice.ts";

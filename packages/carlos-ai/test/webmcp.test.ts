@@ -320,3 +320,20 @@ describe("a turn that calls a frame tool", () => {
     assert.deepEqual(called, []);
   });
 });
+
+describe("a frame tool's signal", () => {
+  it("passes the abort signal to the injected call as the fifth argument", async () => {
+    let got: AbortSignal | undefined;
+    const { tools } = frameTools([frameTool()], {
+      call: async (_frame, _name, _input, _timeoutMs, signal) => {
+        got = signal;
+        return { status: "completed", output: "ok", error: "" };
+      },
+      trusted: () => false,
+    });
+    const controller = new AbortController();
+    const outcome = await only(tools).run(env, { name: "Ana" }, { signal: controller.signal });
+    assert.equal(got, controller.signal);
+    assert.equal(outcome.text, "ok");
+  });
+});
