@@ -48,6 +48,11 @@ them too, run them by hand, and hand them to Carlos, in every app and not only i
   carlOS, which goes back with the bar's Back. A swipe starts only in the outer 16 px, so a page's
   own horizontal swipes keep working. On the desktop the window's title bar has the tools button
   and the pane docks at the window's right; a key opens it too.
+- **What it holds is always the thing in front**: a site's tools over a site, an app's over an
+  app, never a settings panel. **At home** (Start, no app in front) it is carlOS's own pane: the
+  system's controls as its tools (brightness, volume, Wi-Fi, mobile data, airplane mode, blocking,
+  the battery), the same ones Carlos has, run by hand the same way, with Ask Carlos at its foot.
+  Quick settings stay where they are, pulled down from the top.
 - **Found without being taught**: when the app in front registers tools, a short handle appears on
   the right edge for three seconds; in the Browser the address shows the tools mark with how many
   there are, beside the blocked count. An app with no tools has no handle; the gesture then opens

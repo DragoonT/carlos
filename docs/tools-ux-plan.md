@@ -84,7 +84,9 @@ Each is a short spike with a written answer in this file before the step that ne
 
 ## Step 2: the tools pane
 
-1. The pane view (`carlos-tools-pane`), opened by a swipe in from the right edge (the outer 16 px,
+1. The pane view (`carlos-tools-pane`), always for the thing in front; at home (no app in front)
+   carlOS's own pane, the system's controls as its tools (Carlos's built-in device tools, run by
+   hand); opened by a swipe in from the right edge (the outer 16 px,
    over any app) and by the address's wrench; the handle for three seconds when the front frame's
    tools appear. Docked at a desktop window's right.
 2. The list: title, the description as the owner's words, what it does (reads only, changes
