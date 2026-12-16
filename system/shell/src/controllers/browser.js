@@ -14,6 +14,7 @@ import { resolveAddress } from "../lib/address.js";
 import { clampZoom, hostForTab, hostOf, isBlockedHost, parseBlocklist, parseUnread, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
 import { sentLogin } from "../lib/frame.js";
 import { PULL_THRESHOLD, pullBand, pullLine } from "../lib/pull.js";
+import library from "./library.js";
 
 /** @import { Signal } from "@lightstart/light/signals" */
 /** @import { SiteNotificationEvent } from "../../../backend/contract.ts" */
@@ -35,6 +36,7 @@ import { PULL_THRESHOLD, pullBand, pullLine } from "../lib/pull.js";
  *   token: string,
  *   attachable: boolean,
  *   attached: boolean,
+ *   private?: boolean,
  * }} BrowserTab
  */
 
@@ -102,6 +104,9 @@ class Browser extends Controller {
   showTabs = signal(false);
   /** @type {Signal<"tabs" | "downloads">} */
   tabsView = signal(/** @type {"tabs" | "downloads"} */ ("tabs"));
+  libraryOpen = signal(false);
+  /** @type {Signal<"history" | "bookmarks" | "readLater">} */
+  libraryView = signal(/** @type {"history" | "bookmarks" | "readLater"} */ ("history"));
   moreOpen = signal(false);
   siteOpen = signal(false);
   sitePermissionsOpen = signal(false);
@@ -427,6 +432,7 @@ class Browser extends Controller {
     if (changed) {
       this._emitTitle({ url: tab.url, title: raw });
       this._noteSiteTitle(tab.url, raw);
+      void library.titled(tab.url, raw);
     }
   }
 
@@ -691,6 +697,21 @@ class Browser extends Controller {
     this.tabsView.value = view;
   }
 
+  /**
+   * Opens the library page on one of its pivots.
+   * @param {"history" | "bookmarks" | "readLater"} [view]
+   */
+  openLibrary(view = "history") {
+    this.moreOpen.value = false;
+    this.showTabs.value = false;
+    this.libraryView.value = view;
+    this.libraryOpen.value = true;
+  }
+
+  closeLibrary() {
+    this.libraryOpen.value = false;
+  }
+
   toggleTabs() {
     this.showTabs.value = !this.showTabs.value;
   }
@@ -810,6 +831,7 @@ class Browser extends Controller {
       at = history.length - 1;
     }
     this._update(id, { url, title: hostForTab(url), loading: false, history, historyAt: at });
+    if (tab.private !== true) void library.recordVisit(tab, url);
     this._pullDone(id);
     this.log("info", "tab loaded " + hostForTab(url));
   }
@@ -1055,6 +1077,10 @@ class Browser extends Controller {
 
   /** @returns {boolean} */
   back() {
+    if (this.libraryOpen.value) {
+      this.libraryOpen.value = false;
+      return true;
+    }
     if (this.moreOpen.value) {
       this.moreOpen.value = false;
       return true;

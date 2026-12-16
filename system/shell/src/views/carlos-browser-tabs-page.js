@@ -11,7 +11,7 @@ import { colourFor, hostForTab, letterFor } from "../lib/browser.js";
  * The phone's tabs page: the tabs and downloads pivots, the tabs as cards, the downloads list
  * and New tab.
  * @typedef {{
- *   type: "view" | "activate" | "close" | "new" | "icon-failed",
+ *   type: "view" | "activate" | "close" | "new" | "icon-failed" | "library",
  *   id?: string,
  *   view?: "tabs" | "downloads",
  * }} TabsPageEvent
@@ -60,6 +60,7 @@ class BrowserTabsPage extends View.props({
             ? html`<lc-empty-state description=${t("browser.downloads.emptyShort")}></lc-empty-state>`
             : this.downloads.map((item) => key(item.id, html`<carlos-browser-download-row .item=${item}></carlos-browser-download-row>`))}
         </div>
+        <button type="button" class="tabs-library" ?hidden=${this.view !== "tabs"} @click=${() => this.$emit("carlos-browser-tabs-page", { type: "library" })}><lc-icon name="os-clock"></lc-icon>${t("browserLibrary.pivots.history")}</button>
         <button type="button" class="tabs-new" ?hidden=${this.view !== "tabs"} @click=${() => this.$emit("carlos-browser-tabs-page", { type: "new" })}><lc-icon name="os-plus"></lc-icon>${t("browser.newTab")}</button>
       </div>
     `;

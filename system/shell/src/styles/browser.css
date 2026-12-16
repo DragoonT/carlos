@@ -18,6 +18,7 @@
 :where(carlos-browser-frame),
 :where(carlos-browser-downloads),
 :where(carlos-browser-tabs-page),
+:where(carlos-browser-library),
 :where(carlos-browser-more),
 :where(carlos-browser-site),
 :where(carlos-browser-site-permissions),
@@ -912,4 +913,266 @@
   color: var(--color-on-primary);
   font: 600 14px/1 var(--font-family-base);
   cursor: default;
+}
+
+/* The new tab's bookmarked sites and read later rows. */
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-eyebrow {
+  width: min(640px, 100%);
+  margin: 40px 0 12px;
+  color: var(--text-muted);
+  font: var(--font-caption);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  width: min(640px, 100%);
+}
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-site {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 84px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: var(--font-caption);
+  cursor: pointer;
+}
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  font: 600 22px/1 var(--font-family-base);
+}
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-site-name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-read {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+}
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-lrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  text-align: left;
+  cursor: pointer;
+}
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-fav {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  font: 600 14px/1 var(--font-family-base);
+}
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-lrow-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-lrow-text .nm {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--font-label);
+  font-weight: 600;
+}
+:where(carlos-browser-newtab, carlos-browser-newtab *).nt-lrow-text .sub {
+  color: var(--text-muted);
+  font: var(--font-caption);
+}
+
+/* The Library page: pivots, search, day heads or flat rows, and Clear history at the foot. */
+:where(html)[data-size="compact"] :where(carlos-browser-library, carlos-browser-library *).library-page {
+  order: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas-background);
+}
+:where(html)[data-size="compact"] :where(carlos-browser-library, carlos-browser-library *) lc-segmented.pivots {
+  padding: 8px var(--layout-margin) 4px;
+  --lc-segmented-option-min-height: 44px;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px var(--layout-margin) 0;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--color-field);
+  color: var(--text-muted);
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-search lc-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: var(--font-body);
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-search input::placeholder {
+  color: var(--text-muted);
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--layout-margin) 12px;
+}
+:where(carlos-browser-library, carlos-browser-library *) .lib-list lc-empty-state {
+  --lc-empty-state-padding: 12px 0;
+  --lc-empty-state-desc-size: 15px;
+  --lc-empty-state-desc-line-height: 1.45;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-day-head {
+  margin: 18px 0 4px;
+  color: var(--text-muted);
+  font: var(--font-caption);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-fav {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  font: 600 14px/1 var(--font-family-base);
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--font-label);
+  font-weight: 600;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-sub {
+  color: var(--text-muted);
+  font: var(--font-caption);
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-time {
+  flex: none;
+  color: var(--text-muted);
+  font: var(--font-caption);
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-remove {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-remove lc-icon {
+  width: 16px;
+  height: 16px;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-clear {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px var(--layout-margin) 16px;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-clear-hint {
+  color: var(--text-muted);
+  font: var(--font-caption);
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-clear-btn {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-danger);
+  font: var(--font-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-clear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-clear-choice {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--color-hover);
+  color: var(--text-color);
+  font: var(--font-label);
+  cursor: pointer;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-clear-all {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+:where(carlos-browser-library, carlos-browser-library *).lib-clear-cancel {
+  background: transparent;
+  color: var(--text-muted);
+}
+:where(carlos-browser-tabs-page, carlos-browser-tabs-page *).tabs-library {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: var(--font-label);
+  cursor: pointer;
+}
+:where(carlos-browser-tabs-page, carlos-browser-tabs-page *).tabs-library lc-icon {
+  width: 18px;
+  height: 18px;
+}
+:where(carlos-browser-tabs-page, carlos-browser-tabs-page *).tabs-library[hidden] {
+  display: none;
 }

@@ -15,6 +15,7 @@ import { restart } from "./session.ts";
 /** Every model whose file the export carries, by its file's name in the models' folder. */
 export const STORE_FILES = [
   "album",
+  "bookmark",
   "call",
   "card",
   "contact",
@@ -27,6 +28,7 @@ export const STORE_FILES = [
   "setting",
   "task",
   "track",
+  "visit",
 ] as const;
 
 /** The fitness state files beside the models' folder, by their names in the state folder. */

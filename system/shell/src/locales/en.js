@@ -22,5 +22,6 @@ import browserReader from "./en/browser-reader.js";
 import browserErrors from "./en/browser-errors.js";
 import tools from "./en/tools.js";
 import browserSite from "./en/browser-site.js";
+import browserLibrary from "./en/browser-library.js";
 
-export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth, mediaPicker, browserFind, browserReader, browserErrors, tools, browserSite };
+export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth, mediaPicker, browserFind, browserReader, browserErrors, tools, browserSite, browserLibrary };

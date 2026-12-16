@@ -5,6 +5,7 @@
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
 import browser from "../controllers/browser.js";
+import library from "../controllers/library.js";
 import apps from "../controllers/apps.js";
 import system from "../controllers/system.js";
 import notifications from "../controllers/notifications.js";
@@ -215,7 +216,19 @@ class BrowserApp extends View {
       browser.moreOpen.value = false;
       browser.setTabsView("downloads");
       browser.showTabs.value = true;
-    } else if (detail.type === "zoom") browser.zoomBy(detail.value ?? 0);
+    } else if (detail.type === "bookmark") {
+      const tab = browser.activeTab();
+      browser.moreOpen.value = false;
+      if (tab === null) return;
+      const row = library.findBookmark(tab.url);
+      if (row !== null) void library.remove(row.id);
+      else void library.addBookmark(tab);
+    } else if (detail.type === "read-later") {
+      browser.moreOpen.value = false;
+      void library.addReadLater(browser.activeTab());
+    } else if (detail.type === "history") browser.openLibrary("history");
+    else if (detail.type === "bookmarks") browser.openLibrary("bookmarks");
+    else if (detail.type === "zoom") browser.zoomBy(detail.value ?? 0);
     else if (detail.type === "reset-zoom") browser.resetZoom();
   }
 
@@ -315,7 +328,7 @@ class BrowserApp extends View {
     const tabs = browser.tabs.value;
     const empty = tab === null || tab.url.length === 0;
     return html`
-      <div class=${"browser-app" + (browser.showTabs.value ? " tabs-open" : "")}>
+      <div class=${"browser-app" + (browser.showTabs.value ? " tabs-open" : "") + (browser.libraryOpen.value ? " library-open" : "")}>
         ${compact
           ? nothing
           : html`<carlos-browser-tabstrip .tabs=${tabs} .activeId=${browser.activeId.value} @carlos-browser-tabstrip=${(/** @type {CustomEvent<TabstripEvent>} */ event) => this._onTabstrip(event.detail)}></carlos-browser-tabstrip>`}
@@ -325,7 +338,7 @@ class BrowserApp extends View {
           @carlos-browser-toolbar=${(/** @type {CustomEvent<ToolbarEvent>} */ event) => this._onToolbar(event.detail)}></carlos-browser-toolbar>
         <div class="progress" ?hidden=${!loading}><i></i></div>
         <div class="views">
-          <carlos-browser-newtab .apps=${installed} .empty=${empty} @carlos-browser-newtab=${(/** @type {CustomEvent<NewTabEvent>} */ event) => this._onNewTab(event.detail)}></carlos-browser-newtab>
+          <carlos-browser-newtab .apps=${installed} .bookmarks=${library.bookmarks.value} .readLater=${library.readLater.value} .empty=${empty} @carlos-browser-newtab=${(/** @type {CustomEvent<NewTabEvent>} */ event) => this._onNewTab(event.detail)}></carlos-browser-newtab>
           ${(() => {
             const error = tab === null ? undefined : browser.pageErrors.value.get(tab.id);
             if (error === undefined) return nothing;
@@ -358,8 +371,11 @@ class BrowserApp extends View {
               .activeId=${browser.activeId.value} .downloads=${browser.downloads.value}
               @carlos-browser-tabs-page=${(/** @type {CustomEvent<TabsPageEvent>} */ event) => this._onTabsPage(event.detail)}></carlos-browser-tabs-page>`
           : nothing}
+        ${browser.libraryOpen.value
+          ? html`<carlos-browser-library></carlos-browser-library>`
+          : nothing}
         ${compact
-          ? html`<carlos-browser-more .open=${browser.moreOpen.value} .loading=${loading} .canForward=${browser.canGoForward()} .zoom=${zoom} .host=${tab === null ? "" : hostOf(url)} .readable=${browser.readerAvailable.value}
+          ? html`<carlos-browser-more .open=${browser.moreOpen.value} .loading=${loading} .canForward=${browser.canGoForward()} .zoom=${zoom} .host=${tab === null ? "" : hostOf(url)} .readable=${browser.readerAvailable.value} .bookmarked=${tab !== null && library.findBookmark(tab.url) !== null}
               @carlos-browser-more=${(/** @type {CustomEvent<MoreEvent>} */ event) => this._onMore(event.detail)}></carlos-browser-more>`
           : nothing}
         ${browser.findOpen.value

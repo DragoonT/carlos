@@ -2,6 +2,7 @@
  * @file Every carlOS model by name, as `serveModels` and `openServedStore` take them.
  */
 import album from "./album.ts";
+import bookmark from "./bookmark.ts";
 import call from "./call.ts";
 import card from "./card.ts";
 import contact from "./contact.ts";
@@ -22,6 +23,7 @@ import route from "./route.ts";
 import setting from "./setting.ts";
 import task from "./task.ts";
 import track from "./track.ts";
+import visit from "./visit.ts";
 import workout from "./workout.ts";
 
-export const models = { album, call, card, contact, contributed, conversation, count, day, duty, installed, link, message, person, photo, project, pulse, record, route, setting, task, track, workout };
+export const models = { album, bookmark, call, card, contact, contributed, conversation, count, day, duty, installed, link, message, person, photo, project, pulse, record, route, setting, task, track, visit, workout };
