@@ -1,0 +1,347 @@
+{
+  "v": 3,
+  "title": "carlOS · Video, its tools, and Carlos editing",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Projects.dc.html": {
+      "x": 0,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "The projects"
+    },
+    "Words.dc.html": {
+      "x": 510,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "Editing the words"
+    },
+    "WordsSelected.dc.html": {
+      "x": 1020,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "Words selected: cut them"
+    },
+    "Timeline.dc.html": {
+      "x": 1530,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "The timeline: a clip selected"
+    },
+    "Layers.dc.html": {
+      "x": 2040,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "Layers, with the inspector"
+    },
+    "Export.dc.html": {
+      "x": 2550,
+      "y": 277,
+      "w": 390,
+      "h": 844,
+      "title": "Export"
+    },
+    "Pane.dc.html": {
+      "x": 0,
+      "y": 1775,
+      "w": 390,
+      "h": 844,
+      "title": "Video's tools"
+    },
+    "Run.dc.html": {
+      "x": 510,
+      "y": 1775,
+      "w": 390,
+      "h": 844,
+      "title": "Tighten pauses, by hand"
+    },
+    "Tightened.dc.html": {
+      "x": 1020,
+      "y": 1775,
+      "w": 390,
+      "h": 844,
+      "title": "Its answer, with Undo"
+    },
+    "Find.dc.html": {
+      "x": 1530,
+      "y": 1775,
+      "w": 390,
+      "h": 844,
+      "title": "Find a moment"
+    },
+    "Changes.dc.html": {
+      "x": 2040,
+      "y": 1775,
+      "w": 390,
+      "h": 844,
+      "title": "What changed"
+    },
+    "Ask.dc.html": {
+      "x": 0,
+      "y": 3330,
+      "w": 390,
+      "h": 844,
+      "title": "Hold the mustache over a video"
+    },
+    "Working.dc.html": {
+      "x": 510,
+      "y": 3330,
+      "w": 390,
+      "h": 844,
+      "title": "Carlos editing: the span in amber"
+    },
+    "Paused.dc.html": {
+      "x": 1020,
+      "y": 3330,
+      "w": 390,
+      "h": 844,
+      "title": "Paused: play the cut"
+    },
+    "TakeOver.dc.html": {
+      "x": 1530,
+      "y": 3330,
+      "w": 390,
+      "h": 844,
+      "title": "You have the editor"
+    },
+    "EditDone.dc.html": {
+      "x": 2040,
+      "y": 3330,
+      "w": 390,
+      "h": 844,
+      "title": "Done: 0:48 → 0:43"
+    },
+    "Undone.dc.html": {
+      "x": 2550,
+      "y": 3330,
+      "w": 390,
+      "h": 844,
+      "title": "Undo all"
+    },
+    "Delete.dc.html": {
+      "x": 3060,
+      "y": 3330,
+      "w": 390,
+      "h": 844,
+      "title": "The one thing that asks: delete"
+    },
+    "Desktop.dc.html": {
+      "x": 0,
+      "y": 4790,
+      "w": 1440,
+      "h": 900,
+      "title": "The pane docked in the editor"
+    },
+    "DesktopWorking.dc.html": {
+      "x": 1560,
+      "y": 4790,
+      "w": 1440,
+      "h": 900,
+      "title": "Carlos editing on the desktop"
+    }
+  },
+  "order": [
+    "Projects.dc.html",
+    "Words.dc.html",
+    "WordsSelected.dc.html",
+    "Timeline.dc.html",
+    "Layers.dc.html",
+    "Export.dc.html",
+    "Pane.dc.html",
+    "Run.dc.html",
+    "Tightened.dc.html",
+    "Find.dc.html",
+    "Changes.dc.html",
+    "Ask.dc.html",
+    "Working.dc.html",
+    "Paused.dc.html",
+    "TakeOver.dc.html",
+    "EditDone.dc.html",
+    "Undone.dc.html",
+    "Delete.dc.html",
+    "Desktop.dc.html",
+    "DesktopWorking.dc.html"
+  ],
+  "notes": {
+    "band-0": {
+      "x": 0,
+      "y": 0,
+      "text": "Video on a phone · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-0-note": {
+      "x": 0,
+      "y": 80,
+      "w": 900,
+      "text": "The desktop's editor at 390 px: the stage in the project's frame at the top, the transport under it (play, the time, undo and redo, so an edit is never one tap from lost), then three pivots for the three ways to edit: words, where the transcript is the cut and the captions; timeline, the beats as chunky clips with the captions as pills and the music bed; layers, each layer with its inspector. Export is the one blue block in the head. A selection swaps in the command bar above the phone's bar with what acts on it. Night, as the desktop draws it: a video is judged on a neutral dark."
+    },
+    "Projects": {
+      "x": 0,
+      "y": 1151,
+      "w": 390,
+      "text": "Projects and templates as pivots; each project its poster in its frame, its name, length, format and when it was edited, and what it holds. New video is the blue block; Record screen and templates are under it."
+    },
+    "Words": {
+      "x": 510,
+      "y": 1151,
+      "w": 390,
+      "text": "The transcript in beats, each with its times. Filler words are underlined dotted, so they can be seen before anyone removes them; the word under the playhead is underlined in blue."
+    },
+    "WordsSelected": {
+      "x": 1020,
+      "y": 1151,
+      "w": 390,
+      "text": "Selecting “um, so” swaps in the command bar: Cut (the words and their video), Caption (how these words show), Find, More. A cut word stays in the text struck through, so it can be brought back."
+    },
+    "Timeline": {
+      "x": 1530,
+      "y": 1151,
+      "w": 390,
+      "text": "The beats as chunky clips in their colours, each with its sound; the captions as pills under them, the music bed last. Result is selected: its two handles trim it, and the bar offers Split, Trim, Move and Delete."
+    },
+    "Layers": {
+      "x": 2040,
+      "y": 1151,
+      "w": 390,
+      "text": "Each layer with its colour and what it covers; the selected one opens its inspector in place (position and size here). The music's line says it is ducked under the voice."
+    },
+    "Export": {
+      "x": 2550,
+      "y": 1151,
+      "w": 390,
+      "text": "Export as a sheet: the three frames drawn at their shapes, the chosen one framed; the quality with its size; where it goes (Videos, and a draft in Posts, which publishes nothing). The button says the frame."
+    },
+    "band-1": {
+      "x": 0,
+      "y": 1498,
+      "text": "Its tools · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-1-note": {
+      "x": 0,
+      "y": 1578,
+      "w": 900,
+      "text": "Video's edits as WebMCP tools (docs/video-tools.md), in the tools pane every app opens from the right edge (design/browser). Grouped by what they do: Read, Edit, Finish. Every edit changes only this project and is a step in its history, so the pane says Can be undone, and as carlOS's own app it runs without asking; only Delete asks first. A tool run by hand answers in the person's terms (the length before and after, where each change was) with Undo beside it, and What changed lists every step, by the person or by Carlos."
+    },
+    "Pane": {
+      "x": 0,
+      "y": 2649,
+      "w": 390,
+      "text": "Video, carlOS's own app, this project, and the promise that every edit can be undone. Three groups: Read (the transcript, find a moment, what changed), Edit (seven), Finish (export, send to Posts as a draft, delete, which asks first, in amber). Ask Carlos at the foot with two suggestions made from this video."
+    },
+    "Run": {
+      "x": 510,
+      "y": 2649,
+      "w": 390,
+      "text": "The tool's form from its schema: pauses longer than (with a hint from this video: 3 of them, 2.9 s), how much to keep, and where (the whole video, or a beat). The line by Tighten says it changes this project and Undo puts it back."
+    },
+    "Tightened": {
+      "x": 1020,
+      "y": 2649,
+      "w": 390,
+      "text": "The answer: 3 pauses tightened, 0:48 → 0:46, each with its time, the words it sits between, and the pause before and after. Undo is a word beside it; Play from 0:08 lets the person hear the first one at once."
+    },
+    "Find": {
+      "x": 1530,
+      "y": 2649,
+      "w": 390,
+      "text": "Find a moment by its words: two matches, each with its time, its beat and its sentence, the words found in bold. Go to 0:19 moves the playhead there."
+    },
+    "Changes": {
+      "x": 2040,
+      "y": 2649,
+      "w": 390,
+      "text": "The project's history, newest first: each step, when, who made it and what it did. Each undoes alone; Undo Carlos's 3 takes back only what Carlos did in his last task."
+    },
+    "band-2": {
+      "x": 0,
+      "y": 3034,
+      "text": "Carlos edits · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-2-note": {
+      "x": 0,
+      "y": 3114,
+      "w": 900,
+      "text": "Holding the mustache over Video gives Carlos the open project: its length, its beats, what could be tightened. He edits through the tools while the person watches, as in the Browser canvas: the screen's edge in amber (Night's ground would not show), the strip saying what he is doing and where in the video, and the span he is changing marked in amber on the timeline and in the words, with his tag. Pause lets the person play the cut as it stands; Take over gives them the editor; at the end the face lists every change, who made it and the length before and after, with Undo all beside Keep. Deleting a project is the one thing that asks."
+    },
+    "Ask": {
+      "x": 0,
+      "y": 4204,
+      "w": 390,
+      "text": "Half risen over the editor, listening, with what Carlos sees: the project, its length and beats, and what it has that he could change (two filler words, three long pauses, music at full volume)."
+    },
+    "Working": {
+      "x": 510,
+      "y": 4204,
+      "w": 390,
+      "text": "Step 1 of 3: removing “um” and “so” at 0:11. The two spans in the HTML clip are hatched in amber, the clip framed in amber, his tag above it; the edge is amber. The strip says what comes next; Pause, Take over, Stop."
+    },
+    "Paused": {
+      "x": 1020,
+      "y": 4204,
+      "w": 390,
+      "text": "Paused after step 2, the video already 0:46. The person plays the cut as it stands, the removed words struck in the transcript. The edge dims; Continue is the solid block."
+    },
+    "TakeOver": {
+      "x": 1530,
+      "y": 4204,
+      "w": 390,
+      "text": "Take over: the person drags Result's end handle. The strip says Carlos waits and will read the change, so the end of the task names it."
+    },
+    "EditDone": {
+      "x": 2040,
+      "y": 4204,
+      "w": 390,
+      "text": "The headline is the result in the person's terms, the length before and after. Each change on its line, the person's own trim among them. Undo all takes back Carlos's steps of this task only; Keep is the solid block."
+    },
+    "Undone": {
+      "x": 2550,
+      "y": 4204,
+      "w": 390,
+      "text": "After Undo all: back to 0:48, Carlos's three changes undone, the person's own trim and cut kept. Redo brings them back."
+    },
+    "Delete": {
+      "x": 3060,
+      "y": 4204,
+      "w": 390,
+      "text": "Deleting a project can't be undone, so it is the one tool that asks, in Carlos's confirmation: the project, what is kept (its export in Videos), and Delete as the solid block."
+    },
+    "band-3": {
+      "x": 0,
+      "y": 4551,
+      "text": "On the desktop · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-3-note": {
+      "x": 0,
+      "y": 4631,
+      "w": 900,
+      "text": "The desktop's editor (desktop canvas, Studio and editor) with the tools pane docked at its right. While Carlos works, the pane becomes his steps: what is done, what he is doing now, what is next, with Pause, Take over and Stop at its foot, so the person can watch the words, the stage and the timeline change beside it."
+    },
+    "Desktop": {
+      "x": 0,
+      "y": 5720,
+      "w": 620,
+      "text": "The words at the left, the stage in the middle, the timeline under both, the tools pane docked at the right with Ask Carlos at its foot."
+    },
+    "DesktopWorking": {
+      "x": 1560,
+      "y": 5720,
+      "w": 620,
+      "text": "The pane is Carlos's steps while he works; the words he is cutting are marked in amber, the spans hatched on the timeline, the window's edge amber."
+    }
+  },
+  "designSystems": []
+}
