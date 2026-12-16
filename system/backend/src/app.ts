@@ -303,14 +303,92 @@ export const fallbackMetadata = (userAgent: string): Record<string, unknown> => 
   };
 };
 
-/** The Windows virtual key code of a key the shell's keyboard presses; 0 for any other. */
-const keyCode = (key: string): number => {
-  if (key === "Backspace") return 8;
-  if (key === "Tab") return 9;
-  if (key === "Enter") return 13;
-  if (key === "ArrowLeft") return 37;
-  if (key === "ArrowRight") return 39;
-  return 0;
+/** The Windows virtual key code of every KeyName the shell's keyboard presses. */
+const KEY_CODES: Readonly<Record<string, number>> = {
+  Backspace: 8,
+  Tab: 9,
+  Enter: 13,
+  Escape: 27,
+  PageUp: 33,
+  PageDown: 34,
+  End: 35,
+  Home: 36,
+  ArrowLeft: 37,
+  ArrowUp: 38,
+  ArrowRight: 39,
+  ArrowDown: 40,
+  Insert: 45,
+  Delete: 46,
+  F1: 112,
+  F2: 113,
+  F3: 114,
+  F4: 115,
+  F5: 116,
+  F6: 117,
+  F7: 118,
+  F8: 119,
+  F9: 120,
+  F10: 121,
+  F11: 122,
+  F12: 123,
+};
+
+/** The US layout code and Windows virtual key code of a printable character with one. */
+const CHAR_KEYS: Readonly<Record<string, [string, number]>> = {
+  " ": ["Space", 32],
+  "`": ["Backquote", 192],
+  "~": ["Backquote", 192],
+  "-": ["Minus", 189],
+  "_": ["Minus", 189],
+  "=": ["Equal", 187],
+  "+": ["Equal", 187],
+  "[": ["BracketLeft", 219],
+  "{": ["BracketLeft", 219],
+  "]": ["BracketRight", 221],
+  "}": ["BracketRight", 221],
+  "\\": ["Backslash", 220],
+  "|": ["Backslash", 220],
+  ";": ["Semicolon", 186],
+  ":": ["Semicolon", 186],
+  "'": ["Quote", 222],
+  "\"": ["Quote", 222],
+  ",": ["Comma", 188],
+  "<": ["Comma", 188],
+  ".": ["Period", 190],
+  ">": ["Period", 190],
+  "/": ["Slash", 191],
+  "?": ["Slash", 191],
+  "!": ["Digit1", 49],
+  "@": ["Digit2", 50],
+  "#": ["Digit3", 51],
+  "$": ["Digit4", 52],
+  "%": ["Digit5", 53],
+  "^": ["Digit6", 54],
+  "&": ["Digit7", 55],
+  "*": ["Digit8", 56],
+  "(": ["Digit9", 57],
+  ")": ["Digit0", 48],
+};
+
+/** One key as CDP's Input.dispatchKeyEvent takes it. */
+interface KeyInfo {
+  key: string;
+  code: string;
+  keyCode: number;
+}
+
+/** A KeyName or a single printable character as its CDP key, code and Windows virtual key code; null otherwise. */
+const keyInfo = (key: string): KeyInfo | null => {
+  if (Object.prototype.hasOwnProperty.call(KEY_CODES, key)) return { key, code: key, keyCode: KEY_CODES[key] ?? 0 };
+  const chars = Array.from(key);
+  if (chars.length !== 1) return null;
+  const ch = chars[0] ?? "";
+  if (ch.length === 0 || /[\u0000-\u001f\u007f]/.test(ch)) return null;
+  if (/^[a-zA-Z]$/.test(ch)) return { key, code: "Key" + ch.toUpperCase(), keyCode: ch.toUpperCase().charCodeAt(0) };
+  if (/^[0-9]$/.test(ch)) return { key, code: "Digit" + ch, keyCode: ch.charCodeAt(0) };
+  const mapped = CHAR_KEYS[ch];
+  if (mapped !== undefined) return { key, code: mapped[0], keyCode: mapped[1] };
+  return { key, code: "", keyCode: 0 };
 };
 
 /** The shell IWA origins a profile's Preferences record, each once, in the order they appear. */
@@ -1190,17 +1268,26 @@ export class ChromiumApp {
     return true;
   }
 
-  /** @param key */
-  async pressKey(key: string): Promise<boolean> {
+  /** @param key @param modifiers the CDP bitmask: Alt 1, Ctrl 2, Meta 4, Shift 8 */
+  async pressKey(key: string, modifiers: number): Promise<boolean> {
     const cdp = this.cdp;
     const sessionId = this.sessionId;
-    const code = keyCode(key);
-    if (cdp === null || sessionId === null || code === 0) return false;
-    const text = key === "Enter" ? "\r" : key === "Tab" ? "\t" : "";
-    const down: Record<string, unknown> = { type: text.length > 0 ? "keyDown" : "rawKeyDown", key, code: key, windowsVirtualKeyCode: code };
+    const info = keyInfo(key);
+    if (cdp === null || sessionId === null || info === null) return false;
+    const mods = Math.trunc(modifiers) & 15;
+    const isName = Object.prototype.hasOwnProperty.call(KEY_CODES, key);
+    const printable = !isName && Array.from(key).length === 1;
+    const text = key === "Enter" && mods === 0 ? "\r" : key === "Tab" && mods === 0 ? "\t" : printable && (mods & (1 | 2 | 4)) === 0 ? key : "";
+    const down: Record<string, unknown> = {
+      type: text.length > 0 ? "keyDown" : "rawKeyDown",
+      key: info.key,
+      code: info.code,
+      windowsVirtualKeyCode: info.keyCode,
+      modifiers: mods,
+    };
     if (text.length > 0) down["text"] = text;
     await cdp.send("Input.dispatchKeyEvent", down, sessionId);
-    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code }, sessionId);
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: info.key, code: info.code, windowsVirtualKeyCode: info.keyCode, modifiers: mods }, sessionId);
     return true;
   }
 
@@ -1702,7 +1789,7 @@ export const shellService = (app: ChromiumApp): Service =>
         return Promise.resolve(true);
       }),
       method("insertText", ["string"], (args) => app.insertText(args.str(0))),
-      method("pressKey", ["string"], (args) => app.pressKey(args.str(0))),
+      method("pressKey", ["string", "number"], (args) => app.pressKey(args.str(0), args.num(1))),
       method("printPage", ["string", "string"], (args) => app.printPage(args.str(0), args.str(1))),
       method("gpuInfo", [], () => app.gpuInfo()),
       method("systemInfo", [], () => {

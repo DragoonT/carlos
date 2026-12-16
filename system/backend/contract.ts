@@ -160,8 +160,11 @@ export interface Api {
   /** Type text into what has focus, as a hardware keyboard would (the shell's own keyboard on a
    * phone): a field in the shell's page or in a tab. */
   insertText(text: string): boolean;
-  /** Press one key there: "Backspace", "Enter", "ArrowLeft", "ArrowRight" or "Tab". */
-  pressKey(key: string): boolean;
+  /**
+   * Press one key there: any KeyName, or a single printable character, with the modifiers bitmask
+   * (Alt 1, Ctrl 2, Meta 4, Shift 8).
+   */
+  pressKey(key: string, modifiers: number): boolean;
   /** Speak a sentence aloud with Carlos's voice; a new say stops what plays and replaces the queue. */
   say(text: string): void;
   /** Stop speaking and drop what was queued. */
