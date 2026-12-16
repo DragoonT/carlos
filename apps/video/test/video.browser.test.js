@@ -175,7 +175,7 @@ describe("the video editor in a tab", () => {
       const labels = Array.from(bar.querySelectorAll('[part~="carlos-command-bar-item"]'))
         .map((button) => button.getAttribute("aria-label"))
         .sort();
-      assert.deepEqual(labels, ["Delete", "Split"]);
+      assert.deepEqual(labels, ["Delete", "Move", "Split", "Trim"]);
       await win.__compact.page.settle();
       assert.ok(html.scrollWidth <= 390, `layers with selection overflows: ${String(html.scrollWidth)} > 390`);
 

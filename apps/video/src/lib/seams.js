@@ -312,7 +312,11 @@ const connect = async () => {
   const memory = new MemoryFilesBackend();
   const seed = libraryFor(null, false, memory);
   configureHost({ files: memory, root: ROOT, media: MEDIA, config: { title: "Video", folders: [ROOT] }, library: seed.library });
-  await seedDemo(memory, ROOT);
+  try {
+    await seedDemo(memory, ROOT);
+  } catch (error) {
+    console.warn("video: the demo project could not be loaded", error);
+  }
 
   const carlos = /** @type {Carlos | null} */ (/** @type {unknown} */ (await whenCarlos()));
   configureCapture({ openScreenRecorder: openRecorder });

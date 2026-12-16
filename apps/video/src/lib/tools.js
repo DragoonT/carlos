@@ -6,6 +6,7 @@ import T from "@lightstart/light/types";
 import { history as studioHistory } from "@carlos/studio/host/index.js";
 import { library as studioLibrary } from "@carlos/studio/controllers/library.js";
 import { projectFile as studioProjectFile } from "@carlos/studio/timeline/ops.js";
+import { fsPath } from "@carlos/studio/controllers/snapshots.js";
 import { resourceReverted } from "@carlos/studio/timeline/reverted.js";
 import { markEdit } from "@carlos/studio/lib/edit-marks.js";
 import {
@@ -34,7 +35,7 @@ import {
 /** @typedef {{ libraryHashFromUri: (uri: string) => string | null, readTranscript: (hashOrUri: string) => Promise<{ words?: Array<{ text: string, start: number, end: number }> } | null> }} Library */
 /** @typedef {{ emit: (event: { uri: string }) => void }} Reverted */
 /** @typedef {(slug: string, file: string) => string} ProjectFile */
-/** @typedef {{ history?: History, library?: Library, projectFile?: ProjectFile, reverted?: Reverted }} VideoToolsDeps */
+/** @typedef {{ history?: History, library?: Library, projectFile?: ProjectFile, reverted?: Reverted, toPath?: (uri: string) => string }} VideoToolsDeps */
 /** @typedef {{ words: Array<{ text: string, start: number, end: number }> }} Transcript */
 
 /** @type {string | null} */
@@ -196,6 +197,7 @@ export const videoTools = (video, deps = {}) => {
   const library = deps.library ?? /** @type {Library} */ (/** @type {unknown} */ (studioLibrary));
   const projectFile = deps.projectFile ?? /** @type {ProjectFile} */ (/** @type {unknown} */ (studioProjectFile));
   const reverted = deps.reverted ?? /** @type {Reverted} */ (/** @type {unknown} */ (resourceReverted));
+  const toPath = deps.toPath ?? (deps.projectFile === undefined ? fsPath : (/** @type {string} */ uri) => uri);
 
   /** @type {Map<string, string>} */
   const renders = new Map();
@@ -218,14 +220,14 @@ export const videoTools = (video, deps = {}) => {
     if (loaded.has(slug)) return;
     loaded.add(slug);
     try {
-      await history.loadHistory(projectFile(slug, "history.json"));
+      await history.loadHistory(toPath(projectFile(slug, "history.json")));
     } catch {}
   };
 
   /** @param {string} slug @returns {string} */
   const timelinePath = (slug) => projectFile(slug, "timeline.json");
   /** @param {string} slug @returns {string} */
-  const historyPath = (slug) => projectFile(slug, "history.json");
+  const historyPath = (slug) => toPath(projectFile(slug, "history.json"));
 
   /** @param {string} slug @returns {Promise<Timeline>} */
   const readTimeline = async (slug) => {
@@ -280,7 +282,7 @@ export const videoTools = (video, deps = {}) => {
     const task = acting;
     const author = task !== null ? "carlos" : "tool";
     const path = timelinePath(slug);
-    await history.snapshot([path], label, () => video.writeTimeline({ slug, timeline: result.timeline }), {
+    await history.snapshot([toPath(path)], label, () => video.writeTimeline({ slug, timeline: result.timeline }), {
       author,
       task,
       summary: result.summary,
