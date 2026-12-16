@@ -109,6 +109,7 @@ class Browser extends Controller {
   /** @type {Signal<"history" | "bookmarks" | "readLater">} */
   libraryView = signal(/** @type {"history" | "bookmarks" | "readLater"} */ ("history"));
   moreOpen = signal(false);
+  shareOpen = signal(false);
   siteOpen = signal(false);
   sitePermissionsOpen = signal(false);
   downloadsOpen = signal(false);
@@ -327,6 +328,16 @@ class Browser extends Controller {
 
   closeSite() {
     this.siteOpen.value = false;
+  }
+
+  /** Open the active tab's Share sheet, leaving the More sheet. */
+  openShare() {
+    this.moreOpen.value = false;
+    this.shareOpen.value = true;
+  }
+
+  closeShare() {
+    this.shareOpen.value = false;
   }
 
   /** Open the current tab's site permissions sheet, leaving the More and site sheets. */
@@ -1094,6 +1105,10 @@ class Browser extends Controller {
   back() {
     if (this.libraryOpen.value) {
       this.libraryOpen.value = false;
+      return true;
+    }
+    if (this.shareOpen.value) {
+      this.shareOpen.value = false;
       return true;
     }
     if (this.moreOpen.value) {

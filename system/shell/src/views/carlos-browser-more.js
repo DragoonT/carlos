@@ -7,7 +7,7 @@ import { t } from "@lightstart/i18n";
  * The phone's More sheet: Site information, Forward, Reload or Stop, New tab, Find in page, Reader, Downloads, Bookmark, Read later, History, Bookmarks, Site permissions and the
  * zoom row.
  * @typedef {{
- *   type: "close" | "forward" | "reload" | "new-tab" | "new-private" | "find" | "reader" | "downloads" | "bookmark" | "read-later" | "history" | "bookmarks" | "site-permissions" | "site-information" | "zoom" | "reset-zoom",
+ *   type: "close" | "forward" | "reload" | "new-tab" | "new-private" | "find" | "share" | "reader" | "downloads" | "bookmark" | "read-later" | "history" | "bookmarks" | "site-permissions" | "site-information" | "zoom" | "reset-zoom",
  *   value?: number,
  * }} MoreEvent
  */
@@ -30,6 +30,7 @@ class BrowserMore extends View.props({
         <lc-list-row class="more-row more-newtab" label=${t("browser.menu.newTab")} @select=${() => this.$emit("carlos-browser-more", { type: "new-tab" })}><span slot="leading" class="more-icon"><lc-icon name="os-plus"></lc-icon></span></lc-list-row>
         <lc-list-row class="more-row more-newprivate" label=${t("browser.private.newTab")} @select=${() => this.$emit("carlos-browser-more", { type: "new-private" })}><span slot="leading" class="more-icon"><lc-icon name="os-shield"></lc-icon></span></lc-list-row>
         <lc-list-row class="more-row more-find" label=${t("browser.menu.find")} @select=${() => this.$emit("carlos-browser-more", { type: "find" })}><span slot="leading" class="more-icon"><lc-icon name="os-search"></lc-icon></span></lc-list-row>
+        <lc-list-row class="more-row more-share" label=${t("browserShare.share")} ?disabled=${this.host.length === 0} @select=${() => this.$emit("carlos-browser-more", { type: "share" })}><span slot="leading" class="more-icon"><lc-icon name="os-share"></lc-icon></span></lc-list-row>
         <lc-list-row class="more-row more-reader" label=${t("browser.menu.reader")} ?disabled=${!this.readable} @select=${() => this.$emit("carlos-browser-more", { type: "reader" })}><span slot="leading" class="more-icon"><lc-icon name="os-doc"></lc-icon></span></lc-list-row>
         <lc-list-row class="more-row more-downloads" label=${t("browser.menu.downloads")} @select=${() => this.$emit("carlos-browser-more", { type: "downloads" })}><span slot="leading" class="more-icon"><lc-icon name="os-download"></lc-icon></span></lc-list-row>
         <lc-list-row class="more-row more-bookmark" label=${this.bookmarked ? t("browserLibrary.more.bookmarked") : t("browserLibrary.more.bookmark")} ?disabled=${this.host.length === 0} @select=${() => this.$emit("carlos-browser-more", { type: "bookmark" })}><span slot="leading" class="more-icon"><lc-icon name="os-star"></lc-icon></span></lc-list-row>

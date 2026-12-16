@@ -25,6 +25,7 @@ import { signal } from "@lightstart/light/signals";
 /** @import { DownloadsEvent } from "./carlos-browser-downloads.js" */
 /** @import { TabsPageEvent } from "./carlos-browser-tabs-page.js" */
 /** @import { MoreEvent } from "./carlos-browser-more.js" */
+/** @import { ShareEvent } from "./carlos-browser-share.js" */
 /** @import { SitePermissionsEvent } from "./carlos-browser-site-permissions.js" */
 /** @import { SiteSheetEvent } from "./carlos-browser-site.js" */
 /** @import { FramesEvent } from "./carlos-browser-frames.js" */
@@ -83,7 +84,7 @@ class BrowserApp extends View {
         browser.showTabs.value = true;
       } else browser.downloadsOpen.value = !browser.downloadsOpen.value;
     else if (detail.type === "tabs") browser.toggleTabs();
-    else if (detail.type === "more" && system.size.value === "compact") browser.moreOpen.value = true;
+    else if (detail.type === "more") browser.moreOpen.value = true;
   }
 
   /** @param {NewTabEvent} detail */
@@ -198,6 +199,7 @@ class BrowserApp extends View {
   _onMore(detail) {
     if (detail.type === "close") browser.moreOpen.value = false;
     else if (detail.type === "find") browser.openFind();
+    else if (detail.type === "share") browser.openShare();
     else if (detail.type === "reader") void this._openReader();
     else if (detail.type === "forward") {
       browser.moreOpen.value = false;
@@ -377,10 +379,12 @@ class BrowserApp extends View {
         ${browser.libraryOpen.value
           ? html`<carlos-browser-library></carlos-browser-library>`
           : nothing}
-        ${compact
-          ? html`<carlos-browser-more .open=${browser.moreOpen.value} .loading=${loading} .canForward=${browser.canGoForward()} .zoom=${zoom} .host=${tab === null ? "" : hostOf(url)} .readable=${browser.readerAvailable.value} .bookmarked=${tab !== null && library.findBookmark(tab.url) !== null}
-              @carlos-browser-more=${(/** @type {CustomEvent<MoreEvent>} */ event) => this._onMore(event.detail)}></carlos-browser-more>`
-          : nothing}
+        <carlos-browser-more .open=${browser.moreOpen.value} .loading=${loading} .canForward=${browser.canGoForward()} .zoom=${zoom} .host=${tab === null ? "" : hostOf(url)} .readable=${browser.readerAvailable.value} .bookmarked=${tab !== null && library.findBookmark(tab.url) !== null}
+          @carlos-browser-more=${(/** @type {CustomEvent<MoreEvent>} */ event) => this._onMore(event.detail)}></carlos-browser-more>
+        <carlos-browser-share .open=${browser.shareOpen.value}
+          @carlos-browser-share=${(/** @type {CustomEvent<ShareEvent>} */ event) => {
+            if (event.detail.type === "close") browser.closeShare();
+          }}></carlos-browser-share>
         ${browser.findOpen.value
           ? html`<carlos-browser-find class=${"browser-find" + (compact ? " compact" : "")} .query=${browser.findQuery.value} .count=${browser.findResult.value.count} .active=${browser.findResult.value.active}
               @find-input=${(/** @type {CustomEvent<string>} */ event) => this._onFindInput(String(event.detail ?? ""))}

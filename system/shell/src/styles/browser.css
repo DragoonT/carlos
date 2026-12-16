@@ -20,6 +20,7 @@
 :where(carlos-browser-tabs-page),
 :where(carlos-browser-library),
 :where(carlos-browser-more),
+:where(carlos-browser-share),
 :where(carlos-browser-site),
 :where(carlos-browser-site-permissions),
 :where(carlos-browser-outside),
@@ -622,6 +623,113 @@
   color: var(--text-secondary);
   font: var(--font-label);
   text-align: center;
+}
+
+/* The Share sheet: the page's title, the people in their squares, Copy link, QR code and
+   Messages, and the QR when it opens. */
+:where(carlos-browser-share, carlos-browser-share *).share-sheet {
+  --carlos-sheet-gap: 0;
+  --carlos-sheet-grip-margin: 10px auto 6px;
+  --carlos-share-ink: #f3ead8;
+}
+:where(html)[data-size="compact"] :where(carlos-browser-share, carlos-browser-share *).share-sheet {
+  --carlos-sheet-margin-compact: 0;
+  --carlos-sheet-padding-compact: 0 0 8px;
+  --carlos-sheet-animation: carlos-sheet-in var(--motion-enter) var(--motion-ease);
+}
+:where(carlos-browser-share, carlos-browser-share *).share-people {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 8px;
+  margin-top: 14px;
+  padding: 0 var(--layout-margin);
+}
+:where(carlos-browser-share, carlos-browser-share *).share-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: var(--font-caption);
+  cursor: pointer;
+}
+:where(carlos-browser-share, carlos-browser-share *).share-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  color: var(--carlos-share-ink);
+  font: 600 20px/1 var(--font-family-base);
+}
+:where(carlos-browser-share, carlos-browser-share *).share-name {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+:where(carlos-browser-share, carlos-browser-share *).share-cmds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 0;
+  margin-top: 6px;
+  padding: 8px var(--layout-margin) 4px;
+}
+:where(carlos-browser-share, carlos-browser-share *).share-cmd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: var(--font-label);
+  text-align: center;
+  cursor: pointer;
+}
+:where(carlos-browser-share, carlos-browser-share *).share-ci {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: var(--color-raised);
+}
+:where(carlos-browser-share, carlos-browser-share *).share-ci lc-icon {
+  width: 22px;
+  height: 22px;
+}
+:where(carlos-browser-share, carlos-browser-share *).share-person:focus-visible,
+:where(carlos-browser-share, carlos-browser-share *).share-cmd:focus-visible {
+  outline: var(--layout-focus-ring) solid var(--color-primary);
+  outline-offset: 2px;
+}
+:where(carlos-browser-share, carlos-browser-share *).share-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px var(--layout-margin) 16px;
+  color: var(--text-color);
+}
+:where(carlos-browser-share, carlos-browser-share *).share-qr svg {
+  display: block;
+  width: 220px;
+  height: 220px;
+  min-width: 200px;
+  min-height: 200px;
+  color: var(--text-color);
+}
+:where(carlos-browser-share, carlos-browser-share *).share-qr-host {
+  color: var(--text-secondary);
+  font: var(--font-caption);
 }
 
 /* The site sheet: the host and connection, then one row per fact and action, the Carlos choices
