@@ -217,4 +217,15 @@ Built and committed: Steps 0 to 5 and the end tests of Step 6 on the laptop.
   the library's music and the ducking were all left out of the mix); the store still served API
   level 6; the phone's navigation bar was squeezed by a cascade-layer change in Light; and
   Chromium 158's WebMCP drops a tool's title, so the pane shows the name made readable.
-- **Not yet**: the run on the phone (Step 6, item 4), which needs a build installed there.
+- **On the phone** (Step 6, item 4, `docs/measurements.md`, "Carlos editing a video on the
+  phone"): typed into Ask Carlos with DeepSeek through the paired Mac, 48 s to 44.75 s and a
+  44.78 s render, in 164 s. The run found and fixed: Studio unavailable without a snippets folder,
+  Video asking for the screen on opening, the right-edge swipe dead over apps, opencode refusing
+  every tool for one empty input schema, the cuts lost to an open editor's stale copy, and Undo
+  all saying "Undone" when nothing was.
+- **Open**: on a phone Video is a Store app, not carlOS's own, so each edit asks and Undo all keeps
+  its steps (Carlos takes undos only from trusted apps): whether carlOS's catalogue apps are
+  trusted is the owner's decision. Also open: the request spoken rather than typed, and recorded
+  with carlOS's screen recording; Claude through the host (not logged in on the Mac); an app
+  reinstalled while it runs keeps its old code until reopened; the stage and the project's poster
+  show the library hash instead of the video's frame; Undo all's button draws over the step lines.

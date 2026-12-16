@@ -736,3 +736,40 @@ The same edits in real Chromium (`system/backend/test/video-editing.e2e.test.ts`
 app, its 23 tools called through the backend, 48 s to 44.75 s, the cut rendered with its sound and
 read back by gst-discoverer at 44.77 s, Undo all restoring the project file byte for byte; about
 50 s in all, most of it opening the shell and Video (12 s) and rendering (25 s).
+
+## Carlos editing a video on the phone (2026-12-16)
+
+The same 48 s episode on the phone (`pmos-wifi`, carlOS `2e7dd76b` as a development build), Video
+from the Store as the person has it (a Store app, not a system app, so each edit asks first), Carlos
+paired with the AI host on the Mac and answering with DeepSeek (opencode; Claude Code was not logged
+in there). The request typed into Ask Carlos over Video, from the tools pane: "Cut the ums, tighten
+the pauses and make the music quieter when I talk, then export it." Each confirmation answered
+Allow. Memory is the PSS of every Chromium process and of the backend, sampled every 20 s.
+
+| Run | Carlos | Allow | Project after | Render (gst-discoverer) |
+|---|---|---|---|---|
+| 1, Video 0.3.5 | "Done", 102 s | 4 | 48 s: the cuts lost | 48.02 s |
+| 2, the same | "Done", 123 s | 4 | 48 s: the cuts lost | 48.02 s |
+| 3, Video 0.3.6 | "Done", 164 s | 10 | 44.75 s: fillers, pauses, ducking | 44.78 s, H.264 and AAC |
+
+Before the first run, five faults kept Carlos from editing at all, each fixed and tested: Video
+opened on "Studio is unavailable" (no snippets folder), asked to record the screen on opening, the
+right-edge swipe never opened the pane over an app, and DeepSeek saw no tools: Video's
+`list_projects` has an empty input schema, and opencode refuses a tool list holding one whose type
+is not "object", Carlos's own tools included. Runs 1 and 2 then lost the cuts: with the project
+open in the editor, each tool read the editor's copy from before the last write and the ducking
+wrote the 48 s original back (Video 0.3.6 reloads the open editor after each write). Run 2 used the
+old code although 0.3.6 was installed: an app reinstalled while it runs keeps its old code until it
+is reopened.
+
+| Run 3 | Chromium | Backend | Available |
+|---|---|---|---|
+| Before, Video's editor open | 715 MiB | 90 MiB | 4,325 MiB |
+| Editing (0 to 105 s) | 703 to 720 MiB | 90 to 91 MiB | 4,277 to 4,338 MiB |
+| Rendering (105 to 165 s) | 837 to 968 MiB | 91 to 100 MiB | 3,984 to 4,122 MiB |
+
+DeepSeek ducked the music seven times, once per fragment the cuts made, each asking; the answer
+already covers every fragment. Undo all undid nothing: Carlos takes a step's undo only from a
+trusted app, and on the phone Video is not one, so every step was kept (the face said "Undone";
+it now says "Nothing could be undone"). Whether carlOS's own catalogue apps count as carlOS's is
+open; until then a Store app's edits ask each time and Undo all leaves them.
