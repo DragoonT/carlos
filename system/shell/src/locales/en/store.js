@@ -1,7 +1,7 @@
 export default {
   nav: {
-    aria: "Store",
-    eyebrow: "Store",
+    aria: "App Store",
+    eyebrow: "App Store",
     discover: "Discover",
     categories: "Categories",
     installed: "Installed",
@@ -39,6 +39,7 @@ export default {
   app: {
     open: "Open",
     install: "Install",
+    installing: "Installing…",
     openInGames: "Open in Games",
     update: "Update",
     developerBuild: "Developer build: installed from an address, not reviewed or signed.",
@@ -55,7 +56,7 @@ export default {
   },
   source: {
     catalogue: "carlOS/apps, reviewed in the open",
-    site: "Added by you in the Store",
+    site: "Added by you in the App Store",
     made: "Made by you in the Workshop",
     developer: "Developer",
     carlos: "carlOS",
@@ -76,6 +77,7 @@ export default {
     cancel: "Cancel",
     update: "Update",
     install: "Install",
+    installing: "Installing…",
   },
   installed: {
     empty: "Nothing installed yet. Add a site, or pick one in the catalogue.",
@@ -118,5 +120,5 @@ export default {
   tested: {
     works: "works",
   },
-  error: "The Store could not do that.",
+  error: "The App Store could not do that.",
 };

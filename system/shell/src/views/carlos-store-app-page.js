@@ -38,17 +38,24 @@ const sourceLine = (app) => {
 class StoreAppPage extends View {
   /** @param {App} app @param {Installed | null} entry @returns {Template} */
   _action(app, entry) {
+    const installing = store.isInstalling(app.id);
     if (entry !== null && store.updateFor(app.id) !== null) {
       const busy = store.isUpdating(app.id);
       return html`<div class="store-appaction">
-        <button type="button" class="store-btn primary wide" data-action="update" ?disabled=${busy} @click=${() => void store.upgrade(app.id)}>${busy ? t("store.installed.updating") : t("store.app.update")}</button>
+        <button type="button" class="store-btn primary wide" data-action="update" ?disabled=${busy} @click=${() => void store.upgrade(app.id)}>
+          ${busy ? html`<carlos-busy-ring ?busy=${true}><lc-icon name="os-reload" size="16"></lc-icon></carlos-busy-ring>` : nothing}
+          <span>${busy ? t("store.installed.updating") : t("store.app.update")}</span>
+        </button>
       </div>`;
     }
     return html`<div class="store-appaction">
-      <button type="button" class="store-btn primary wide" data-action="primary" @click=${() => {
+      <button type="button" class="store-btn primary wide" data-action="primary" ?disabled=${installing} @click=${() => {
         if (entry !== null) store.openInstalled(app.id);
         else store.openSheet(app, null);
-      }}>${entry !== null ? t("store.app.open") : t("store.app.install")}</button>
+      }}>
+        ${installing ? html`<carlos-busy-ring ?busy=${true}><lc-icon name="os-download" size="16"></lc-icon></carlos-busy-ring>` : nothing}
+        <span>${installing ? t("store.app.installing") : entry !== null ? t("store.app.open") : t("store.app.install")}</span>
+      </button>
       ${entry === null || !isGame(app) ? nothing : html`<button type="button" class="store-btn wide" data-action="open-in-games" @click=${() => games.openInGames(app)}>${t("store.app.openInGames")}</button>`}
     </div>`;
   }

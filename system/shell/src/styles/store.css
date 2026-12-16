@@ -390,6 +390,10 @@ carlos-store-tile .store-tile {
 }
 :where(carlos-store-installed, carlos-store-installed *).store-update,
 :where(carlos-store-installed, carlos-store-installed *).store-update-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   height: 32px;
   padding: 0 14px;
   border: 0;
@@ -638,6 +642,13 @@ carlos-store-tile .store-tile {
   display: flex;
   gap: 8px;
   margin: 14px 0 18px;
+}
+:where(carlos-store-install) carlos-sheet[data-busy] [part~=carlos-sheet-scrim],
+:where(carlos-store-install) carlos-sheet[data-busy] [part~=carlos-sheet-grip] {
+  pointer-events: none;
+}
+:where(carlos-search, carlos-search *, carlos-store-addsite, carlos-store-addsite *, carlos-store-app-page, carlos-store-app-page *, carlos-store-discover, carlos-store-discover *, carlos-store-install, carlos-store-install *).store-btn:disabled {
+  opacity: 0.6;
 }
 :where(carlos-store-addsite, carlos-store-addsite *, carlos-store-install, carlos-store-install *).store-sheet-actions .store-btn {
   flex: 1;

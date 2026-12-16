@@ -37,7 +37,10 @@ class StoreInstalled extends View {
             <button type="button" class="store-update" data-action="update" ?disabled=${busy} @click=${(/** @type {Event} */ event) => {
               event.stopPropagation();
               void store.upgrade(entry.id);
-            }}>${busy ? t("store.installed.updating") : t("store.installed.update")}</button>`}
+            }}>
+              ${busy ? html`<carlos-busy-ring ?busy=${true}><lc-icon name="os-reload" size="14"></lc-icon></carlos-busy-ring>` : nothing}
+              <span>${busy ? t("store.installed.updating") : t("store.installed.update")}</span>
+            </button>`}
         <button type="button" class="store-more" aria-label=${t("store.installed.more", { name: entry.name })} @click=${(/** @type {Event} */ event) => {
           event.stopPropagation();
           store.openMenu(entry.id);
@@ -108,7 +111,10 @@ class StoreInstalled extends View {
         ? nothing
         : html`<div class="store-updatebar">
           <span class="store-updatebar-text">${t("store.installed.updates")}</span>
-          <button type="button" class="store-update-all" ?disabled=${busy} @click=${() => void store.upgradeAll()}>${busy ? t("store.installed.updating") : t("store.installed.updateAll")}</button>
+          <button type="button" class="store-update-all" ?disabled=${busy} @click=${() => void store.upgradeAll()}>
+            ${busy ? html`<carlos-busy-ring ?busy=${true}><lc-icon name="os-reload" size="14"></lc-icon></carlos-busy-ring>` : nothing}
+            <span>${busy ? t("store.installed.updating") : t("store.installed.updateAll")}</span>
+          </button>
         </div>`}
       ${store.error.value.length === 0 ? nothing : html`<div class="store-error">${store.error.value}</div>`}
       ${installed.length === 0

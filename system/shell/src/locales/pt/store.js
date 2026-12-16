@@ -1,7 +1,7 @@
 export default {
   nav: {
-    aria: "Loja",
-    eyebrow: "Loja",
+    aria: "Loja de Apps",
+    eyebrow: "Loja de Apps",
     discover: "Descobrir",
     categories: "Categorias",
     installed: "Instalados",
@@ -39,6 +39,7 @@ export default {
   app: {
     open: "Abrir",
     install: "Instalar",
+    installing: "Instalando…",
     openInGames: "Abrir em Jogos",
     update: "Atualizar",
     developerBuild: "Versão de desenvolvedor: instalada de um endereço, não revisada nem assinada.",
@@ -55,7 +56,7 @@ export default {
   },
   source: {
     catalogue: "carlOS/apps, revisado aberto",
-    site: "Adicionado por você na Loja",
+    site: "Adicionado por você na Loja de Apps",
     made: "Feito por você na Oficina",
     developer: "Desenvolvedor",
     carlos: "carlOS",
@@ -76,6 +77,7 @@ export default {
     cancel: "Cancelar",
     update: "Atualizar",
     install: "Instalar",
+    installing: "Instalando…",
   },
   installed: {
     empty: "Nada instalado ainda. Adicione um site, ou escolha um no catálogo.",
@@ -118,5 +120,5 @@ export default {
   tested: {
     works: "funciona",
   },
-  error: "A Loja não conseguiu fazer isso.",
+  error: "A Loja de Apps não conseguiu fazer isso.",
 };

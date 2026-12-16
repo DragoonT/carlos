@@ -58,10 +58,14 @@ class Store extends Controller {
   loading = signal(false);
   /** The apps being updated right now, for each row's busy state. @type {import("@lightstart/light/signals").Signal<string[]>} */
   updating = signal(/** @type {string[]} */ ([]));
+  /** The apps being installed right now, for the app page's busy state. @type {import("@lightstart/light/signals").Signal<string[]>} */
+  installing = signal(/** @type {string[]} */ ([]));
 
   _loading = false;
   /** @type {Set<string>} */
   _updating = new Set();
+  /** @type {Set<string>} */
+  _installing = new Set();
   _updatingAll = false;
 
   constructor() {
@@ -229,6 +233,11 @@ class Store extends Controller {
     return this.updating.value.includes(id);
   }
 
+  /** @param {string} id @returns {boolean} */
+  isInstalling(id) {
+    return this.installing.value.includes(id);
+  }
+
   /** @param {string} id */
   async upgrade(id) {
     if (this._updating.has(id)) return;
@@ -279,6 +288,8 @@ class Store extends Controller {
   }
 
   closeSheet() {
+    const sheet = this.sheet.value;
+    if (sheet !== null && (this._installing.has(sheet.app.id) || this._updating.has(sheet.app.id))) return;
     this.sheet.value = null;
   }
 
@@ -310,6 +321,7 @@ class Store extends Controller {
   async confirmSheet() {
     const sheet = this.sheet.value;
     if (sheet === null) return;
+    if (this._installing.has(sheet.app.id) || this._updating.has(sheet.app.id)) return;
     const app = sheet.phone ? sheet.app : { ...sheet.app, adapter: null };
     const choice = this._choice(sheet);
     if (sheet.existing !== null) await this.update(sheet.existing.id, choice);
@@ -318,26 +330,41 @@ class Store extends Controller {
 
   /** @param {App} app @param {InstallChoice} choice */
   async install(app, choice) {
+    if (this._installing.has(app.id) || this._updating.has(app.id)) return;
+    this._installing.add(app.id);
+    this.installing.value = [...this._installing];
     try {
       await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (app)), choice: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (choice)) });
-      this.sheet.value = null;
+      const sheet = this.sheet.value;
+      if (sheet === null || sheet.app.id === app.id) this.sheet.value = null;
     } catch (error) {
       const message = messageOf(error);
       this.error.value = message;
       const sheet = this.sheet.value;
-      if (sheet !== null) this.sheet.value = { ...sheet, error: message };
+      if (sheet !== null && sheet.app.id === app.id) this.sheet.value = { ...sheet, error: message };
       void backend().log("warn", "store: " + message);
+    } finally {
+      this._installing.delete(app.id);
+      this.installing.value = [...this._installing];
     }
   }
 
   /** @param {string} id @param {InstallChoice} choice */
   async update(id, choice) {
+    if (this._updating.has(id) || this._installing.has(id)) return;
+    this._updating.add(id);
+    this.updating.value = [...this._updating];
     try {
       await act("apps.update", { id, choice: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (choice)) });
+      const sheet = this.sheet.value;
+      if (sheet !== null && sheet.app.id === id) this.sheet.value = null;
     } catch (error) {
       const message = messageOf(error);
       this.error.value = message;
       void backend().log("warn", "store: " + message);
+    } finally {
+      this._updating.delete(id);
+      this.updating.value = [...this._updating];
     }
   }
 

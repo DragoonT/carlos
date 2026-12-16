@@ -20,14 +20,42 @@ const option = (label, caption, on, change, key) => html`<lc-list-row static cla
 </lc-list-row>`;
 
 class StoreInstall extends View {
+  static $methodHooks = true;
+
+  connected() {
+    const busy = () => {
+      const sheet = store.sheet.value;
+      return sheet !== null && (store.isInstalling(sheet.app.id) || store.isUpdating(sheet.app.id));
+    };
+    const key = (/** @type {KeyboardEvent} */ event) => {
+      if (event.key !== "Escape" || !busy()) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const block = (/** @type {Event} */ event) => {
+      if (!busy()) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('[part~="carlos-sheet-scrim"], [part~="carlos-sheet-grip"]') !== null) event.stopPropagation();
+    };
+    document.addEventListener("keydown", key, true);
+    this.addEventListener("click", block, true);
+    this.addEventListener("pointerdown", block, true);
+    this.$own(() => {
+      document.removeEventListener("keydown", key, true);
+      this.removeEventListener("click", block, true);
+      this.removeEventListener("pointerdown", block, true);
+    });
+  }
+
   render() {
     const sheet = store.sheet.value;
     if (sheet === null) return nothing;
     const app = sheet.app;
     const update = sheet.existing !== null;
+    const busy = store.isInstalling(app.id) || store.isUpdating(app.id);
     const uses = useSwitches(app);
     const asked = askedUses(app.uses);
-    return html`<carlos-sheet ?open=${true} ?grip=${true}
+    return html`<carlos-sheet ?open=${true} ?grip=${true} ?data-busy=${busy}
       title=${update ? t("store.install.updateTitle", { name: app.name }) : t("store.install.installTitle", { name: app.name })}
       caption=${update ? t("store.install.updateCaption") : t("store.install.installCaption")}
       @close=${() => store.closeSheet()}>
@@ -43,8 +71,11 @@ class StoreInstall extends View {
       ${asked.length === 0 ? nothing : html`<p class="store-sheet-ask">${t("store.install.mayAsk", { list: asked.map(labelOf).join(", ") })}</p>`}
       ${sheet.error.length === 0 ? nothing : html`<div class="store-error">${sheet.error}</div>`}
       <div slot="actions" class="store-sheet-actions">
-        <button type="button" class="store-btn" data-action="cancel" @click=${() => store.closeSheet()}>${t("store.install.cancel")}</button>
-        <button type="button" class="store-btn primary" data-action="confirm" @click=${() => void store.confirmSheet()}>${update ? t("store.install.update") : t("store.install.install")}</button>
+        <button type="button" class="store-btn" data-action="cancel" ?disabled=${busy} @click=${() => store.closeSheet()}>${t("store.install.cancel")}</button>
+        <button type="button" class="store-btn primary" data-action="confirm" ?disabled=${busy} @click=${() => void store.confirmSheet()}>
+          ${busy ? html`<carlos-busy-ring ?busy=${true}><lc-icon name=${update ? "os-reload" : "os-download"} size="16"></lc-icon></carlos-busy-ring>` : nothing}
+          <span>${busy ? (update ? t("store.installed.updating") : t("store.install.installing")) : (update ? t("store.install.update") : t("store.install.install"))}</span>
+        </button>
       </div>
     </carlos-sheet>`;
   }

@@ -6,7 +6,7 @@ export default defineExtension({
   fills: [apps.entry({
     id: "store",
     kind: "shell",
-    name: "Store",
+    name: "App Store",
     description: "Find and install apps and sites.",
     icon: { name: "app-store", url: "", file: "", text: "", ink: false },
     color: "#1ba1e2",

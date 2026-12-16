@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
+import { worker } from "@lightstart/app/web/worker";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import apps from "../src/controllers/apps.js";
@@ -101,7 +102,7 @@ describe("the Store on the demo backend", () => {
     search.query.value = "excal";
     await opened().settle();
     await opened().find("carlos-search");
-    await opened().shows("From the store", { timeout: 5000 });
+    await opened().shows("From the App Store", { timeout: 5000 });
     await opened().shows("Excalidraw", { timeout: 5000 });
     assert.deepEqual(store.catalogue.value?.apps.map((app) => app.id).includes("excalidraw"), true);
   });
@@ -136,6 +137,195 @@ describe("the Store on the demo backend", () => {
       assert.equal(calls, 1, "the pull refreshed the catalogue once");
     } finally {
       store.refresh = original;
+    }
+  });
+
+  it("shows Installing… while an install from the sheet runs, ignores a second confirm, and closes on success", async () => {
+    await act("apps.uninstall", { id: "audio" });
+    windows.open("store");
+    await waitFor(() => store.catalogue.value !== null);
+    const app = store.catalogue.value?.apps.find((entry) => entry.id === "audio");
+    assert.ok(app !== undefined, "the catalogue lists Audio");
+    if (app === undefined) return;
+    store.openApp(app);
+    await opened().settle();
+    await opened().find('carlos-store-app-page .store-appbody [data-action="primary"]');
+    const primary = document.querySelector('carlos-store-app-page .store-appbody [data-action="primary"]');
+    if (!(primary instanceof HTMLButtonElement)) throw new Error("no app page install button");
+    primary.click();
+    await opened().find("carlos-store-install carlos-sheet");
+    await opened().settle();
+    const originalRequest = worker.request.bind(worker);
+    /** @type {Array<() => void>} */
+    const releases = [];
+    let calls = 0;
+    worker.request = (name, payload) => {
+      if (name !== "apps.install") return originalRequest(name, payload);
+      calls += 1;
+      return new Promise((resolve, reject) => {
+        releases.push(() => { originalRequest(name, payload).then(resolve, reject); });
+      });
+    };
+    try {
+      const confirm = document.querySelector('carlos-store-install [data-action="confirm"]');
+      if (!(confirm instanceof HTMLButtonElement)) throw new Error("no confirm button");
+      confirm.click();
+      assert.equal(store.isInstalling("audio"), true, "the install is marked busy at once");
+      const second = store.confirmSheet();
+      assert.equal(calls, 1, "a second confirm during the install does nothing");
+      await second;
+      assert.equal(calls, 1, "no second install starts");
+      store.closeSheet();
+      assert.notEqual(store.sheet.value, null, "Back cannot close the sheet mid-install");
+      const scrim = document.querySelector('carlos-store-install [part~="carlos-sheet-scrim"]');
+      if (!(scrim instanceof HTMLElement)) throw new Error("no sheet scrim");
+      scrim.click();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await opened().settle();
+      assert.notEqual(store.sheet.value, null, "the sheet stays open mid-install");
+      await waitFor(() => document.querySelector('carlos-store-install [data-action="confirm"]')?.hasAttribute("disabled") === true);
+      const busyConfirm = document.querySelector('carlos-store-install [data-action="confirm"]');
+      if (!(busyConfirm instanceof HTMLButtonElement)) throw new Error("no confirm button");
+      assert.equal(busyConfirm.textContent?.includes("Installing…"), true);
+      assert.ok(busyConfirm.querySelector("carlos-busy-ring[data-busy]") !== null);
+      const busyCancel = document.querySelector('carlos-store-install [data-action="cancel"]');
+      if (!(busyCancel instanceof HTMLButtonElement)) throw new Error("no cancel button");
+      assert.equal(busyCancel.disabled, true);
+      const pageButton = document.querySelector('carlos-store-app-page .store-appbody [data-action="primary"]');
+      if (!(pageButton instanceof HTMLButtonElement)) throw new Error("no app page install button");
+      assert.equal(pageButton.disabled, true);
+      assert.equal(pageButton.textContent?.includes("Installing…"), true);
+      assert.ok(pageButton.querySelector("carlos-busy-ring[data-busy]") !== null);
+      const run = releases[0];
+      if (run === undefined) throw new Error("the install was not held");
+      run();
+      await waitFor(() => store.sheet.value === null && !store.isInstalling("audio"));
+      await opened().settle();
+      assert.equal(store.isInstalling("audio"), false);
+      assert.equal(apps.installed.value.some((entry) => entry.id === "audio"), true);
+    } finally {
+      worker.request = originalRequest;
+      store.closeSheet();
+      store.closeApp();
+      await act("apps.uninstall", { id: "audio" });
+    }
+  });
+
+  it("clears the busy state and shows the error when an install fails", async () => {
+    await act("apps.uninstall", { id: "carousel" });
+    windows.open("store");
+    await waitFor(() => store.catalogue.value !== null);
+    const app = store.catalogue.value?.apps.find((entry) => entry.id === "carousel");
+    assert.ok(app !== undefined, "the catalogue lists Carousel");
+    if (app === undefined) return;
+    store.openApp(app);
+    store.openSheet(app, null);
+    await opened().find("carlos-store-install carlos-sheet");
+    await opened().settle();
+    const originalRequest = worker.request.bind(worker);
+    /** @type {Array<() => void>} */
+    const fails = [];
+    worker.request = (name, payload) => {
+      if (name !== "apps.install") return originalRequest(name, payload);
+      return new Promise((_resolve, reject) => {
+        fails.push(() => { reject(new Error("Download failed")); });
+      });
+    };
+    try {
+      const confirm = document.querySelector('carlos-store-install [data-action="confirm"]');
+      if (!(confirm instanceof HTMLButtonElement)) throw new Error("no confirm button");
+      confirm.click();
+      assert.equal(store.isInstalling("carousel"), true);
+      await waitFor(() => fails.length === 1);
+      const fail = fails[0];
+      if (fail === undefined) throw new Error("the install was not held");
+      fail();
+      await waitFor(() => !store.isInstalling("carousel"));
+      await opened().settle();
+      assert.equal(store.isInstalling("carousel"), false);
+      assert.equal(store.sheet.value?.error, "Download failed");
+      const error = document.querySelector("carlos-store-install .store-error");
+      assert.equal(error?.textContent?.includes("Download failed"), true);
+      const button = document.querySelector('carlos-store-install [data-action="confirm"]');
+      if (!(button instanceof HTMLButtonElement)) throw new Error("no confirm button");
+      assert.equal(button.disabled, false);
+      assert.equal(button.textContent?.includes("Installing…"), false);
+      assert.equal(button.querySelector("carlos-busy-ring"), null);
+      const cancel = document.querySelector('carlos-store-install [data-action="cancel"]');
+      if (!(cancel instanceof HTMLButtonElement)) throw new Error("no cancel button");
+      assert.equal(cancel.disabled, false);
+      const pageButton = document.querySelector('carlos-store-app-page .store-appbody [data-action="primary"]');
+      if (!(pageButton instanceof HTMLButtonElement)) throw new Error("no app page install button");
+      assert.equal(pageButton.disabled, false);
+      assert.equal(pageButton.querySelector("carlos-busy-ring"), null);
+      assert.equal(apps.installed.value.some((entry) => entry.id === "carousel"), false);
+    } finally {
+      worker.request = originalRequest;
+      store.closeSheet();
+      store.closeApp();
+    }
+  });
+
+  it("shows Updating… while an update from the sheet runs and closes the sheet on success", async () => {
+    windows.open("store");
+    await waitFor(() => store.catalogue.value !== null);
+    const notes = store.catalogue.value?.apps.find((entry) => entry.id === "notes");
+    assert.ok(notes !== undefined, "the catalogue lists Notes");
+    if (notes === undefined) return;
+    if (store.installedFor("notes") === null) {
+      await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (notes)), choice: { granted: [], refused: [], start: true, notifications: false } });
+    }
+    await installed.edit("notes", { version: "0.9.0" });
+    await waitFor(() => apps.installed.value.some((entry) => entry.id === "notes" && entry.version === "0.9.0"));
+    store.openApp(notes);
+    await opened().settle();
+    store.openSheet(notes, store.installedFor("notes"));
+    await opened().find("carlos-store-install carlos-sheet");
+    await opened().settle();
+    const originalRequest = worker.request.bind(worker);
+    /** @type {Array<() => void>} */
+    const releases = [];
+    let calls = 0;
+    worker.request = (name, payload) => {
+      if (name !== "apps.update") return originalRequest(name, payload);
+      calls += 1;
+      return new Promise((resolve, reject) => {
+        releases.push(() => { originalRequest(name, payload).then(resolve, reject); });
+      });
+    };
+    try {
+      const confirm = document.querySelector('carlos-store-install [data-action="confirm"]');
+      if (!(confirm instanceof HTMLButtonElement)) throw new Error("no confirm button");
+      confirm.click();
+      assert.equal(store.isUpdating("notes"), true, "the update is marked busy at once");
+      assert.equal(store.isInstalling("notes"), false);
+      const second = store.confirmSheet();
+      assert.equal(calls, 1, "a second confirm during the update does nothing");
+      await second;
+      assert.equal(calls, 1, "no second update starts");
+      await waitFor(() => document.querySelector('carlos-store-install [data-action="confirm"]')?.hasAttribute("disabled") === true);
+      const busyConfirm = document.querySelector('carlos-store-install [data-action="confirm"]');
+      if (!(busyConfirm instanceof HTMLButtonElement)) throw new Error("no confirm button");
+      assert.equal(busyConfirm.textContent?.includes("Updating…"), true);
+      assert.ok(busyConfirm.querySelector("carlos-busy-ring[data-busy]") !== null);
+      const busyCancel = document.querySelector('carlos-store-install [data-action="cancel"]');
+      if (!(busyCancel instanceof HTMLButtonElement)) throw new Error("no cancel button");
+      assert.equal(busyCancel.disabled, true);
+      const pageUpdate = document.querySelector('carlos-store-app-page .store-appbody [data-action="update"]');
+      if (!(pageUpdate instanceof HTMLButtonElement)) throw new Error("no app page update button");
+      assert.equal(pageUpdate.disabled, true);
+      assert.equal(pageUpdate.textContent?.includes("Updating…"), true);
+      assert.ok(pageUpdate.querySelector("carlos-busy-ring[data-busy]") !== null);
+      const run = releases[0];
+      if (run === undefined) throw new Error("the update was not held");
+      run();
+      await waitFor(() => store.sheet.value === null && !store.isUpdating("notes"));
+      await opened().settle();
+      assert.equal(store.isUpdating("notes"), false);
+    } finally {
+      worker.request = originalRequest;
+      store.closeSheet();
+      store.closeApp();
     }
   });
 });
