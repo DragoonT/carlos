@@ -984,6 +984,13 @@ body { background: var(--ground); color: var(--text); font: var(--type-body); -w
 .cf-lines { display: grid; grid-template-columns: 108px 1fr; gap: 14px 12px; margin: 24px 0 0; align-items: baseline; }
 .cf-lines dd { margin: 0; min-width: 0; font: 400 16px/1.4 var(--font); }
 .cf-lines dd.pending { color: var(--text2); }
+.cf-lines dd.edit { margin: -10px 0; padding: 9px 12px; background: var(--field); box-shadow: inset 0 -2px 0 var(--text); }
+.cf-lines dd.redo { color: var(--text2); }
+.caret { display: inline-block; width: 2px; height: 19px; margin-left: 1px; vertical-align: -4px; background: var(--text); }
+.mine { display: inline-block; margin-left: 8px; padding: 2px 6px; vertical-align: 1px; background: var(--text); color: var(--ground); font: 600 11px/1.2 var(--font); letter-spacing: 0.06em; text-transform: uppercase; }
+.redoword { display: block; margin-top: 2px; font: var(--type-caption); color: var(--text2); }
+.cface.typing { bottom: 292px; }
+.cface.typing .cf-acts { padding-bottom: 10px; }
 .cf-note { margin: 18px 0 0; font: var(--type-caption); color: var(--text2); }
 .cf-level { display: flex; align-items: center; gap: 3px; height: 44px; margin: 20px 0 0; }
 .cf-level i { width: 4px; flex: none; background: var(--text); }

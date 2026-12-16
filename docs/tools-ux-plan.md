@@ -38,6 +38,9 @@ Each is a short spike with a written answer in this file before the step that ne
    had, or it goes through `executeScript` and the CDP.
 3. **The page's text**: Readability-style extraction through `executeScript` (licence checked), or
    the accessibility tree over the CDP, for Reader and for Carlos.
+5. **Correcting a line with the agents on the host**: the chat model's messages can be rewritten,
+   but Claude's and opencode's conversations cannot; the likely way is a new agent session seeded
+   with the task so far, the corrected line in place, told to go on from it. Try it live.
 4. **Telling Carlos something mid-task with the agents on the host**: Claude and opencode take a
    new user message only between turns; the phone's loop can carry the person's words in the next
    tool result, as `use_new_tool`'s note does. Try it live with both.
@@ -52,10 +55,16 @@ Each is a short spike with a written answer in this file before the step that ne
    person's words while paused (Step 0.4) go into the next result. Tests in `loop.test.ts`.
 3. **The task's history.** The loop keeps every step (tool, input, app or site, outcome, its undo)
    instead of one `lastUndo`; `done` carries them; Undo all runs the steps' undos in reverse.
-4. **Tools changing as an event.** The backend emits `webmcpChanged { frame, owner }` on
+4. **Correcting a line** (`docs/browser.md`, Correcting him): the history is editable. Editing the
+   heard words runs the task again from them; editing a step's line undoes the steps after it (those
+   that can be; the rest are named), keeps the steps before it, and goes on with the corrected line
+   as that step's outcome (Step 0.5 for the host's agents). A corrected line is marked as the
+   person's. Tests: a scripted model's later steps undone and redone from a corrected outcome; a
+   step that cannot be undone named, never run twice.
+5. **Tools changing as an event.** The backend emits `webmcpChanged { frame, owner }` on
    added, removed, navigation and detach (a new event in `contract.ts`); `docs/api` if it reaches
    apps. The loop and the pane stop polling.
-5. **What is in front.** From Step 0.1: `webmcpTools` answers each tool's tab or window; the turn
+6. **What is in front.** From Step 0.1: `webmcpTools` answers each tool's tab or window; the turn
    gets the front app or site, its tools first and its name in the eyebrow.
 
 ## Step 2: the tools pane
@@ -89,10 +98,12 @@ Step 6.
    changed: the app's own history or the page), telling him something while paused, Stop.
 3. The end: every step with where it ran and who did it, Undo all beside Keep; Stopped lists
    done and not done.
-4. **The tag in the app**: carlOS tells the app in front that Carlos acts in it
+4. Every line editable in place, the keyboard up, what depends on it marked to be redone, Run it
+   again or Go on from here; corrected lines with the YOU mark.
+5. **The tag in the app**: carlOS tells the app in front that Carlos acts in it
    (`assistant.acting { step, tool }`, an event on the next API level), so an app can mark what he
    changes (Video's spans in amber). Sites get no event; the strip names the site.
-5. Holding the mustache over an app or site: what he sees (its name, its tools, for a page its
+6. Holding the mustache over an app or site: what he sees (its name, its tools, for a page its
    title), suggestions from them.
 Checks: controller tests per state; `carlos.browser.test.js` through each state.
 
@@ -100,7 +111,7 @@ Checks: controller tests per state; `carlos.browser.test.js` through each state.
 
 In this order, each its own commit, each with its tests and the board it builds:
 
-1. The address as drawn: the field with the lock, the host, the tools mark (Step 1.4) and the
+1. The address as drawn: the field with the lock, the host, the tools mark (Step 1.5) and the
    blocked count; forward, reload and downloads into More on a phone.
 2. The site sheet from the lock: identity, permissions (today's sheet), what it stores and Clear
    (the backend's `clearSiteData`, exposed), what was blocked, Install as an app (the Store's
@@ -145,6 +156,8 @@ In this order, each its own commit, each with its tests and the board it builds:
      named at the end;
    - **Stop** during step 2 leaves step 3 unrun (the abort, Step 1.1);
    - **Undo all** restores the original timeline file;
+   - **correcting a step** (Tightened to 0.4 s) redoes only that step: the pauses are 0.4 s, the
+     other changes unchanged;
    - **the video itself**: render the result and read the rendered file with `gst-discoverer`:
      its duration is the timeline's, within a frame.
 3. **Live, with the agents** (`system/ai/suite`): tasks "cut the ums, tighten it and make the

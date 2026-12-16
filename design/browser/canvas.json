@@ -244,16 +244,44 @@
       "h": 844,
       "title": "Stopped"
     },
+    "EditHeard.dc.html": {
+      "x": 0,
+      "y": 9550,
+      "w": 390,
+      "h": 844,
+      "title": "What you said, misheard: fix it in place"
+    },
+    "EditStep.dc.html": {
+      "x": 510,
+      "y": 9550,
+      "w": 390,
+      "h": 844,
+      "title": "A step he took: change it, he goes on from there"
+    },
+    "Corrected.dc.html": {
+      "x": 1020,
+      "y": 9550,
+      "w": 390,
+      "h": 844,
+      "title": "Going on with your correction"
+    },
+    "EditFact.dc.html": {
+      "x": 1530,
+      "y": 9550,
+      "w": 390,
+      "h": 844,
+      "title": "A fact he got wrong"
+    },
     "DesktopPane.dc.html": {
       "x": 0,
-      "y": 9493,
+      "y": 11010,
       "w": 1440,
       "h": 900,
       "title": "The pane docked in the window"
     },
     "DesktopDriving.dc.html": {
       "x": 1560,
-      "y": 9493,
+      "y": 11010,
       "w": 1440,
       "h": 900,
       "title": "Carlos at work on the desktop"
@@ -294,6 +322,10 @@
     "TellHim.dc.html",
     "WorkDone.dc.html",
     "Stopped.dc.html",
+    "EditHeard.dc.html",
+    "EditStep.dc.html",
+    "Corrected.dc.html",
+    "EditFact.dc.html",
     "DesktopPane.dc.html",
     "DesktopDriving.dc.html"
   ],
@@ -583,7 +615,7 @@
     "band-6": {
       "x": 0,
       "y": 9254,
-      "text": "On the desktop · Dec 16",
+      "text": "Correcting him · Dec 16",
       "kind": "title1",
       "maxW": 1600
     },
@@ -591,17 +623,54 @@
       "x": 0,
       "y": 9334,
       "w": 900,
+      "text": "Every line of the face can be edited, the person's words and Carlos's own: tapping a line makes it a field with the keyboard up, and what depends on it is marked to be redone. What the person said is fixed in place when the voice misheard it, and the task runs again from it. A step's line (what he picked, what he found, the numbers he used) is corrected the same way, and he goes on from there: the steps after it are undone and redone with the corrected line, the steps before it stay. A corrected line keeps a small YOU mark for the rest of the task, so the end says which parts were the person's. It is faster than asking him to fix something, and it leaves no doubt about what was meant."
+    },
+    "EditHeard": {
+      "x": 0,
+      "y": 10424,
+      "w": 390,
+      "text": "The voice heard “Lago”; the person taps You said, the line becomes a field with the keyboard up, and they type Largo. The line under it will be redone. Run it again is the solid block; Cancel leaves the task as it was."
+    },
+    "EditStep": {
+      "x": 510,
+      "y": 10424,
+      "w": 390,
+      "text": "He picked 20:00 on the terrace; the person taps Picked and writes 21:15, inside. Book, after it, is marked to be redone; what he checked before stays. Go on from here is the solid block."
+    },
+    "Corrected": {
+      "x": 1020,
+      "y": 10424,
+      "w": 390,
+      "text": "The booking redone from the corrected line: the time and the place carry the YOU mark, and the note says what he did with the change (checked it was still free). The site's own confirmation follows as always."
+    },
+    "EditFact": {
+      "x": 1530,
+      "y": 10424,
+      "w": 390,
+      "text": "An answer about the page can be corrected too: the person removes the risoto's price he misread, and what he would do next is marked to be redone from the corrected fact."
+    },
+    "band-7": {
+      "x": 0,
+      "y": 10771,
+      "text": "On the desktop · Dec 16",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-7-note": {
+      "x": 0,
+      "y": 10851,
+      "w": 900,
       "text": "At the desktop's size the tools pane docks at the window's right instead of covering the page, opened from the wrench in the address or the title bar's tab mark, and stays while the person works in the page. Carlos at work keeps the edge and the strip along the window's foot."
     },
     "DesktopPane": {
       "x": 0,
-      "y": 10423,
+      "y": 11940,
       "w": 620,
       "text": "The tab strip marks the tab whose site has tools with the wrench; the address says 3 tools in the solid mark. The pane is the phone's, docked: the same tools, what ran, and Ask Carlos at its foot. The page narrows beside it."
     },
     "DesktopDriving": {
       "x": 1560,
-      "y": 10423,
+      "y": 11940,
       "w": 620,
       "text": "The window's edge in the ground's colour, the Carlos tag on the field he is setting, and the strip along the window's foot with Pause, Take over and Stop."
     }

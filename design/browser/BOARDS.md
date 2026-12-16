@@ -66,6 +66,15 @@ When Carlos operates the phone, the person sees it happen and stays in charge. T
 - WorkDone: Done: what happened, and who did what
 - Stopped: Stopped
 
+## Correcting him · Dec 16
+
+Every line of the face can be edited, the person's words and Carlos's own: tapping a line makes it a field with the keyboard up, and what depends on it is marked to be redone. What the person said is fixed in place when the voice misheard it, and the task runs again from it. A step's line (what he picked, what he found, the numbers he used) is corrected the same way, and he goes on from there: the steps after it are undone and redone with the corrected line, the steps before it stay. A corrected line keeps a small YOU mark for the rest of the task, so the end says which parts were the person's. It is faster than asking him to fix something, and it leaves no doubt about what was meant.
+
+- EditHeard: What you said, misheard: fix it in place
+- EditStep: A step he took: change it, he goes on from there
+- Corrected: Going on with your correction
+- EditFact: A fact he got wrong
+
 ## On the desktop · Dec 16
 
 At the desktop's size the tools pane docks at the window's right instead of covering the page, opened from the wrench in the address or the title bar's tab mark, and stays while the person works in the page. Carlos at work keeps the edge and the strip along the window's foot.

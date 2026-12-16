@@ -169,6 +169,13 @@ const css = `
 .cf-lines { display: grid; grid-template-columns: 108px 1fr; gap: 14px 12px; margin: 24px 0 0; align-items: baseline; }
 .cf-lines dd { margin: 0; min-width: 0; font: 400 16px/1.4 var(--font); }
 .cf-lines dd.pending { color: var(--text2); }
+.cf-lines dd.edit { margin: -10px 0; padding: 9px 12px; background: var(--field); box-shadow: inset 0 -2px 0 var(--text); }
+.cf-lines dd.redo { color: var(--text2); }
+.caret { display: inline-block; width: 2px; height: 19px; margin-left: 1px; vertical-align: -4px; background: var(--text); }
+.mine { display: inline-block; margin-left: 8px; padding: 2px 6px; vertical-align: 1px; background: var(--text); color: var(--ground); font: 600 11px/1.2 var(--font); letter-spacing: 0.06em; text-transform: uppercase; }
+.redoword { display: block; margin-top: 2px; font: var(--type-caption); color: var(--text2); }
+.cface.typing { bottom: 292px; }
+.cface.typing .cf-acts { padding-bottom: 10px; }
 .cf-note { margin: 18px 0 0; font: var(--type-caption); color: var(--text2); }
 .cf-level { display: flex; align-items: center; gap: 3px; height: 44px; margin: 20px 0 0; }
 .cf-level i { width: 4px; flex: none; background: var(--text); }
@@ -326,7 +333,13 @@ const backTo = (what) => `<div class="back">${icon("left", 16)}${what}</div>`;
 
 // Carlos's face, the site in its eyebrow.
 const level = () => `<div class="cf-level">${[10, 20, 30, 44, 32, 20, 38, 44, 36, 22, 30, 42, 26, 14, 34, 44, 28, 16, 24, 36, 22, 12].map((h) => `<i style="height:${h}px"></i>`).join("")}</div>`;
-const cfLines = (rows) => `<dl class="cf-lines">${rows.map(([k, v, o = {}]) => `<dt class="eyebrow">${k}</dt><dd${o.pending ? ' class="pending"' : ""}>${v}</dd>`).join("")}</dl>`;
+// A line of the face: `pending` dims it, `edit` makes it a field with the caret, `redo` marks a step
+// that will be redone after an edit above it, `yours` marks a line the person corrected.
+const cfLines = (rows) => `<dl class="cf-lines">${rows.map(([k, v, o = {}]) => {
+  const cls = [o.pending ? "pending" : "", o.edit ? "edit" : "", o.redo ? "redo" : ""].filter(Boolean).join(" ");
+  const tail = o.edit ? '<span class="caret"></span>' : o.yours ? '<span class="mine">you</span>' : o.redo ? '<span class="redoword">redone after your change</span>' : "";
+  return `<dt class="eyebrow">${k}</dt><dd${cls ? ` class="${cls}"` : ""}>${v}${tail}</dd>`;
+}).join("")}</dl>`;
 const acts = (items) => `<div class="cf-acts">${items.map(([l, o = {}]) => `<span class="cf-act${o.commit ? " commit" : ""}">${l}</span>`).join("")}</div>`;
 const face = ({ where = "", title, body = "", foot = "", cls = "" }) => `<div class="cface${cls ? ` ${cls}` : ""}"><div><div class="eyebrow">Carlos${where ? ` · ${where}` : ""}</div><div class="cf-hi">${title}</div>${body}</div>${foot}</div>`;
 
@@ -421,6 +434,12 @@ const tellBoard = `<div class="phone">${sbWhite}${largoWeb({ times: true })}<div
 const doneBoard = `<div class="phone">${sbWhite}${largoWeb({ times: true })}${addr()}${face({ where: LARGO, title: "Booked: tomorrow, 21:15, terrace", body: cfLines([["Checked", "3 free tables"], ["You changed", "the time to 21:15"], ["You added", "only the terrace"], ["Booked", "table for 2 · LG-4471"], ["Sent by", "largo.rio, an SMS to your number"]]), foot: acts([["Open the booking"]]) })}${nav}</div>`;
 const stoppedBoard = `<div class="phone">${sbWhite}${largoWeb({ times: true })}${addr()}${face({ where: LARGO, title: "Stopped", body: `${cfLines([["Done", "checked tomorrow: 3 free tables"], ["Not done", "nothing was booked"]])}<div class="cf-note">The page stays where Carlos left it.</div>`, foot: acts([["Start again"]]) })}${nav}</div>`;
 
+// Correcting him: any line of the face is editable; he goes on from the corrected line.
+const editHeardBoard = `<div class="phone">${sbWhite}${largoWeb()}${face({ where: LARGO, title: "No place called Lago nearby", cls: "typing", body: `${cfLines([["You said", "“book us a table at Largo tomorrow around eight”", { edit: true }], ["Looked for", "“Lago” in your places and nearby", { redo: true }]])}` , foot: acts([["Cancel"], ["Run it again", { commit: true }]]) })}${keyboard}${navbar({ keyboard: true })}</div>`;
+const editStepBoard = `<div class="phone">${sbWhite}${largoWeb({ times: true })}${face({ where: LARGO, title: "A table for 2 tomorrow", cls: "typing", body: cfLines([["You said", "“book us a table at Largo tomorrow around eight”"], ["Checked", "19:30, 20:00 on the terrace, 21:15"], ["Picked", "21:15, inside", { edit: true }], ["Book", "waiting for you", { redo: true }]]), foot: acts([["Cancel"], ["Go on from here", { commit: true }]]) })}${keyboard}${navbar({ keyboard: true })}</div>`;
+const correctedBoard = `<div class="phone">${sbWhite}${largoWeb({ times: true })}${addr()}${face({ where: LARGO, title: "Book a table?", body: `${cfLines([["From", "largo.rio, not carlOS"], ["When", "Tomorrow, 17 Dec · 21:15", { yours: true }], ["Where", "Inside · 2 people", { yours: true }], ["Name", "Alan Carlos"], ["Phone", "+55 21 99876-5432"]])}<div class="cf-note">You picked 21:15 inside; Carlos checked it was still free and redid the booking with it.</div>`, foot: acts([["Change"], ["Allow", { commit: true }]]) })}${nav}</div>`;
+const editFactBoard = `<div class="phone">${sbWhite}${largoWeb()}${addr()}${face({ where: LARGO, title: "Two vegetarian mains today", cls: "typing", body: cfLines([["You asked", "“is there anything vegetarian today?”"], ["Found", "Moqueca de banana-da-terra, R$ 68<br>Risoto de palmito", { edit: true }], ["Then", "a table for two, if you want one", { redo: true }]]), foot: acts([["Cancel"], ["Go on from here", { commit: true }]]) })}${keyboard}${navbar({ keyboard: true })}</div>`;
+
 // The site's permission and its history.
 const settingsPage = (title, cap, body) => `<div class="phone"><div class="screen">${sb}<div style="padding:4px 16px 0"><div class="row" style="gap:10px">${icon("left", 20)}<span class="eyebrow">largo.rio</span></div><div style="margin-top:8px;font:300 34px/1.15 var(--font);letter-spacing:-0.01em">${title}</div><div class="caption" style="margin:8px 0 6px;font-size:15px;line-height:1.4">${cap}</div></div>${body}</div>${nav}</div>`;
 const radio = (on, nm, sub) => `<div class="lrow"><span style="width:20px;height:20px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 ${on ? 6 : 2}px var(--text)"></span><div class="grow"><div class="nm">${nm}</div><div class="sub">${sub}</div></div></div>`;
@@ -493,6 +512,12 @@ export default (tokensCss) => {
         B("TellHim.dc.html", "Telling him something while paused", tellBoard, "Holding the mustache while paused raises the face half way, over the paused page: the task as it stands, and what is being added, as it is heard."),
         B("WorkDone.dc.html", "Done: what happened, and who did what", doneBoard, "The end says what was done and by whom: what he checked, what the person changed (the time), what the person added (only the terrace), the booking with its code, and that the site sent an SMS."),
         B("Stopped.dc.html", "Stopped", stoppedBoard, "Stop ends at once: what was done (checked) and what was not (nothing booked), the page left where he was, and Start again."),
+      ] },
+      { title: "Correcting him", date: "Dec 16", note: "Every line of the face can be edited, the person's words and Carlos's own: tapping a line makes it a field with the keyboard up, and what depends on it is marked to be redone. What the person said is fixed in place when the voice misheard it, and the task runs again from it. A step's line (what he picked, what he found, the numbers he used) is corrected the same way, and he goes on from there: the steps after it are undone and redone with the corrected line, the steps before it stay. A corrected line keeps a small YOU mark for the rest of the task, so the end says which parts were the person's. It is faster than asking him to fix something, and it leaves no doubt about what was meant.", boards: [
+        B("EditHeard.dc.html", "What you said, misheard: fix it in place", editHeardBoard, "The voice heard “Lago”; the person taps You said, the line becomes a field with the keyboard up, and they type Largo. The line under it will be redone. Run it again is the solid block; Cancel leaves the task as it was."),
+        B("EditStep.dc.html", "A step he took: change it, he goes on from there", editStepBoard, "He picked 20:00 on the terrace; the person taps Picked and writes 21:15, inside. Book, after it, is marked to be redone; what he checked before stays. Go on from here is the solid block."),
+        B("Corrected.dc.html", "Going on with your correction", correctedBoard, "The booking redone from the corrected line: the time and the place carry the YOU mark, and the note says what he did with the change (checked it was still free). The site's own confirmation follows as always."),
+        B("EditFact.dc.html", "A fact he got wrong", editFactBoard, "An answer about the page can be corrected too: the person removes the risoto's price he misread, and what he would do next is marked to be redone from the corrected fact."),
       ] },
       { title: "On the desktop", date: "Dec 16", note: "At the desktop's size the tools pane docks at the window's right instead of covering the page, opened from the wrench in the address or the title bar's tab mark, and stays while the person works in the page. Carlos at work keeps the edge and the strip along the window's foot.", boards: [
         B("DesktopPane.dc.html", "The pane docked in the window", desktopPaneBoard, "The tab strip marks the tab whose site has tools with the wrench; the address says 3 tools in the solid mark. The pane is the phone's, docked: the same tools, what ran, and Ask Carlos at its foot. The page narrows beside it.", D),

@@ -34,6 +34,7 @@ Holding the mustache over Video gives Carlos the open project: its length, its b
 - TakeOver: 5 · You have the editor
 - Music: 6 · Step 3: the music under the voice
 - EditDone: 7 · Done: 0:48 → 0:45
+- Correct: Correcting one step
 - Undone: Undo all
 - Delete: The one thing that asks: delete
 

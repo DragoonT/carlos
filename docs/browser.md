@@ -93,6 +93,22 @@ person sees it happen and stays in charge:
   from the app or site; behind the lock nothing personal runs.
 - **The end**: the face says what was done, step by step, and where (the site, the app).
 
+## Correcting him
+
+Every line of Carlos's face can be edited, the person's words and his own, which is faster than
+asking him to fix something and leaves no doubt about what was meant (`design/browser`, Correcting
+him):
+
+- **What the person said**, when the voice misheard it ("Lago" for "Largo"): tapping the line makes
+  it a field, and the task runs again from the corrected words.
+- **A step's line**: what he picked, what he found, the numbers he used. Corrected, it becomes the
+  fact he goes on from: the steps after it are undone (where they can be) and redone with it; the
+  steps before it stay. A step that cannot be undone (a message sent, a booking made) is named, not
+  silently redone.
+- **A corrected line keeps a YOU mark** for the rest of the task, and the end says which parts were
+  the person's.
+- In Video, correcting a step of the end redoes only that step from the project's history.
+
 ## To build after the boards
 
 The steps, with what exists today and the end tests, are `docs/tools-ux-plan.md`.

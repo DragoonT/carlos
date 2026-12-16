@@ -194,6 +194,18 @@ const css = `
 .cf-lines { display: grid; grid-template-columns: 108px 1fr; gap: 14px 12px; margin: 22px 0 0; align-items: baseline; }
 .cf-lines dd { margin: 0; min-width: 0; font: 400 16px/1.4 var(--font); }
 .cf-lines dd.pending { color: var(--text2); }
+.cf-lines dd.edit { margin: -10px 0; padding: 9px 12px; background: var(--field); box-shadow: inset 0 -2px 0 var(--text); }
+.cf-lines dd.redo { color: var(--text2); }
+.caret { display: inline-block; width: 2px; height: 19px; margin-left: 1px; vertical-align: -4px; background: var(--text); }
+.mine { display: inline-block; margin-left: 8px; padding: 2px 6px; vertical-align: 1px; background: var(--text); color: var(--ground); font: 600 11px/1.2 var(--font); letter-spacing: 0.06em; text-transform: uppercase; }
+.redoword { display: block; margin-top: 2px; font: var(--type-caption); color: var(--text2); }
+.cface.typing { bottom: 292px; }
+.kb { position: absolute; left: 0; right: 0; bottom: 0; z-index: 29; height: 292px; padding: 10px 4px calc(8px + var(--navbar-clear)); background: var(--bar); display: grid; grid-template-rows: repeat(4, 1fr); gap: 7px; }
+.kb .kr { display: flex; gap: 4px; }
+.kb .kr.in { padding: 0 5%; }
+.kb .k { flex: 1; display: grid; place-items: center; background: var(--surface); font: 400 19px/1 var(--font); }
+.kb .k.w { flex: 1.5; font-size: 13px; }
+.kb .k.sp { flex: 5; font-size: 14px; }
 .cf-note { margin: 18px 0 0; font: var(--type-caption); color: var(--text2); }
 .cf-level { display: flex; align-items: center; gap: 3px; height: 40px; margin: 18px 0 0; }
 .cf-level i { width: 4px; flex: none; background: var(--text); }
@@ -283,7 +295,14 @@ const videoAsk = askBox(["Cut the ums and tighten the pauses", "Make it under 45
 
 // Carlos.
 const level = () => `<div class="cf-level">${[10, 20, 30, 40, 32, 20, 38, 40, 36, 22, 30, 40, 26, 14, 34, 40, 28, 16, 24, 36, 22, 12].map((h) => `<i style="height:${h}px"></i>`).join("")}</div>`;
-const cfLines = (rows) => `<dl class="cf-lines">${rows.map(([k, v, o = {}]) => `<dt class="eyebrow">${k}</dt><dd${o.pending ? ' class="pending"' : ""}>${v}</dd>`).join("")}</dl>`;
+// A line of the face: `pending` dims it, `edit` makes it a field with the caret (Correcting him,
+// design/browser), `redo` marks a step redone after an edit, `yours` a line the person corrected.
+const cfLines = (rows) => `<dl class="cf-lines">${rows.map(([k, v, o = {}]) => {
+  const cls = [o.pending ? "pending" : "", o.edit ? "edit" : "", o.redo ? "redo" : ""].filter(Boolean).join(" ");
+  const tail = o.edit ? '<span class="caret"></span>' : o.yours ? '<span class="mine">you</span>' : o.redo ? '<span class="redoword">redone after your change</span>' : "";
+  return `<dt class="eyebrow">${k}</dt><dd${cls ? ` class="${cls}"` : ""}>${v}${tail}</dd>`;
+}).join("")}</dl>`;
+const keyboard = `<div class="kb">${["qwertyuiop", "asdfghjkl", "zxcvbnm"].map((r, i) => `<div class="kr${i === 1 ? " in" : ""}">${i === 2 ? '<span class="k w">shift</span>' : ""}${[...r].map((k) => `<span class="k">${k}</span>`).join("")}${i === 2 ? '<span class="k w">del</span>' : ""}</div>`).join("")}<div class="kr"><span class="k w">?123</span><span class="k">,</span><span class="k sp">space</span><span class="k">.</span><span class="k w">done</span></div></div>`;
 const acts = (items) => `<div class="cf-acts">${items.map(([l, o = {}]) => `<span class="cf-act${o.commit ? " commit" : ""}">${l}</span>`).join("")}</div>`;
 const face = ({ title, body = "", foot = "", cls = "" }) => `<div class="cface${cls ? ` ${cls}` : ""}"><div><div class="eyebrow">Carlos · Video</div><div class="cf-hi">${title}</div>${body}</div>${foot}</div>`;
 const strip = ({ now, sub, actions }) => `<div class="strip"><div class="eyebrow">Carlos · Video · Dead zones between nav links</div><div class="now">${now}</div><div class="sub">${sub}</div><div class="acts">${actions}</div></div>`;
@@ -330,6 +349,8 @@ const editDoneBoard = `<div class="phone">${editorTop({ sub: "0:45 · 9:16 · sa
 const undoneBoard = `<div class="phone">${editorTop()}${face({ title: "Back to 0:48", body: `${cfLines([["Undone", "Carlos's 3 changes"], ["Kept", "your trim of Result, and your cut at 0:39"]])}<div class="cf-note">Undo all takes back only what Carlos did in this task. Redo brings it back.</div>`, foot: acts([["Redo"]]) })}${nav}</div>`;
 const deleteBoard = `<div class="phone">${sb}<div class="pivots"><span class="on">projects</span><span>templates</span></div>${face({ title: "Delete “Studio tour”?", body: `${cfLines([["You said", "“delete the old studio tour”"], ["Project", "Studio tour · 2:14 · 16:9"], ["Kept", "its export in Videos, 12 Dec"]])}<div class="cf-note">Deleting can't be undone. The exported video stays in Videos.</div>`, foot: acts([["Cancel"], ["Delete", { commit: true }]]) })}${nav}</div>`;
 
+const correctBoard = `<div class="phone">${editorTop({ sub: "0:45 · 9:16 · saved just now", time: "0:00 / 0:45" })}${face({ title: "0:48 → 0:45", cls: "typing", body: cfLines([["Removed", "“um”, “so” at 0:11"], ["Tightened", "3 pauses, each to 0.4 s", { edit: true }], ["You trimmed", "Result's end, 0.6 s"], ["Music", "−12 dB while you speak"]]), foot: acts([["Cancel"], ["Redo this step", { commit: true }]]) })}${keyboard}${navbar({ keyboard: true })}</div>`;
+
 // The desktop.
 const dtaskbar = `<div class="dbar"><span class="ti">${icon("navMustache", 26)}</span><span class="ti">${icon("globe", 22)}</span><span class="ti on">${icon("play", 20)}</span><span class="ti">${icon("folder", 22)}</span><span class="clock">14:31<br>16/12/2026</span></div>`;
 const desktopBoard = (carlos) => `<div class="desk"><div class="dtitle"><span class="appm">${icon("play", 12)}</span>Video<div class="dcap"><span>${ic("min", 14)}</span><span>${icon("x", 14)}</span></div></div><div class="dhead"><div class="grow"><div style="font:300 22px/1.2 var(--font)">Dead zones between nav links</div><div class="caption">${carlos ? "0:45 · 9:16 · Carlos is editing" : "0:48 · 9:16 · saved just now"}</div></div><span class="export">${icon("download", 16)}Export</span></div><div class="dbody"><div class="dwords">${words(BEATS.map((b) => (b.h === "HTML" ? { ...b, p: `<span class="${carlos ? "carlosmark" : "cut"}">um, so</span> the markup is plain: a list with one link per item.` } : b)))}</div><div class="dstage">${stage()}</div><div class="dtl">${timeline({ carlos, playhead: 365 })}</div>${carlos ? `<div class="driven"></div>` : ""}</div>${tpane(carlos ? `<div class="peye">Carlos is working</div><div class="ptitle">Step 2 of 3</div><div class="pcap">Tightening pauses longer than 0.6 s</div><div style="margin-top:14px">${[["Done", "Removed “um”, “so” at 0:11"], ["Now", "Pause at 0:19, 0.8 s → 0.25 s"], ["Next", "Music under the voice"]].map(([k, v]) => `<div class="rrow"><span class="k">${k}</span><span>${v}</span></div>`).join("")}</div>` : videoPaneInner, { docked: true, foot: carlos ? `<div class="pfoot"><span class="word">${ic("pause", 16)}&nbsp;Pause</span><span class="word">${ic("hand", 16)}&nbsp;Take over</span><span class="solid">Stop</span></div>` : videoAsk })}${dtaskbar}</div>`;
@@ -363,6 +384,7 @@ export default (tokensCss) => {
         B("TakeOver.dc.html", "5 · You have the editor", takeoverBoard, "Take over: the person drags Result's end handle. The strip says Carlos waits and will read the change, so the end of the task names it."),
         B("Music.dc.html", "6 · Step 3: the music under the voice", musicBoard, "After Continue, step 3 on the timeline at 0:41: the music bed framed in amber, its wave lowered where the person speaks and back up between sentences. The person's own trim is named at the end, read when they gave the editor back."),
         B("EditDone.dc.html", "7 · Done: 0:48 → 0:45", editDoneBoard, "The end, low on the screen so the video stays in view: the result in the person's terms, the length before and after, each change on its line with the person's own trim among them. Undo all takes back Carlos's steps of this task only; Keep is the solid block."),
+        B("Correct.dc.html", "Correcting one step", correctBoard, "Any line of the end can be edited (Correcting him, design/browser): the person changes Tightened to keep 0.4 s, and Redo this step redoes only that step from the history; the other changes stay as they are, and the line keeps a YOU mark."),
         B("Undone.dc.html", "Undo all", undoneBoard, "After Undo all: back to 0:48, Carlos's three changes undone, the person's own trim and cut kept. Redo brings them back."),
         B("Delete.dc.html", "The one thing that asks: delete", deleteBoard, "Deleting a project can't be undone, so it is the one tool that asks, in Carlos's confirmation: the project, what is kept (its export in Videos), and Delete as the solid block."),
       ] },

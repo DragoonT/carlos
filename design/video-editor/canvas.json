@@ -132,15 +132,22 @@
       "h": 844,
       "title": "7 · Done: 0:48 → 0:45"
     },
-    "Undone.dc.html": {
+    "Correct.dc.html": {
       "x": 3570,
+      "y": 3330,
+      "w": 390,
+      "h": 844,
+      "title": "Correcting one step"
+    },
+    "Undone.dc.html": {
+      "x": 4080,
       "y": 3330,
       "w": 390,
       "h": 844,
       "title": "Undo all"
     },
     "Delete.dc.html": {
-      "x": 4080,
+      "x": 4590,
       "y": 3330,
       "w": 390,
       "h": 844,
@@ -180,6 +187,7 @@
     "TakeOver.dc.html",
     "Music.dc.html",
     "EditDone.dc.html",
+    "Correct.dc.html",
     "Undone.dc.html",
     "Delete.dc.html",
     "Desktop.dc.html",
@@ -333,14 +341,20 @@
       "w": 390,
       "text": "The end, low on the screen so the video stays in view: the result in the person's terms, the length before and after, each change on its line with the person's own trim among them. Undo all takes back Carlos's steps of this task only; Keep is the solid block."
     },
-    "Undone": {
+    "Correct": {
       "x": 3570,
+      "y": 4204,
+      "w": 390,
+      "text": "Any line of the end can be edited (Correcting him, design/browser): the person changes Tightened to keep 0.4 s, and Redo this step redoes only that step from the history; the other changes stay as they are, and the line keeps a YOU mark."
+    },
+    "Undone": {
+      "x": 4080,
       "y": 4204,
       "w": 390,
       "text": "After Undo all: back to 0:48, Carlos's three changes undone, the person's own trim and cut kept. Redo brings them back."
     },
     "Delete": {
-      "x": 4080,
+      "x": 4590,
       "y": 4204,
       "w": 390,
       "text": "Deleting a project can't be undone, so it is the one tool that asks, in Carlos's confirmation: the project, what is kept (its export in Videos), and Delete as the solid block."
