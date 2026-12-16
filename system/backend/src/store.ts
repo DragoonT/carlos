@@ -17,6 +17,7 @@ import { sha256, verifySignature } from "./signature.ts";
 import type {
   AdapterCode,
   App,
+  AppAction,
   AppAdapter,
   AppIcon,
   AppTest,
@@ -301,6 +302,8 @@ const adapterOf = (value: unknown): AppAdapter | null => {
   };
 };
 
+const ACTION_NAME = /^[A-Za-z0-9_.-]{1,128}$/;
+const ACTIONS_MAX = 20;
 const GAME_PLAYERS = new Set(["1", "2", "2-4", "online", "daily"]);
 const GAME_CONTROLS = new Set(["touch", "keyboard", "controller"]);
 
@@ -336,6 +339,24 @@ const gameOf = (value: unknown): Game | null => {
     ...(fair === "winnable" || fair === "no-guess" ? { fair } : {}),
     ...(preview === undefined ? {} : { preview }),
   };
+};
+
+/** An app's actions block when the record names one: names and one-line descriptions; null when it is not valid. */
+const actionsOf = (value: unknown): AppAction[] | null => {
+  if (!Array.isArray(value) || value.length > ACTIONS_MAX) return null;
+  const actions: AppAction[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    const item = recordOf(entry);
+    if (item === null) return null;
+    const name = textOf(item["name"]);
+    const description = textOf(item["description"]);
+    if (!ACTION_NAME.test(name) || seen.has(name)) return null;
+    if (description.trim().length === 0 || description.length > 200) return null;
+    seen.add(name);
+    actions.push({ name, description });
+  }
+  return actions;
 };
 
 /** The system theme a look suggests: an id, or "" for none (a look draws in whichever is chosen). */
@@ -503,6 +524,7 @@ const appOf = (value: unknown): App | null => {
   const keyboard = keyboardOf(item["keyboard"], kind as App["kind"]);
   if (kind === "keyboard" && keyboard === null) return null;
   const game = gameOf(item["game"]);
+  const actions = actionsOf(item["actions"]);
   const version = textOf(item["version"]).slice(0, 40);
   if ((kind === "lockscreen" || kind === "home" || kind === "keyboard") && version.length === 0) return null;
   const api = bundled(kind as App["kind"]) ? Math.max(API_FLOOR, positiveIntOf(item["api"]) ?? 1) : undefined;
@@ -517,6 +539,7 @@ const appOf = (value: unknown): App | null => {
     color: colorOf(item["color"]),
     categories: categoriesOf(item["categories"]),
     ...(game === null ? {} : { game }),
+    ...(actions === null ? {} : { actions }),
     layouts: layoutsOf(item["layouts"]),
     entry,
     window: windowOf(item["window"]),
@@ -634,6 +657,7 @@ const copyApp = (app: App): App => ({
   icon: { ...app.icon },
   categories: [...app.categories],
   ...(app.game === undefined ? {} : { game: { ...app.game, controls: [...app.game.controls], ...(app.game.preview === undefined ? {} : { preview: { replays: [...app.game.preview.replays] } }) } }),
+  ...(app.actions === undefined ? {} : { actions: app.actions.map((action) => ({ ...action })) }),
   layouts: [...app.layouts],
   window: app.window === null ? null : { ...app.window },
   adapter: app.adapter === null ? null : { ...app.adapter },
@@ -664,6 +688,7 @@ const copyApps = (apps: Installed[]): Installed[] =>
     icon: { ...app.icon },
     categories: [...app.categories],
     ...(app.game === undefined ? {} : { game: { ...app.game, controls: [...app.game.controls], ...(app.game.preview === undefined ? {} : { preview: { replays: [...app.game.preview.replays] } }) } }),
+    ...(app.actions === undefined ? {} : { actions: app.actions.map((action) => ({ ...action })) }),
     layouts: [...app.layouts],
     window: app.window === null ? null : { ...app.window },
     adapter: app.adapter === null ? null : { ...app.adapter },

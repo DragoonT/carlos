@@ -341,6 +341,46 @@ describe("store catalogue", () => {
     });
   });
 
+  it("carries an app's actions block when the record names one, and leaves it off the rest", async () => {
+    await withStore(async (harness) => {
+      const actions = [
+        { name: "find_person", description: "Find a person by name, number or email" },
+        { name: "add_person", description: "Add a person to the contacts" },
+      ];
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ id: "people", actions }), lightRecord({ id: "notes" })]));
+      const apps = (await (await harness.store()).catalogue(false)).apps;
+      assert.deepEqual(apps.find((app) => app.id === "people")?.actions, actions);
+      assert.equal(apps.find((app) => app.id === "notes")?.actions, undefined);
+    });
+  });
+
+  it("drops an actions block that does not fit", async () => {
+    const tooMany = Array.from({ length: 21 }, (_, index) => ({ name: `tool_${index}`, description: "A tool" }));
+    const cases: unknown[] = [
+      null,
+      "find_person",
+      { name: "find_person", description: "Find a person" },
+      tooMany,
+      [{ name: "has space", description: "A tool" }],
+      [{ name: "a".repeat(129), description: "A tool" }],
+      [{ name: "find_person", description: "" }],
+      [{ name: "find_person", description: "   " }],
+      [{ name: "find_person", description: "a".repeat(201) }],
+      [{ name: "find_person", description: 7 }],
+      [{ name: "find_person", description: "One" }, { name: "find_person", description: "Two" }],
+      [null],
+    ];
+    await withStore(async (harness) => {
+      harness.bodies.set(
+        CATALOGUE_URL,
+        catalogueBody(cases.map((actions, index) => lightRecord({ id: `bad-${index}`, actions }))),
+      );
+      const apps = (await (await harness.store()).catalogue(false)).apps;
+      assert.equal(apps.length, cases.length);
+      for (const app of apps) assert.equal(app.actions, undefined, app.id);
+    });
+  });
+
   it("fetches, validates, drops bad rows and caches for an hour with its base", async () => {
     await withStore(async (harness) => {
       harness.bodies.set(

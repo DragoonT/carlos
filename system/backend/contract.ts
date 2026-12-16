@@ -759,6 +759,14 @@ export interface Game {
   preview?: GamePreview;
 }
 
+/** One action an app's page registers as a WebMCP tool, declared in its record. */
+export interface AppAction {
+  /** 1 to 128 characters of A-Z a-z 0-9 _ - . */
+  name: string;
+  /** One line; at most 200 characters. */
+  description: string;
+}
+
 /** Every app carlOS knows, whatever its kind: the shell's own, a site, a PWA, a Light app. */
 export interface App {
   /** [a-z0-9-]{1,40} */
@@ -774,6 +782,8 @@ export interface App {
   categories: string[];
   /** A game's block, when its record names one; absent for everything else. */
   game?: Game;
+  /** The actions its page registers as WebMCP tools, when its record declares them; absent otherwise. */
+  actions?: AppAction[];
   /** The screens it suits. */
   layouts: ("phone" | "desktop")[];
   /** site, pwa: its https URL. light: its bundle's index, an https URL or a path relative to the catalogue's base. shell: "". */

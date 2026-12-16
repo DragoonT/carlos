@@ -32,6 +32,9 @@ NEEDS = ("camera", "modem", "touch", "keyboard")
 GAME_PLAYERS = ("1", "2", "2-4", "online", "daily")
 GAME_CONTROLS = ("touch", "keyboard", "controller")
 GAME_FAIR = ("winnable", "no-guess")
+ACTION_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
+ACTIONS_MAX = 20
+ACTION_DESCRIPTION_MAX = 200
 KNOWN_USES = (
     "camera",
     "microphone",
@@ -335,6 +338,26 @@ def game_of(value):
     return record
 
 
+def actions_of(value):
+    """An app's actions block: WebMCP tool names and one-line descriptions; None when it does not fit."""
+    if not isinstance(value, list) or len(value) > ACTIONS_MAX:
+        return None
+    actions = []
+    seen = set()
+    for item in value:
+        if not isinstance(item, dict):
+            return None
+        name = item.get("name")
+        description = item.get("description")
+        if not isinstance(name, str) or ACTION_NAME.fullmatch(name) is None or name in seen:
+            return None
+        if not isinstance(description, str) or description.strip() == "" or len(description) > ACTION_DESCRIPTION_MAX:
+            return None
+        seen.add(name)
+        actions.append({"name": name, "description": description})
+    return actions
+
+
 def tested_of(value):
     if not isinstance(value, list):
         return []
@@ -518,6 +541,11 @@ def app_of(raw, where, write=True):
         game = game_of(item.get("game"))
         if game is None:
             refuse("game")
+    actions = None
+    if "actions" in item:
+        actions = actions_of(item.get("actions"))
+        if actions is None:
+            refuse("actions")
     needs = None
     if "needs" in item:
         needs = needs_of(item.get("needs"))
@@ -555,6 +583,8 @@ def app_of(raw, where, write=True):
         record["keyboard"] = keyboard
     if game is not None:
         record["game"] = game
+    if actions is not None:
+        record["actions"] = actions
     if api is not None and "api" in item:
         record["api"] = api
     if system:
