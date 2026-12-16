@@ -95,6 +95,9 @@ person sees it happen and stays in charge:
 
 ## To build after the boards
 
+The steps, with what exists today and the end tests, are `docs/tools-ux-plan.md`.
+
+
 - The backend's `webmcpTools` already lists a frame's tools; the pane needs the frame in front and
   an event when its tools change (today the loop polls).
 - Running a tool by hand goes through the same `webmcpCall`, with the input checked by Light's

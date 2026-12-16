@@ -75,6 +75,9 @@ cut, the clips moved, so the pane and Carlos can show it.
 
 ## To build after the boards
 
+The steps, with what exists today and the end tests, are `docs/tools-ux-plan.md`.
+
+
 - The edit tools over Studio's core (`packages/carlos-studio`): its timeline, its transcript and
   its history already exist; each tool is a function over them with a Node test.
 - The phone layout of the editor (the creator-apps session's app; coordinate before building).
