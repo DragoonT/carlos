@@ -93,6 +93,17 @@ describe("frame tools' rule", () => {
   const riskOf = (overrides: Partial<WebMcpTool>, trusted: boolean): Tool["risk"] =>
     only(frameTools([frameTool(overrides)], recordingOptions({ trusted: () => trusted })).tools).risk;
 
+  it("follows the person's choice for an owner: ask makes even a read-only tool ask, never leaves the tools out", () => {
+    const readOnly = { readOnly: true, consequential: false, untrustedContent: false };
+    const asked = frameTools([frameTool({ owner: site, annotations: readOnly })], recordingOptions({ trusted: () => false, choice: () => "ask" }));
+    assert.equal(only(asked.tools).risk, "confirm");
+    const kept = frameTools([frameTool({ owner: site, annotations: readOnly })], recordingOptions({ trusted: () => false, choice: () => "read" }));
+    assert.equal(only(kept.tools).risk, "none");
+    const never = frameTools([frameTool({ owner: site }), frameTool({ owner: people, name: "find_person" })], recordingOptions({ trusted: () => true, choice: (owner) => (owner.kind === "site" ? "never" : "read") }));
+    assert.deepEqual(never.tools.map((tool) => tool.name), ["people__find_person"]);
+    assert.match(never.skipped[0]?.reason ?? "", /turned them off for Carlos/);
+  });
+
   it("runs a read-only tool from a site without asking", () => {
     assert.equal(riskOf({ owner: site, annotations: { readOnly: true, consequential: false, untrustedContent: false } }, false), "none");
   });

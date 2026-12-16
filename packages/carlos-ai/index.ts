@@ -5,7 +5,7 @@
 export { TOOLS, runTool, schemaProblem, toolNamed, validateInput } from "./tools.ts";
 export type { Environment, Tool, ToolInputSchema, ToolOutcome, ToolProperty, ToolRisk, ToolSchema, ToolSource, ToolType } from "./tools.ts";
 export { frameTools, mergeTools } from "./webmcp.ts";
-export type { FrameTools, FrameToolsOptions, SkippedFrameTool, WebMcpCall, WebMcpOwner, WebMcpResult, WebMcpTool } from "./webmcp.ts";
+export type { CarlosChoice, FrameTools, FrameToolsOptions, SkippedFrameTool, WebMcpCall, WebMcpOwner, WebMcpResult, WebMcpTool } from "./webmcp.ts";
 export { gate } from "./policy.ts";
 export type { Gate } from "./policy.ts";
 export { SYSTEM_PROMPT, chatModel, hostModel, pairedHostModel, toolsNow } from "./models.ts";

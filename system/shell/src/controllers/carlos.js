@@ -897,7 +897,7 @@ class Carlos extends Controller {
   /** The turn's tools, Carlos's own and those the apps' and sites' frames register with WebMCP. @returns {Promise<() => Promise<Tool[]>>} */
   async _turnTools() {
     if (this._tools !== null) return this._tools;
-    const [{ default: apps }, { turnTools }] = await Promise.all([import("./apps.js"), import("../lib/carlos-frame-tools.js")]);
+    const [{ default: apps }, { default: permissions }, { turnTools }] = await Promise.all([import("./apps.js"), import("./permissions.js"), import("../lib/carlos-frame-tools.js")]);
     this._tools = turnTools({
       call: {
         webmcpTools: () => backend().call.webmcpTools(),
@@ -905,6 +905,7 @@ class Carlos extends Controller {
       },
       isSystemApp: (id) => apps.byId(id)?.system === true,
       frontTag: () => tools.frontTag.peek(),
+      siteChoice: (origin) => permissions.carlosChoice(origin),
       log: (text) => console.warn(text),
     });
     return this._tools;

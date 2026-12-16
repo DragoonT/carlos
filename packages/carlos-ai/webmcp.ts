@@ -47,7 +47,15 @@ export interface FrameToolsOptions {
   trusted(owner: WebMcpOwner): boolean;
   /** How long a frame's tool may take before it is treated as a timeout. */
   timeoutMs?: number;
+  /**
+   * The person's choice for an owner's tools with Carlos: "read" (read-only tools run, the rest ask:
+   * the rule above), "ask" (every tool asks first) or "never" (not offered to him). "read" when absent.
+   */
+  choice?(owner: WebMcpOwner): CarlosChoice;
 }
+
+/** What the person lets Carlos do with an app's or a site's tools. */
+export type CarlosChoice = "read" | "ask" | "never";
 
 /** A frame tool left out of the list, and why. */
 export interface SkippedFrameTool {
@@ -167,6 +175,11 @@ export const frameTools = (list: WebMcpTool[], options: FrameToolsOptions): Fram
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   for (const listed of list) {
+    const choice = options.choice?.(listed.owner) ?? "read";
+    if (choice === "never") {
+      skipped.push({ name: baseName(listed), reason: "the person turned them off for Carlos" });
+      continue;
+    }
     const problem = schemaProblem(listed.inputSchema);
     if (problem !== null) {
       skipped.push({ name: baseName(listed), reason: problem });
@@ -188,7 +201,7 @@ export const frameTools = (list: WebMcpTool[], options: FrameToolsOptions): Fram
       name,
       description: presentDescription(listed, trusted),
       inputSchema: schema as Tool["inputSchema"],
-      risk: riskFor(listed, trusted),
+      risk: choice === "ask" ? "confirm" : riskFor(listed, trusted),
       personal: true,
       source,
       frame: { frame: listed.frame, name: listed.name, owner: listed.owner },

@@ -8,7 +8,7 @@
 import { TOOLS, frameTools, mergeTools } from "@carlos/ai";
 import { frontFirst } from "./tools-front.js";
 
-/** @import { Tool, WebMcpResult } from "@carlos/ai" */
+/** @import { CarlosChoice, Tool, WebMcpResult } from "@carlos/ai" */
 /** @import { WebMcpTool } from "../../../backend/contract.ts" */
 
 const LIST_TIMEOUT_MS = 2000;
@@ -24,7 +24,7 @@ const LIST_TIMEOUT_MS = 2000;
  * A function answering the turn's tools now: Carlos's own and the frames', the front frame's tools
  * first and the rest kept, the frames' left out when the backend cannot be asked (Carlos keeps his
  * own).
- * @param {{ call: FrameToolCalls, isSystemApp: (id: string) => boolean, frontTag?: () => string | null, log?: (text: string) => void }} options
+ * @param {{ call: FrameToolCalls, isSystemApp: (id: string) => boolean, frontTag?: () => string | null, siteChoice?: (origin: string) => CarlosChoice, log?: (text: string) => void }} options
  * @returns {() => Promise<Tool[]>}
  */
 export const turnTools = (options) => async () => {
@@ -41,6 +41,7 @@ export const turnTools = (options) => async () => {
   const { tools, skipped } = frameTools(frontFirst(listed, options.frontTag?.() ?? null), {
     call: (frame, name, input, timeoutMs) => options.call.webmcpCall(frame, name, input, timeoutMs),
     trusted: (owner) => owner.kind === "app" && options.isSystemApp(owner.id),
+    choice: (owner) => (owner.kind === "site" ? options.siteChoice?.(owner.origin) ?? "read" : "read"),
   });
   for (const entry of skipped) options.log?.(`carlos: left out ${entry.name}: ${entry.reason}`);
   return mergeTools(TOOLS, tools);

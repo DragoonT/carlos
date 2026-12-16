@@ -64,7 +64,7 @@ import windows from "./windows.js";
 
 /** @typedef {{ key: string, who: string, permission: string, at: number }} Recent */
 
-/** @typedef {{ granted: string[], refused: string[], scopes?: Record<string, import("../lib/permissions.js").GrantScope> }} Kept */
+/** @typedef {{ granted: string[], refused: string[], scopes?: Record<string, import("../lib/permissions.js").GrantScope>, carlos?: import("@carlos/ai").CarlosChoice }} Kept */
 
 /** @typedef {{ [origin: string]: Kept }} SitePermissions */
 
@@ -505,7 +505,30 @@ class Permissions extends Controller {
     const origin = key.slice(5);
     const all = /** @type {SitePermissions} */ (preferences.saved.value?.sitePermissions ?? {});
     const kept = keptAfter({ granted: all[origin]?.granted ?? [], refused: all[origin]?.refused ?? [] }, permission, answer);
-    await preferences.save({ sitePermissions: { ...all, [origin]: kept } });
+    await preferences.save({ sitePermissions: { ...all, [origin]: { ...all[origin], ...kept } } });
+  }
+
+  /**
+   * What the person lets Carlos do with a site's tools: "read" (the default), "ask" or "never".
+   * @param {string} origin
+   * @returns {import("@carlos/ai").CarlosChoice}
+   */
+  carlosChoice(origin) {
+    const all = /** @type {SitePermissions} */ (preferences.saved.value?.sitePermissions ?? {});
+    const choice = all[origin]?.carlos;
+    return choice === "ask" || choice === "never" ? choice : "read";
+  }
+
+  /**
+   * Keep the person's choice for a site's tools with Carlos, beside its permissions.
+   * @param {string} origin
+   * @param {import("@carlos/ai").CarlosChoice} choice
+   * @returns {Promise<void>}
+   */
+  async setCarlosChoice(origin, choice) {
+    const all = /** @type {SitePermissions} */ (preferences.saved.value?.sitePermissions ?? {});
+    const kept = all[origin] ?? { granted: [], refused: [] };
+    await preferences.save({ sitePermissions: { ...all, [origin]: { ...kept, carlos: choice } } });
   }
 }
 

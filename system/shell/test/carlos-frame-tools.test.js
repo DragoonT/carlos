@@ -76,3 +76,25 @@ test("the front frame's tools come first and the others stay", async () => {
   const frameNames = tools.slice(TOOLS.length).map((tool) => tool.name);
   assert.deepEqual(frameNames, ["two_example__two", "one_example__one", "three_example__three"]);
 });
+
+test("a site's choice for Carlos: never leaves its tools out, ask makes them ask, apps are not affected", async () => {
+  /** @type {import("@carlos/ai").WebMcpOwner} */
+  const shop = { kind: "site", id: "", origin: "https://shop.example" };
+  /** @type {import("../src/lib/carlos-frame-tools.js").FrameToolCalls} */
+  const call = {
+    webmcpTools: async () => [
+      listed({ owner: shop, name: "price", frame: "s2/f1", annotations: { readOnly: true, consequential: false, untrustedContent: false } }),
+      listed({ owner: { kind: "site", id: "", origin: "https://news.example" }, name: "headlines", frame: "s3/f1", annotations: { readOnly: true, consequential: false, untrustedContent: false } }),
+      listed({}),
+    ],
+    webmcpCall: async () => ({ status: /** @type {const} */ ("completed"), output: "\"ok\"", error: "" }),
+  };
+  const tools = await turnTools({
+    call,
+    isSystemApp: (id) => id === "people",
+    siteChoice: (origin) => (origin === "https://shop.example" ? "ask" : origin === "https://news.example" ? "never" : "read"),
+  })();
+  assert.equal(tools.find((tool) => tool.name === "shop_example__price")?.risk, "confirm");
+  assert.equal(tools.some((tool) => tool.name.startsWith("news_example")), false);
+  assert.equal(tools.find((tool) => tool.name === "people__add_contact")?.risk, "none");
+});
