@@ -11,10 +11,6 @@ const objectOf = (value) => (typeof value === "object" && value !== null && !Arr
 
 const capture = { lastAudio: "none" };
 
-/**
- * carlOS's dev stand-in has no `capture.*`; this one serves them on its own
- * port beside the stand-in it delegates to, so nothing in `packages/` changes.
- */
 const installCapture = () => {
   installDevCarlos({ id: "video", name: "Video" });
   const base = /** @type {{ request: (method: string, args?: unknown[]) => Promise<unknown> }} */ (Reflect.get(globalThis, "carlos"));

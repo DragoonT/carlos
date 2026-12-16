@@ -123,7 +123,6 @@ const libraryFor = (carlos, live, backend) => {
     }
   };
 
-  /** Copy a picked system asset into the project's media so the project keeps its own bytes. */
   const copyIntoProject = async (/** @type {Record<string, unknown>} */ item) => {
     const url = textOf(item["url"]);
     const name = textOf(item["name"]) || textOf(item["title"]) || "asset";
@@ -150,14 +149,13 @@ const libraryFor = (carlos, live, backend) => {
     libraryHashFromUri: hashOfUri,
     async readTranscript(/** @type {string} */ hashOrUri) {
       const hash = hashOfUri(hashOrUri) ?? hashOrUri;
-      if (carlos !== null && live && granted(carlos, "library:all")) {
+      if (carlos !== null && live && granted(carlos, "library:all"))
         try {
           const answer = await carlos.request("library.transcript", [{ hash }]);
           if (answer !== null && typeof answer === "object") return answer;
         } catch {
-          // fall through to the memory library
         }
-      }
+
       return await memory.readTranscript(hashOrUri);
     },
     importerFor: () => null,
@@ -194,7 +192,6 @@ const refreshCaptureState = async () => {
     const value = await captureCarlos.request("capture.state", []);
     recorder.state.value = value === null ? null : /** @type {CaptureState} */ (objectOf(value));
   } catch {
-    // no state yet; the sheet stays idle
   }
 };
 
@@ -287,12 +284,10 @@ const transcodeFor = (carlos, backend) => async (blob, onProgress) => {
     try {
       await backend.delete(input);
     } catch {
-      // The temporary input is already gone.
     }
     try {
       await backend.delete(output);
     } catch {
-      // The temporary output is already gone.
     }
   }
 };
@@ -316,9 +311,9 @@ const connect = async () => {
     return;
   }
   const level = await servedLevel(carlos);
-  if (level < LEVEL) {
+  if (level < LEVEL)
     recorder.unavailable.value = "Screen recording needs carlOS API level 6.";
-  } else {
+  else {
     recorder.unavailable.value = "";
     captureCarlos = carlos;
     relay(carlos.port, { "capture.state": captureEvent, "media.transcode": transcodeEvent });

@@ -15,7 +15,7 @@ describe("Video's WebMCP registration", () => {
     Object.defineProperty(document, "modelContext", { configurable: true, value: { registerTool } });
     const page = await openPage(manifest, { path: "/" });
     try {
-      assert.deepEqual([...registered.keys()].sort(), ["describe_project", "list_projects", "make_project", "render", "render_status"]);
+      assert.deepEqual([...registered.keys()].sort(), ["add_text", "cut_range", "cut_words", "delete_project", "describe_project", "duck_music", "find_moments", "list_changes", "list_projects", "make_project", "move_clip", "read_transcript", "redo", "reframe", "remove_fillers", "render", "render_status", "set_volume", "split_at", "tighten_pauses", "trim_clip", "undo", "undo_changes"]);
     } finally {
       await page.stop();
       Reflect.deleteProperty(document, "modelContext");
