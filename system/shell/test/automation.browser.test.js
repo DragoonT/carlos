@@ -8,6 +8,7 @@ import windows from "../src/controllers/windows.js";
 
 /** @typedef {{
  *   openTab: (url: string) => unknown,
+ *   newPrivateTab: (url?: string) => unknown,
  *   openSite: (url: string) => unknown,
  *   navigate: (url: string) => void,
  *   active: () => Element | null,
@@ -79,6 +80,7 @@ describe("the automation hooks", () => {
       "blocked:function",
       "count:function",
       "navigate:function",
+      "newPrivateTab:function",
       "openSite:function",
       "openTab:function",
     ]);
