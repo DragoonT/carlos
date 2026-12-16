@@ -21,11 +21,15 @@ import { openContextMenu } from "./context-menu.js";
 import { hasAssetDrag, readAssetDrag } from "../host/assets.js";
 import studioDoc from "../controllers/studio-doc.js";
 import { getFs } from "../controllers/doc/shared.js";
+import { editMarks } from "../lib/edit-marks.js";
 
 /** @import { TypeDefinition as Prop } from "@lightstart/light/types" */
 /** @import { RulerTicks } from "../types.ts" */
 
 const FIT_PADDING_PX = 16;
+
+/** @param {number} ms @param {number} msPerPx @returns {number} */
+const markPx = (ms, msPerPx) => ms / Math.max(msPerPx, 0.001);
 
 export default defineComponent({
   tag: "studio-timeline-view",
@@ -308,6 +312,23 @@ export default defineComponent({
     `;
   },
 
+  /** @param {number} msPerPx */
+  _renderEditMarks(msPerPx) {
+    const marks = editMarks.value;
+    if (!marks || !Array.isArray(marks.ranges) || marks.ranges.length === 0) return "";
+    const firstPx = markPx(marks.ranges[0].startMs, msPerPx);
+    return html`
+      <div class="tl-edit-marks" style="left:${LABEL_WIDTH}px;">
+        ${marks.ranges.map((range) => {
+          const startPx = markPx(range.startMs, msPerPx);
+          const width = Math.max(2, markPx(range.endMs - range.startMs, msPerPx));
+          return html`<div class="tl-edit-mark" style="transform:translateX(${startPx}px);width:${width}px;"></div>`;
+        })}
+        ${marks.by === "carlos" ? html`<span class="tl-edit-mark-tag" style="transform:translateX(${firstPx}px) translateY(-100%);">Carlos</span>` : ""}
+      </div>
+    `;
+  },
+
   /** @param {{ ticks: RulerTicks, msPerPx: number, timelineWidth: number }} args */
   _renderTracks({ ticks, msPerPx, timelineWidth }) {
     const playPx = this.playheadMs / msPerPx;
@@ -338,6 +359,7 @@ export default defineComponent({
         <div class="tl-rows tl-lanes" style="min-width:${totalWidth}px;">
           ${lanes.length === 0 ? html`<div class="tl-empty">No layers yet.</div>` : ""}
           ${lanes.map((lane) => renderLane(lane, ctx))}
+          ${this._renderEditMarks(msPerPx)}
           <div class="tl-row-playhead" style="left:${LABEL_WIDTH + playPx}px;"></div>
           ${this.snapGuideMs >= 0 ? html`<div class="tl-snap-guide" style="left:${LABEL_WIDTH + this.snapGuideMs / msPerPx}px;"></div>` : ""}
         </div>
@@ -373,6 +395,7 @@ export default defineComponent({
         <div class="tl-rows" style="min-width:${totalWidth}px;" @mousedown=${(/** @type {MouseEvent} */ e) => this._onRowsDown(e)}>
           ${rows.length === 0 ? html`<div class="tl-empty">No layers yet.</div>` : ""}
           ${rows.map((row) => renderRow(row, ctx))}
+          ${this._renderEditMarks(msPerPx)}
           ${dropTop != null ? html`<div class="tl-drop-indicator" style="top:${dropTop}px;"></div>` : ""}
           ${marquee ? html`<div class="tl-marquee" style="left:${marquee.x}px;top:${marquee.y}px;width:${marquee.w}px;height:${marquee.h}px;"></div>` : ""}
           <div class="tl-row-playhead" style="left:${LABEL_WIDTH + playPx}px;"></div>
