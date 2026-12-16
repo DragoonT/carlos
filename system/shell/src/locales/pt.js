@@ -20,5 +20,6 @@ import mediaPicker from "./pt/media-picker.js";
 import browserFind from "./pt/browser-find.js";
 import browserReader from "./pt/browser-reader.js";
 import browserErrors from "./pt/browser-errors.js";
+import tools from "./pt/tools.js";
 
-export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth, mediaPicker, browserFind, browserReader, browserErrors };
+export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth, mediaPicker, browserFind, browserReader, browserErrors, tools };

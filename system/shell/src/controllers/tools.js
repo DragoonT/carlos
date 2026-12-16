@@ -8,6 +8,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { computed, signal } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 import { originOfUrl } from "../lib/frame.js";
+import { formFields, inputFrom, missingRequired } from "../lib/schema-form.js";
 import { idOfWindow } from "../lib/installed.js";
 import { frameKey, frontOwnerOf, frontTagOf, toolsByTag, toolsInFront } from "../lib/tools-front.js";
 import apps from "./apps.js";
@@ -45,6 +46,17 @@ class Tools extends Controller {
     const appName = appId.length === 0 ? "" : apps.byId(appId)?.name ?? apps.shell.value.find((entry) => entry.id === appId)?.name ?? appId;
     return frontOwnerOf({ front, activeTabOrigin, appId, appName, frontTools });
   });
+
+  /** Whether the tools pane is open. @type {Signal<boolean>} */
+  paneOpen = signal(false);
+  /** The tool the pane's form shows, or null for the list. @type {Signal<WebMcpTool | null>} */
+  selected = signal(/** @type {WebMcpTool | null} */ (null));
+  /** The form's field values, by field name. @type {Signal<Record<string, unknown>>} */
+  values = signal(/** @type {Record<string, unknown>} */ ({}));
+  /** The last answer and the tool that gave it, or null. @type {Signal<{ result: WebMcpResult, tool: WebMcpTool } | null>} */
+  answer = signal(/** @type {{ result: WebMcpResult, tool: WebMcpTool } | null} */ (null));
+  /** Whether a tool is being run. @type {Signal<boolean>} */
+  busy = signal(false);
 
   /** @type {Set<string>} */
   _frames = new Set();
@@ -133,6 +145,67 @@ class Tools extends Controller {
         });
     }
     this._scheduleRefresh();
+  }
+
+  openPane() {
+    this.paneOpen.value = true;
+    this.back();
+  }
+
+  closePane() {
+    this.paneOpen.value = false;
+    this.back();
+  }
+
+  /** @param {WebMcpTool} tool */
+  select(tool) {
+    this.selected.value = tool;
+    this.answer.value = null;
+    const form = formFields(tool.inputSchema);
+    /** @type {Record<string, unknown>} */
+    const values = {};
+    if ("fields" in form) {
+      for (const field of form.fields) if (field.defaultValue !== undefined) values[field.name] = field.defaultValue;
+    }
+    this.values.value = values;
+  }
+
+  back() {
+    this.selected.value = null;
+    this.answer.value = null;
+    this.values.value = {};
+  }
+
+  /**
+   * Set one of the form's fields.
+   * @param {string} name
+   * @param {unknown} value
+   */
+  setValue(name, value) {
+    this.values.value = { ...this.values.value, [name]: value };
+  }
+
+  /** Run the selected tool with the form's input. @returns {Promise<void>} */
+  async runSelected() {
+    const tool = this.selected.value;
+    if (tool === null || this.busy.value) return;
+    const form = formFields(tool.inputSchema);
+    if (!("fields" in form)) return;
+    const values = this.values.value;
+    if (missingRequired(form.fields, values).length > 0) return;
+    const input = inputFrom(form.fields, values);
+    this.busy.value = true;
+    try {
+      const result = await this.run(tool, input);
+      this.answer.value = { result, tool };
+    } catch (error) {
+      this.answer.value = {
+        result: { status: "error", output: "", error: error instanceof Error ? error.message : String(error) },
+        tool,
+      };
+    } finally {
+      this.busy.value = false;
+    }
   }
 
   /**

@@ -232,6 +232,7 @@ class Root extends View {
       <carlos-quick hidden></carlos-quick>
       <carlos-call></carlos-call>
       <carlos-face></carlos-face>
+      <carlos-tools-pane></carlos-tools-pane>
       <carlos-switcher></carlos-switcher>
       <carlos-desktop-switcher></carlos-desktop-switcher>
       <carlos-prompts></carlos-prompts>
