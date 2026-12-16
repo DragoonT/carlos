@@ -335,7 +335,7 @@ const connect = async () => {
       "media.transcode": transcodeEvent,
       ...(level >= 7 ? { "assistant.acting": actingEvent } : {}),
     });
-    void refreshCaptureState();
+    if (granted(carlos, "screen")) void refreshCaptureState();
   }
   if (level < LEVEL || !granted(carlos, "files:videos")) return;
   const backend = carlosFiles(carlos);
