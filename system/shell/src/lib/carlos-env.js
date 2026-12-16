@@ -6,6 +6,49 @@
  */
 /** @import { Environment } from "@carlos/ai" */
 
+/** How often an opened app's WebMCP tools are asked for. */
+export const APP_TOOLS_INTERVAL_MS = 150;
+/** How long an opened app's WebMCP tools may take to appear. */
+export const APP_TOOLS_TIMEOUT_MS = 5000;
+
+/**
+ * @typedef {{ name: string, owner?: { kind?: string, id?: string } }} ListedTool
+ */
+
+/**
+ * The names of an app's WebMCP tools once its page has registered them: asks `list` every
+ * `intervalMs` until one belongs to `id`, or `timeoutMs` has passed; a rejected list counts as none.
+ * @param {() => Promise<readonly ListedTool[]> | readonly ListedTool[]} list
+ * @param {string} id
+ * @param {{ intervalMs?: number, timeoutMs?: number, now?: () => number, wait?: (ms: number) => Promise<void> }} [options]
+ * @returns {Promise<string[]>}
+ */
+export const waitForAppTools = async (list, id, options = {}) => {
+  const intervalMs = options.intervalMs ?? APP_TOOLS_INTERVAL_MS;
+  const timeoutMs = options.timeoutMs ?? APP_TOOLS_TIMEOUT_MS;
+  const now = options.now ?? Date.now;
+  const wait = options.wait ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const deadline = now() + timeoutMs;
+  for (;;) {
+    /** @type {readonly ListedTool[]} */
+    let tools = [];
+    try {
+      tools = await list();
+    } catch {
+      tools = [];
+    }
+    const names = [];
+    for (const tool of Array.isArray(tools) ? tools : []) {
+      const owner = tool.owner;
+      if (owner !== undefined && owner.kind === "app" && owner.id === id) names.push(tool.name);
+    }
+    if (names.length > 0) return names;
+    const remaining = deadline - now();
+    if (remaining <= 0) return [];
+    await wait(Math.min(intervalMs, remaining));
+  }
+};
+
 /** A phone number with only its digits and an optional leading `+`. @param {unknown} value @returns {string} */
 export const phoneDigits = (value) => {
   const text = String(value ?? "").trim();
@@ -48,9 +91,10 @@ export const contactMatches = (rows, query) => {
  * @typedef {{
  *   act(action: string, payload: unknown): Promise<unknown>,
  *   contacts(): readonly { name?: unknown, numbers?: unknown }[] | Promise<readonly { name?: unknown, numbers?: unknown }[]>,
- *   apps(): { id: string, name: string }[],
+ *   apps(): { id: string, name: string, actions?: { name: string, description: string }[] }[],
  *   openApp(id: string): Promise<unknown> | unknown,
  *   readings(): Record<string, unknown>,
+ *   webmcpTools?: () => Promise<readonly ListedTool[]> | readonly ListedTool[],
  * }} Sources
  */
 
@@ -59,12 +103,16 @@ export const contactMatches = (rows, query) => {
  * @param {Sources} sources
  * @returns {Environment}
  */
-export const createEnvironment = (sources) => ({
-  act: (action, payload) => sources.act(action, payload),
-  contacts: async (query) => contactMatches(await sources.contacts(), query),
-  apps: async () => sources.apps(),
-  openApp: async (id) => {
-    await sources.openApp(id);
-  },
-  readings: async () => sources.readings(),
-});
+export const createEnvironment = (sources) => {
+  const webmcpTools = sources.webmcpTools;
+  return {
+    act: (action, payload) => sources.act(action, payload),
+    contacts: async (query) => contactMatches(await sources.contacts(), query),
+    apps: async () => sources.apps(),
+    openApp: async (id) => {
+      await sources.openApp(id);
+    },
+    ...(webmcpTools === undefined ? {} : { appTools: (id) => waitForAppTools(webmcpTools, id) }),
+    readings: async () => sources.readings(),
+  };
+};

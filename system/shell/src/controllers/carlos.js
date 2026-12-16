@@ -574,9 +574,17 @@ class Carlos extends Controller {
       contacts: () => contact.getAll().then((rows) => rows.map((row) => ({ name: row.name, numbers: row.numbers }))),
       apps: () =>
         apps.list.value
-          .map((entry) => ({ id: entry.app ?? entry.installed?.id ?? "", name: entry.name }))
+          .map((entry) => {
+            const actions = entry.installed?.actions;
+            return {
+              id: entry.app ?? entry.installed?.id ?? "",
+              name: entry.name,
+              ...(actions !== undefined && actions.length > 0 ? { actions } : {}),
+            };
+          })
           .filter((entry) => entry.id.length > 0),
       openApp: (id) => apps.launch(id),
+      webmcpTools: () => backend().call.webmcpTools(),
       readings: () => {
         /** @type {Record<string, unknown>} */
         const values = {};

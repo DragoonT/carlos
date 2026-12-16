@@ -71,10 +71,15 @@ export interface Environment {
   act(action: string, payload: unknown): Promise<unknown>;
   /** The contacts matching a name or number. */
   contacts(query: string): Promise<{ name: string; number: string }[]>;
-  /** Every installed app, by id and name. */
-  apps(): Promise<{ id: string; name: string }[]>;
+  /** Every installed app, by id and name, with the actions its record declares. */
+  apps(): Promise<{ id: string; name: string; actions?: { name: string; description: string }[] }[]>;
   /** Open an installed app. */
   openApp(id: string): Promise<void>;
+  /**
+   * The WebMCP tools an open app's page registered, by their own names, waiting for them to appear;
+   * the loop announces them to the model under the names it calls them by.
+   */
+  appTools?(id: string): Promise<string[]>;
   /** The device's current readings (`device.ts`). */
   readings(): Promise<Record<string, unknown>>;
 }
@@ -451,6 +456,10 @@ const setBlocking: Tool = {
   },
 };
 
+const flatText = (text: string): string => text.replace(/\s+/g, " ").trim();
+
+const quotedText = (text: string): string => flatText(text).replaceAll('"', "'");
+
 const listApps: Tool = {
   name: "list_apps",
   description: "List the apps installed on the phone.",
@@ -460,13 +469,24 @@ const listApps: Tool = {
   async run(env) {
     const apps = await env.apps();
     if (apps.length === 0) return { text: "No apps are installed." };
-    return { text: apps.map((app) => `${app.name} (${app.id})`).join("\n") };
+    const lines: string[] = [];
+    if (apps.some((app) => (app.actions?.length ?? 0) > 0)) lines.push("An app's actions become tools once it is open (open_app).");
+    for (const app of apps) {
+      const actions = app.actions ?? [];
+      if (actions.length === 0) {
+        lines.push(`${app.name} (${app.id})`);
+        continue;
+      }
+      lines.push(`${app.name} (${app.id}): ${actions.map((action) => action.name).join(", ")}`);
+      for (const action of actions) lines.push(`  - ${action.name}: "${quotedText(action.description)}"`);
+    }
+    return { text: lines.join("\n") };
   },
 };
 
 const openApp: Tool = {
   name: "open_app",
-  description: "Open an app, by the id list_apps answers.",
+  description: "Open an app, by the id list_apps answers; opening it also makes the app's actions callable.",
   inputSchema: {
     type: "object",
     properties: { id: { type: "string", description: "The app's id." } },
@@ -477,6 +497,13 @@ const openApp: Tool = {
   async run(env, input) {
     const id = stringIn(input, "id");
     await env.openApp(id);
+    if (env.appTools === undefined) return { text: `Opened ${id}.` };
+    const app = (await env.apps()).find((entry) => entry.id === id);
+    if ((app?.actions?.length ?? 0) > 0) {
+      const names = await env.appTools(id);
+      if (names.length === 0) return { text: `Opened ${id}, but its tools did not appear.` };
+      return { text: `Opened ${id}; its tools are ready.` };
+    }
     return { text: `Opened ${id}.` };
   },
 };

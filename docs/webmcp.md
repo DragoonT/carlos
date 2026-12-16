@@ -264,6 +264,18 @@ reuses the controller's existing search, create, place and send paths. Carlos's 
 `find_contact`, `read_messages` and `send_message` stay until step 5 lets him open an app for its
 tools; then the duplicates go.
 
+Step 5, 2026-12-16: an app's record may now declare an `actions` block, each entry a WebMCP
+tool name and a one-line description (`{ "name", "description" }`); `apps/catalogue.py` refuses a
+malformed block naming `actions`, and the backend's store validates and carries it through to the
+shell. Carlos's `list_apps` prints each app's actions after it (with the descriptions shown as
+data), and `open_app` waits for the app's live WebMCP tools to appear after opening it: the shell's
+`Environment.appTools` polls `webmcpTools` every 150 ms for up to 5 s for tools owned by that app,
+and `open_app` says they are ready or did not appear; the loop's note on the changed list names
+them as the model calls them (`people__find_person`). The risk of each tool still
+comes only from its live WebMCP annotations; the block is a declaration. Carlos's built-in
+`find_contact`, `read_messages` and `send_message` stay for now; removing the duplicates is a later
+step, measured with the suite.
+
 Where the rest attaches:
 - step 4: an app's frame is already recognised by its `<id>.apps.localhost` origin, and
   `frameTools`'s `trusted` hook takes its record's `system` flag;

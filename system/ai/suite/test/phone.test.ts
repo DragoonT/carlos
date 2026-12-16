@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { runTurn } from "../../../../packages/carlos-ai/index.ts";
+import { runTool, runTurn, toolNamed } from "../../../../packages/carlos-ai/index.ts";
 import type { Model, ModelEvent, TurnEvent } from "../../../../packages/carlos-ai/index.ts";
 import { SimulatedPhone } from "../phone.ts";
 import { judge, taskById, TASKS } from "../tasks.ts";
@@ -58,6 +58,16 @@ describe("the simulated phone", () => {
     assert.equal(phone.contactsMatching("Car")[0]?.name, "Carla");
     assert.equal(phone.messagesWith(ANA).at(-1)?.text, "are we still on for coffee?");
     assert.ok((await phone.apps()).some((app) => app.id === "music"));
+  });
+
+  it("lists the Clock's declared action in list_apps", async () => {
+    const phone = new SimulatedPhone();
+    const listApps = toolNamed("list_apps");
+    assert.ok(listApps);
+    const listed = await runTool(listApps, phone, {});
+    assert.match(listed.text, /An app's actions become tools once it is open \(open_app\)\./);
+    assert.match(listed.text, /Clock \(clock\): start_timer/);
+    assert.match(listed.text, /- start_timer: "Start a countdown timer"/);
   });
 
   it("changes the device through exactly the actions the tools call", async () => {

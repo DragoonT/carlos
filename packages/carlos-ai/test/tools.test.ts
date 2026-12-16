@@ -15,7 +15,8 @@ interface FakeEnv extends Environment {
 const fakeEnv = (options: {
   readings?: Record<string, unknown>;
   contacts?: { name: string; number: string }[];
-  apps?: { id: string; name: string }[];
+  apps?: { id: string; name: string; actions?: { name: string; description: string }[] }[];
+  appTools?: (id: string) => Promise<string[]>;
   answers?: Record<string, unknown>;
 } = {}): FakeEnv => {
   const recorded: { action: string; payload: unknown }[] = [];
@@ -39,6 +40,7 @@ const fakeEnv = (options: {
     async openApp(id) {
       opened.push(id);
     },
+    ...(options.appTools === undefined ? {} : { appTools: options.appTools }),
     async readings() {
       return options.readings ?? {};
     },
@@ -127,6 +129,58 @@ describe("Carlos's tools", () => {
     assert.deepEqual(env.opened, ["music"]);
     assert.equal(tool("list_apps").personal, true);
     assert.equal(tool("open_app").personal, true);
+  });
+
+  it("lists an app's declared actions with their descriptions as data", async () => {
+    const env = fakeEnv({
+      apps: [
+        {
+          id: "people",
+          name: "People",
+          actions: [
+            { name: "find_person", description: 'Find a person by "name", number or\nemail' },
+            { name: "add_person", description: "Add a person to the contacts" },
+          ],
+        },
+        { id: "music", name: "Music" },
+      ],
+    });
+    const listed = await runTool(tool("list_apps"), env, {});
+    assert.equal(
+      listed.text,
+      [
+        "An app's actions become tools once it is open (open_app).",
+        "People (people): find_person, add_person",
+        "  - find_person: \"Find a person by 'name', number or email\"",
+        "  - add_person: \"Add a person to the contacts\"",
+        "Music (music)",
+      ].join("\n"),
+    );
+  });
+
+  it("opens an app and waits for its declared actions' tools", async () => {
+    const people = {
+      id: "people",
+      name: "People",
+      actions: [{ name: "find_person", description: "Find a person" }],
+    };
+    const withTools = fakeEnv({ apps: [people], appTools: async (id) => (id === "people" ? ["find_person"] : []) });
+    const opened = await runTool(tool("open_app"), withTools, { id: "people" });
+    assert.equal(opened.text, "Opened people; its tools are ready.");
+    assert.deepEqual(withTools.opened, ["people"]);
+
+    const missing = await runTool(tool("open_app"), fakeEnv({ apps: [people], appTools: async () => [] }), { id: "people" });
+    assert.equal(missing.text, "Opened people, but its tools did not appear.");
+
+    const noTools = await runTool(tool("open_app"), fakeEnv({ apps: [people] }), { id: "people" });
+    assert.equal(noTools.text, "Opened people.");
+
+    const noActions = await runTool(
+      tool("open_app"),
+      fakeEnv({ apps: [{ id: "music", name: "Music" }], appTools: async () => ["music__play"] }),
+      { id: "music" },
+    );
+    assert.equal(noActions.text, "Opened music.");
   });
 
   it("summarises the device's readings", async () => {

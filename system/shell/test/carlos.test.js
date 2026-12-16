@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { TOOLS } from "@carlos/ai";
 import test from "node:test";
-import { contactMatches, createEnvironment, phoneDigits } from "../src/lib/carlos-env.js";
+import { contactMatches, createEnvironment, phoneDigits, waitForAppTools } from "../src/lib/carlos-env.js";
 import { Carlos } from "../src/controllers/carlos.js";
 
 /** @import { Environment, Model, ToolOutcome } from "@carlos/ai" */
@@ -124,6 +124,83 @@ test("the environment asks the shell's pieces", async () => {
   await env.openApp("messages");
   assert.deepEqual(opened, ["messages"]);
   assert.deepEqual(await env.readings(), { brightness: { level: 40 } });
+});
+
+test("the environment passes an app's actions and waits for its open tools", async () => {
+  const actions = [{ name: "find_person", description: "Find a person" }];
+  /** @type {string[]} */
+  const opened = [];
+  let calls = 0;
+  const env = createEnvironment({
+    act: async () => null,
+    contacts: () => [],
+    apps: () => [{ id: "people", name: "People", actions }],
+    openApp: (id) => {
+      opened.push(id);
+    },
+    webmcpTools: async () => {
+      calls += 1;
+      return calls < 2
+        ? [{ name: "other", owner: { kind: "site", id: "", origin: "https://shop.example" } }]
+        : [
+            { name: "other", owner: { kind: "site", id: "", origin: "https://shop.example" } },
+            { name: "find_person", owner: { kind: "app", id: "people", origin: "http://people.apps.localhost:8471" } },
+          ];
+    },
+    readings: () => ({}),
+  });
+  assert.deepEqual(await env.apps(), [{ id: "people", name: "People", actions }]);
+  await env.openApp("people");
+  assert.deepEqual(opened, ["people"]);
+  assert.deepEqual(await env.appTools?.("people"), ["find_person"]);
+});
+
+test("app tool polling asks again, stops at its deadline and counts a throw as none", async () => {
+  let time = 0;
+  /** @type {number[]} */
+  const waits = [];
+  const wait = async (/** @type {number} */ ms) => {
+    waits.push(ms);
+    time += ms;
+  };
+  const now = () => time;
+  let calls = 0;
+  const names = await waitForAppTools(
+    async () => {
+      calls += 1;
+      return calls === 3
+        ? [{ name: "find_person", owner: { kind: "app", id: "people" } }]
+        : [{ name: "add_person", owner: { kind: "app", id: "phone" } }];
+    },
+    "people",
+    { intervalMs: 150, timeoutMs: 5000, now, wait },
+  );
+  assert.deepEqual(names, ["find_person"]);
+  assert.equal(calls, 3);
+  assert.deepEqual(waits, [150, 150]);
+
+  let deadlineTime = 0;
+  /** @type {number[]} */
+  const deadlineWaits = [];
+  const empty = await waitForAppTools(
+    async () => {
+      throw new Error("no backend");
+    },
+    "people",
+    {
+      intervalMs: 150,
+      timeoutMs: 5000,
+      now: () => deadlineTime,
+      wait: async (/** @type {number} */ ms) => {
+        deadlineWaits.push(ms);
+        deadlineTime += ms;
+      },
+    },
+  );
+  assert.deepEqual(empty, []);
+  assert.equal(deadlineTime, 5000);
+  assert.equal(deadlineWaits.length, 34);
+  assert.equal(deadlineWaits.at(-1), 50);
 });
 
 test("a turn records the steps, the answer, who answered and the undo", async () => {

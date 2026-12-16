@@ -33,6 +33,7 @@ export interface PhoneTask {
 export interface App {
   id: string;
   name: string;
+  actions?: { name: string; description: string }[];
 }
 
 /** A message the phone sent. */
@@ -108,7 +109,7 @@ export class SimulatedPhone implements Environment {
     { id: "settings", name: "Settings" },
     { id: "solitaire", name: "Solitaire" },
     { id: "notes", name: "Notes" },
-    { id: "clock", name: "Clock" },
+    { id: "clock", name: "Clock", actions: [{ name: "start_timer", description: "Start a countdown timer" }] },
   ];
 
   /** The timers the Clock app's WebMCP tool started, in seconds. */
@@ -226,6 +227,11 @@ export class SimulatedPhone implements Environment {
   async openApp(id: string): Promise<void> {
     if (!this.appList.some((app) => app.id === id)) throw new Error(`No app "${id}" is installed.`);
     this.openedApp = id;
+  }
+
+  /** Carlos's `Environment.appTools`. */
+  async appTools(id: string): Promise<string[]> {
+    return id === "clock" && this.openedApp === "clock" ? ["start_timer"] : [];
   }
 
   /**
