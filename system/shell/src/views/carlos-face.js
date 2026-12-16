@@ -57,10 +57,12 @@ class CarlosFace extends View {
     const phase = carlos.phase.value;
     const typed = carlos.typed.value;
     const open = phase !== "idle" || typed;
+    const eyebrow = label("carlos.eyebrow", "Carlos");
+    const where = carlos.where.value;
     return html`
       <div class="face${open ? " open" : ""}" ?inert=${!open} aria-hidden=${open ? "false" : "true"} @click=${(/** @type {MouseEvent} */ event) => this._outside(event)}>
         <div class="face-in">
-          <div class="eyebrow">${label("carlos.eyebrow", "Carlos")}</div>
+          <div class="eyebrow">${eyebrow}${where.length > 0 ? " · " + where : ""}</div>
           <div class="face-hi">${this._headline(phase, typed)}</div>
           ${phase === "listening" ? this._level() : null}
           <dl class="face-lines">${this._rows(phase)}</dl>

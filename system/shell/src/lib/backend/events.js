@@ -12,6 +12,7 @@ export const BACKEND_EVENTS = [
   "open",
   "download",
   "siteNotification",
+  "webmcp",
   "screen",
   "sleepNotice",
   "powerHold",

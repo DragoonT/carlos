@@ -111,6 +111,8 @@ const changeNote = (before: Map<string, Tool>, after: Map<string, Tool>): string
 export interface RunTurnOptions {
   /** What the person said. */
   text: string;
+  /** What the model reads about the person's surroundings, appended to their words after a blank line; the heard event keeps their words alone. */
+  context?: string;
   model: Model;
   /**
    * The tools, or where to read them: a function is read again after every tool call, so a tool a
@@ -376,7 +378,8 @@ export const runTurn = async function* (options: RunTurnOptions): AsyncGenerator
         if (signal?.aborted) {
           aborted = true;
         } else {
-          iterator = options.model.turn(options.text, () => current, runTool, signal === undefined ? undefined : { signal })[Symbol.asyncIterator]();
+          const modelText = options.context !== undefined && options.context.length > 0 ? `${options.text}\n\n${options.context}` : options.text;
+          iterator = options.model.turn(modelText, () => current, runTool, signal === undefined ? undefined : { signal })[Symbol.asyncIterator]();
           while (!signal?.aborted) {
             const next = await nextOrAbort(iterator, signal);
             if (next === ABORTED) {

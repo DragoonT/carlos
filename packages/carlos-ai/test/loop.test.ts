@@ -204,6 +204,30 @@ describe("the turn loop", () => {
     assert.deepEqual(env.recorded, []);
   });
 
+  it("appends the context to what the model reads while heard keeps the person's words", async () => {
+    const seen: string[] = [];
+    const model: Model = {
+      answeredBy: "the test model",
+      async *turn(text): AsyncGenerator<ModelEvent> {
+        seen.push(text);
+        yield { type: "text", text: "Okay." };
+        yield { type: "done" };
+      },
+    };
+    const events = await collect(runTurn({
+      text: "brighter",
+      context: "(The person is in Video, carlOS's own app.)",
+      model,
+      tools: [],
+      env: fakeEnv(),
+      locked: false,
+      confirm: async () => true,
+    }));
+    assert.deepEqual(seen, ["brighter\n\n(The person is in Video, carlOS's own app.)"]);
+    const heard = events.find((event) => event.type === "heard");
+    assert.equal(heard?.type === "heard" ? heard.text : "", "brighter");
+  });
+
   it("stops a model that throws, with an error event and a done", async () => {
     const model: Model = {
       answeredBy: "broken",

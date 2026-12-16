@@ -7,11 +7,12 @@ import { test } from "node:test";
 import { TOOLS } from "@carlos/ai";
 import { turnTools } from "../src/lib/carlos-frame-tools.js";
 
-/** @import { WebMcpTool } from "@carlos/ai" */
+/** @import { WebMcpTool } from "../../backend/contract.ts" */
 
 /** @param {Partial<WebMcpTool>} fields @returns {WebMcpTool} */
 const listed = (fields) => ({
   frame: "s1/f1",
+  tag: null,
   owner: { kind: "app", id: "people", origin: "http://people.apps.localhost:8471" },
   name: "add_contact",
   title: "add_contact",
@@ -57,4 +58,21 @@ test("Carlos keeps his own tools when the backend cannot be asked", async () => 
     isSystemApp: () => false,
   })();
   assert.deepEqual(tools.map((tool) => tool.name), TOOLS.map((tool) => tool.name));
+});
+
+test("the front frame's tools come first and the others stay", async () => {
+  const tools = await turnTools({
+    call: {
+      webmcpTools: async () => [
+        listed({ tag: "back", name: "one", frame: "s1/f1", owner: { kind: "site", id: "", origin: "https://one.example" } }),
+        listed({ tag: "front", name: "two", frame: "s2/f1", owner: { kind: "site", id: "", origin: "https://two.example" } }),
+        listed({ tag: null, name: "three", frame: "s3/f1", owner: { kind: "site", id: "", origin: "https://three.example" } }),
+      ],
+      webmcpCall: async () => ({ status: "completed", output: "\"ok\"", error: "" }),
+    },
+    isSystemApp: () => false,
+    frontTag: () => "front",
+  })();
+  const frameNames = tools.slice(TOOLS.length).map((tool) => tool.name);
+  assert.deepEqual(frameNames, ["two_example__two", "one_example__one", "three_example__three"]);
 });

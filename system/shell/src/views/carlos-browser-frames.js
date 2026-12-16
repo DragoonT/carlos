@@ -6,10 +6,12 @@ import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
 import { FRAME_READY, schemeLine } from "../lib/frame.js";
-import { frameGo, runInFrames } from "../attach/frame.js";
+import { frameGo, markFrame, runInFrames } from "../attach/frame.js";
 import { typeCode } from "../attach/type.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { hasControlledFrame } from "../attach/frame.js";
+import tools from "../controllers/tools.js";
+import { tagOf } from "../lib/frame-tag.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { opensInFrame } from "../lib/browser.js";
 import { META_CODE, hrefOf } from "./carlos-browser-frame.js";
@@ -56,6 +58,8 @@ class BrowserFrames extends View.props({
   _reloadTick = 0;
   /** @type {Map<string, number>} */
   _appliedZoom = new Map();
+  /** @type {Set<string>} */
+  _registered = new Set();
 
   connected() {
     const timer = setInterval(() => {
@@ -158,6 +162,7 @@ class BrowserFrames extends View.props({
   _afterLoad(id) {
     const frame = this.frameFor(id);
     const run = frame?.executeScript;
+    if (frame !== null) markFrame(frame);
     if (frame !== null && typeof run === "function") {
       /** @param {string} code @returns {unknown} */
       const runCode = (code) => run.call(frame, { code });
@@ -225,12 +230,27 @@ class BrowserFrames extends View.props({
         if (typeof frame.reload === "function") frame.reload();
         else frame.setAttribute("src", tab.url);
     }
+    const live = new Set();
     for (const tab of this.tabs) {
       if (this._outside(tab)) this.$emit("carlos-browser-frames", { type: "outside", id: tab.id });
       const frame = this.frameFor(tab.id);
       if (frame === null) continue;
+      live.add(tab.id);
+      this._registered.add(tab.id);
+      tools.register("tab", tab.id, tagOf(frame));
       this._applyZoom(tab.id);
     }
+    for (const id of [...this._registered]) {
+      if (live.has(id)) continue;
+      this._registered.delete(id);
+      tools.unregister("tab", id);
+    }
+  }
+
+  disconnected() {
+    for (const id of this._registered) tools.unregister("tab", id);
+    this._registered.clear();
+    return null;
   }
 
   render() {

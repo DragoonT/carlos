@@ -12,9 +12,11 @@ import { opensInFrame } from "../lib/browser.js";
 import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom, sentLogin } from "../lib/frame.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
-import { attachFrame, frameGo, frameTarget, hasControlledFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
+import { attachFrame, frameGo, frameTarget, hasControlledFrame, markFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
 import { commitRoute, followRoute, hasAddress, homeWindow, wakeAddress } from "../attach/app-route.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
+import tools from "../controllers/tools.js";
+import { tagOf } from "../lib/frame-tag.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { idOfWindow, textOn, windowId } from "../lib/installed.js";
 /** @import { Installed } from "../../../backend/contract.ts" */
@@ -25,6 +27,8 @@ class AppSite extends View {
   _appId = null;
   /** @type {string | null} */
   _origin = null;
+  /** @type {string | null} */
+  _window = null;
   /** The frames mounted. @type {WeakSet<Element>} */
   _mounted = new WeakSet();
   _accessed = /** The frames wired to the broker. @type {WeakSet<Element>} */ (new WeakSet());
@@ -38,6 +42,7 @@ class AppSite extends View {
     const appId = idOfWindow(id);
     if (appId === null) return null;
     this._appId = appId;
+    this._window = id;
     this.$own(windows.onBack(id, () => this.back()));
     this.$own(windows.onHome(id, () => { const record = this.record(); if (record !== null) homeWindow(this, record, record.kind === "light" ? this._origin ?? "" : record.entry); }));
     this.$own(() => host.forget(appId));
@@ -49,6 +54,11 @@ class AppSite extends View {
     this.$own(() => route.dispose());
     const record = this.record();
     if (record !== null && record.kind === "light") void this._loadOrigin(record);
+    return null;
+  }
+
+  disconnected() {
+    if (this._window !== null) tools.unregister("window", this._window);
     return null;
   }
 
@@ -76,6 +86,13 @@ class AppSite extends View {
    */
   _log(level, text) {
     journal.write(level, "app " + String(this._appId) + ": " + text);
+  }
+
+  /** @param {string} text */
+  _loaded(text) {
+    this._log("info", text);
+    const frame = this.querySelector("controlledframe");
+    if (frame !== null) markFrame(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)));
   }
 
   /**
@@ -208,7 +225,7 @@ class AppSite extends View {
         partition: "persist:app-" + record.id,
         style: "display:block;",
         "@loadstart": () => this._log("info", "loading " + origin),
-        "@loadstop": () => this._log("info", "loaded " + origin),
+        "@loadstop": () => this._loaded("loaded " + origin),
         "@loadabort": (/** @type {Event} */ event) => this._log("info", "load aborted " + String(event)),
         "@loadcommit": (/** @type {Event} */ event) => commitRoute(this, event, record, this._origin),
         "@newwindow": (/** @type {Event} */ event) => this._newWindow(event),
@@ -220,7 +237,7 @@ class AppSite extends View {
         partition: "persist:app-" + record.id,
         style: "display:block;",
         "@loadstart": () => this._log("info", "loading " + record.entry),
-        "@loadstop": () => this._log("info", "loaded " + record.entry),
+        "@loadstop": () => this._loaded("loaded " + record.entry),
         "@loadabort": (/** @type {Event} */ event) => this._log("info", "load aborted " + String(event)),
         "@loadcommit": (/** @type {Event} */ event) => commitRoute(this, event, record, null),
         "@newwindow": (/** @type {Event} */ event) => this._newWindow(event),
@@ -238,7 +255,11 @@ class AppSite extends View {
     const record = this.record();
     if (record === null) return;
     const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe"));
-    if (frame === null) return;
+    if (frame === null) {
+      if (this._window !== null) tools.unregister("window", this._window);
+      return;
+    }
+    if (this._window !== null) tools.register("window", this._window, tagOf(frame));
     if (record.kind === "light") {
       const origin = this._origin;
       if (origin !== null && origin.length > 0) void this._mountLight(frame, record, origin);

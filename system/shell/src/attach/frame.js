@@ -11,6 +11,7 @@ import { CLIENT_CODE } from "../lib/host-scripts.js";
 import { addressOf } from "../lib/installed.js";
 import { attachLightFrame } from "../lib/light-frame.js";
 import { typeCode } from "./type.js";
+import { TAG_CODE, tagOf } from "../lib/frame-tag.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
@@ -40,6 +41,30 @@ export const noMenuScripts = () =>
   typeof document !== "undefined" && document.documentElement.dataset.size === "compact" && document.documentElement.dataset.devmenu !== "on"
     ? [{ name: "carlos-no-menu", js: { code: NO_MENU_CODE }, urlPatterns: ["http://*/*", "https://*/*"], runAt: "document-start", allFrames: true, matchAboutBlank: true }]
     : [];
+
+
+/** @type {WeakSet<Element>} */
+const marked = new WeakSet();
+
+/**
+ * Writes the frame element's marker into its main document now, when the frame can run scripts.
+ * @param {FrameElement} frame
+ * @returns {void}
+ */
+export const markFrame = (frame) => {
+  const run = frame.executeScript;
+  if (typeof run !== "function") return;
+  try {
+    Promise.resolve(run.call(frame, { code: TAG_CODE(tagOf(frame)) })).catch(() => undefined);
+  } catch {}
+};
+
+/** @param {FrameElement} frame */
+const markOnLoad = (frame) => {
+  if (marked.has(frame)) return;
+  marked.add(frame);
+  frame.addEventListener("loadstop", () => markFrame(frame));
+};
 
 /**
  * Sends a mounted frame to a route inside its origin, unless it is already there; answers the
@@ -76,6 +101,7 @@ export const frameRoute = (frame, origin, route, last) => {
  */
 export const attachFrame = async (frame, record, options) => {
   const log = options.log ?? (() => undefined);
+  markOnLoad(frame);
   if (typeof frame.executeScript === "function") {
     await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, options.extra ?? [], options.resumed ?? false, options.preview ?? false);
     return;

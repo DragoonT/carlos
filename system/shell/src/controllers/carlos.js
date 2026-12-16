@@ -16,6 +16,8 @@ import { backend, isNative } from "../lib/backend/index.js";
 import { relayFetch } from "../lib/carlos-relay.js";
 import carlosSpeech from "../lib/carlos-speech.js";
 import { confirmSpeech } from "../lib/carlos-confirm.js";
+import { frontContext } from "../lib/tools-front.js";
+import tools from "./tools.js";
 
 /** @import { Environment, Model, PairedHostModelOptions, Tool, ToolSource, TurnEvent } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
@@ -74,6 +76,8 @@ class Carlos extends Controller {
   pending = signal(/** @type {{ tool: string, input: unknown, source?: ToolSource } | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   answeredBy = signal("");
+  /** The front app's or site's name, "" when none. @type {import("@lightstart/light/signals").Signal<string>} */
+  where = signal("");
   /** @type {import("@lightstart/light/signals").Signal<{ tool: string, input: unknown } | null>} */
   undo = signal(/** @type {{ tool: string, input: unknown } | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
@@ -154,6 +158,10 @@ class Carlos extends Controller {
 
   connected() {
     this.$own(navigation.layer({ priority: 85, back: () => this._back() }));
+    const front = effect(() => {
+      this.where.value = tools.frontOwner.value?.name ?? "";
+    });
+    this.$own(() => front.dispose());
     this._loadAgent();
     void this._readArgs();
     void this._followLock();
@@ -335,10 +343,13 @@ class Carlos extends Controller {
     }
     if (turn !== this._turn) return;
     try {
+      const turnTools = await this._turnTools();
+      const context = frontContext(tools.frontOwner.peek());
       for await (const event of runTurn({
         text: words,
+        ...(context === undefined ? {} : { context }),
         model,
-        tools: await this._turnTools(),
+        tools: turnTools,
         env,
         locked: this._lockedFn !== null ? this._lockedFn() : this._locked,
         confirm: (tool, input) => this._awaitConfirm(tool, input, turn),
@@ -562,6 +573,7 @@ class Carlos extends Controller {
         webmcpCall: (frame, name, input, timeoutMs) => backend().call.webmcpCall(frame, name, input, timeoutMs),
       },
       isSystemApp: (id) => apps.byId(id)?.system === true,
+      frontTag: () => tools.frontTag.peek(),
       log: (text) => console.warn(text),
     });
     return this._tools;
