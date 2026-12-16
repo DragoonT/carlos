@@ -61,4 +61,76 @@ describe("Carlos's face on the demo backend", () => {
     const headline = await opened().find("carlos-face .face-hi");
     assert.equal(headline.textContent?.trim(), "Brightness is 40 percent.");
   });
+
+  it("names a frame tool and who offers it, and offers Allow instead of Send", async () => {
+    /** @type {import("@carlos/ai").Environment} */
+    const env = {
+      async act() {
+        return null;
+      },
+      async contacts() {
+        return [];
+      },
+      async apps() {
+        return [];
+      },
+      async openApp() {},
+      async readings() {
+        return {};
+      },
+    };
+    const speech = { sayAnswer: () => undefined, stop: () => undefined };
+    const until = async (/** @type {() => boolean} */ done) => {
+      const end = Date.now() + 3000;
+      while (!done()) {
+        if (Date.now() >= end) throw new Error("the controller did not get there in time");
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    };
+    /** @param {import("@carlos/ai").Tool} tool @param {unknown} input @param {string} headline @param {string} from @param {string} button */
+    const check = async (tool, input, headline, from, button) => {
+      carlos.use({
+        model: {
+          answeredBy: "Test",
+          async *turn(_text, _tools, runTool) {
+            await runTool(tool.name, input);
+            yield { type: "done" };
+          },
+        },
+        tools: async () => [tool],
+        env,
+        speech,
+        locked: () => false,
+        config: { url: "http://127.0.0.1:8765", token: "test", agent: "claude" },
+      });
+      const turn = carlos.ask("do it");
+      await until(() => carlos.phase.value === "confirm");
+      await opened().shows(headline, { timeout: 5000 });
+      const shown = await opened().find("carlos-face .face-hi");
+      assert.equal(shown.textContent?.trim(), headline);
+      const lines = await opened().find("carlos-face .face-lines");
+      if (from.length > 0) assert.match(lines.textContent ?? "", new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      else assert.doesNotMatch(lines.textContent ?? "", /From /);
+      const commit = await opened().find("carlos-face .face-act.commit");
+      assert.equal(commit.textContent?.trim(), button);
+      carlos.confirm(false);
+      await turn;
+    };
+    /** @param {string} name @param {string} title @param {import("@carlos/ai").ToolSource} source @returns {import("@carlos/ai").Tool} */
+    const frameTool = (name, title, source) => ({
+      name,
+      description: title,
+      inputSchema: { type: "object", properties: {} },
+      risk: "confirm",
+      personal: true,
+      source,
+      async run() {
+        return { text: "done" };
+      },
+    });
+    await check(frameTool("phone__place_call", "Place a call", { kind: "app", id: "phone", origin: "http://phone.apps.localhost:8471/", trusted: true, title: "Place a call" }), {}, "Place a call?", "From Phone", "Allow");
+    await check(frameTool("bank__pay", "Pay a bill", { kind: "app", id: "bank", origin: "http://bank.apps.localhost/", trusted: false, title: "Pay a bill" }), {}, "Pay a bill?", "From bank.apps.localhost, not carlOS", "Allow");
+    await check(frameTool("example_com__book_table", "Book a table", { kind: "site", id: "", origin: "https://example.com/", trusted: false, title: "Book a table" }), {}, "Book a table?", "From example.com, not carlOS", "Allow");
+    await check({ name: "send_message", description: "Send a message", inputSchema: { type: "object", properties: { name: { type: "string" }, text: { type: "string" } } }, risk: "confirm", personal: true, async run() { return { text: "sent" }; } }, { name: "Ana Souza", text: "I'm running late" }, "Text Ana Souza?", "", "Send");
+  });
 });

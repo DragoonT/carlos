@@ -57,6 +57,35 @@ window.__probe = { registered: false, error: "" };
 </script>
 <p>tool page</p>`;
 
+const SITE_PAGE = `<!doctype html><meta charset="utf-8"><title>webmcp-site</title>
+<script>
+window.__probe = { registered: 0, error: "" };
+(async () => {
+  try {
+    await document.modelContext.registerTool({
+      name: "check_availability",
+      title: "Check availability",
+      description: "Check whether a table is free",
+      inputSchema: { type: "object", properties: {} },
+      annotations: { readOnlyHint: true, consequentialHint: false, untrustedContentHint: false },
+      async execute() { return 42; },
+    });
+    await document.modelContext.registerTool({
+      name: "book_table",
+      title: "Book a table",
+      description: "Book a table for the person",
+      inputSchema: { type: "object", properties: { time: { type: "string" } }, required: ["time"] },
+      annotations: { readOnlyHint: false, consequentialHint: true, untrustedContentHint: false },
+      async execute({ time }) { return "booked " + time; },
+    });
+    window.__probe.registered = 2;
+  } catch (error) {
+    window.__probe.error = error && error.message ? error.message : String(error);
+  }
+})();
+</script>
+<p>site page</p>`;
+
 const EMPTY_PAGE = `<!doctype html><meta charset="utf-8"><title>webmcp-empty</title><p>no tools</p>`;
 
 interface ProbePage {
@@ -68,8 +97,9 @@ const serveProbe = (): Promise<ProbePage> =>
   new Promise((resolve, reject) => {
     const server = createServer((request, response) => {
       const empty = request.url === "/empty";
+      const site = request.url === "/site";
       response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-      response.end(empty ? EMPTY_PAGE : TOOL_PAGE);
+      response.end(empty ? EMPTY_PAGE : site ? SITE_PAGE : TOOL_PAGE);
     });
     server.on("error", reject);
     server.listen(0, "127.0.0.1", () => {
@@ -207,6 +237,62 @@ describe("WebMCP in a controlled frame", () => {
       await app.evaluate("window.__webmcpTest.remove(1)");
       const removed = await waitFor(async () => app.webmcp.tools().length === 0, 20000);
       assert.equal(removed, true, "the removed frame's tools are gone");
+    } finally {
+      if (started !== null) await stopApp(started.app, started.served);
+      await page.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("lists and calls a site's tools in the Browser's persist:web partition, and drops them on navigation", { timeout: 240000, skip: !existsSync(chromium) ? "no /usr/bin/chromium" : false }, async () => {
+    const root = mkdtempSync(join(tmpdir(), "carlos-webmcp-web-"));
+    const page = await serveProbe();
+    const origin = "http://127.0.0.1:" + String(page.port);
+    let started: Awaited<ReturnType<typeof startApp>> | null = null;
+    try {
+      started = await startApp({ web: pageDir(), root });
+      const { app } = started;
+      const ready = await waitFor(async () => (await app.evaluate("typeof window.__shell === 'object'")) === true, 30000);
+      assert.equal(ready, true, "the page is up");
+      await app.evaluate(INSTALL);
+
+      const cdp = app.cdp;
+      assert.ok(cdp !== null);
+      let configured = 0;
+      cdp.on("Runtime.consoleAPICalled", (params) => {
+        const args = params["args"];
+        if (!Array.isArray(args) || args.length === 0) return;
+        const first = args[0];
+        if (typeof first !== "object" || first === null) return;
+        if (params["type"] === "debug" && (first as Record<string, unknown>)["value"] === FRAME_READY) configured += 1;
+      });
+
+      await app.evaluate('window.__webmcpTest.make("persist:web")');
+      assert.equal(await waitFor(async () => configured >= 1, 40000), true, "the Browser frame was configured");
+      await app.evaluate(`window.__webmcpTest.go(0, ${JSON.stringify(origin + "/site")})`);
+
+      const listed = await waitFor(async () => app.webmcp.tools().length === 2, 20000);
+      assert.equal(listed, true, "the site's two tools are listed");
+      const tools = app.webmcp.tools();
+      const readOnly = tools.find((tool) => tool.name === "check_availability");
+      const consequential = tools.find((tool) => tool.name === "book_table");
+      assert.ok(readOnly, "the read-only tool is listed");
+      assert.ok(consequential, "the consequential tool is listed");
+      for (const tool of [readOnly, consequential]) {
+        assert.equal(tool.owner.kind, "site");
+        assert.equal(tool.owner.origin, origin);
+        assert.equal(tool.owner.id, "");
+      }
+      assert.deepEqual(readOnly.annotations, { readOnly: true, consequential: false, untrustedContent: false });
+      assert.deepEqual(consequential.annotations, { readOnly: false, consequential: true, untrustedContent: false });
+
+      const answer = await app.webmcp.call(readOnly.frame, "check_availability", "{}", 10000);
+      assert.equal(answer.status, "completed", answer.error);
+      assert.equal(JSON.parse(answer.output), 42);
+
+      await app.evaluate(`window.__webmcpTest.go(0, ${JSON.stringify(origin + "/empty")})`);
+      const cleared = await waitFor(async () => app.webmcp.tools().length === 0, 20000);
+      assert.equal(cleared, true, "the navigated site's tools are gone");
     } finally {
       if (started !== null) await stopApp(started.app, started.served);
       await page.close();

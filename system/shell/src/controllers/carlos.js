@@ -15,9 +15,9 @@ import { act } from "../lib/actions.js";
 import { backend, isNative } from "../lib/backend/index.js";
 import { relayFetch } from "../lib/carlos-relay.js";
 import carlosSpeech from "../lib/carlos-speech.js";
-import { confirmHeadline } from "../lib/carlos-confirm.js";
+import { confirmSpeech } from "../lib/carlos-confirm.js";
 
-/** @import { Environment, Model, PairedHostModelOptions, Tool, TurnEvent } from "@carlos/ai" */
+/** @import { Environment, Model, PairedHostModelOptions, Tool, ToolSource, TurnEvent } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
 /** @import { PairingRecord } from "../lib/carlos-keys.js" */
 /** @import { Voice } from "../attach/carlos-voice.js" */
@@ -70,8 +70,8 @@ class Carlos extends Controller {
   steps = signal(/** @type {Step[]} */ ([]));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   answer = signal("");
-  /** @type {import("@lightstart/light/signals").Signal<{ tool: string, input: unknown } | null>} */
-  pending = signal(/** @type {{ tool: string, input: unknown } | null} */ (null));
+  /** @type {import("@lightstart/light/signals").Signal<{ tool: string, input: unknown, source?: ToolSource } | null>} */
+  pending = signal(/** @type {{ tool: string, input: unknown, source?: ToolSource } | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   answeredBy = signal("");
   /** @type {import("@lightstart/light/signals").Signal<{ tool: string, input: unknown } | null>} */
@@ -449,12 +449,19 @@ class Carlos extends Controller {
    * @param {number} turn
    * @returns {Promise<boolean>}
    */
-  _awaitConfirm(tool, input, turn) {
-    if (turn !== this._turn) return Promise.resolve(false);
+  async _awaitConfirm(tool, input, turn) {
+    if (turn !== this._turn) return false;
+    const source = tool.source;
+    let appName = "";
+    if (source !== undefined && source.kind === "app" && source.trusted) {
+      const { default: apps } = await import("./apps.js");
+      appName = apps.shell.value.find((entry) => entry.id === source.id)?.name ?? apps.byId(source.id)?.name ?? "";
+    }
+    if (turn !== this._turn) return false;
     this._decline();
-    this.pending.value = { tool: tool.name, input };
+    this.pending.value = source === undefined ? { tool: tool.name, input } : { tool: tool.name, input, source };
     this.phase.value = "confirm";
-    void this._speech.sayAnswer(confirmHeadline(tool.name, input));
+    void this._speech.sayAnswer(confirmSpeech(tool.name, input, source, appName));
     return new Promise((resolve) => {
       this._confirm = resolve;
     });
@@ -545,7 +552,6 @@ class Carlos extends Controller {
     }
   }
 
-  /** @returns {Promise<Environment>} */
   /** The turn's tools, Carlos's own and those the apps' and sites' frames register with WebMCP. @returns {Promise<() => Promise<Tool[]>>} */
   async _turnTools() {
     if (this._tools !== null) return this._tools;
@@ -561,6 +567,7 @@ class Carlos extends Controller {
     return this._tools;
   }
 
+  /** @returns {Promise<Environment>} */
   async _environment() {
     if (this._env !== null) return this._env;
     const [{ default: device }, { default: contact }, { default: apps }] = await Promise.all([

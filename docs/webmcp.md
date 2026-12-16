@@ -138,7 +138,8 @@ Not measured yet: a Light app served at `http://<id>.apps.localhost:8471/` (shou
 probe page, being a secure localhost origin), a site in the Browser's `persist:web` partition over
 https, the arm64 build on the phone. The flag's memory at rest is measured on the laptop
 (`measurements.md`, "WebMCP's flag at rest"): between nothing and about 7 MiB, inside the runs' own
-spread; the phone is still to measure.
+spread. On the phone (`docs/measurements.md`, the same section) Alpine's arm64 Chromium 158 has the
+feature built in, and it costs nothing measurable at rest (214.4 MiB off, 214.1 MiB on, medians).
 
 ## Where it plugs into carlOS
 
@@ -260,9 +261,7 @@ and `window.toolManager`). Each app declares them in `src/lib/tools.js` (Node te
 its controller's `connected()`, owned by the controller (`$own`) so they go when it does; a tool
 reads the live rows when it is called. People offers `find_person` and `add_person`; Phone `recent_calls` and
 `place_call`; Messages `read_conversation` (its text marked untrusted) and `send_message`; each
-reuses the controller's existing search, create, place and send paths. Carlos's built-in
-`find_contact`, `read_messages` and `send_message` stay until step 5 lets him open an app for its
-tools; then the duplicates go.
+reuses the controller's existing search, create, place and send paths. Carlos's built-in `find_contact`, `read_messages` and `send_message` stay (step 5, measured).
 
 Step 5, 2026-12-16: an app's record may now declare an `actions` block, each entry a WebMCP
 tool name and a one-line description (`{ "name", "description" }`); `apps/catalogue.py` refuses a
@@ -273,8 +272,26 @@ data), and `open_app` waits for the app's live WebMCP tools to appear after open
 and `open_app` says they are ready or did not appear; the loop's note on the changed list names
 them as the model calls them (`people__find_person`). The risk of each tool still
 comes only from its live WebMCP annotations; the block is a declaration. Carlos's built-in
-`find_contact`, `read_messages` and `send_message` stay for now; removing the duplicates is a later
-step, measured with the suite.
+`find_contact`, `read_messages` and `send_message` stay: measured with the suite's `--app-tools`
+(`docs/measurements.md`, "Carlos's own contact and message tools against the apps'"), the apps'
+tools pass the same tasks but take five steps for one, put People and Messages on the screen, and
+confirm "Send a message? From Messages" where the built-in names the person. The apps' tools serve
+what the built-ins do not.
+
+Step 7, 2026-12-16: the Browser's sites. A site in a Browser tab (`carlos-browser-frame.js`, the
+`persist:web` partition) is already a controlled frame whose origin is not `<id>.apps.localhost`, so
+the backend's table lists its tools with owner kind `site` and the site's origin, and `frameTools`
+makes its read-only tools risk `none`, its consequential and unhinted tools `confirm`, and all of
+them personal (so the lock refuses them). Verified end to end in `system/backend/test/webmcp.e2e.test.ts`
+with a real Chromium: a frame in `persist:web` loading a plain `http://127.0.0.1:<port>/site` page
+that registers a read-only and a consequential tool through `document.modelContext.registerTool`;
+the backend lists both as the site at that origin, `webmcpCall` runs the read-only one and answers
+its output, and navigating the frame away clears its tools. The confirmation now names what will
+run and who offers it: for an app's or a site's tool the headline is the tool's own title as a
+question (`Place a call?`), a row under it says who offers it (`From Phone` for one of carlOS's own
+apps, `From example.com, not carlOS` for a site or an untrusted app), the commit button says
+`Allow` instead of `Send` (kept for the built-in `send_message`), and the voice says both; the
+controller's `pending` keeps the tool's `source`, and the words are in both `en` and `pt`.
 
 Where the rest attaches:
 - step 4: an app's frame is already recognised by its `<id>.apps.localhost` origin, and
@@ -285,8 +302,6 @@ Where the rest attaches:
 
 ## Open questions
 
-- Whether Alpine's arm64 Chromium has the same feature built in (expected: same version, same
-  source; not checked on the phone).
 - Whether the shell page should register its own tools (it would need `tools` in the IWA's
   `permissions_policy`), or whether the shell's actions stay Carlos's built-in tools.
 - How a third-party app asks for its tools to be offered to Carlos: always, or a permission in

@@ -120,6 +120,16 @@ describe("frame tools' rule", () => {
     assert.equal(gate(readOnly, { locked: true }), "refuse");
     assert.equal(gate(only(frameTools([frameTool()], recordingOptions()).tools), { locked: true }), "refuse");
   });
+
+  it("rules a site's read-only tool none, its consequential and unhinted tools confirm, all personal", () => {
+    const { tools } = frameTools([
+      frameTool({ owner: site, name: "check", annotations: { readOnly: true, consequential: false, untrustedContent: false } }),
+      frameTool({ owner: site, name: "book", annotations: { readOnly: false, consequential: true, untrustedContent: false } }),
+      frameTool({ owner: site, name: "other" }),
+    ], recordingOptions());
+    assert.deepEqual(tools.map((tool) => tool.risk), ["none", "confirm", "confirm"]);
+    assert.deepEqual(tools.map((tool) => tool.personal), [true, true, true]);
+  });
 });
 
 describe("frame tools' description", () => {

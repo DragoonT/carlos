@@ -4,7 +4,7 @@ import test from "node:test";
 import { contactMatches, createEnvironment, phoneDigits, waitForAppTools } from "../src/lib/carlos-env.js";
 import { Carlos } from "../src/controllers/carlos.js";
 
-/** @import { Environment, Model, ToolOutcome } from "@carlos/ai" */
+/** @import { Environment, Model, Tool, ToolOutcome } from "@carlos/ai" */
 
 /**
  * @param {() => boolean} done
@@ -238,6 +238,47 @@ test("a confirmation runs only after Send, and a decline runs nothing", async ()
   assert.equal(other.phase.value, "done");
   assert.ok(other.steps.value.some((step) => step.tool === "send_message" && step.status === "declined"));
   assert.equal(declined.calls.filter((call) => call.name === "messages.send").length, 0);
+});
+
+test("a frame tool's confirmation keeps its source and says who offers it", async () => {
+  const { env } = fakeEnv();
+  const source = {
+    kind: /** @type {const} */ ("site"),
+    id: "",
+    origin: "https://example.com/",
+    trusted: false,
+    title: "Book a table",
+  };
+  /** @type {Tool} */
+  const tool = {
+    name: "example_com__book_table",
+    description: "Book a table",
+    inputSchema: { type: "object", properties: {} },
+    risk: "confirm",
+    personal: true,
+    source,
+    async run() {
+      return { text: "booked" };
+    },
+  };
+  /** @type {string[]} */
+  const said = [];
+  const carlos = new Carlos({
+    ...config(env, scripted([{ name: tool.name, input: {} }])),
+    tools: async () => [tool],
+    speech: {
+      sayAnswer: (text) => {
+        said.push(text);
+      },
+      stop() {},
+    },
+  });
+  const turn = carlos.ask("book a table");
+  await until(() => carlos.phase.value === "confirm");
+  assert.deepEqual(carlos.pending.value?.source, source);
+  assert.deepEqual(said, ["Book a table? From example.com, not carlOS"]);
+  carlos.confirm(false);
+  await turn;
 });
 
 test("undo puts the last change back", async () => {

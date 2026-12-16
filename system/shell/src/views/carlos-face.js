@@ -8,10 +8,11 @@ import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import carlos from "../controllers/carlos.js";
-import { confirmHeadline, recipientOf } from "../lib/carlos-confirm.js";
+import apps from "../controllers/apps.js";
+import { confirmFrom, confirmHeadline, recipientOf } from "../lib/carlos-confirm.js";
 import { createVoice } from "../attach/carlos-voice.js";
 
-/** @import { TurnEvent } from "@carlos/ai" */
+/** @import { ToolSource, TurnEvent } from "@carlos/ai" */
 /** @typedef {Extract<TurnEvent, { type: "step" }>} Step */
 
 /** @param {string} key @param {string} fallback @returns {string} */
@@ -22,6 +23,12 @@ const label = (key, fallback) => {
 
 /** A tool's name as a person reads it: "set_brightness" as "set brightness". @param {string} name @returns {string} */
 const toolWord = (name) => label("carlos.tool." + name, name.replaceAll("_", " "));
+
+/** @param {string} id @returns {string} */
+const appName = (id) => apps.shell.value.find((entry) => entry.id === id)?.name ?? apps.byId(id)?.name ?? id;
+
+/** @param {ToolSource | undefined} source @returns {boolean} */
+const isOffered = (source) => source !== undefined && source.kind !== "built-in";
 
 /** @param {unknown} value @returns {Record<string, unknown>} */
 const recordOf = (value) => (typeof value === "object" && value !== null && !Array.isArray(value) ? /** @type {Record<string, unknown>} */ (value) : {});
@@ -77,7 +84,7 @@ class CarlosFace extends View {
         return carlos.error.value.length > 0 ? carlos.error.value : label("carlos.error", "Something went wrong");
       case "confirm": {
         const pending = carlos.pending.value;
-        return pending === null ? label("carlos.confirm", "Confirm") : confirmHeadline(pending.tool, pending.input);
+        return pending === null ? label("carlos.confirm", "Confirm") : confirmHeadline(pending.tool, pending.input, pending.source);
       }
       case "done":
         return carlos.answer.value.length > 0 ? carlos.answer.value : label("carlos.done", "Done");
@@ -104,7 +111,7 @@ class CarlosFace extends View {
     }
     for (const step of carlos.steps.value) rows.push(this._line(toolWord(step.tool), stepText(step), step.status === "running" || step.status === "declined" || step.status === "refused"));
     const pending = carlos.pending.value;
-    if (pending !== null && phase === "confirm") rows.push(...this._confirmRows(pending.tool, pending.input));
+    if (pending !== null && phase === "confirm") rows.push(...this._confirmRows(pending.tool, pending.input, pending.source));
     if (phase === "cancelled") rows.push(this._line(label("carlos.nothing", "Nothing"), label("carlos.nothingSent", "was sent")));
     return rows;
   }
@@ -119,9 +126,14 @@ class CarlosFace extends View {
     return html`<dt class="eyebrow">${key}</dt><dd class=${pending ? "pending" : ""}>${value}</dd>`;
   }
 
-  /** @param {string} tool @param {unknown} input */
-  _confirmRows(tool, input) {
+  /** @param {string} tool @param {unknown} input @param {ToolSource} [source] */
+  _confirmRows(tool, input, source) {
     const fields = recordOf(input);
+    if (isOffered(source) && source !== undefined)
+      return [
+        this._line("", confirmFrom(source, source.kind === "app" && source.trusted ? appName(source.id) : "")),
+        ...Object.entries(fields).map(([key, value]) => this._line(key, typeof value === "string" ? value : JSON.stringify(value))),
+      ];
     if (tool === "send_message")
       return [
         this._line(label("carlos.to", "To"), recipientOf(fields)),
@@ -151,11 +163,14 @@ class CarlosFace extends View {
   /** @param {string} phase @param {boolean} typed */
   _actions(phase, typed) {
     if (typed) return html`<div class="face-acts"><button type="button" class="face-act commit" @click=${() => this._submit()}>${label("carlos.send", "Send")}</button></div>`;
-    if (phase === "confirm")
+    if (phase === "confirm") {
+      const pending = carlos.pending.value;
+      const commit = pending !== null && isOffered(pending.source) ? label("carlos.allow", "Allow") : label("carlos.send", "Send");
       return html`<div class="face-acts">
         <button type="button" class="face-act" @click=${() => carlos.change()}>${label("carlos.change", "Change")}</button>
-        <button type="button" class="face-act commit" @click=${() => carlos.confirm(true)}>${label("carlos.send", "Send")}</button>
+        <button type="button" class="face-act commit" @click=${() => carlos.confirm(true)}>${commit}</button>
       </div>`;
+    }
     if (phase === "working" || phase === "heard")
       return html`<div class="face-acts"><button type="button" class="face-act" @click=${() => carlos.cancel()}>${label("carlos.cancel", "Cancel")}</button></div>`;
     if (phase === "done" && carlos.undo.value !== null)
