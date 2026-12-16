@@ -30,6 +30,16 @@
   ],
   "api": 4,
   "system": true,
-  "version": "1.0.2",
-  "tested": []
+  "version": "1.0.3",
+  "tested": [],
+  "actions": [
+    {
+      "name": "recent_calls",
+      "description": "List the recent calls"
+    },
+    {
+      "name": "place_call",
+      "description": "Call a phone number"
+    }
+  ]
 }

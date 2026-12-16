@@ -26,6 +26,16 @@
   ],
   "api": 4,
   "system": true,
-  "version": "1.0.3",
-  "tested": []
+  "version": "1.0.4",
+  "tested": [],
+  "actions": [
+    {
+      "name": "find_person",
+      "description": "Find a person by name, number or email"
+    },
+    {
+      "name": "add_person",
+      "description": "Add a person to the contacts"
+    }
+  ]
 }
