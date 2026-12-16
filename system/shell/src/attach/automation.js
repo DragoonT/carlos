@@ -29,6 +29,7 @@ import windows from "../controllers/windows.js";
  * @typedef {{ id: string, minimized: boolean, maximized: boolean, focused: boolean }} WindowState
  * @typedef {{
  *   openTab: (url: string) => unknown,
+ *   newPrivateTab: (url?: string) => unknown,
  *   openSite: (url: string) => unknown,
  *   navigate: (url: string) => void,
  *   active: () => Element | null,
@@ -71,6 +72,11 @@ export const attachAutomation = () => {
     const hooks = /** @type {AutomatedWindow} */ (window);
     hooks.__browser = {
       openTab: (url) => browser.openTab(url),
+      newPrivateTab: (url) => {
+        browser.newPrivateTab();
+        if (typeof url === "string" && url.length > 0) browser.navigate(url);
+        return true;
+      },
       openSite: (url) => browser.openSite(url),
       navigate: (url) => browser.navigate(url),
       active: () => {

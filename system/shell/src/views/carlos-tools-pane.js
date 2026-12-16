@@ -20,7 +20,10 @@ import { siteNameOf } from "../lib/tools-front.js";
 /** @import { Field } from "../lib/schema-form.js" */
 
 /** @param {WebMcpTool} tool @returns {string} */
-const titleOf = (tool) => tool.title.trim() || labelOf(tool.name) || tool.name;
+const titleOf = (tool) => {
+  const title = tool.title.trim();
+  return title.length > 0 && title !== tool.name ? title : labelOf(tool.name) || tool.name;
+};
 
 /**
  * The owner's name: its own, else its host, else its id.
@@ -75,7 +78,7 @@ class ToolsPane extends View {
     const list = tools.paneTools.value;
     const suggestions = home
       ? [t("tools.suggest.brighter"), t("tools.suggest.status")]
-      : list.slice(0, 2).map((tool) => (tool.title.trim().length > 0 ? tool.title.trim() : labelOf(tool.name)));
+      : list.slice(0, 2).map((tool) => titleOf(tool));
     const ask = (/** @type {string} */ text) => {
       tools.closePane();
       void carlos.ask(text);

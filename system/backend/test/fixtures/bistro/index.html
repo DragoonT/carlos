@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bistro Largo</title>
+</head>
+<body>
+  <h1>Bistro Largo</h1>
+  <p>Tables and today's menu.</p>
+  <script>
+    window.__calls = [];
+    window.__probe = { registered: 0, error: "" };
+    (async () => {
+      try {
+        while (!document.documentElement.dataset.carlosFrame) await new Promise((resolve) => setTimeout(resolve, 20));
+        await document.modelContext.registerTool({
+          name: "check_availability",
+          title: "Check availability",
+          description: "Which times have a free table, for a date and a party size.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              date: { type: "string", description: "The day to look at" },
+              people: { type: "integer", description: "How many are coming" },
+            },
+            required: ["date"],
+          },
+          annotations: { readOnlyHint: true, consequentialHint: false, untrustedContentHint: false },
+          async execute(input) {
+            const args = input || {};
+            window.__calls.push({ name: "check_availability", input: { date: args.date, people: args.people } });
+            return { date: args.date, people: args.people === undefined ? 2 : args.people, time: "20:00", table: "Terrace" };
+          },
+        });
+        await document.modelContext.registerTool({
+          name: "todays_menu",
+          title: "Today's menu",
+          description: "The starter, main and dessert served today.",
+          inputSchema: { type: "object", properties: {} },
+          annotations: { readOnlyHint: true, consequentialHint: false, untrustedContentHint: false },
+          async execute() {
+            window.__calls.push({ name: "todays_menu", input: {} });
+            return { starter: "Corn soup", main: "Trout", dessert: "Lime pie" };
+          },
+        });
+        await document.modelContext.registerTool({
+          name: "book_table",
+          title: "Book a table",
+          description: "Reserve a table and send the confirmation by SMS.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              time: { type: "string", description: "The time to book" },
+              people: { type: "integer", description: "How many are coming" },
+            },
+            required: ["time"],
+          },
+          annotations: { readOnlyHint: false, consequentialHint: true, untrustedContentHint: false },
+          async execute(input) {
+            const args = input || {};
+            window.__calls.push({ name: "book_table", input: { ...args } });
+            return { booked: true, time: args.time, confirmation: "SMS sent" };
+          },
+        });
+        window.__probe.registered = 3;
+      } catch (error) {
+        window.__probe.error = error && error.message ? error.message : String(error);
+      }
+    })();
+  </script>
+</body>
+</html>
