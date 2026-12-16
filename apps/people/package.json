@@ -45,6 +45,11 @@
   "light": {
     "packages": [
       "@carlos/build"
-    ]
+    ],
+    "check": {
+      "ignore": [
+        "bundle/"
+      ]
+    }
   }
 }

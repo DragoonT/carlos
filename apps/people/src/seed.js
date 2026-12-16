@@ -8,7 +8,6 @@
 /** The stand-in the app installs in a tab opened on its own; carlOS never sets it. */
 const dev = typeof globalThis !== "undefined" ? Reflect.get(globalThis, "__dev") : undefined;
 
-/** Whether this run uses the demo rows. */
 const demo = dev !== undefined && dev !== null;
 
 const now = Date.UTC(2026, 11, 8, 10, 0, 0);

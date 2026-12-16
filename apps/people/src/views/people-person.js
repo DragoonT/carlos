@@ -40,12 +40,12 @@ class PeoplePerson extends View.props({
 
   render() {
     const person = people.personFor(this.id);
-    if (person === null) {
+    if (person === null)
       return html`<div class="pl-app"><header class="pl-head"><div class="pl-eyebrow">${t("people.eyebrow")}</div></header>
         <div class="pl-scroll"><lc-empty-state description=${t("people.person.missing")}></lc-empty-state></div>
         <carlos-command-bar .items=${[{ id: "back", icon: "chevron-left", short: t("people.command.back"), long: t("people.command.back") }]}
           @command=${() => navigate("/")}></carlos-command-bar></div>`;
-    }
+
     const contacts = contactsOf(person.id, people.records.value);
     const mail = people.canMail();
     return html`<div class="pl-app">

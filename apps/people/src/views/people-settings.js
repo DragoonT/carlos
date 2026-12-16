@@ -11,7 +11,6 @@ import { navigate } from "@lightstart/app/web";
 import people from "../controllers/people.js";
 import { downloadText } from "../lib/people.js";
 
-/** The host a server URL names, for the list's second line. */
 /** @param {string} url @returns {string} */
 const hostOf = (url) => {
   try {
@@ -21,7 +20,6 @@ const hostOf = (url) => {
   }
 };
 
-/** A time of day as the list shows it. */
 /** @param {number} at @returns {string} */
 const timeOf = (at) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 

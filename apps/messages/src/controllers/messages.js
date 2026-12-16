@@ -217,7 +217,6 @@ class Messages extends Controller {
     this.newText.value = value;
   }
 
-  /** Reset New message's fields. */
   openNew() {
     this.newTo.value = "";
     this.newText.value = "";
@@ -338,7 +337,7 @@ class Messages extends Controller {
     if (demo) {
       const row = this.conversationFor(id);
       const at = Date.now();
-      if (row === null) {
+      if (row === null)
         await conversation.add({
           id,
           number: id,
@@ -351,7 +350,7 @@ class Messages extends Controller {
           person: "",
           draft: "",
         });
-      }
+
       await message.add({
         id: "local@" + String(at) + "#" + String(this.messages.value.length),
         number: id,
