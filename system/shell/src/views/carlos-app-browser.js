@@ -25,6 +25,7 @@ import { signal } from "@lightstart/light/signals";
 /** @import { TabsPageEvent } from "./carlos-browser-tabs-page.js" */
 /** @import { MoreEvent } from "./carlos-browser-more.js" */
 /** @import { SitePermissionsEvent } from "./carlos-browser-site-permissions.js" */
+/** @import { SiteSheetEvent } from "./carlos-browser-site.js" */
 /** @import { FramesEvent } from "./carlos-browser-frames.js" */
 
 /** Whether an error page shows its details; reset when the tab loads again. */
@@ -208,6 +209,8 @@ class BrowserApp extends View {
       browser.newTab();
     } else if (detail.type === "site-permissions") {
       browser.openSitePermissions();
+    } else if (detail.type === "site-information") {
+      browser.openSite();
     } else if (detail.type === "downloads") {
       browser.moreOpen.value = false;
       browser.setTabsView("downloads");
@@ -364,6 +367,10 @@ class BrowserApp extends View {
               @find-input=${(/** @type {CustomEvent<string>} */ event) => this._onFindInput(String(event.detail ?? ""))}
               @find-next=${() => this._findStep(1)} @find-prev=${() => this._findStep(-1)} @find-close=${() => this._findClose()}></carlos-browser-find>`
           : nothing}
+        <carlos-browser-site .open=${browser.siteOpen.value} .url=${url} .run=${(/** @type {string} */ code) => this._runInActive(code)}
+          @carlos-browser-site=${(/** @type {CustomEvent<SiteSheetEvent>} */ event) => {
+            if (event.detail.type === "close") browser.closeSite();
+          }}></carlos-browser-site>
         <carlos-browser-site-permissions .open=${browser.sitePermissionsOpen.value} .url=${url}
           @carlos-browser-site-permissions=${(/** @type {CustomEvent<SitePermissionsEvent>} */ event) => this._onSitePermissions(event.detail)}></carlos-browser-site-permissions>
       </div>

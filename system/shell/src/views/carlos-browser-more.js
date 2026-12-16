@@ -4,10 +4,10 @@ import { html } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 
 /**
- * The phone's More sheet: Forward, Reload or Stop, New tab, Find in page, Reader, Downloads, Site permissions and the
+ * The phone's More sheet: Site information, Forward, Reload or Stop, New tab, Find in page, Reader, Downloads, Site permissions and the
  * zoom row.
  * @typedef {{
- *   type: "close" | "forward" | "reload" | "new-tab" | "find" | "reader" | "downloads" | "site-permissions" | "zoom" | "reset-zoom",
+ *   type: "close" | "forward" | "reload" | "new-tab" | "find" | "reader" | "downloads" | "site-permissions" | "site-information" | "zoom" | "reset-zoom",
  *   value?: number,
  * }} MoreEvent
  */
@@ -23,6 +23,7 @@ class BrowserMore extends View.props({
     const zoom = this.zoom;
     return html`
       <carlos-sheet class="more-sheet" ?open=${this.open} ?grip=${true} @close=${() => this.$emit("carlos-browser-more", { type: "close" })}>
+        <lc-list-row class="more-row more-information" label=${t("browserSite.info")} hint=${this.host} ?disabled=${this.host.length === 0} @select=${() => this.$emit("carlos-browser-more", { type: "site-information" })}><span slot="leading" class="more-icon"><lc-icon name="os-lock"></lc-icon></span></lc-list-row>
         <lc-list-row class="more-row more-forward" label=${t("browser.menu.forward")} ?disabled=${!this.canForward} @select=${() => this.$emit("carlos-browser-more", { type: "forward" })}><span slot="leading" class="more-icon"><lc-icon name="os-right"></lc-icon></span></lc-list-row>
         <lc-list-row class="more-row more-reload" label=${this.loading ? t("browser.menu.stop") : t("browser.menu.reload")} @select=${() => this.$emit("carlos-browser-more", { type: "reload" })}><span slot="leading" class="more-icon"><lc-icon name=${"os-" + (this.loading ? "x" : "reload")}></lc-icon></span></lc-list-row>
         <lc-list-row class="more-row more-newtab" label=${t("browser.menu.newTab")} @select=${() => this.$emit("carlos-browser-more", { type: "new-tab" })}><span slot="leading" class="more-icon"><lc-icon name="os-plus"></lc-icon></span></lc-list-row>

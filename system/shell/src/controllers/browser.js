@@ -103,6 +103,7 @@ class Browser extends Controller {
   /** @type {Signal<"tabs" | "downloads">} */
   tabsView = signal(/** @type {"tabs" | "downloads"} */ ("tabs"));
   moreOpen = signal(false);
+  siteOpen = signal(false);
   sitePermissionsOpen = signal(false);
   downloadsOpen = signal(false);
   reloadTick = signal(0);
@@ -311,9 +312,20 @@ class Browser extends Controller {
     if (origin.length > 0) permissions.forgetOnce("site:" + origin);
   }
 
-  /** Open the current tab's site permissions sheet, leaving the More sheet. */
+  /** Open the current tab's site information sheet, leaving the More sheet. */
+  openSiteInfo() {
+    this.moreOpen.value = false;
+    this.siteOpen.value = true;
+  }
+
+  closeSite() {
+    this.siteOpen.value = false;
+  }
+
+  /** Open the current tab's site permissions sheet, leaving the More and site sheets. */
   openSitePermissions() {
     this.moreOpen.value = false;
+    this.siteOpen.value = false;
     this.sitePermissionsOpen.value = true;
   }
 
@@ -474,11 +486,16 @@ class Browser extends Controller {
   }
 
   /**
-   * A site opened from its Start tile: the tab already showing its host comes forward.
-   * @param {string} input
+   * A site opened from its Start tile: the tab already showing its host comes forward. With no
+   * address, open the active tab's site information sheet.
+   * @param {string} [input]
    * @returns {BrowserTab | null}
    */
   openSite(input) {
+    if (input === undefined) {
+      this.openSiteInfo();
+      return null;
+    }
     const value = this._resolve(input);
     if (value.length === 0) return null;
     const host = hostOf(value).replace(/^www\./, "");

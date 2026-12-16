@@ -19,6 +19,7 @@
 :where(carlos-browser-downloads),
 :where(carlos-browser-tabs-page),
 :where(carlos-browser-more),
+:where(carlos-browser-site),
 :where(carlos-browser-site-permissions),
 :where(carlos-browser-outside),
 :where(carlos-browser-download-row) {
@@ -186,8 +187,17 @@
   align-items: center;
   gap: 5px;
   flex: none;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--text-muted);
   font: var(--font-label);
+  cursor: pointer;
+}
+:where(carlos-browser-address, carlos-browser-address *).addr-status:focus-visible {
+  outline: var(--layout-focus-ring) solid var(--color-primary);
+  outline-offset: 2px;
 }
 :where(carlos-browser-address, carlos-browser-address *).addr-status.insecure {
   color: var(--color-warning);
@@ -611,6 +621,126 @@
   color: var(--text-secondary);
   font: var(--font-label);
   text-align: center;
+}
+
+/* The site sheet: the host and connection, then one row per fact and action, the Carlos choices
+   when opened, and the clear confirmation inside the sheet. */
+:where(carlos-browser-site, carlos-browser-site *).site-sheet {
+  --carlos-sheet-gap: 0;
+}
+:where(html)[data-size="compact"] :where(carlos-browser-site, carlos-browser-site *).site-sheet {
+  --carlos-sheet-margin-compact: 0;
+  --carlos-sheet-padding-compact: 0 0 8px;
+}
+:where(carlos-browser-site, carlos-browser-site *) lc-list-row.site-row {
+  --lc-list-row-padding: 8px var(--layout-margin);
+  --lc-list-row-gap: 14px;
+  --lc-list-row-disabled-opacity: 0.4;
+}
+:where(carlos-browser-site, carlos-browser-site *) lc-list-row.site-row [part~=lc-list-row-row] {
+  min-height: 56px;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-action {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font: var(--font-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-action:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px var(--layout-margin) 12px;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  background: var(--color-raised);
+  color: var(--text-color);
+  font: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-choice.on {
+  background: var(--color-hover);
+}
+:where(carlos-browser-site, carlos-browser-site *).site-radio {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--text-secondary);
+}
+:where(carlos-browser-site, carlos-browser-site *).site-choice.on .site-radio {
+  box-shadow: inset 0 0 0 6px var(--color-primary);
+}
+:where(carlos-browser-site, carlos-browser-site *).site-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-choice-label {
+  font: var(--font-label);
+  font-weight: 600;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-choice-hint {
+  color: var(--text-secondary);
+  font: var(--font-caption);
+  line-height: 1.35;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-clear-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px var(--layout-margin) 12px;
+  padding: 12px;
+  background: var(--color-raised);
+}
+:where(carlos-browser-site, carlos-browser-site *).site-clear-text {
+  margin: 0;
+  color: var(--text-color);
+  font: var(--font-body);
+}
+:where(carlos-browser-site, carlos-browser-site *).site-clear-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-confirm-cancel,
+:where(carlos-browser-site, carlos-browser-site *).site-confirm-clear {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--color-hover);
+  color: var(--text-color);
+  font: var(--font-label);
+  cursor: pointer;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-confirm-clear {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+:where(carlos-browser-site, carlos-browser-site *).site-action:focus-visible,
+:where(carlos-browser-site, carlos-browser-site *).site-choice:focus-visible,
+:where(carlos-browser-site, carlos-browser-site *).site-confirm-cancel:focus-visible,
+:where(carlos-browser-site, carlos-browser-site *).site-confirm-clear:focus-visible {
+  outline: var(--layout-focus-ring) solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* The site permissions sheet: one row per asked permission, its answer on the trailing edge, and

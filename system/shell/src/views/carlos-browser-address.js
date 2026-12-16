@@ -4,6 +4,7 @@ import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import tools from "../controllers/tools.js";
 import windows from "../controllers/windows.js";
+import browser from "../controllers/browser.js";
 import { splitAddress } from "../lib/address.js";
 
 /**
@@ -36,7 +37,16 @@ class BrowserAddress extends View.props({
         event.preventDefault();
         this.$emit("carlos-browser-address", { type: "focus" });
       }}>
-        <span class=${"addr-status" + (insecure ? " insecure" : "")} ?hidden=${url.length === 0}>
+        <button type="button" class=${"addr-status addr-site" + (insecure ? " insecure" : "")} ?hidden=${url.length === 0}
+          aria-label=${t("browserSite.info")} title=${t("browserSite.info")}
+          @mousedown=${(/** @type {MouseEvent} */ event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+          @click=${(/** @type {MouseEvent} */ event) => {
+            event.stopPropagation();
+            browser.openSite();
+          }}>
           ${parts !== null && parts.secure
             ? html`<lc-icon name="os-lock"></lc-icon>`
             : insecure
@@ -44,7 +54,7 @@ class BrowserAddress extends View.props({
               : parts !== null
                 ? parts.scheme
                 : nothing}
-        </span>
+        </button>
         <div class="addr-display" ?hidden=${this.focused}>
           <span class=${"addr-host" + (url.length === 0 ? " placeholder" : "")}>${url.length === 0 ? t("browser.address.placeholder") : parts !== null ? parts.host : url}</span>
           <span class="addr-rest">${parts !== null ? parts.rest : ""}</span>
