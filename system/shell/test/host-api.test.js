@@ -404,7 +404,7 @@ describe("the host API's methods and capabilities", () => {
       "home.live.action",
     ]);
     const level6 = new Set(["media.pick", "media.transcode", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
-    assert.equal(API_LEVEL, 6);
+    assert.equal(API_LEVEL, 7);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
       assert.equal(levelOf(method), level6.has(method) ? 6 : level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
@@ -448,6 +448,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(LEVELS[4].released, "0.5.0");
     assert.equal(LEVELS[5].released, "0.6.0");
     assert.equal(LEVELS[6].released, "0.6.5");
+    assert.equal(LEVELS[7].released, null);
   });
 
   it("names a level for every method, and only the highest may be unreleased", () => {

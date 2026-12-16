@@ -54,6 +54,7 @@ export const RELAYED = Object.freeze([
   "media.transcode",
   "messages.onSend",
   "stores.event",
+  "assistant.acting",
   "tasks.done",
   "terminal.data",
   "terminal.exit",

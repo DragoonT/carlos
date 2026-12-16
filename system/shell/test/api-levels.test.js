@@ -8,14 +8,15 @@ describe("the API page's data", () => {
     const data = apiLevels([]);
     assert.equal(data.level, API_LEVEL);
     assert.equal(data.floor, 1);
-    assert.deepEqual(data.levels.map((entry) => entry.level), [6, 5, 4, 3, 2, 1]);
+    assert.deepEqual(data.levels.map((entry) => entry.level), [7, 6, 5, 4, 3, 2, 1]);
     for (const entry of data.levels) {
       assert.equal(entry.released, LEVELS[entry.level].released);
       assert.equal(entry.summary, LEVELS[entry.level].summary);
     }
-    assert.equal(data.levels[0].released, "0.6.5");
-    assert.equal(data.levels[1].released, "0.6.0");
-    assert.equal(data.levels[4].released, "0.4.0");
+    assert.equal(data.levels[0].released, null);
+    assert.equal(data.levels[1].released, "0.6.5");
+    assert.equal(data.levels[2].released, "0.6.0");
+    assert.equal(data.levels[5].released, "0.4.0");
   });
 
   it("sorts the apps by level then name and marks one above the served level as not running", () => {

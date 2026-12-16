@@ -648,6 +648,7 @@ export interface CarlosEvent {
   "library.transcribe": TranscribeJob;
   "capture.state": CaptureState;
   "media.transcode": TranscodeProgress;
+  "assistant.acting": { task: string; acting: boolean };
   "tasks.done": { id: string };
 }
 

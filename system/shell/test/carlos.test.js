@@ -660,3 +660,42 @@ test("a frame tool's run is recorded in the tools pane's log as Carlos's", async
     { owner: { kind: "site", id: "", origin: "https://largo.rio/" }, tool: "largo__check", by: "carlos", summary: "3 free tables" },
   ]);
 });
+
+test("a turn running an app's frame tool tells the app Carlos is acting, then stops", async () => {
+  const { env } = fakeEnv();
+  const source = { kind: /** @type {const} */ ("app"), id: "notes", origin: "https://notes.example/", trusted: false, title: "Add a note" };
+  /** @type {Tool} */
+  const add = {
+    name: "notes__add",
+    description: "Add a note",
+    inputSchema: { type: "object", properties: {} },
+    risk: "none",
+    personal: true,
+    source,
+    async run() {
+      return { text: "Note added" };
+    },
+  };
+  const { default: hostApi } = await import("../src/controllers/host-api.js");
+  const controller = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (hostApi));
+  const before = controller["assistantActing"];
+  /** @type {{ app: string, payload: unknown }[]} */
+  const told = [];
+  controller["assistantActing"] = (/** @type {string} */ app, /** @type {unknown} */ payload) => {
+    told.push({ app, payload });
+  };
+  try {
+    const carlos = new Carlos({ ...config(env, scripted([{ name: "notes__add", input: {} }])), tools: async () => [add] });
+    await carlos.ask("add a note");
+    await until(() => told.length === 2);
+  } finally {
+    if (before === undefined) delete controller["assistantActing"];
+    else controller["assistantActing"] = before;
+  }
+  assert.equal(told.length, 2);
+  assert.equal(told[0]?.app, "notes");
+  assert.equal(told[1]?.app, "notes");
+  assert.equal(Reflect.get(/** @type {object} */ (told[0]?.payload), "acting"), true);
+  assert.equal(Reflect.get(/** @type {object} */ (told[1]?.payload), "acting"), false);
+  assert.equal(Reflect.get(/** @type {object} */ (told[0]?.payload), "task"), Reflect.get(/** @type {object} */ (told[1]?.payload), "task"));
+});

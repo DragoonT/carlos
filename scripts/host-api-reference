@@ -97,6 +97,7 @@ const EVENTS = {
   "library.changed": { kinds: APP_KINDS, level: 6, value: "`{ added, removed, changed }`: a scan changed the library; to an app that holds `library:read` or `library:all`." },
   "library.transcribe": { kinds: APP_KINDS, level: 6, value: "A transcription job `{ id, hash, state, pct, reason? }`: `state` is `queued`, `running`, `done` or `failed`; to an app that holds `library:read` or `library:all`." },
   "tasks.done": { kinds: APP_KINDS, level: 6, value: "`{ id }`: the person ticked one of the app's contributed tasks, with the app's own id; to that app only." },
+  "assistant.acting": { kinds: APP_KINDS, level: 7, value: "`{ task, acting }`: Carlos starts (acting true) or stops (false) acting in the app for a task, so it can mark his changes; to that app only." },
 };
 
 /** The values carlOS mirrors, and the level each was added at. */

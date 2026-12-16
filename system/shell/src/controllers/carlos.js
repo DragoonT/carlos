@@ -150,6 +150,8 @@ class Carlos extends Controller {
   _stopping = false;
   /** The tools the loop last read, for recording a frame tool's run. @type {Tool[]} */
   _lastTools = [];
+  /** The apps told Carlos is acting in them this turn. @type {{ task: string, apps: Set<string> } | null} */
+  _acting = null;
   /** The words the face shows as what the person said, when a correction's model text differs. */
   _requestLabel = "";
   /** @type {ReturnType<typeof setTimeout> | null} */
@@ -359,8 +361,10 @@ class Carlos extends Controller {
       this.telling.value = false;
       this.editing.value = "";
       this.phase.value = "stopped";
+      this._endActing();
       return;
     }
+    this._endActing();
     this._turn += 1;
     this._abort?.abort();
     this._abort = null;
@@ -599,6 +603,7 @@ class Carlos extends Controller {
   /** Go back to the words: decline the pending action and offer the field again. @returns {void} */
   change() {
     const words = this.heard.value;
+    this._endActing();
     this._turn += 1;
     this._abort?.abort();
     this._abort = null;
@@ -677,6 +682,31 @@ class Carlos extends Controller {
     }
   }
 
+  /** @param {ToolSource} source */
+  _actIn(source) {
+    if (source.kind !== "app") return;
+    const task = "t" + String(this._turn);
+    if (this._acting === null || this._acting.task !== task) this._acting = { task, apps: new Set() };
+    if (this._acting.apps.has(source.id)) return;
+    this._acting.apps.add(source.id);
+    void this._assistantActing(source.id, { task, acting: true });
+  }
+
+  _endActing() {
+    const acting = this._acting;
+    if (acting === null) return;
+    this._acting = null;
+    for (const app of acting.apps) void this._assistantActing(app, { task: acting.task, acting: false });
+  }
+
+  /** @param {string} appId @param {{ task: string, acting: boolean }} payload */
+  async _assistantActing(appId, payload) {
+    try {
+      const { default: hostApi } = await import("./host-api.js");
+      hostApi.assistantActing(appId, payload);
+    } catch {}
+  }
+
   /**
    * Record a frame tool's run in the tools pane's log, when the pane has a log.
    * @param {Step} event
@@ -716,6 +746,10 @@ class Carlos extends Controller {
         if (at >= 0) list[at] = event;
         else list.push(event);
         this.steps.value = list;
+        if (event.status === "running") {
+          const source = this._lastTools.find((entry) => entry.name === event.tool)?.source;
+          if (source !== undefined) this._actIn(source);
+        }
         this._recordStep(event);
         break;
       }
@@ -730,6 +764,7 @@ class Carlos extends Controller {
         this.paused.value = false;
         this.over.value = false;
         if (this.phase.value !== "error") this.phase.value = "stopped";
+        this._endActing();
         break;
       case "text": {
         if (this.phase.value === "stopped" || this._stopping) break;
@@ -755,12 +790,14 @@ class Carlos extends Controller {
             if (words.length > 0) void this._speech.sayAnswer(words);
           }
         }
+        this._endActing();
         break;
       }
       case "error":
         if (this._stopping || this.phase.value === "stopped") break;
         this.error.value = event.message;
         this.phase.value = "error";
+        this._endActing();
         break;
       default:
         break;
@@ -799,6 +836,7 @@ class Carlos extends Controller {
   }
 
   _reset() {
+    this._endActing();
     this._abort?.abort();
     this._abort = null;
     this._control = null;
@@ -846,6 +884,7 @@ class Carlos extends Controller {
     if (turn !== this._turn || this._stopping || this.phase.value === "stopped") return;
     this.error.value = error instanceof Error ? error.message : String(error);
     this.phase.value = "error";
+    this._endActing();
   }
 
   /** @returns {Promise<Config>} */

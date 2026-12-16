@@ -540,7 +540,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   }
 
   /** @type {Record<string, import("@lightstart/light/signals").Emitter<unknown>>} */
-  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event(), "media.transcode": event(), "tasks.done": event() };
+  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event(), "media.transcode": event(), "tasks.done": event(), "assistant.acting": event() };
   const channel = new MessageChannel();
   const served = channel.port1;
   const page = channel.port2;

@@ -24,7 +24,7 @@ carlOS relays. See [making.md](../apps/making.md).
 The Since column is the level a method was added at. An app's record names the lowest level it
 needs (`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not
 serve. An app may call only the methods up to the level it names: a newer method is refused with
-`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 6 or
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 7 or
 below its floor, level 1.
 
 ## app
@@ -382,6 +382,12 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 |---|---|---|---|
 | `app.paused` | 3 | `shell`, `site`, `pwa`, `light` | `null`: the app's window stopped being visible. |
 | `app.resumed` | 3 | `shell`, `site`, `pwa`, `light` | `null`: the app's window is visible again. |
+
+### assistant
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `assistant.acting` | 7 | `shell`, `site`, `pwa`, `light` | `{ task, acting }`: Carlos starts (acting true) or stops (false) acting in the app for a task, so it can mark his changes; to that app only. |
 
 ### bluetooth
 

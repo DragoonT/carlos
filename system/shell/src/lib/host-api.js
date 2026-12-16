@@ -94,7 +94,7 @@ export const WORKOUT_CONTROLS = Object.freeze(["pause", "resume", "lap"]);
 export const CAPTURE_AUDIO = Object.freeze(["none", "mic", "system"]);
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 6;
+export const API_LEVEL = 7;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -127,6 +127,10 @@ export const LEVELS = Object.freeze({
   6: Object.freeze({
     released: "0.6.5",
     summary: "The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event. Media: a video's sound re-encoded to AAC through the backend. Tasks: an app's tasks contributed to Tasks, and the person's ticks relayed to it.",
+  }),
+  7: Object.freeze({
+    released: null,
+    summary: "Carlos in an app: the assistant tells an app when he acts in it for a task.",
   }),
 });
 

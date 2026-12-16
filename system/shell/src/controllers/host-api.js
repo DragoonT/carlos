@@ -150,7 +150,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -561,6 +561,11 @@ class HostApi extends Controller {
       session.events = { ...(session.events ?? {}), libraryChanged, transcribe, captureState, transcodeState, tasksDone };
       session.stops.push(relay(port, { "library.changed": libraryChanged, "library.transcribe": transcribe, "capture.state": captureState, "media.transcode": transcodeState, "tasks.done": tasksDone }));
     }
+    if (record.kind !== "lockscreen" && record.kind !== "home" && record.kind !== "keyboard" && apiOf(record) >= 7) {
+      const assistantActing = /** @type {Emitter<unknown>} */ (event());
+      session.events = { ...(session.events ?? {}), assistantActing };
+      session.stops.push(relay(port, { "assistant.acting": assistantActing }));
+    }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
       const wake = /** @type {Emitter<unknown>} */ (event());
@@ -769,6 +774,17 @@ class HostApi extends Controller {
     const state = this._live.get(app);
     const label = state?.action?.id === actionId ? state.action.label : "";
     this._sessions.get(app)?.events?.live?.emit({ action: { id: actionId, label } });
+  }
+
+  /**
+   * Tells an app that Carlos starts or stops acting in it for a task.
+   * @param {string} appId
+   * @param {{ task: string, acting: boolean }} payload
+   */
+  assistantActing(appId, payload) {
+    const session = this._sessions.get(appId);
+    if (session === undefined || apiOf(session.record) < 7) return;
+    session.events?.assistantActing?.emit(payload);
   }
 
   /** @returns {HostSession[]} */

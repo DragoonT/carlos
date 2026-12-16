@@ -1,6 +1,6 @@
 {
   "API_FLOOR": 1,
-  "API_LEVEL": 6,
+  "API_LEVEL": 7,
   "capabilities": {
     "activity:read": {
       "kind": "asked",
@@ -206,6 +206,15 @@
         "light"
       ],
       "level": 3
+    },
+    "assistant.acting": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 7
     },
     "bluetooth.disconnected": {
       "kinds": [
