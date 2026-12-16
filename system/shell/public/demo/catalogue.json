@@ -1037,8 +1037,8 @@
         "media",
         "screen"
       ],
-      "version": "0.3.1",
-      "filesHash": "af0e2d1091204e370b4d28cff46f0a62a05e07512e807ea9fba2fde648cef367",
+      "version": "0.3.2",
+      "filesHash": "1852ec3f53b0170c184eb7955b8b9be57a2ca809d576df91e6498649fa5967c4",
       "lock": null,
       "home": null,
       "source": "catalogue",
