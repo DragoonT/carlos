@@ -12,6 +12,9 @@ import {
   isDoubleSpace,
   isSentenceEnd,
   isWordChar,
+  digitFor,
+  digitHints,
+  modifierMask,
   shiftAfterChar,
   shiftAfterSpace,
   shiftAfterTap,
@@ -29,16 +32,45 @@ describe("layouts", () => {
 });
 
 describe("variantsFor", () => {
-  it("gives a letter its accents in the shift's case", () => {
-    assert.deepEqual(variantsFor("letters", "a", "off"), ["á", "à", "â", "ã", "ä"]);
-    assert.deepEqual(variantsFor("letters", "a", "once"), ["Á", "À", "Â", "Ã", "Ä"]);
+  it("gives a letter its accents in the shift's case, with the ordinals last", () => {
+    assert.deepEqual(variantsFor("letters", "a", "off"), ["á", "à", "â", "ã", "ä", "ª"]);
+    assert.deepEqual(variantsFor("letters", "a", "once"), ["Á", "À", "Â", "Ã", "Ä", "ª"]);
+    assert.deepEqual(variantsFor("letters", "o", "off"), ["ó", "ò", "ô", "õ", "ö", "º"]);
     assert.deepEqual(variantsFor("letters", "c", "lock"), ["Ç"]);
+  });
+
+  it("puts the top row's digit first on a long press, then the accents", () => {
+    assert.deepEqual(variantsFor("letters", "e", "off", undefined, "3"), ["3", "é", "è", "ê", "ë"]);
+    assert.deepEqual(variantsFor("letters", "w", "off", undefined, "2"), ["2"]);
+    assert.deepEqual(variantsFor("letters", "a", "once", undefined, "1"), ["1", "Á", "À", "Â", "Ã", "Ä", "ª"]);
   });
 
   it("gives symbols their variants and nothing to a letter without any", () => {
     assert.deepEqual(variantsFor("symbols", ".", "off"), ["…"]);
     assert.deepEqual(variantsFor("symbols", "?", "off"), ["¿"]);
     assert.deepEqual(variantsFor("letters", "q", "off"), []);
+  });
+});
+
+describe("digit hints", () => {
+  it("numbers ten top-row letters 1 to 9 then 0, and fewer 1 to N", () => {
+    assert.equal(digitFor("qwertyuiop", "q"), "1");
+    assert.equal(digitFor("qwertyuiop", "p"), "0");
+    assert.equal(digitFor("qwerty", "y"), "6");
+    assert.equal(digitFor("qwerty", "a"), "");
+    assert.equal(digitHints("qwertyuiop"), "1234567890");
+    assert.equal(digitHints("qwert"), "12345");
+  });
+});
+
+describe("modifierMask", () => {
+  it("packs Alt, Ctrl, Meta and Shift as Chrome DevTools does", () => {
+    assert.equal(modifierMask({}), 0);
+    assert.equal(modifierMask({ alt: true }), 1);
+    assert.equal(modifierMask({ ctrl: true }), 2);
+    assert.equal(modifierMask({ meta: true }), 4);
+    assert.equal(modifierMask({ shift: true }), 8);
+    assert.equal(modifierMask({ ctrl: true, shift: true, alt: true, meta: true }), 15);
   });
 });
 
@@ -156,6 +188,11 @@ describe("describeField", () => {
       assert.equal(info.capitalize, "none", type);
       assert.equal(info.suggest, false, type);
     }
+  });
+
+  it("reads data-keyboard, empty when absent", () => {
+    assert.equal(describeField({}).keyboard, "");
+    assert.equal(describeField({ keyboard: "terminal" }).keyboard, "terminal");
   });
 
   it("follows autocapitalize, autocorrect and spellcheck in prose", () => {

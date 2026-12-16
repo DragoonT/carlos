@@ -6,13 +6,13 @@
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html } from "@lightstart/light/html";
-import { variantsFor } from "../lib/keyboard.js";
+import { digitFor, digitHints, variantsFor } from "../lib/keyboard.js";
 import { DEFAULT_LAYOUT } from "../lib/keyboard-layout.js";
 
 /** @import { Preview } from "./carlos-keyboard-preview.js" */
 /** @import { Popup } from "./carlos-keyboard-variants.js" */
 
-/** @typedef {{ key: string, base: string, char: string | null, action: string | null, repeat: boolean, variants: string[] }} Entry */
+/** @typedef {{ key: string, base: string, char: string | null, action: string | null, repeat: boolean, variants: string[], preselect: string | null }} Entry */
 
 /**
  * The key with an id, anywhere in the board.
@@ -54,21 +54,25 @@ export const nearestKey = (root, x, y) => {
  * @param {Element} element
  * @param {import("../lib/keyboard.js").Layer} layer
  * @param {import("../lib/keyboard.js").Shift} shift
- * @param {Readonly<Record<string, string>>} [letters] the layout's long-press letters
+ * @param {import("../lib/keyboard-layout.js").Layout | Readonly<Record<string, string>>} [layout] the layout, or its long-press letters
  * @returns {Entry}
  */
-export const entryOfKey = (element, layer, shift, letters = DEFAULT_LAYOUT.variants) => {
+export const entryOfKey = (element, layer, shift, layout = DEFAULT_LAYOUT) => {
   const char = element.getAttribute("data-char");
   const base = element.getAttribute("data-base") ?? "";
   const action = element.getAttribute("data-action");
   const key = element.getAttribute("data-key") ?? base;
+  const hasLayout = typeof layout === "object" && "letters" in layout;
+  const letters = hasLayout ? /** @type {import("../lib/keyboard-layout.js").Layout} */ (layout).variants : /** @type {Readonly<Record<string, string>>} */ (layout);
+  const digit = layer === "letters" && hasLayout ? digitFor(/** @type {import("../lib/keyboard-layout.js").Layout} */ (layout).letters[0], base) : "";
   return {
     key,
     base,
     char,
     action,
     repeat: element.getAttribute("data-repeat") === "true",
-    variants: char === null ? [] : variantsFor(layer, base, shift, letters),
+    variants: char === null ? [] : variantsFor(layer, base, shift, letters, digit),
+    preselect: char !== null && digit !== "" ? digit : null,
   };
 };
 
@@ -82,7 +86,7 @@ export const previewOf = (element, host) => {
   const keyRect = element.getBoundingClientRect();
   const baseRect = host.getBoundingClientRect();
   return {
-    text: element.textContent ?? "",
+    text: element.getAttribute("data-char") ?? element.textContent ?? "",
     left: keyRect.left - baseRect.left - 7,
     width: keyRect.width + 14,
     bottom: baseRect.bottom - keyRect.top + 6,
@@ -141,10 +145,12 @@ class KeyboardKeys extends View.props({
     const layer = this.layer;
     if (layer === "pad") return html`<carlos-keyboard-pad .extra=${this.extra} .enter=${this.enter} .down=${this.down}></carlos-keyboard-pad>`;
     if (layer === "emoji") return html`<carlos-keyboard-emoji .enter=${this.enter} .down=${this.down}></carlos-keyboard-emoji>`;
-    const chars = layer === "letters" ? this.layout.letters : this.layout.symbols;
+    if (layer === "more") return html`<carlos-keyboard-more .enter=${this.enter} .down=${this.down}></carlos-keyboard-more>`;
+    const chars = layer === "letters" ? this.layout.letters : layer === "symbols2" ? this.layout.symbols2 : this.layout.symbols;
     const upper = layer === "letters" && this.shift !== "off";
+    const hints = layer === "letters" ? digitHints(this.layout.letters[0]) : "";
     return html`
-      <carlos-keyboard-row .chars=${chars[0]} .upper=${upper} .down=${this.down}></carlos-keyboard-row>
+      <carlos-keyboard-row .chars=${chars[0]} .upper=${upper} .hints=${hints} .down=${this.down}></carlos-keyboard-row>
       <carlos-keyboard-row .chars=${chars[1]} .upper=${upper} .down=${this.down} .inset=${chars[1].length < 10}></carlos-keyboard-row>
       <carlos-keyboard-third .chars=${chars[2]} .layer=${layer} .shift=${this.shift} .upper=${upper} .down=${this.down}></carlos-keyboard-third>
       <carlos-keyboard-bottom .layer=${layer} .upper=${upper} .enter=${this.enter} .side=${layer === "letters" ? this.side : ","} .down=${this.down}></carlos-keyboard-bottom>

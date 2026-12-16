@@ -12,6 +12,7 @@ import { CARET_STEP, REPEAT_DELAY, VARIANT_DELAY } from "../src/lib/keyboard.js"
 import { typeCode, typeInto } from "../src/attach/type.js";
 import { fieldScript } from "../src/lib/frame.js";
 import { createSuggest } from "../src/lib/suggest.js";
+import windows from "../src/controllers/windows.js";
 
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
 let page = null;
@@ -183,7 +184,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
     keyboard.usePage({
       focus: () => undefined,
       type: async (op) => {
-        calls.push("text" in op ? ["insertText", op.text] : ["pressKey", op.key]);
+        calls.push("text" in op ? ["insertText", op.text] : ["pressKey", "key" in op ? op.key : op.chord]);
         return typeInto(op);
       },
     });
@@ -524,6 +525,206 @@ describe("the on-screen keyboard, on the demo backend", () => {
     await tap(keyOf("char:k"));
     await until(() => input().value === "mk");
     assert.equal(ran, 0);
+  });
+
+  it("opens the second symbols page from =\\<, reaches every printable ASCII character and goes back", async () => {
+    await focusField("1+1");
+    await tap(keyOf("action:layer"));
+    assert.equal(keyboard.layer.value, "symbols");
+    await opened().settle();
+    const open = keyOf("action:symbols2");
+    assert.equal(open.textContent?.trim(), "=\\<");
+    await tap(open);
+    assert.equal(keyboard.layer.value, "symbols2");
+    await opened().settle();
+    /** @param {string} key @returns {boolean} */
+    const hasKey = (key) => [...keyboardElement().querySelectorAll("button.key")].some((button) => button.getAttribute("data-key") === key);
+    for (const char of ["<", "=", ">", "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~"]) assert.ok(hasKey("char:" + char), char);
+    await tap(keyOf("char:="));
+    await until(() => input().value === "1+1=");
+    assert.equal(keyboard.layer.value, "symbols2", "typing stays on the second symbols page");
+    await tap(keyOf("action:symbols"));
+    assert.equal(keyboard.layer.value, "symbols");
+    await opened().settle();
+    assert.equal(keyOf("action:symbols2").textContent?.trim(), "=\\<");
+    await tap(keyOf("action:layer"));
+    assert.equal(keyboard.layer.value, "letters");
+  });
+
+  it("shows the top row's digits and offers the digit first on a long press", async () => {
+    await focusField("m");
+    const w = keyOf("char:w");
+    assert.ok(w.classList.contains("d"));
+    assert.equal(w.querySelector("sup")?.textContent, "2");
+    assert.equal(keyOf("char:p").querySelector("sup")?.textContent, "0");
+    const at = down(w, 8);
+    await until(() => keyboardElement().querySelector('.variants[data-press="8"] .variant[data-char="2"]') !== null, VARIANT_DELAY + 3000);
+    const variants = [...keyboardElement().querySelectorAll('.variants[data-press="8"] .variant')].map((variant) => variant.getAttribute("data-char"));
+    assert.deepEqual(variants, ["2"]);
+    assert.equal(keyboardElement().querySelector('.variants[data-press="8"] .variant.over')?.getAttribute("data-char"), "2");
+    point(keyboardElement(), "pointerup", at);
+    await until(() => input().value === "m2");
+    const e = down(keyOf("char:e"), 9);
+    await until(() => keyboardElement().querySelector('.variants[data-press="9"] .variant[data-char="3"]') !== null, VARIANT_DELAY + 3000);
+    const eVariants = [...keyboardElement().querySelectorAll('.variants[data-press="9"] .variant')].map((variant) => variant.getAttribute("data-char"));
+    assert.deepEqual(eVariants, ["3", "é", "è", "ê", "ë"]);
+    point(keyboardElement(), "pointerup", { x: e.x, y: e.y, id: 9 });
+    await until(() => input().value === "m23");
+  });
+
+  it("offers ª on a and º on o after the accents, with no case change", async () => {
+    await focusField("m");
+    down(keyOf("char:a"), 10);
+    await until(() => keyboardElement().querySelector('.variants[data-press="10"] .variant[data-char="ª"]') !== null, VARIANT_DELAY + 3000);
+    const aVariants = [...keyboardElement().querySelectorAll('.variants[data-press="10"] .variant')].map((variant) => variant.getAttribute("data-char"));
+    assert.equal(aVariants.at(-1), "ª");
+    const variant = keyboardElement().querySelector('.variants[data-press="10"] .variant[data-char="ª"]');
+    assert.ok(variant instanceof Element);
+    const rect = variant.getBoundingClientRect();
+    point(keyboardElement(), "pointerup", { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, id: 10 });
+    await until(() => input().value === "mª");
+    const o = down(keyOf("char:o"), 11);
+    await until(() => keyboardElement().querySelector('.variants[data-press="11"] .variant[data-char="º"]') !== null, VARIANT_DELAY + 3000);
+    const oVariants = [...keyboardElement().querySelectorAll('.variants[data-press="11"] .variant')].map((item) => item.getAttribute("data-char"));
+    assert.equal(oVariants.at(-1), "º");
+    point(keyboardElement(), "pointerup", { x: o.x, y: o.y, id: 11 });
+    await opened().settle();
+  });
+
+  it("always shows the extra keys row in a terminal field, with no suggestions", async () => {
+    const target = { focus: () => undefined, type: async () => [true] };
+    keyboard.frameField(true, target, { keyboard: "terminal" });
+    await opened().settle();
+    assert.ok(keyboardElement().querySelector(".xk") !== null);
+    assert.equal(keyboardElement().querySelector(".sugg"), null);
+    assert.deepEqual(keyboard.offers.value, ["", "", ""]);
+    const labels = [...keyboardElement().querySelectorAll(".xk button")].map((button) => button.getAttribute("aria-label"));
+    assert.deepEqual(labels, ["Escape", "Tab", "Control", "Alt", "Left arrow", "Down arrow", "Up arrow", "Right arrow", "More keys"]);
+    const alt = keyOf("action:alt");
+    assert.equal(alt.getAttribute("aria-pressed"), "false");
+    await tap(alt);
+    assert.equal(keyOf("action:alt").getAttribute("aria-pressed"), "true");
+    await tap(keyOf("action:alt"));
+    assert.equal(keyOf("action:alt").getAttribute("aria-pressed"), "true");
+    await tap(keyOf("action:alt"));
+    assert.equal(keyOf("action:alt").getAttribute("aria-pressed"), "false");
+    keyboard.fieldLeft();
+  });
+
+  it("swaps suggestions and the extra keys row behind the keycap toggle, and remembers it per app", async () => {
+    windows.open("tasks");
+    await opened().settle();
+    await focusField("m");
+    assert.equal(keyboardElement().querySelector(".xk"), null);
+    const toggle = keyboardElement().querySelector("[data-toggle-extra]");
+    assert.ok(toggle instanceof Element);
+    assert.equal(toggle.getAttribute("aria-label"), "Show extra keys");
+    let at = down(toggle, 12);
+    point(keyboardElement(), "pointerup", at);
+    await opened().settle();
+    await until(() => keyboardElement().querySelector(".xk") !== null);
+    assert.equal(keyboardElement().querySelector(".sugg"), null);
+    const back = keyboardElement().querySelector(".xk [data-toggle-extra]");
+    assert.ok(back instanceof Element);
+    assert.equal(back.getAttribute("aria-label"), "Show suggestions");
+    assert.ok(back.classList.contains("on"));
+    windows.open("settings");
+    await opened().settle();
+    await until(() => keyboardElement().querySelector(".sugg") !== null);
+    assert.equal(keyboardElement().querySelector(".xk"), null, "another app keeps its suggestions");
+    windows.open("tasks");
+    await opened().settle();
+    await until(() => keyboardElement().querySelector(".xk") !== null);
+    const again = keyboardElement().querySelector(".xk [data-toggle-extra]");
+    assert.ok(again instanceof Element);
+    at = down(again, 13);
+    point(keyboardElement(), "pointerup", at);
+    await opened().settle();
+    await until(() => keyboardElement().querySelector(".sugg") !== null);
+    windows.close("tasks");
+    windows.close("settings");
+  });
+
+  it("holds Ctrl for one key, locks it on a second tap, and sends chords with Shift", async () => {
+    await focusField("m");
+    /** @type {unknown[]} */
+    const ops = [];
+    const target = { focus: () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [true]; } };
+    keyboard.frameField(true, target, { keyboard: "terminal" });
+    await opened().settle();
+    assert.equal(keyOf("action:ctrl").getAttribute("aria-pressed"), "false");
+    await tap(keyOf("action:ctrl"));
+    assert.equal(keyboard.ctrl.value, "once");
+    assert.ok(keyOf("action:ctrl").classList.contains("once"));
+    assert.equal(keyOf("action:ctrl").getAttribute("aria-pressed"), "true");
+    await tap(keyOf("char:c"));
+    await until(() => ops.length === 1);
+    assert.deepEqual(ops, [{ chord: "c", ctrl: true }]);
+    assert.equal(keyboard.ctrl.value, "off");
+    await tap(keyOf("action:ctrl"));
+    await tap(keyOf("action:ctrl"));
+    assert.equal(keyboard.ctrl.value, "lock");
+    assert.ok(keyOf("action:ctrl").classList.contains("lock"));
+    await tap(keyOf("char:c"));
+    await tap(keyOf("char:c"));
+    await until(() => ops.length === 3);
+    assert.deepEqual(ops.slice(1), [{ chord: "c", ctrl: true }, { chord: "c", ctrl: true }]);
+    assert.equal(keyboard.ctrl.value, "lock");
+    await tap(keyOf("action:ctrl"));
+    assert.equal(keyboard.ctrl.value, "off");
+    await tap(keyOf("action:ctrl"));
+    await tap(keyOf("action:shift"));
+    await tap(keyOf("char:t"));
+    await until(() => ops.length === 4);
+    assert.deepEqual(ops[3], { chord: "T", ctrl: true, shift: true });
+    assert.equal(keyboard.ctrl.value, "off");
+    assert.equal(keyboard.shift.value, "off");
+    keyboard.fieldLeft();
+  });
+
+  it("repeats the arrows while they are held", async () => {
+    await focusField("m");
+    /** @type {unknown[]} */
+    const ops = [];
+    const target = { focus: () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [true]; } };
+    keyboard.frameField(true, target, { keyboard: "terminal" });
+    await opened().settle();
+    const at = down(keyOf("action:key:ArrowLeft"), 14);
+    try {
+      await wait(REPEAT_DELAY + 220);
+      assert.ok(ops.length >= 3, "the arrow kept repeating");
+      assert.ok(ops.every((op) => typeof op === "object" && op !== null && "key" in op && op.key === "ArrowLeft"));
+    } finally {
+      point(keyboardElement(), "pointerup", at);
+    }
+    await opened().settle();
+    keyboard.fieldLeft();
+  });
+
+  it("opens the more keys page from ⋯ and sends the named keys with modifiers", async () => {
+    await focusField("m");
+    /** @type {unknown[]} */
+    const ops = [];
+    const target = { focus: () => undefined, type: async (/** @type {unknown} */ op) => { ops.push(op); return [true]; } };
+    keyboard.frameField(true, target, { keyboard: "terminal" });
+    await opened().settle();
+    await tap(keyOf("action:more"));
+    assert.equal(keyboard.layer.value, "more");
+    await opened().settle();
+    const labels = [...keyboardElement().querySelectorAll("button.key")].map((button) => button.getAttribute("data-key"));
+    for (const key of ["Home", "End", "PageUp", "PageDown", "Insert", "Delete", "F1", "F6", "F7", "F12"]) assert.ok(labels.includes("action:key:" + key), key);
+    for (const key of ["Home", "End", "PageUp", "PageDown", "Insert", "Delete", "F1", "F12"]) await tap(keyOf("action:key:" + key));
+    await until(() => ops.length === 8);
+    assert.deepEqual(ops.map((op) => (typeof op === "object" && op !== null && "key" in op ? op.key : "")), ["Home", "End", "PageUp", "PageDown", "Insert", "Delete", "F1", "F12"]);
+    await tap(keyOf("action:ctrl"));
+    await tap(keyOf("action:key:End"));
+    await until(() => ops.length === 9);
+    assert.deepEqual(ops[8], { key: "End", ctrl: true });
+    await tap(keyOf("action:letters"));
+    assert.equal(keyboard.layer.value, "letters");
+    await opened().settle();
+    assert.ok(keyOf("char:a") !== null);
+    keyboard.fieldLeft();
   });
 
   it("stays up when a press takes the focus from the frame's field, even a key held down", async () => {

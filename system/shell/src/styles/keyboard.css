@@ -61,6 +61,16 @@
   font: 400 20px/1 var(--font-family-base);
   text-align: center;
 }
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.d {
+  position: relative;
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.d sup {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font: 400 12px/1 var(--font-family-base);
+  color: var(--text-secondary);
+}
 :where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.mod {
   flex-grow: 1.5;
   background: var(--color-surface);
@@ -165,7 +175,7 @@
 :where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg {
   flex: none;
   display: flex;
-  height: 38px;
+  height: 44px;
   margin: -4px -3px 0;
   border-bottom: 1px solid var(--color-surface);
 }
@@ -228,12 +238,87 @@
   height: 16px;
 }
 
+/* The extra keys row in the suggestion strip's place: flat keys 44 px tall, Ctrl and Alt outlined
+   when held for one key and filled when locked. */
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  height: 44px;
+  margin: -4px -3px 0;
+  padding: 0 3px;
+  border-bottom: 1px solid var(--color-surface);
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--text-color);
+  font: 500 13px/1 var(--font-family-base);
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key svg {
+  width: 18px;
+  height: 18px;
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key.once {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+  color: var(--color-primary);
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key.lock {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key.down {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-toggle,
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg .sugg-toggle {
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-toggle.on {
+  color: var(--color-primary);
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins .sugg-toggle {
+  flex: 0 0 44px;
+}
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-toggle lc-icon,
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg .sugg-toggle lc-icon {
+  width: 18px;
+  height: 18px;
+}
+/* The more keys page: Home, End, the page keys, Ins, Del and F1 to F12, in smaller type. */
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.more-key {
+  font-size: 14px;
+}
+
 /* The keyboard's parts draw their rows and tiles straight into the board's layout. */
-:where(carlos-keyboard-keys, carlos-keyboard-strip, carlos-keyboard-row, carlos-keyboard-third, carlos-keyboard-bottom, carlos-keyboard-preview, carlos-keyboard-variants, carlos-keyboard-pad, carlos-keyboard-enter, carlos-keyboard-emoji) {
+:where(carlos-keyboard-keys, carlos-keyboard-strip, carlos-keyboard-row, carlos-keyboard-third, carlos-keyboard-bottom, carlos-keyboard-preview, carlos-keyboard-variants, carlos-keyboard-pad, carlos-keyboard-enter, carlos-keyboard-emoji, carlos-keyboard-extra, carlos-keyboard-more) {
   display: contents;
 }
 
 :where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key lc-icon {
   width: 20px;
   height: 20px;
+}
+
+/* ⋯ draws os-more's small dots: larger here, so it reads as a key beside the arrows. */
+:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key[data-action="more"] lc-icon {
+  width: 24px;
+  height: 24px;
 }

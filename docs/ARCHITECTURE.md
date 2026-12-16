@@ -661,9 +661,10 @@ from a word list per language and what the person typed, learned only outside pa
 with the system.
 
 The contract version 1 is `keyboard.info`, `keyboard.field`, `keyboard.show`, `keyboard.hide`,
-`keyboard.type(text)`, `keyboard.key(name)` (`Backspace`, `Enter`, `ArrowLeft`, `ArrowRight`),
-`keyboard.replace(before, text)`, `keyboard.suggest(word)`, `keyboard.height(px)` and
-`keyboard.shown`.
+`keyboard.type(text)`, `keyboard.key(name, modifiers?)` (every PC key: `Backspace`, `Tab`, `Enter`,
+`Escape`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, the arrows and `F1` to `F12`,
+with an optional `{ ctrl, alt, shift, meta }` object), `keyboard.replace(before, text)`,
+`keyboard.suggest(word)`, `keyboard.height(px)` and `keyboard.shown`.
 
 A keyboard package is one of two kinds, named in its record (`keyboard.mode`). A **layout**
 (`"layout"`, the usual) has no code, only data in its bundle: `layout.json` (its name, the letters'

@@ -194,7 +194,7 @@ const buildArguments = (api) => {
       MAX_ROUTE +
       " characters starting with `/`, without `//` at its start and without a scheme (with an optional query and hash).",
     "keyboard.type": "One string: 1 to " + MAX_TYPED + " characters.",
-    "keyboard.key": "One string: one of " + list(KEYBOARD_KEYS) + ".",
+    "keyboard.key": "One string: one of " + list(KEYBOARD_KEYS) + ", and an optional second object of modifiers: `ctrl`, `alt`, `shift` and `meta`, each a boolean.",
     "keyboard.height": "One number: its height in pixels, 0 to 1000.",
     "terminal.open": "Two numbers: the pty's columns and rows, each 1 to " + MAX_TERMINAL_SIZE + ".",
     "terminal.attach": "One string: a session id.",

@@ -130,7 +130,7 @@ export const LEVELS = Object.freeze({
   }),
   7: Object.freeze({
     released: null,
-    summary: "Carlos in an app: the assistant tells an app when he acts in it for a task.",
+    summary: "Carlos in an app: the assistant tells an app when he acts in it for a task. And keyboard.key takes every key of a PC keyboard (Tab, Escape, Delete, Insert, Home, End, the page keys, the four arrows, F1 to F12) with an optional second argument of modifiers ({ ctrl, alt, shift, meta }); one argument works as before.",
   }),
 });
 
@@ -552,7 +552,23 @@ export const isHomeMethod = (method) => method.startsWith("home.");
 export const isKeyboardMethod = (method) => method.startsWith("keyboard.");
 
 /** The keys a keyboard may press (version 1 of its contract): the rest is text, `keyboard.type`. */
-export const KEYBOARD_KEYS = Object.freeze(["Backspace", "Enter", "ArrowLeft", "ArrowRight"]);
+export const KEYBOARD_KEYS = Object.freeze([
+  "Backspace",
+  "Enter",
+  "Tab",
+  "Escape",
+  "Delete",
+  "Insert",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  ...Array.from({ length: 12 }, (_, index) => "F" + String(index + 1)),
+]);
 /** The most text one `keyboard.type` carries: a key, a word, an emoji's sequence. */
 export const MAX_TYPED = 64;
 
@@ -599,6 +615,32 @@ export const readNotify = (args) => {
   if (typeof body !== "string") return { error: "notify's body must be text" };
   if (body.length > MAX_BODY) return { error: "the body is longer than " + String(MAX_BODY) + " characters" };
   return { value: { title, body } };
+};
+
+/**
+ * A keyboard package's key and optional modifiers, checked: one of `KEYBOARD_KEYS`, and an
+ * optional object of ctrl, alt, shift and meta booleans.
+ * @param {unknown[]} args
+ * @returns {{ value: { key: string, ctrl?: boolean, alt?: boolean, shift?: boolean, meta?: boolean } } | { error: string }}
+ */
+export const readKeyboardKey = (args) => {
+  const key = args[0];
+  if ((args.length !== 1 && args.length !== 2) || typeof key !== "string" || !KEYBOARD_KEYS.includes(key))
+    return { error: "keyboard.key takes one of " + KEYBOARD_KEYS.join(", ") };
+  const value = /** @type {{ key: string, ctrl?: boolean, alt?: boolean, shift?: boolean, meta?: boolean }} */ ({ key });
+  if (args.length === 2) {
+    const mods = args[1];
+    if (typeof mods !== "object" || mods === null || Array.isArray(mods))
+      return { error: "keyboard.key's modifiers are an object of ctrl, alt, shift and meta booleans" };
+    const record = /** @type {Record<string, unknown>} */ (mods);
+    for (const name of /** @type {Array<"ctrl" | "alt" | "shift" | "meta">} */ (["ctrl", "alt", "shift", "meta"])) {
+      const on = record[name];
+      if (on === undefined) continue;
+      if (typeof on !== "boolean") return { error: "keyboard.key's modifiers are an object of ctrl, alt, shift and meta booleans" };
+      value[name] = on;
+    }
+  }
+  return { value };
 };
 
 /**
@@ -2080,8 +2122,10 @@ export const argumentError = (method, args) => {
   }
   if (method === "keyboard.type")
     return args.length === 1 && typeof args[0] === "string" && args[0].length > 0 && args[0].length <= MAX_TYPED ? null : "keyboard.type takes text of 1 to " + String(MAX_TYPED) + " characters";
-  if (method === "keyboard.key")
-    return args.length === 1 && typeof args[0] === "string" && KEYBOARD_KEYS.includes(args[0]) ? null : "keyboard.key takes one of " + KEYBOARD_KEYS.join(", ");
+  if (method === "keyboard.key") {
+    const read = readKeyboardKey(args);
+    return "error" in read ? read.error : null;
+  }
   if (method === "keyboard.height")
     return args.length === 1 && typeof args[0] === "number" && Number.isFinite(args[0]) && args[0] >= 0 && args[0] <= 1000 ? null : "keyboard.height takes its height in pixels, 0 to 1000";
   if (method === "terminal.open")

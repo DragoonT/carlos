@@ -7,9 +7,10 @@
  * of the shell's own fields.
  */
 
-/** @typedef {"letters" | "symbols" | "pad" | "emoji"} Layer */
-/** A key that is not text: deleting, Enter, and the caret moved a character. @typedef {"Backspace" | "Enter" | "ArrowLeft" | "ArrowRight"} KeyName */
-/** One edit a keyboard sends to the focused field: text at the caret, or a key. @typedef {{ text: string } | { key: KeyName }} KeyOp */
+/** @typedef {"letters" | "symbols" | "symbols2" | "more" | "pad" | "emoji"} Layer */
+/** @typedef {"Backspace"|"Enter"|"Tab"|"Escape"|"Delete"|"Insert"|"Home"|"End"|"PageUp"|"PageDown"|"ArrowLeft"|"ArrowRight"|"ArrowUp"|"ArrowDown"|"F1"|"F2"|"F3"|"F4"|"F5"|"F6"|"F7"|"F8"|"F9"|"F10"|"F11"|"F12"} KeyName */
+/** @typedef {{ ctrl?: boolean, alt?: boolean, shift?: boolean, meta?: boolean }} KeyMods */
+/** One edit a keyboard sends to the focused field: text at the caret, a key, or one character with modifiers. @typedef {{ text: string } | ({ key: KeyName } & KeyMods) | ({ chord: string } & KeyMods)} KeyOp */
 /** @typedef {"text" | "password" | "email" | "number" | "tel" | "url" | "search"} FieldKind */
 /** @typedef {"enter" | "done" | "go" | "next" | "previous" | "search" | "send"} EnterKey */
 /** @typedef {"sentences" | "words" | "characters" | "none"} Capitalize */
@@ -17,12 +18,13 @@
  * What a field asks of the keyboard: its kind, what Enter does, how it capitalises, and whether
  * the keyboard may suggest words and learn what is typed (never in a password, an address or a
  * number), and whether it takes digits (a number, a phone number, or a PIN: a password asking for
- * the numeric keyboard), so the keyboard opens on the number pad.
- * @typedef {{ kind: FieldKind, enter: EnterKey, capitalize: Capitalize, suggest: boolean, numeric: boolean }} FieldInfo
+ * the numeric keyboard), so the keyboard opens on the number pad. `keyboard` is the field's
+ * `data-keyboard` attribute ("" when absent), which asks for the extra keys row (terminal).
+ * @typedef {{ kind: FieldKind, enter: EnterKey, capitalize: Capitalize, suggest: boolean, numeric: boolean, keyboard: string }} FieldInfo
  */
 /**
  * A field's attributes as read from it, in the shell's page or a frame's (the field script).
- * @typedef {{ tag?: string, type?: string, inputmode?: string, enterkeyhint?: string, autocapitalize?: string, autocorrect?: string, spellcheck?: string, multiline?: boolean }} FieldAttrs
+ * @typedef {{ tag?: string, type?: string, inputmode?: string, enterkeyhint?: string, autocapitalize?: string, autocorrect?: string, spellcheck?: string, multiline?: boolean, keyboard?: string }} FieldAttrs
  */
 /** @typedef {"off" | "once" | "lock"} Shift */
 
@@ -30,6 +32,8 @@
 export const LETTERS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 /** @type {ReadonlyArray<string>} */
 export const SYMBOLS = ["1234567890", "@#$%&-+()/", "*\"':;!?"];
+/** The second symbols page: every printable ASCII character the first lacks, then the common signs. @type {ReadonlyArray<string>} */
+export const SYMBOLS2 = ["=_<>[]{}|\\", "^~`€£¥°§•…", "©®™±×÷¶"];
 /** The number pad's rows, and the keys beside 0 for a number and for a phone number. @type {ReadonlyArray<string>} */
 export const PAD = ["123", "456", "789"];
 export const PAD_NUMBER = ".";
@@ -63,26 +67,62 @@ const LETTER_VARIANTS = {
 };
 /** @type {Readonly<Record<string, string>>} */
 const SYMBOL_VARIANTS = { "-": "–—", ".": "…", "?": "¿", "!": "¡", $: "€£¢" };
+/** The ordinals that sit at the end of a's and o's long-press letters. @type {Readonly<Record<string, string>>} */
+const ORDINALS = { a: "ª", o: "º" };
 
 /**
  * The accents or symbols a held key offers, in the case the layout is drawn in: a letter's from the
- * layout's long-press letters (carlOS's by default), a symbol's from the symbols' own.
+ * layout's long-press letters (carlOS's by default) with its ordinal after them, a symbol's from
+ * the symbols' own. A top-row letter's digit comes first when one is given.
  * @param {Layer} layer
  * @param {string} char the key's layout character
  * @param {Shift} shift
  * @param {Readonly<Record<string, string>>} [letters] the layout's long-press letters
+ * @param {string} [digit] the digit the key's corner shows, offered first
  * @returns {string[]}
  */
-export const variantsFor = (layer, char, shift, letters = LETTER_VARIANTS) => {
-  if (layer === "pad" || layer === "emoji") return [];
+export const variantsFor = (layer, char, shift, letters = LETTER_VARIANTS, digit = "") => {
+  if (layer === "pad" || layer === "emoji" || layer === "more") return [];
   if (layer === "letters") {
-    const list = letters[char.toLowerCase()];
-    if (list === undefined) return [];
-    return [...list].map((variant) => (shift !== "off" ? variant.toUpperCase() : variant));
+    const lower = char.toLowerCase();
+    const list = letters[lower];
+    /** @type {string[]} */
+    const variants = list === undefined ? [] : [...list].map((variant) => (shift !== "off" ? variant.toUpperCase() : variant));
+    const ordinal = ORDINALS[lower];
+    if (ordinal !== undefined && !variants.includes(ordinal)) variants.push(ordinal);
+    return digit === "" ? variants : [digit, ...variants];
   }
   const list = SYMBOL_VARIANTS[char];
   return list === undefined ? [] : [...list];
 };
+
+/**
+ * The digit a top-row letter carries in its corner: 1 to 9 and 0 for ten letters, 1 to N for
+ * fewer, "" for a key past the tenth or not in the row.
+ * @param {string} row the layout's first letter row
+ * @param {string} char
+ * @returns {string}
+ */
+export const digitFor = (row, char) => {
+  const keys = [...row];
+  const index = keys.indexOf(char.toLowerCase());
+  if (index < 0 || index >= 10) return "";
+  return String(keys.length >= 10 ? (index + 1) % 10 : index + 1);
+};
+
+/**
+ * The digit hints for a row, one per key in order.
+ * @param {string} row
+ * @returns {string}
+ */
+export const digitHints = (row) => [...row].map((_, index) => digitFor(row, [...row][index] ?? "")).join("");
+
+/**
+ * Chrome DevTools' Input.dispatchKeyEvent modifier bitmask: Alt 1, Ctrl 2, Meta 4, Shift 8.
+ * @param {KeyMods} mods
+ * @returns {number}
+ */
+export const modifierMask = (mods) => (mods.alt ? 1 : 0) | (mods.ctrl ? 2 : 0) | (mods.meta ? 4 : 0) | (mods.shift ? 8 : 0);
 
 /** @type {ReadonlyArray<EnterKey>} */
 const ENTER_KEYS = ["enter", "done", "go", "next", "previous", "search", "send"];
@@ -115,11 +155,12 @@ export const describeField = (attrs) => {
     : asked === "words" || asked === "characters" ? asked : "sentences";
   const suggest = prose && (attrs.autocorrect ?? "").toLowerCase() !== "off" && (attrs.spellcheck ?? "") !== "false";
   const numeric = kind === "number" || kind === "tel" || mode === "numeric" || mode === "decimal" || mode === "tel";
-  return { kind, enter, capitalize, suggest, numeric };
+  const keyboard = attrs.keyboard ?? "";
+  return { kind, enter, capitalize, suggest, numeric, keyboard };
 };
 
 /** A field nothing is known of: prose, capitalised by sentence, Enter as Enter. @type {FieldInfo} */
-export const PLAIN_FIELD = Object.freeze({ kind: "text", enter: "enter", capitalize: "sentences", suggest: true, numeric: false });
+export const PLAIN_FIELD = Object.freeze({ kind: "text", enter: "enter", capitalize: "sentences", suggest: true, numeric: false, keyboard: "" });
 
 /**
  * The layer a field opens on: the number pad for a field that takes digits (a number, a phone

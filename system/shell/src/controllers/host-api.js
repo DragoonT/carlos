@@ -33,6 +33,7 @@ import {
   readDial,
   readGameProgress,
   readGameSave,
+  readKeyboardKey,
   readMessageDeliver,
   readMessagesDraft,
   readMessagesMarkRead,
@@ -1189,7 +1190,12 @@ class HostApi extends Controller {
       await keyboard.typeText(/** @type {string} */ (args[0]));
       return null;
     } else if (method === "keyboard.key") {
-      await keyboard.pressNamed(/** @type {import("../lib/keyboard.js").KeyName} */ (args[0]));
+      const read = readKeyboardKey(args);
+      if ("error" in read) throw new Error(read.error);
+      const { key, ...mods } = read.value;
+      const op = /** @type {import("../lib/keyboard.js").KeyOp} */ ({ key: /** @type {import("../lib/keyboard.js").KeyName} */ (key), ...mods });
+      keyboard._beforeKey();
+      await keyboard._send(op);
       return null;
     } else if (method === "keyboard.height") {
       keyboardLook.setHeight(/** @type {number} */ (args[0]));

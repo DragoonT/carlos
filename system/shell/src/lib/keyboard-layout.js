@@ -7,9 +7,10 @@
  */
 
 /**
- * A layout as the keyboard draws it: three rows of letters and three of symbols, each row's keys
- * one character each, and for a letter the accents its long press offers.
- * @typedef {{ name: string, letters: string[], symbols: string[], variants: Record<string, string> }} Layout
+ * A layout as the keyboard draws it: three rows of letters, three of symbols on the first page and
+ * three on the second, each row's keys one character each, and for a letter the accents its long
+ * press offers.
+ * @typedef {{ name: string, letters: string[], symbols: string[], symbols2: string[], variants: Record<string, string> }} Layout
  */
 
 /** carlOS's own: QWERTY, Portuguese's and Spanish's accents on the long press. @type {Layout} */
@@ -17,6 +18,7 @@ export const DEFAULT_LAYOUT = Object.freeze({
   name: "carlOS",
   letters: ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
   symbols: ["1234567890", "@#$%&-+()/", "*\"':;!?"],
+  symbols2: ["=_<>[]{}|\\", "^~`€£¥°§•…", "©®™±×÷¶"],
   variants: Object.freeze({ a: "áàâãä", e: "éèêë", i: "íìîï", o: "óòôõö", u: "úùûü", c: "ç", n: "ñ" }),
 });
 
@@ -49,9 +51,9 @@ const rowsOf = (value) => {
 
 /**
  * A layout file, checked: its name (1 to 40 characters), its letters' rows (required), its symbols'
- * rows (carlOS's when it has none), and its long-press letters (each key one character, at most
- * MAX_VARIANTS each; carlOS's when it names none). Null when the letters, or anything it names,
- * does not fit.
+ * rows on the two pages (carlOS's when it has none), and its long-press letters (each key one
+ * character, at most MAX_VARIANTS each; carlOS's when it names none). Null when the letters, or
+ * anything it names, does not fit.
  * @param {unknown} raw
  * @returns {Layout | null}
  */
@@ -64,6 +66,9 @@ export const layoutOf = (raw) => {
   if (letters === null) return null;
   const symbols = item.symbols === undefined ? DEFAULT_LAYOUT.symbols : rowsOf(item.symbols);
   if (symbols === null) return null;
+  const secondPage = item.symbols2 !== undefined ? item.symbols2 : item.symbolsMore;
+  const symbols2 = secondPage === undefined ? DEFAULT_LAYOUT.symbols2 : rowsOf(secondPage);
+  if (symbols2 === null) return null;
   /** @type {Record<string, string>} */
   let variants = { ...DEFAULT_LAYOUT.variants };
   if (item.variants !== undefined) {
@@ -76,5 +81,5 @@ export const layoutOf = (raw) => {
       variants[key] = value;
     }
   }
-  return { name, letters: [...letters], symbols: [...symbols], variants };
+  return { name, letters: [...letters], symbols: [...symbols], symbols2: [...symbols2], variants };
 };

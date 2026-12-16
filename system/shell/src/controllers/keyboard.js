@@ -1,7 +1,8 @@
 import { Controller } from "@lightstart/light/controller/class";
-import { event, signal } from "@lightstart/light/signals";
+import { effect, event, signal } from "@lightstart/light/signals";
 import navigation, { LAYER } from "./navigation.js";
 import system from "./system.js";
+import windows from "./windows.js";
 import { backend } from "../lib/backend/index.js";
 import {
   PLAIN_FIELD,
@@ -9,6 +10,7 @@ import {
   isDoubleSpace,
   isWordChar,
   layerFor,
+  modifierMask,
   padKeyFor,
   shiftAfterChar,
   shiftAfterSpace,
@@ -19,7 +21,7 @@ import { createSuggest } from "../lib/suggest.js";
 import { DEFAULT_LAYOUT } from "../lib/keyboard-layout.js";
 import { typedInFrame } from "../lib/frame.js";
 
-/** @import { EnterKey, FieldAttrs, FieldInfo, KeyName, KeyOp, Layer, Shift } from "../lib/keyboard.js" */
+/** @import { EnterKey, FieldAttrs, FieldInfo, KeyMods, KeyName, KeyOp, Layer, Shift } from "../lib/keyboard.js" */
 /** @import { Offers } from "../lib/suggest.js" */
 
 /**
@@ -50,6 +52,16 @@ class Keyboard extends Controller {
   sideKey = signal(",");
   /** What a keyboard package is told of the focused field (keyboard.field): what it asks and whether it is empty; null while the keyboard is down. @type {import("@lightstart/light/signals").Signal<(FieldInfo & { empty: boolean }) | null>} */
   fieldState = signal(/** @type {(FieldInfo & { empty: boolean }) | null} */ (null));
+  /** Ctrl's sticky state: off, held for the next key, or locked until tapped again. @type {import("@lightstart/light/signals").Signal<Shift>} */
+  ctrl = signal(/** @type {Shift} */ ("off"));
+  /** Alt's sticky state: off, held for the next key, or locked until tapped again. @type {import("@lightstart/light/signals").Signal<Shift>} */
+  alt = signal(/** @type {Shift} */ ("off"));
+  /** Whether the focused field asks for the extra keys row (data-keyboard="terminal"). */
+  terminal = signal(false);
+  /** Whether the extra keys row replaces the suggestion strip. */
+  extraKeys = signal(false);
+  /** The extra keys row's choice per app the focused field belongs to. @type {Map<string, boolean>} */
+  _extraByApp = new Map();
   typed = "";
   word = "";
   lastSpaceAt = 0;
@@ -91,6 +103,11 @@ class Keyboard extends Controller {
     this.$own(() => {
       if (this._frameTimer !== null) clearTimeout(this._frameTimer);
     });
+    const follow = effect(() => {
+      void windows.front.value;
+      if (this.shown.value) this._syncExtra();
+    });
+    this.$own(() => follow.dispose());
     return null;
   }
 
@@ -154,12 +171,36 @@ class Keyboard extends Controller {
     this.layer.value = layerFor(info);
     this.shift.value = shiftFor(info, this._field.empty);
     this._shiftTapped = false;
+    this.ctrl.value = "off";
+    this.alt.value = "off";
     this.enterKey.value = info.enter;
     this.padKey.value = padKeyFor(info);
     this.sideKey.value = info.kind === "email" ? "@" : info.kind === "url" ? "/" : ",";
+    this.terminal.value = info.keyboard === "terminal";
+    this._syncExtra();
     this.word = "";
-    if (!info.suggest) this.offers.value = ["", "", ""];
+    if (!info.suggest || this.terminal.value) this.offers.value = ["", "", ""];
     this._publishField();
+  }
+
+  /** The app the focused field belongs to: the window in front, "" when none. @returns {string} */
+  _appKey() {
+    return windows.front.peek() ?? "";
+  }
+
+  /** Whether the extra keys row shows now: always in a terminal field, else the app's remembered choice. */
+  _syncExtra() {
+    const app = this._appKey();
+    this.extraKeys.value = this.terminal.peek() || (this._extraByApp.get(app) ?? false);
+  }
+
+  /** Swap the suggestion strip and the extra keys row for the focused field's app. */
+  toggleExtra() {
+    if (this.terminal.peek()) return;
+    const app = this._appKey();
+    const next = !this.extraKeys.peek();
+    this._extraByApp.set(app, next);
+    this.extraKeys.value = next;
   }
 
   /** The focused field as a keyboard package hears it. */
@@ -272,7 +313,7 @@ class Keyboard extends Controller {
     const targets = [this._frame, this._page].filter((one) => one !== null);
     const viaBackend = () => {
       const call = backend().call;
-      return "text" in op ? call.insertText(op.text) : call.pressKey(op.key);
+      return "text" in op ? call.insertText(op.text) : call.pressKey("key" in op ? op.key : op.chord, modifierMask(op));
     };
     const edit = async () => {
       for (const target of targets) if (typedInFrame(await target.type(op))) return;
@@ -292,6 +333,42 @@ class Keyboard extends Controller {
   /** @param {KeyName} key */
   _press(key) {
     return this._send({ key });
+  }
+
+  /** The pressed modifiers, with only the active ones named. @returns {KeyMods} */
+  _mods() {
+    /** @type {KeyMods} */
+    const mods = {};
+    if (this.ctrl.value !== "off") mods.ctrl = true;
+    if (this.alt.value !== "off") mods.alt = true;
+    if (this.shift.value !== "off") mods.shift = true;
+    return mods;
+  }
+
+  /** A named key with the modifiers held or locked now. @param {KeyName} key @returns {KeyOp} */
+  _keyOp(key) {
+    const mods = this._mods();
+    return /** @type {KeyOp} */ (Object.keys(mods).length > 0 ? { key, ...mods } : { key });
+  }
+
+  /**
+   * A held (once) modifier lets go after the key; a lock stays.
+   * @param {boolean} [withShift] whether a held shift lets go too
+   */
+  _consumeOnce(withShift = false) {
+    if (this.ctrl.value === "once") this.ctrl.value = "off";
+    if (this.alt.value === "once") this.alt.value = "off";
+    if (withShift && this.shift.value === "once") {
+      this.shift.value = "off";
+      this._shiftTapped = false;
+    }
+  }
+
+  /** @param {KeyName} key */
+  _pressWithMods(key) {
+    const op = this._keyOp(key);
+    this._consumeOnce(true);
+    return this._send(op);
   }
 
   /** @returns {string | null} */
@@ -329,7 +406,7 @@ class Keyboard extends Controller {
       const known = this._fieldWord();
       if (known !== null) this.word = known;
     }
-    if (this._loginField) {
+    if (this._loginField || this.terminal.value) {
       this.offers.value = ["", "", ""];
       return;
     }
@@ -376,6 +453,10 @@ class Keyboard extends Controller {
     this.layer.value = "letters";
     this.shift.value = "off";
     this._shiftTapped = false;
+    this.ctrl.value = "off";
+    this.alt.value = "off";
+    this.terminal.value = false;
+    this.extraKeys.value = false;
     this.typed = "";
     this.lastSpaceAt = 0;
     this._loginField = false;
@@ -392,6 +473,11 @@ class Keyboard extends Controller {
   typeChar(char) {
     this._undo = null;
     this._beforeKey();
+    if (this.ctrl.value !== "off" || this.alt.value !== "off") {
+      void this._send(/** @type {KeyOp} */ ({ chord: char, ...this._mods() }));
+      this._consumeOnce(true);
+      return;
+    }
     this._insert(char);
     this.typed = (this.typed + char).slice(-2);
     if (isWordChar(char)) {
@@ -400,11 +486,18 @@ class Keyboard extends Controller {
     } else this._endWord();
     this.shift.value = shiftAfterChar(this.layer.value, this.shift.value, this.typed, this._field.info.capitalize);
     if (this.shift.value !== "lock") this._shiftTapped = false;
+    this._consumeOnce();
   }
 
   typeSpace() {
     this._undo = null;
     this._beforeKey();
+    if (this.ctrl.value !== "off" || this.alt.value !== "off") {
+      this._endWord();
+      void this._send(/** @type {KeyOp} */ ({ chord: " ", ...this._mods() }));
+      this._consumeOnce(true);
+      return;
+    }
     const word = this.word;
     const fixed = this._field.info.suggest && word.length >= 2 ? this._suggest.accented(word) : null;
     if (fixed !== null) {
@@ -426,6 +519,7 @@ class Keyboard extends Controller {
     this.lastSpaceAt = now;
     this.shift.value = shiftAfterSpace(this.shift.value, this.typed, this._field.info.capitalize);
     if (this.shift.value !== "lock") this._shiftTapped = false;
+    this._consumeOnce();
     if (fixed !== null) this._undo = { typed: word, fixed };
   }
 
@@ -436,17 +530,47 @@ class Keyboard extends Controller {
     this.shift.value = next;
   }
 
+  /** Tap Ctrl or Alt: off to held for the next key, a second tap locks it, a third lets it go. @param {"ctrl" | "alt"} which */
+  tapModifier(which) {
+    this._beforeKey();
+    const state = which === "ctrl" ? this.ctrl : this.alt;
+    const current = state.value;
+    state.value = current === "off" ? "once" : current === "once" ? "lock" : "off";
+  }
+
   /** Letters and the numbers and symbols, in turn: a lock comes back with the letters (a password's capitals), a once shift goes. */
   toggleLayer() {
     this._beforeKey();
-    if (this.layer.value === "pad" || this.layer.value === "emoji") this.layer.value = "letters";
-    else if (this.layer.value === "letters") {
+    if (this.layer.value === "letters") {
       this.layer.value = "symbols";
       if (this.shift.value !== "lock") {
         this.shift.value = "off";
         this._shiftTapped = false;
       }
     } else this.layer.value = "letters";
+  }
+
+  /** @param {Layer} layer */
+  _setSymbols(layer) {
+    this._beforeKey();
+    this.layer.value = layer;
+    if (this.shift.value !== "lock") {
+      this.shift.value = "off";
+      this._shiftTapped = false;
+    }
+  }
+
+  /** A named key from the extra keys row or the more keys page, with the modifiers. @param {KeyName} key */
+  _actNamed(key) {
+    this._undo = null;
+    this._beforeKey();
+    if (key === "Enter") this._endWord();
+    const nav = key === "ArrowLeft" || key === "ArrowRight" || key === "ArrowUp" || key === "ArrowDown" || key === "Home" || key === "End" || key === "PageUp" || key === "PageDown";
+    if (nav) {
+      this.word = "";
+      this._showOffers();
+    } else if (key === "Tab" || key === "Escape" || key === "Delete" || key === "Insert" || key.startsWith("F")) this._endWord();
+    void this._pressWithMods(key);
   }
 
   /**
@@ -460,6 +584,18 @@ class Keyboard extends Controller {
     else if (action === "space") this.typeSpace();
     else if (action === "enter") this.pressEnter();
     else if (action === "emoji") this.layer.value = "emoji";
+    else if (action === "symbols") this._setSymbols("symbols");
+    else if (action === "symbols2") this._setSymbols("symbols2");
+    else if (action === "more") {
+      this._beforeKey();
+      this.layer.value = "more";
+    } else if (action === "letters") {
+      this._beforeKey();
+      this.layer.value = "letters";
+    } else if (action === "extra") this.toggleExtra();
+    else if (action === "ctrl") this.tapModifier("ctrl");
+    else if (action === "alt") this.tapModifier("alt");
+    else if (action !== null && action.startsWith("key:")) this._actNamed(/** @type {KeyName} */ (action.slice(4)));
   }
 
   /**
@@ -488,7 +624,9 @@ class Keyboard extends Controller {
       this._showOffers();
       return;
     }
-    this._press("Backspace");
+    const op = this._keyOp("Backspace");
+    this._consumeOnce(true);
+    void this._send(op);
     if (this.word.length > 0) {
       this.word = this.word.slice(0, -1);
       this._showOffers();
@@ -499,7 +637,9 @@ class Keyboard extends Controller {
     this._undo = null;
     this._beforeKey();
     this._endWord();
-    this._press("Enter");
+    const op = this._keyOp("Enter");
+    this._consumeOnce(true);
+    void this._send(op);
   }
 
   /**

@@ -40,6 +40,7 @@ import {
   MAX_LIBRARY_QUERY,
   MAX_LIBRARY_TITLE,
   MEDIA_KINDS,
+  KEYBOARD_KEYS,
   LEVELS,
   METHOD_LEVELS,
   argumentError,
@@ -517,10 +518,19 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("keyboard.type", [""]), "keyboard.type takes text of 1 to " + String(MAX_TYPED) + " characters");
     assert.equal(argumentError("keyboard.type", ["x".repeat(MAX_TYPED + 1)]), "keyboard.type takes text of 1 to " + String(MAX_TYPED) + " characters");
     assert.equal(argumentError("keyboard.type", [7]), "keyboard.type takes text of 1 to " + String(MAX_TYPED) + " characters");
+    const keyError = "keyboard.key takes one of " + KEYBOARD_KEYS.join(", ");
+    const modError = "keyboard.key's modifiers are an object of ctrl, alt, shift and meta booleans";
     assert.equal(argumentError("keyboard.key", ["Backspace"]), null);
     assert.equal(argumentError("keyboard.key", ["Enter"]), null);
     assert.equal(argumentError("keyboard.key", ["ArrowLeft"]), null);
-    assert.equal(argumentError("keyboard.key", ["F12"]), "keyboard.key takes one of Backspace, Enter, ArrowLeft, ArrowRight");
+    assert.equal(argumentError("keyboard.key", ["F12"]), null);
+    assert.equal(argumentError("keyboard.key", ["F12", { ctrl: true, alt: false, shift: true, meta: false }]), null);
+    assert.equal(argumentError("keyboard.key", ["F12", {}]), null);
+    assert.equal(argumentError("keyboard.key", ["F13"]), keyError);
+    assert.equal(argumentError("keyboard.key", ["a"]), keyError);
+    assert.equal(argumentError("keyboard.key", ["F12", { ctrl: "yes" }]), modError);
+    assert.equal(argumentError("keyboard.key", ["F12", null]), modError);
+    assert.equal(argumentError("keyboard.key", ["F12", [], {}]), keyError);
     assert.equal(argumentError("keyboard.height", [280]), null);
     assert.equal(argumentError("keyboard.height", [-1]), "keyboard.height takes its height in pixels, 0 to 1000");
     assert.equal(argumentError("keyboard.height", ["280"]), "keyboard.height takes its height in pixels, 0 to 1000");

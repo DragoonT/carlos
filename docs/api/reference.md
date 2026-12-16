@@ -112,7 +112,7 @@ Only a `keyboard` package.
 | `keyboard.field` | 1 | None | Takes no arguments. | The focused field, described, or `null`; also mirrored. |
 | `keyboard.height` | 1 | None | One number: its height in pixels, 0 to 1000. | `null`: the keyboard's height is set. |
 | `keyboard.info` | 1 | None | Takes no arguments. | `{ theme, size }`: the theme to draw with and the screen's size class. |
-| `keyboard.key` | 1 | None | One string: one of `Backspace`, `Enter`, `ArrowLeft`, `ArrowRight`. | `null`: the named key is pressed. |
+| `keyboard.key` | 1 | None | One string: one of `Backspace`, `Enter`, `Tab`, `Escape`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `F1`, `F2`, `F3`, `F4`, `F5`, `F6`, `F7`, `F8`, `F9`, `F10`, `F11`, `F12`, and an optional second object of modifiers: `ctrl`, `alt`, `shift` and `meta`, each a boolean. | `null`: the named key is pressed. |
 | `keyboard.shown` | 1 | None | Takes no arguments. | `null`: the first frame is drawn. |
 | `keyboard.type` | 1 | None | One string: 1 to 64 characters. | `null`: the text is typed at the caret. |
 

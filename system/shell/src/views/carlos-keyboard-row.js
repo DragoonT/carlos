@@ -9,18 +9,19 @@ import { html } from "@lightstart/light/html";
 class KeyboardRow extends View.props({
   chars: T.string({ defaultValue: "" }),
   upper: T.boolean({ defaultValue: false }),
+  hints: T.string({ defaultValue: "" }),
   down: /** @type {import("@lightstart/light/types").TypeDefinition<string[]>} */ (T.array({ defaultValue: [] })),
   inset: T.boolean({ defaultValue: false }),
 }) {
-  /** @param {string} base */
-  _key(base) {
+  /** @param {string} base @param {string} hint */
+  _key(base, hint) {
     const label = this.upper ? base.toUpperCase() : base;
     const key = "char:" + base;
-    return html`<button type="button" tabindex="-1" class=${"key" + (this.down.includes(key) ? " down" : "")} data-key=${key} data-base=${base} data-char=${label}>${label}</button>`;
+    return html`<button type="button" tabindex="-1" class=${"key" + (hint === "" ? "" : " d") + (this.down.includes(key) ? " down" : "")} data-key=${key} data-base=${base} data-char=${label}>${label}${hint === "" ? "" : html`<sup>${hint}</sup>`}</button>`;
   }
 
   render() {
-    return html`<div class=${"keyrow" + (this.inset ? " inset" : "")}>${[...this.chars].map((base) => this._key(base))}</div>`;
+    return html`<div class=${"keyrow" + (this.inset ? " inset" : "")}>${[...this.chars].map((base, index) => this._key(base, this.hints[index] ?? ""))}</div>`;
   }
 }
 

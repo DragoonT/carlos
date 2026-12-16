@@ -35,9 +35,11 @@ class KeyboardThird extends View.props({
   render() {
     const shift = this.shift;
     const shiftClass = "wide mod shift" + (shift === "once" ? " on" : shift === "lock" ? " on lock" : "");
-    const lead = this.layer === "letters"
-      ? this._action("shift", html`<lc-icon name="os-shift"></lc-icon>`, shiftClass, "action:shift", t("keyboard.shift"))
-      : this._action("layer", "abc", "wide mod", "action:layer");
+    let lead;
+    if (this.layer === "letters") lead = this._action("shift", html`<lc-icon name="os-shift"></lc-icon>`, shiftClass, "action:shift", t("keyboard.shift"));
+    else if (this.layer === "symbols") lead = this._action("symbols2", "=\\<", "wide mod", "action:symbols2", t("keyboard.aria.symbolsMore"));
+    else if (this.layer === "symbols2") lead = this._action("symbols", "&123", "wide mod", "action:symbols", t("keyboard.aria.symbolsFirst"));
+    else lead = this._action("layer", "abc", "wide mod", "action:layer", t("keyboard.aria.letters"));
     return html`<div class="keyrow">
       ${lead}${[...this.chars].map((base) => this._key(base))}${this._action("backspace", html`<lc-icon name="os-backspace"></lc-icon>`, "wide mod", "action:backspace", t("keyboard.backspace"))}
     </div>`;

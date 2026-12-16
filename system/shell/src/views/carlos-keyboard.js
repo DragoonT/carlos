@@ -18,7 +18,7 @@ import { elementOfKey, entryOfKey, nearestKey, pickVariant, popupOf, previewOf }
 /**
  * A finger on the keyboard. On the space bar, where it landed and how many characters its slide has
  * moved the caret (a slide types no space).
- * @typedef {{ id: number, key: string, base: string, char: string | null, action: string | null, repeat: boolean, variants: string[], timer: number | null, preview: Preview | null, popup: Popup | null, origin: number, steps: number }} Press
+ * @typedef {{ id: number, key: string, base: string, char: string | null, action: string | null, repeat: boolean, variants: string[], preselect: string | null, timer: number | null, preview: Preview | null, popup: Popup | null, origin: number, steps: number }} Press
  */
 
 const KeyboardBase = View.createClass("carlos-keyboard", { mixins: [withPointerDrag({ multiple: true })] });
@@ -72,6 +72,7 @@ class KeyboardView extends KeyboardBase {
     const element = elementOfKey(this, press.key);
     if (element === null) return;
     press.popup = popupOf(element, this, press.variants);
+    press.popup.over = press.preselect;
     this._paint();
   }
 
@@ -116,6 +117,7 @@ class KeyboardView extends KeyboardBase {
     press.action = entry.action;
     press.repeat = entry.repeat;
     press.variants = entry.variants;
+    press.preselect = entry.preselect;
     press.timer = entry.variants.length > 0 ? window.setTimeout(() => this._showVariants(press), VARIANT_DELAY) : null;
     this._showPreview(press);
   }
@@ -124,6 +126,10 @@ class KeyboardView extends KeyboardBase {
   onDragStart({ x, y, event, pointerId }) {
     keyboard.pressStarted();
     if (event.target instanceof Element) {
+      if (event.target.closest("[data-toggle-extra]") !== null) {
+        keyboard.toggleExtra();
+        return;
+      }
       const offer = event.target.closest("[data-offer]");
       if (offer !== null) {
         void keyboard.acceptOffer(Number(offer.getAttribute("data-offer")));
@@ -136,7 +142,7 @@ class KeyboardView extends KeyboardBase {
     }
     const element = nearestKey(this, x, y);
     if (element === null) return;
-    const entry = entryOfKey(element, keyboard.layer.value, keyboard.shift.value, keyboard.layout.value.variants);
+    const entry = entryOfKey(element, keyboard.layer.value, keyboard.shift.value, keyboard.layout.value);
     const press = /** @type {Press} */ ({
       id: pointerId,
       key: entry.key,
@@ -145,6 +151,7 @@ class KeyboardView extends KeyboardBase {
       action: entry.action,
       repeat: entry.repeat,
       variants: entry.variants,
+      preselect: entry.preselect,
       timer: null,
       preview: null,
       popup: null,
@@ -191,7 +198,7 @@ class KeyboardView extends KeyboardBase {
     }
     const element = nearestKey(this, x, y);
     if (element === null) return;
-    const entry = entryOfKey(element, keyboard.layer.value, keyboard.shift.value, keyboard.layout.value.variants);
+    const entry = entryOfKey(element, keyboard.layer.value, keyboard.shift.value, keyboard.layout.value);
     if (entry.key !== press.key && entry.char !== null) this._onEntry(press, entry);
   }
 
@@ -212,7 +219,7 @@ class KeyboardView extends KeyboardBase {
     if (press.popup !== null) {
       const choice = pickVariant(this, press.id, x, y) ?? press.popup.over;
       const element = nearestKey(this, x, y);
-      const entry = element === null ? null : entryOfKey(element, keyboard.layer.value, keyboard.shift.value, keyboard.layout.value.variants);
+      const entry = element === null ? null : entryOfKey(element, keyboard.layer.value, keyboard.shift.value, keyboard.layout.value);
       if (choice !== null) this._typeFrom(press, choice);
       else if (entry !== null && entry.key === press.key) this._typeFrom(press, press.char);
       else this._endPress(press);
@@ -227,6 +234,8 @@ class KeyboardView extends KeyboardBase {
     const layer = keyboard.layer.value;
     const shift = keyboard.shift.value;
     const offers = keyboard.offers.value;
+    const extra = keyboard.extraKeys.value;
+    const terminal = keyboard.terminal.value;
     const presses = [...this._presses.values()];
     const down = presses.map((press) => press.key);
     const previews = presses.flatMap((press) => (press.preview === null ? [] : [press.preview]));
@@ -236,7 +245,9 @@ class KeyboardView extends KeyboardBase {
       return [{ id: press.id, left: popup.left, bottom: popup.bottom, chars: popup.chars, over: popup.over }];
     });
     return html`
-      <carlos-keyboard-strip .offers=${offers} .logins=${keyboard.logins.value} .shown=${shown}></carlos-keyboard-strip>
+      ${extra
+        ? html`<carlos-keyboard-extra .toggle=${!terminal} .on=${true} .ctrl=${keyboard.ctrl.value} .alt=${keyboard.alt.value} .down=${down}></carlos-keyboard-extra>`
+        : html`<carlos-keyboard-strip .offers=${offers} .logins=${keyboard.logins.value} .shown=${shown} .toggle=${!terminal}></carlos-keyboard-strip>`}
       <carlos-keyboard-keys .layer=${layer} .shift=${shift} .enter=${keyboard.enterKey.value} .extra=${keyboard.padKey.value} .side=${keyboard.sideKey.value} .layout=${keyboard.layout.value} .down=${down}></carlos-keyboard-keys>
       <carlos-keyboard-preview .items=${previews}></carlos-keyboard-preview>
       <carlos-keyboard-variants .items=${popups}></carlos-keyboard-variants>

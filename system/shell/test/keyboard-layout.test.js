@@ -11,7 +11,15 @@ describe("a keyboard's layout", () => {
     assert.equal(layout.name, "Português (ABNT2)");
     assert.deepEqual(layout.letters, ["qwertyuiop", "asdfghjklç", "zxcvbnm"]);
     assert.deepEqual(layout.symbols, DEFAULT_LAYOUT.symbols);
+    assert.deepEqual(layout.symbols2, DEFAULT_LAYOUT.symbols2);
     assert.deepEqual(layout.variants, { a: "áâãà", c: "ç" });
+  });
+
+  it("takes a second symbols page when a layout names one, and carlOS's otherwise", () => {
+    const custom = layoutOf({ name: "Plain", letters: ABNT2.letters, symbols2: ["abc", "def", "ghi"] });
+    assert.deepEqual(custom?.symbols2, ["abc", "def", "ghi"]);
+    const bad = layoutOf({ name: "Plain", letters: ABNT2.letters, symbols2: ["abc", "def"] });
+    assert.equal(bad, null);
   });
 
   it("keeps carlOS's long-press letters when a layout names none", () => {
@@ -30,8 +38,9 @@ describe("a keyboard's layout", () => {
     assert.equal(layoutOf({ name: "Many", letters: ABNT2.letters, variants: { a: "á".repeat(MAX_VARIANTS + 1) } }), null);
   });
 
-  it("is carlOS's own by default: QWERTY with its accents", () => {
+  it("is carlOS's own by default: QWERTY with its accents and a second symbols page", () => {
     assert.equal(DEFAULT_LAYOUT.letters[0], "qwertyuiop");
     assert.equal(DEFAULT_LAYOUT.variants.a, "áàâãä");
+    for (const char of ["=", "<", ">", "[", "\\", "]", "^", "_", "`", "{", "|", "}", "~"]) assert.ok(DEFAULT_LAYOUT.symbols2.some((row) => row.includes(char)), char);
   });
 });

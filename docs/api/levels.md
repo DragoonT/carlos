@@ -8,7 +8,7 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 7 — not released yet
 
-Carlos in an app: the assistant tells an app when he acts in it for a task.
+Carlos in an app: the assistant tells an app when he acts in it for a task. And keyboard.key takes every key of a PC keyboard (Tab, Escape, Delete, Insert, Home, End, the page keys, the four arrows, F1 to F12) with an optional second argument of modifiers ({ ctrl, alt, shift, meta }); one argument works as before.
 
 Added:
 
