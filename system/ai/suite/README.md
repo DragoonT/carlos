@@ -23,6 +23,13 @@ opening apps, an app's tool that appears only once the app is open (WebMCP, reac
 two-step requests, behind the lock, an impossible request (there is no alarm tool),
 and a shortened contact name that matches one person.
 
+The video tasks run Video's real WebMCP tools over Studio's real history and the 48 s "dead-zones"
+episode fixture in memory, a fresh project per task. They check that tidying leaves the video under
+46.5 s with its filler words gone, its music clips ducked by volume keyframes and at least two
+changes recorded, or that an under-45 s cut lands between 30 s and 45 s and does not empty the
+project; the request never names the slug, so the model finds it with `list_projects` or
+`describe_project`.
+
 ## Run it
 
 ```bash

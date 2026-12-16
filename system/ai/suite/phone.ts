@@ -5,6 +5,8 @@
  */
 import { frameTools, mergeTools, TOOLS } from "../../../packages/carlos-ai/index.ts";
 import type { Environment, Tool, WebMcpTool } from "../../../packages/carlos-ai/index.ts";
+import { createVideoHarness } from "./video.ts";
+import type { VideoCallResult, VideoChange, VideoTimeline } from "./video.ts";
 
 /** A person in the phone's contacts. */
 export interface Contact {
@@ -122,6 +124,32 @@ export class SimulatedPhone implements Environment {
     { id: "solitaire", name: "Solitaire" },
     { id: "notes", name: "Notes" },
     { id: "clock", name: "Clock", actions: [{ name: "start_timer", description: "Start a countdown timer" }] },
+    {
+      id: "video",
+      name: "Video",
+      actions: [
+        { name: "read_transcript", description: "Read a project's words with their times" },
+        { name: "find_moments", description: "Find where something is said" },
+        { name: "list_changes", description: "What changed in a project, and who did it" },
+        { name: "remove_fillers", description: "Remove filler words like um and so" },
+        { name: "tighten_pauses", description: "Shorten long pauses" },
+        { name: "cut_words", description: "Cut words and their video" },
+        { name: "cut_range", description: "Cut a span of time" },
+        { name: "duck_music", description: "Lower the music while someone speaks" },
+        { name: "split_at", description: "Split the clip at a time" },
+        { name: "trim_clip", description: "Move a clip's start or end" },
+        { name: "move_clip", description: "Move a clip in time" },
+        { name: "set_volume", description: "Set a clip's volume" },
+        { name: "add_text", description: "Add a title or a caption" },
+        { name: "reframe", description: "Reframe for 9:16, 1:1 or 16:9" },
+        { name: "undo", description: "Undo the last change" },
+        { name: "undo_changes", description: "Undo every change since a point or of a task" },
+        { name: "list_projects", description: "List the video projects" },
+        { name: "make_project", description: "Make a video project" },
+        { name: "render", description: "Export a project to Videos" },
+        { name: "delete_project", description: "Delete a project" },
+      ],
+    },
   ];
 
   /** The timers the Clock app's WebMCP tool started, in seconds. */
@@ -136,6 +164,8 @@ export class SimulatedPhone implements Environment {
   readonly openedApps = new Set<string>();
 
   readonly withAppTools: boolean;
+
+  private readonly videoHarness = createVideoHarness();
 
   brightness = 70;
   volume = 30;
@@ -186,6 +216,21 @@ export class SimulatedPhone implements Environment {
   /** The messages with a number, oldest first. */
   messagesWith(number: string): Message[] {
     return this.conversations.get(number) ?? [];
+  }
+
+  /** The simulated Video project's length in milliseconds. */
+  videoLengthMs(): number {
+    return this.videoHarness.lengthMs();
+  }
+
+  /** The Video project's recorded changes, oldest first. */
+  videoChanges(): VideoChange[] {
+    return this.videoHarness.changes();
+  }
+
+  /** The Video project's current timeline, for checks on captions and music. */
+  videoTimeline(): VideoTimeline {
+    return this.videoHarness.timeline();
   }
 
   async act(action: string, payload: unknown): Promise<unknown> {
@@ -295,6 +340,9 @@ export class SimulatedPhone implements Environment {
       list.push(tool("clock", "start_timer", "Start a timer", "Start a countdown timer",
         { type: "object", properties: { minutes: { type: "number", minimum: 0 } }, required: ["minutes"] }, {}));
     }
+    if (this.openedApps.has("video")) {
+      list.push(...this.videoHarness.tools);
+    }
     if (!this.withAppTools) return list;
     if (this.openedApps.has("people")) {
       list.push(tool("people", "find_person", "Find a person", "Search the person's contacts by name, phone number or email address.",
@@ -329,7 +377,8 @@ export class SimulatedPhone implements Environment {
   }
 
   /** A call to an opened app's tool, answered as its page would. */
-  private async callFrame(frame: string, name: string, inputJson: string): Promise<{ status: "completed" | "error"; output: string; error: string }> {
+  private async callFrame(frame: string, name: string, inputJson: string): Promise<VideoCallResult> {
+    if (frame === "video-frame") return this.videoHarness.call(name, inputJson);
     const input = recordOf(JSON.parse(inputJson));
     const done = (value: unknown): { status: "completed"; output: string; error: string } => ({ status: "completed", output: JSON.stringify(value), error: "" });
     const text = (key: string): string => (typeof input[key] === "string" ? (input[key] as string) : "");

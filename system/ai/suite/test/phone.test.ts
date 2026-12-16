@@ -188,6 +188,66 @@ describe("the suite's checks", () => {
     assert.equal(judge(task("en-text-ana-late"), phone, events), null);
   });
 
+  it("offers Video's real tools once Video is open, and list_projects answers dead-zones", async () => {
+    const phone = new SimulatedPhone();
+    assert.ok(!phone.tools().some((listed) => listed.name === "video__remove_fillers"));
+    await phone.openApp("video");
+    const names = phone.tools().map((listed) => listed.name);
+    for (const name of [
+      "video__list_projects",
+      "video__remove_fillers",
+      "video__tighten_pauses",
+      "video__duck_music",
+      "video__cut_words",
+      "video__list_changes",
+      "video__undo_changes",
+    ]) assert.ok(names.includes(name), name);
+    const listProjects = phone.tools().find((tool) => tool.name === "video__list_projects");
+    assert.ok(listProjects);
+    const listed = await runTool(listProjects, phone, {});
+    assert.match(listed.text, /dead-zones/);
+    assert.match(listed.text, /Dead Zones/);
+  });
+
+  it("passes the video tidy tasks when the model does the right calls, and fails when it does nothing", async () => {
+    const tidyCalls = [
+      { name: "open_app", input: { id: "video" } },
+      { name: "use_new_tool", input: { name: "video__list_projects", input: {} } },
+      { name: "use_new_tool", input: { name: "video__remove_fillers", input: { slug: "dead-zones" } } },
+      { name: "use_new_tool", input: { name: "video__tighten_pauses", input: { slug: "dead-zones", longer_than: 0.6, keep: 0.25 } } },
+      { name: "use_new_tool", input: { name: "video__duck_music", input: { slug: "dead-zones" } } },
+    ];
+    for (const id of ["en-video-tidy", "pt-video-tidy"]) {
+      const passing = await run(id, tidyCalls, "Video tidied.");
+      assert.equal(passing.reason, null, id);
+      assert.ok(passing.phone.videoLengthMs() < 46500);
+      assert.ok(passing.phone.videoChanges().length >= 2);
+
+      const failing = await run(id, [], "All done!");
+      assert.match(failing.reason ?? "", /not under 46500/, id);
+    }
+    const fresh = new SimulatedPhone();
+    assert.equal(fresh.videoLengthMs(), 48000);
+    assert.deepEqual(fresh.videoChanges(), []);
+  });
+
+  it("passes the video under-45 tasks with the right edits, and fails when it does nothing", async () => {
+    const under45Calls = [
+      { name: "open_app", input: { id: "video" } },
+      { name: "use_new_tool", input: { name: "video__list_projects", input: {} } },
+      { name: "use_new_tool", input: { name: "video__remove_fillers", input: { slug: "dead-zones" } } },
+      { name: "use_new_tool", input: { name: "video__tighten_pauses", input: { slug: "dead-zones", longer_than: 0.6, keep: 0.25 } } },
+    ];
+    for (const id of ["en-video-under-45", "pt-video-under-45"]) {
+      const passing = await run(id, under45Calls, "Done.");
+      assert.equal(passing.reason, null, id);
+      assert.ok(passing.phone.videoLengthMs() < 45000 && passing.phone.videoLengthMs() > 30000);
+
+      const failing = await run(id, [], "Done.");
+      assert.match(failing.reason ?? "", /not under 45000/, id);
+    }
+  });
+
   it("every task has a unique id, a language and a category", () => {
     assert.equal(new Set(TASKS.map((entry) => entry.id)).size, TASKS.length);
     assert.equal(TASKS.filter((entry) => entry.lang === "en").length, TASKS.filter((entry) => entry.lang === "pt").length);

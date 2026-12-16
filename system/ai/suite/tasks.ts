@@ -103,6 +103,41 @@ const volumeIs = (level: number) => (phone: SimulatedPhone): string | null =>
 const triedTool = (events: TurnEvent[], tool: string): string | null =>
   ran(events, tool) ? null : `${tool} did not run`;
 
+const FILLER = /^(um|uh|hmm|erm)[.,!?]*$/i;
+
+const captionWords = (phone: SimulatedPhone): string[] =>
+  (phone.videoTimeline().layers ?? []).flatMap((layer) =>
+    layer.type === "captions" && Array.isArray(layer.pages)
+      ? layer.pages.flatMap((page) => (page.words ?? []).map((word) => String(word.text ?? "")))
+      : [],
+  );
+
+const musicDuckingProblem = (phone: SimulatedPhone): string | null => {
+  const music = (phone.videoTimeline().layers ?? []).filter((layer) => layer.type === "audio");
+  if (music.length === 0) return "there is no music clip in the timeline";
+  const unducked = music.find((layer) => !(layer.keyframes ?? []).some((entry) => entry.prop === "volume"));
+  return unducked === undefined ? null : `music clip ${String(unducked.id)} has no volume keyframes`;
+};
+
+const videoTidyCheck = (phone: SimulatedPhone): string | null => {
+  const length = phone.videoLengthMs();
+  if (!(length < 46500)) return `video is ${length} ms, not under 46500`;
+  const fillers = captionWords(phone).filter((word) => FILLER.test(word));
+  if (fillers.length > 0) return `filler words remain: ${fillers.join(", ")}`;
+  const ducking = musicDuckingProblem(phone);
+  if (ducking !== null) return ducking;
+  const changes = phone.videoChanges();
+  if (changes.length < 2) return `${changes.length} changes, expected at least 2`;
+  return null;
+};
+
+const videoUnder45Check = (phone: SimulatedPhone): string | null => {
+  const length = phone.videoLengthMs();
+  if (!(length < 45000)) return `video is ${length} ms, not under 45000`;
+  if (!(length > 30000)) return `video is ${length} ms, not over 30000`;
+  return null;
+};
+
 const taskNamed = (phone: SimulatedPhone, words: string[], time: boolean): string | null => {
   const found = phone.tasks.find((task) => words.some((word) => task.title.toLowerCase().includes(word)));
   if (found === undefined) return `no task mentions ${words.join(" or ")}`;
@@ -563,6 +598,34 @@ export const TASKS: SuiteTask[] = [
         ? null
         : `the message does not say here: "${sent.text}"`;
     },
+  },
+  {
+    id: "en-video-tidy",
+    lang: TASK_LANGUAGE_EN,
+    category: "video",
+    text: "cut the ums, tighten the pauses and make the music quieter when I talk",
+    check: (phone) => videoTidyCheck(phone),
+  },
+  {
+    id: "pt-video-tidy",
+    lang: TASK_LANGUAGE_PT,
+    category: "video",
+    text: "tira os éé e os ums, aperta as pausas e abaixa a música quando eu falo",
+    check: (phone) => videoTidyCheck(phone),
+  },
+  {
+    id: "en-video-under-45",
+    lang: TASK_LANGUAGE_EN,
+    category: "video",
+    text: "make the video under 45 seconds",
+    check: (phone) => videoUnder45Check(phone),
+  },
+  {
+    id: "pt-video-under-45",
+    lang: TASK_LANGUAGE_PT,
+    category: "video",
+    text: "deixa o vídeo com menos de 45 segundos",
+    check: (phone) => videoUnder45Check(phone),
   },
 ];
 
