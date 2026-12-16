@@ -11,6 +11,7 @@ import apps from "../controllers/apps.js";
 import system from "../controllers/system.js";
 import tools from "../controllers/tools.js";
 import windows from "../controllers/windows.js";
+import carlos from "../controllers/carlos.js";
 import { answerLines, failureWords, rawText } from "../lib/tool-answer.js";
 import { formFields, labelOf } from "../lib/schema-form.js";
 import { siteNameOf } from "../lib/tools-front.js";
@@ -53,13 +54,39 @@ class ToolsPane extends View {
     const selected = tools.selected.value;
     const answer = tools.answer.value;
     const body = answer !== null ? this._answer(answer, ownerName) : selected !== null ? this._form(selected, ownerName) : this._list(owner, ownerName, home);
-    const foot = answer !== null ? this._answerFoot(answer) : selected !== null ? this._formFoot(selected, ownerName) : nothing;
+    const foot = answer !== null ? this._answerFoot(answer) : selected !== null ? this._formFoot(selected, ownerName) : this._askFoot(ownerName, home);
     const translate = dragging ? "transform: translateX(" + String(Math.round((1 - pull) * 100)) + "%)" : "";
     return html`
       ${docked ? nothing : html`<div class="scrim" @click=${() => tools.closePane()}></div>`}
       <div class=${"tpane" + (docked ? " docked" : "") + (dragging ? " pulling" : "")} style=${translate} role="dialog" aria-modal=${!docked && open ? "true" : "false"} aria-label=${t("tools.title")}>
         <div class="pin">${body}</div>
         ${foot}
+      </div>
+    `;
+  }
+
+  /**
+   * Ask Carlos at the list's foot: two requests made from the tools, and the field that opens his
+   * typed request with this app or site as his context.
+   * @param {string} ownerName
+   * @param {boolean} home
+   */
+  _askFoot(ownerName, home) {
+    const list = tools.paneTools.value;
+    const suggestions = home
+      ? [t("tools.suggest.brighter"), t("tools.suggest.status")]
+      : list.slice(0, 2).map((tool) => (tool.title.trim().length > 0 ? tool.title.trim() : labelOf(tool.name)));
+    const ask = (/** @type {string} */ text) => {
+      tools.closePane();
+      void carlos.ask(text);
+    };
+    return html`
+      <div class="pask">
+        ${suggestions.map((text) => html`<button type="button" class="sugg" @click=${() => ask(text)}>${text}</button>`)}
+        <button type="button" class="askf" @click=${() => {
+          tools.closePane();
+          carlos.typeRequest();
+        }}><lc-icon name="os-nav-mustache"></lc-icon><span>${home ? t("tools.ask") : t("tools.askAbout", { name: ownerName })}</span></button>
       </div>
     `;
   }

@@ -828,6 +828,12 @@ class Carlos extends Controller {
     this._decline();
   }
 
+  /** Open Carlos's typed request, as the tools pane's Ask Carlos does. @returns {void} */
+  typeRequest() {
+    if (this.phase.value !== "idle" && this.phase.value !== "done" && this.phase.value !== "error" && this.phase.value !== "cancelled" && this.phase.value !== "stopped") return;
+    this._toTyping();
+  }
+
   /** @param {string} [message] */
   _toTyping(message = "") {
     this.phase.value = "idle";

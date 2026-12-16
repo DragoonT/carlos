@@ -435,3 +435,35 @@
   width: 14px;
   height: 14px;
 }
+
+/* Ask Carlos at the list's foot: two requests made from the tools, then the field. */
+carlos-tools-pane .pask {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 20px 16px;
+  background: var(--color-layer-quiet, var(--color-hover));
+}
+carlos-tools-pane .pask .sugg {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  font: 400 15px/1.3 var(--font-body-family, inherit);
+}
+carlos-tools-pane .pask .askf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  margin-top: 8px;
+  padding: 0 14px;
+  background: var(--color-layer, var(--canvas-background));
+  color: var(--color-layer-text-secondary, var(--text-secondary));
+  font-size: 16px;
+}
+carlos-tools-pane .pask .askf lc-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--color-layer-text, var(--text-color));
+}

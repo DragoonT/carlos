@@ -41,4 +41,10 @@ export default {
   ran: "What ran here",
   byYou: "You",
   byCarlos: "Carlos",
+  ask: "Ask Carlos",
+  askAbout: "Ask Carlos about {name}",
+  suggest: {
+    brighter: "Make the screen a bit brighter",
+    status: "How's the battery?",
+  },
 };
