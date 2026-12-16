@@ -76,6 +76,8 @@ class TerminalRoot extends View {
     const fit = new FitAddon();
     instance.loadAddon(fit);
     instance.open(host);
+    const textarea = host.querySelector(".xterm-helper-textarea");
+    if (textarea instanceof HTMLTextAreaElement) textarea.setAttribute("data-keyboard", "terminal");
     fit.fit();
     this._term = instance;
     this._fit = fit;
@@ -98,19 +100,21 @@ class TerminalRoot extends View {
     };
     instance.onData(send);
 
-    // The shell's keyboard types by editing a field and firing `input` (attach/type.js); xterm
-    // only reads real key events, so its text area's synthetic input is forwarded to the pty here.
-    const textarea = host.querySelector(".xterm-helper-textarea");
+    // The shell's keyboard types text by editing a field and firing `input` (attach/type.js); key
+    // events reach xterm's text area itself. Synthetic input is caught before it reaches xterm so a
+    // typed character is sent once, whether xterm's own input handler would take it or not.
     if (textarea instanceof HTMLTextAreaElement) {
       const onInput = (/** @type {Event} */ event) => {
         if (event.isTrusted || !(event instanceof InputEvent)) return;
+        if (event.target !== textarea) return;
         const data = event.data;
         if (typeof data !== "string" || data.length === 0) return;
+        event.stopPropagation();
         textarea.value = "";
         send(data);
       };
-      textarea.addEventListener("input", onInput);
-      this._stopSynthetic = () => textarea.removeEventListener("input", onInput);
+      host.addEventListener("input", onInput, true);
+      this._stopSynthetic = () => host.removeEventListener("input", onInput, true);
     }
 
     this._stopData = terminal.onData((data) => {

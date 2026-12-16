@@ -1,58 +1,58 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "files": [
     {
       "path": "404.html",
       "size": 402,
-      "sha256": "d92c9506a0d67111b24d3b6c1f5bad2f367efdd0182bc4b2c5a7d9f6230b6a2f"
+      "sha256": "9102d796f147a40e96ac8758e1ebc59bb8c86a14a9f39d6a0dbab874d7633d32"
     },
     {
       "path": "_headers",
       "size": 795,
-      "sha256": "5aad7dd294fef16928211eb628b2a1ad6eec8701267be2c1be72469d4fc11c69"
+      "sha256": "6725573e541425380b9bc08bffd0dcbbbd010070517ceecf3e10dce8c3fdb577"
     },
     {
-      "path": "chunk-ASRH4ISF.js",
+      "path": "chunk-IBVACNX2.js",
       "size": 4455,
       "sha256": "b35f24b56bb8bcba4ee90ad6199a1b48613022526c4419f9d8c362f2a684c380"
     },
     {
-      "path": "daisy-TXHTI5SQ.js",
+      "path": "daisy-WCQ5BJLJ.js",
       "size": 2931,
       "sha256": "45338cb6c9c93f9d436bb29e87c2a465bdc447d3bf83c1c8aef89bafc5d57c01"
     },
     {
-      "path": "default-LDBT72XO.js",
+      "path": "default-D4XUEZFD.js",
       "size": 2866,
       "sha256": "9d5a41f6a038b41398cfdba840c5197464b292250de74c08b1bc56c8683a9a81"
     },
     {
-      "path": "gruvbox-dark-KQETGJI4.js",
+      "path": "gruvbox-dark-FP4DYCVL.js",
       "size": 4996,
       "sha256": "c57b2840455536baa320590d751ded29e6ee7b5d457e56370ed08c750dd2943f"
     },
     {
-      "path": "gruvbox-light-PZQFSRQ3.js",
+      "path": "gruvbox-light-YP4WE6O7.js",
       "size": 2203,
       "sha256": "3fe72f3577f9637753aae2671acd0fda18f0ec408e8006c7e3cbe68e83f2cc87"
     },
     {
       "path": "index.html",
       "size": 402,
-      "sha256": "d92c9506a0d67111b24d3b6c1f5bad2f367efdd0182bc4b2c5a7d9f6230b6a2f"
+      "sha256": "9102d796f147a40e96ac8758e1ebc59bb8c86a14a9f39d6a0dbab874d7633d32"
     },
     {
-      "path": "indexeddb-6FDXDM3I.js",
+      "path": "indexeddb-Y23WQLV4.js",
       "size": 5770,
-      "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
+      "sha256": "b2e88d07fecd6e99b2c17d9fba0d22042940d804d22cfb01e155d5c20d2f9ded"
     },
     {
-      "path": "module-0-XHF2R7PA.js",
-      "size": 176037,
-      "sha256": "6d3637c00b7f698194ef47b527caeff74fc3c2e1efce24d47a57b5fcdd5d5d8b"
+      "path": "module-0-S56CP3SJ.js",
+      "size": 194078,
+      "sha256": "95300f0ce9650254f40847dd467f9a94dee0fc26f0c048438ed399be5d8c1a0b"
     },
     {
-      "path": "neobrutalist-NH7X4JL6.js",
+      "path": "neobrutalist-GIURG5AX.js",
       "size": 2708,
       "sha256": "044a8f064c453ef865dde768b1dd283fad9692e0e64b33ed775c2bf6b30d0427"
     },
