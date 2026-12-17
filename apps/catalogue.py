@@ -25,7 +25,10 @@ KINDS = {"shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"}
 API_LEVEL = 7
 API_FLOOR = 1
 # carlOS's own apps join this tuple as they move out of the shell; only these ids may set `system`.
-SYSTEM_APPS = ("terminal", "camera", "photos", "files", "music", "people", "phone", "messages", "video")
+SYSTEM_APPS = ("terminal", "camera", "photos", "files", "music", "people", "phone", "messages", "video", "image", "carousel", "audio", "posts", "deals", "coach")
+# The folders the homes gather apps in (`folder` in an app's record); the shell names them
+# (system/shell/src/lib/folders.js).
+FOLDERS = ("studio",)
 # The capabilities only a system app may use (the same names as system/shell/src/lib/permissions.js PRIVILEGED).
 PRIVILEGED = ("terminal", "files:all", "people:all", "calls:all", "messages:all", "library:all")
 NEEDS = ("camera", "modem", "touch", "keyboard")
@@ -516,6 +519,9 @@ def app_of(raw, where, write=True):
     system = item.get("system") is True
     if system and app_id not in SYSTEM_APPS:
         refuse("system")
+    folder = text_of(item.get("folder"))
+    if folder != "" and folder not in FOLDERS:
+        refuse("folder")
     api = None
     if kind in ("light", "lockscreen", "home", "keyboard"):
         api = api_of(item.get("api"))
@@ -589,6 +595,8 @@ def app_of(raw, where, write=True):
         record["api"] = api
     if system:
         record["system"] = True
+    if folder != "":
+        record["folder"] = folder
     if kind in ("light", "lockscreen", "home", "keyboard"):
         # A folder with a package.json is built by `light build`, which writes files.json; the
         # catalogue only verifies it (and its sha256). A folder without one (the keyboard) has no

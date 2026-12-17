@@ -811,6 +811,8 @@ export interface App {
   api?: number;
   /** carlOS's own, from the signed catalogue or the shell's system packages; a developer's, made or site record is forced false. Only a system app may use a privileged capability. */
   system?: boolean;
+  /** The folder the homes gather it in (`studio`), named by the shell's table of folders; absent for none. */
+  folder?: string;
   /** A catalogue bundle's files.json, as SHA-256 hex; absent or "" for anything else. */
   filesHash?: string;
   /** A lock screen's look; null for every other kind. */

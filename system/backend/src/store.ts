@@ -530,6 +530,7 @@ const appOf = (value: unknown): App | null => {
   const api = bundled(kind as App["kind"]) ? Math.max(API_FLOOR, positiveIntOf(item["api"]) ?? 1) : undefined;
   const needs = needsOf(item["needs"]);
   const system = item["system"] === true && (source === "catalogue" || source === "shell");
+  const folder = textOf(item["folder"]);
   return {
     id,
     kind: kind as App["kind"],
@@ -549,6 +550,7 @@ const appOf = (value: unknown): App | null => {
     version,
     ...(api === undefined ? {} : { api }),
     ...(system ? { system: true } : {}),
+    ...(ID.test(folder) ? { folder } : {}),
     filesHash: hashOf(item["filesHash"]),
     lock,
     home,
