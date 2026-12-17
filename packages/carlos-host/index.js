@@ -21,7 +21,7 @@ import { client, mirror, relay } from "@lightstart/rpc";
  *   present: boolean,
  *   ready: Promise<unknown>,
  *   can: (name: string) => boolean,
- *   request: (method: string, args?: unknown[]) => Promise<unknown>,
+ *   request: (method: string, args?: unknown[], options?: { timeoutMs?: number }) => Promise<unknown>,
  *   on: (name: string, fn: (value: unknown) => void) => () => void,
  *   port: import("@lightstart/rpc").Port,
  * }} Carlos
@@ -133,7 +133,7 @@ export const whenCarlos = (waitMs = 3000) => new Promise((resolve) => {
         present: true,
         ready,
         can: (name) => info !== null && Array.isArray(info.capabilities) && info.capabilities.includes(name),
-        request: (method, args) => rpc.request(method, args === undefined ? [] : args),
+        request: (method, args, options) => rpc.request(method, args === undefined ? [] : args, options),
         on: (name, fn) => events[name]?.on(fn) ?? (() => {}),
         port: found.port,
       };

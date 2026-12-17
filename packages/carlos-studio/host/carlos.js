@@ -12,7 +12,10 @@ import { guessMime } from "./assets.js";
 
 /** @import { FileEntry, FilesBackend } from "./types.ts" */
 
-/** @typedef {{ can: (name: string) => boolean, ready: Promise<unknown>, request: (method: string, args?: unknown[]) => Promise<unknown> }} Carlos */
+/** @typedef {{ can: (name: string) => boolean, ready: Promise<unknown>, request: (method: string, args?: unknown[], options?: { timeoutMs?: number }) => Promise<unknown> }} Carlos */
+
+/** How long a file's bytes may take to cross to carlOS and back: a render's MP4 is tens of megabytes, past the rpc's five seconds. */
+const BYTES_TIMEOUT_MS = 120_000;
 
 /** @param {unknown} value @returns {Record<string, unknown>} */
 export const objectOf = (value) => (typeof value === "object" && value !== null && !Array.isArray(value) ? /** @type {Record<string, unknown>} */ (value) : {});
@@ -76,7 +79,7 @@ export const carlosFiles = (carlos) => ({
   /** @param {string} path */
   async readBlob(path) {
     try {
-      const answer = objectOf(await carlos.request("files.read", [{ path, as: "bytes" }]));
+      const answer = objectOf(await carlos.request("files.read", [{ path, as: "bytes" }], { timeoutMs: BYTES_TIMEOUT_MS }));
       const data = textOf(answer["data"]);
       if (data === "") return null;
       const bytes = bytesOf(data);
@@ -88,7 +91,7 @@ export const carlosFiles = (carlos) => ({
   /** @param {string} path @param {string | Blob} content */
   async write(path, content) {
     if (typeof content === "string") await carlos.request("files.write", [{ path, text: content }]);
-    else await carlos.request("files.write", [{ path, data: base64Of(new Uint8Array(await content.arrayBuffer())) }]);
+    else await carlos.request("files.write", [{ path, data: base64Of(new Uint8Array(await content.arrayBuffer())) }], { timeoutMs: BYTES_TIMEOUT_MS });
   },
   /** @param {string} path */
   async delete(path) {
