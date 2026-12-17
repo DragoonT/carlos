@@ -135,6 +135,19 @@ describe("Start's pinned doors", () => {
     assert.equal(tiles[0]?.priority, 5);
     assert.equal(tiles[1]?.priority, 6);
   });
+
+  it("gives a folder's apps one door, where its first app was, opening the folder", () => {
+    const home = [{ kind: "door", cols: 1, steps: 2, priority: 5, pinned: 0 }];
+    const tiles = fillStartTiles(home, [
+      record("image", "Image", { start: true, folder: "studio", color: "#6a00ff" }),
+      record("github", "GitHub", { start: true }),
+      record("video", "Video", { start: true, folder: "studio", color: "#a20025" }),
+    ]);
+    assert.deepEqual(tiles.map((tile) => tile.door?.name), ["Studio", "GitHub"]);
+    assert.equal(tiles[0]?.door?.folder, "studio");
+    assert.deepEqual(tiles[0]?.door?.tiles, ["#a20025", "#6a00ff"], "the folder's order, Video before Image");
+    assert.equal(tiles[0]?.door?.installed, undefined);
+  });
 });
 
 describe("text on a tile", () => {

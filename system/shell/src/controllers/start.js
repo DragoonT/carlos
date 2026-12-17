@@ -11,13 +11,16 @@ import { fillStartTiles } from "../lib/installed.js";
 import call from "../models/call.js";
 import preferences from "./preferences.js";
 import photo from "../models/photo.js";
+import { foldItems } from "../lib/folders.js";
 
 /** @import { HomeRuns, HomeSuggestion, Installed } from "../../../backend/contract.ts" */
 
-/** An entry in All apps: an app or an installed app. @typedef {{ name: string, app?: string, installed?: Installed }} ListEntry */
+/** An entry in All apps: an app, an installed app, or a folder of installed apps (lib/folders.js). @typedef {{ name: string, app?: string, installed?: Installed, folder?: { id: string, caption: string, entries: ListEntry[] } }} ListEntry */
 
 class Start extends Controller {
   listShown = signal(false);
+  /** The folder All apps shows instead of its list, or "" for none. @type {import("@lightstart/light/signals").Signal<string>} */
+  folder = signal("");
   /** @type {import("@lightstart/light/signals").Signal<HomeSuggestion | null>} */
   suggested = signal(/** @type {HomeSuggestion | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<HomeRuns | null>} */
@@ -61,18 +64,35 @@ class Start extends Controller {
       priority: LAYER.start,
       back: () => {
         if (!this.listShown.value) return false;
-        this.listShown.value = false;
+        if (this.folder.value.length > 0) this.folder.value = "";
+        else this.listShown.value = false;
         return true;
       },
       home: () => {
         this.listShown.value = false;
+        this.folder.value = "";
       },
     }));
     return null;
   }
 
+  /** All apps by name, a folder's apps as one entry holding them. @returns {ListEntry[]} */
   listEntries() {
-    return /** @type {ListEntry[]} */ (apps.list.value);
+    const all = /** @type {ListEntry[]} */ (apps.list.value);
+    const { folders, loose } = foldItems(all, (entry) => entry.installed ?? { id: entry.app ?? "", name: entry.name });
+    return [...loose, ...folders.map((folder) => ({ name: folder.name, folder: { id: folder.id, caption: folder.caption, entries: folder.items } }))].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** The folder All apps shows, or null. @returns {ListEntry | null} */
+  openFolder() {
+    const id = this.folder.value;
+    return id.length === 0 ? null : (this.listEntries().find((entry) => entry.folder?.id === id) ?? null);
+  }
+
+  /** Show a folder's page in All apps. @param {string} id */
+  showFolder(id) {
+    this.folder.value = id;
+    this.listShown.value = true;
   }
 
   showList() {

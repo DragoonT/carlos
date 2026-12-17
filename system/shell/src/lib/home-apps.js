@@ -1,6 +1,8 @@
 /**
  * @file The apps a home package lists (home.apps): the person's first block in a set order, every
- * other app by name, and the dock's four; each with its mark (a picture, a glyph from the shell's
+ * other app by name, and the dock's four. Apps whose records name a folder (lib/folders.js) come as
+ * one entry, `folder:<id>`, holding them in `apps`, its mark their first four colours (`tiles`) and
+ * its live line the first thing one of them says. Each app comes with its mark (a picture, a glyph from the shell's
  * icon set as a URL the package can load, or letters, on its colour in the theme, in its square;
  * when the contrast rule says that colour vanishes on the ground, on a tone of the ground instead)
  * and what it has to say live.
@@ -11,10 +13,11 @@
 import { t } from "@lightstart/i18n";
 import { inkOn, markOf } from "./mark.js";
 import { markOn, markTone } from "./theme.js";
+import { FOLDER_MARKS, foldItems } from "./folders.js";
 
 /**
- * @typedef {{ image: string, glyph: string, text: string, color: string, ink: boolean, on: "square" | "ink" }} HomeMark
- * @typedef {{ id: string, name: string, mark: HomeMark, live: string }} HomeApp
+ * @typedef {{ image: string, glyph: string, text: string, color: string, ink: boolean, on: "square" | "ink", tiles?: string[] }} HomeMark
+ * @typedef {{ id: string, name: string, mark: HomeMark, live: string, apps?: HomeApp[], caption?: string }} HomeApp
  * @typedef {{ pinned: HomeApp[], others: HomeApp[], dock: HomeApp[] }} HomeApps
  * @typedef {{ id: string, record: App, start: boolean }} HomeEntry
  * @typedef {{ entries: readonly HomeEntry[], live: Readonly<Record<string, string>>, icons: string, ground?: string, ink?: string }} HomeAppsInput
@@ -59,29 +62,57 @@ const homeAppOf = (entry, live, icons, ground, ink) => {
   };
 };
 
+/** The id a folder's entry has on a home: never an app's, which has no colon. */
+export const FOLDER_PREFIX = "folder:";
+
+/**
+ * A folder as one entry: its apps inside, its mark their first colours, its live line the first
+ * thing one of them says, with that app's name.
+ * @param {{ id: string, name: string, caption: string }} folder
+ * @param {HomeApp[]} inside
+ * @returns {HomeApp}
+ */
+const folderAppOf = (folder, inside) => {
+  const speaking = inside.find((app) => app.live.length > 0);
+  return {
+    id: FOLDER_PREFIX + folder.id,
+    name: folder.name,
+    caption: folder.caption,
+    mark: { image: "", glyph: "", text: "", color: inside[0]?.mark.color ?? "", ink: false, on: "square", tiles: inside.slice(0, FOLDER_MARKS).map((app) => app.mark.color) },
+    live: speaking === undefined ? "" : speaking.name + " " + speaking.live,
+    apps: inside,
+  };
+};
+
 /**
  * @param {HomeAppsInput} input
  * @returns {HomeApps}
  */
 export const homeApps = (input) => {
-  const byId = new Map(input.entries.map((entry) => [entry.id, entry]));
-  /** @type {HomeEntry[]} */
+  const appOf = (/** @type {HomeEntry} */ entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "", input.ink ?? "");
+  const { folders, loose } = foldItems(input.entries, (entry) => entry.record);
+  /** @type {Array<{ id: string, name: string, start: boolean, home: () => HomeApp }>} */
+  const units = [
+    ...loose.map((entry) => ({ id: entry.id, name: entry.record.name, start: entry.start, home: () => appOf(entry) })),
+    ...folders.map((folder) => ({ id: FOLDER_PREFIX + folder.id, name: folder.name, start: folder.items.some((entry) => entry.start), home: () => folderAppOf(folder, folder.items.map(appOf)) })),
+  ];
+  const byId = new Map(units.map((unit) => [unit.id, unit]));
+  /** @type {typeof units} */
   const first = [];
   for (const id of PINNED) {
-    const entry = byId.get(id);
-    if (entry !== undefined) first.push(entry);
+    const unit = byId.get(id);
+    if (unit !== undefined) first.push(unit);
   }
-  for (const entry of input.entries)
-    if (entry.start && !PINNED.includes(entry.id) && !DOCK.includes(entry.id) && !first.includes(entry)) first.push(entry);
+  for (const unit of units)
+    if (unit.start && !PINNED.includes(unit.id) && !DOCK.includes(unit.id) && !first.includes(unit)) first.push(unit);
   const pinned = first.slice(0, BLOCK);
-  const others = input.entries
-    .filter((entry) => !pinned.includes(entry))
-    .sort((a, b) => a.record.name.localeCompare(b.record.name));
-  const dock = DOCK.map((id) => byId.get(id)).filter((entry) => entry !== undefined);
+  const others = units.filter((unit) => !pinned.includes(unit)).sort((a, b) => a.name.localeCompare(b.name));
+  const entries = new Map(input.entries.map((entry) => [entry.id, entry]));
+  const dock = DOCK.map((id) => entries.get(id)).filter((entry) => entry !== undefined);
   return {
-    pinned: pinned.map((entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "", input.ink ?? "")),
-    others: others.map((entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "", input.ink ?? "")),
-    dock: dock.map((entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "", input.ink ?? "")),
+    pinned: pinned.map((unit) => unit.home()),
+    others: others.map((unit) => unit.home()),
+    dock: dock.map(appOf),
   };
 };
 

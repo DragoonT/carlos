@@ -6,6 +6,7 @@
 import { textFor } from "./bars.js";
 import { MIN_HEIGHT, MIN_WIDTH } from "./desktop.js";
 import { markOf } from "./mark.js";
+import { FOLDER_MARKS, foldItems } from "./folders.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { HomeTile } from "./home.js" */
@@ -154,18 +155,51 @@ export const installedTiles = (installed, live = {}) => installed.filter((record
  * @returns {HomeTile[]}
  */
 export const fillStartTiles = (home, installed, live = {}) => {
-  const placed = installed.filter((record) => record.start === true);
+  const placed = startUnits(installed.filter((record) => record.start === true), live);
   const out = [];
   let at = 0;
   for (const tile of home)
     if (tile.kind === "door" && typeof tile.pinned === "number") {
-      const record = placed[at];
-      if (record === undefined) continue;
+      const unit = placed[at];
+      if (unit === undefined) continue;
       at += 1;
-      out.push({ ...tile, door: installedDoor(record, live[record.id] ?? null).door });
+      out.push({ ...tile, door: unit.door });
     } else out.push(tile);
 
-  for (const record of placed.slice(at)) out.push(installedDoor(record, live[record.id] ?? null));
+  for (const unit of placed.slice(at)) out.push(unit);
+  return out;
+};
+
+/**
+ * The doors of the apps on Start, in order, a folder's apps as one door where its first app was:
+ * the folder's name, its first apps' colours as its mark, opening the folder's page.
+ * @param {readonly Installed[]} placed
+ * @param {Readonly<Record<string, import("./home.js").TileLive>>} live
+ * @returns {HomeTile[]}
+ */
+const startUnits = (placed, live) => {
+  const { folders } = foldItems(placed, (record) => record);
+  const folderOf = new Map(folders.flatMap((folder) => folder.items.map((record) => [record, folder])));
+  /** @type {HomeTile[]} */
+  const out = [];
+  const seen = new Set();
+  for (const record of placed) {
+    const folder = folderOf.get(record);
+    if (folder === undefined) {
+      out.push(installedDoor(record, live[record.id] ?? null));
+      continue;
+    }
+    if (seen.has(folder.id)) continue;
+    seen.add(folder.id);
+    const first = folder.items[0] ?? record;
+    out.push({
+      kind: "door",
+      cols: 1,
+      steps: 2,
+      priority: 6,
+      door: { name: folder.name, color: markOf(first).color, mark: "#ffffff", folder: folder.id, tiles: folder.items.slice(0, FOLDER_MARKS).map((item) => markOf(item).color) },
+    });
+  }
   return out;
 };
 

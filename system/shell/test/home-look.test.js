@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { BLOCK, DOCK, homeApps, homeLive } from "../src/lib/home-apps.js";
+import { BLOCK, DOCK, FOLDER_PREFIX, homeApps, homeLive } from "../src/lib/home-apps.js";
+import { foldItems } from "../src/lib/folders.js";
 import { DEFAULT_HOME, TILES, argOptionsOf, homeOf, homeOptionsOf, savedOptionsOf } from "../src/lib/home-look.js";
 
 /** @import { App } from "../../backend/contract.ts" */
@@ -120,3 +121,37 @@ describe("the apps a home lists", () => {
     assert.deepEqual(homeLive({ hub: [], missed: 0, tasksLeft: 0 }), {});
   });
 });
+
+describe("folders on a home", () => {
+  const studio = ["coach", "video", "image", "audio", "posts"].map((id, at) => ({
+    id,
+    record: record(id, { kind: "light", folder: "studio", color: ["#0e7c66", "#a20025", "#6a00ff", "#a0522d", "#f472d0"][at] }),
+    start: true,
+  }));
+  const shell = ["browser", "files", "phone", "messages", "camera"].map((id) => ({ id, record: record(id), start: false }));
+
+  it("gathers a folder's apps in its order, and leaves one alone or an unknown folder's loose", () => {
+    const lone = { id: "lone", record: record("lone", { folder: "studio" }), start: false };
+    const { folders, loose } = foldItems([...studio, ...shell], (entry) => entry.record);
+    assert.deepEqual(folders.map((folder) => folder.id), ["studio"]);
+    assert.deepEqual(folders[0]?.items.map((entry) => entry.id), ["video", "image", "audio", "posts", "coach"]);
+    assert.deepEqual(loose.map((entry) => entry.id), shell.map((entry) => entry.id));
+    assert.deepEqual(foldItems([lone, ...shell], (entry) => entry.record).folders, []);
+    const stranger = { id: "x", record: record("x", { folder: "nowhere" }), start: false };
+    assert.deepEqual(foldItems([stranger, stranger], (entry) => entry.record).folders, []);
+  });
+
+  it("lists a folder as one entry holding its apps, its mark their colours, its line what one of them says", () => {
+    const listed = homeApps({ entries: [...shell, ...studio], live: { posts: "2 scheduled" }, icons: "/icons/" });
+    const folder = [...listed.pinned, ...listed.others].find((app) => app.id === FOLDER_PREFIX + "studio");
+    assert.ok(folder, "Studio is listed");
+    assert.equal(folder.name, "Studio");
+    assert.deepEqual(folder.apps?.map((app) => app.id), ["video", "image", "audio", "posts", "coach"]);
+    assert.deepEqual(folder.mark.tiles, ["#a20025", "#6a00ff", "#a0522d", "#f472d0"]);
+    assert.equal(folder.live, "Posts 2 scheduled");
+    const ids = [...listed.pinned, ...listed.others].map((app) => app.id);
+    for (const entry of studio) assert.ok(!ids.includes(entry.id), entry.id + " is only inside the folder");
+    assert.ok(listed.pinned.some((app) => app.id === FOLDER_PREFIX + "studio"), "its apps asked for Start, so it is in the first block");
+  });
+});
+

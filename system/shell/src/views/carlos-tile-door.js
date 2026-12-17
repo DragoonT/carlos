@@ -32,7 +32,8 @@ class DoorTile extends View.props({
   open() {
     const door = this.entry?.door;
     if (door === undefined) return;
-    if (door.installed !== undefined) void apps.launch(door.installed);
+    if (door.folder !== undefined) start.showFolder(door.folder);
+    else if (door.installed !== undefined) void apps.launch(door.installed);
     else if (door.app !== undefined) void apps.launch(door.app);
     else if (door.url !== undefined) void start.openUrl(door.url);
   }
@@ -48,7 +49,7 @@ class DoorTile extends View.props({
     this.setAttribute("aria-label", name);
     return html`
       <carlos-tile .role=${live === null ? "door" : "live"} name=${name} ?ink=${door.ink === true}>
-        ${live !== null ? nothing : html`<span slot="glyph">${door.image !== undefined ? html`<img src=${door.image} alt="" />` : door.glyph !== undefined ? html`<lc-icon name=${"os-" + door.glyph}></lc-icon>` : door.text !== undefined ? html`<span style="font:600 40px 'Noto Sans', sans-serif">${door.text}</span>` : html`<lc-icon name="os-apps"></lc-icon>`}</span>`}
+        ${live !== null ? nothing : html`<span slot="glyph">${door.tiles !== undefined ? html`<span class="fold-mark big" aria-hidden="true">${door.tiles.map((color) => html`<i style=${"background:" + color}></i>`)}</span>` : door.image !== undefined ? html`<img src=${door.image} alt="" />` : door.glyph !== undefined ? html`<lc-icon name=${"os-" + door.glyph}></lc-icon>` : door.text !== undefined ? html`<span style="font:600 40px 'Noto Sans', sans-serif">${door.text}</span>` : html`<lc-icon name="os-apps"></lc-icon>`}</span>`}
         ${live === null ? nothing : html`
           ${live.text.length > 0 ? html`<span slot="live" class="big" style="font-size:18px">${live.text}</span>` : nothing}
           ${live.sub !== undefined && live.sub.length > 0 ? html`<span slot="live" class="line">${live.sub}</span>` : nothing}
