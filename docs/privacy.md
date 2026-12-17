@@ -42,6 +42,8 @@ own requests as any browser page does.
   person chose (DuckDuckGo unless they picked Google or Kagi), and downloads a speech model from
   Hugging Face when the person asks for one in Settings › Speech. Those requests carry the phone's
   IP address, but no carlOS account or ID.
+- When the phone is paired with a computer, Tasks asks it for lightcode's tasks and sends ticks and
+  new tasks to it, sealed, only while the computer answers and only when paired.
 - There is no analytics, telemetry or remote logging in carlOS's code.
 
 ## Where carlOS keeps things
@@ -170,6 +172,22 @@ signature, and an app's files from the same GitHub folder. The request carries t
 
 It happens on a fresh first start, to install the default apps, and when the Store refreshes the
 catalogue or installs an app. Delete the cache file to remove the local copy.
+
+### The paired computer's tasks
+
+When the phone is paired with a computer (Settings › AI › Pair a computer), Tasks asks that
+computer's AI host for lightcode's projects and tasks when the Tasks screen opens and every five
+minutes while it is open. The phone sends its ticks and new tasks from the Add sheet the same way,
+only while the computer answers. Every request is sealed with the pairing's Noise KK session before
+it leaves the phone, and the backend on the phone only relays the bytes to the address the person
+paired with. Nothing is sent when no computer is paired, and offline ticks and adds are disabled.
+The host forwards each request to lightcode's hub on the computer's loopback.
+
+The phone keeps the last good answer, with the time it was fetched, in the shell page's IndexedDB:
+the `carlos-ai` database in the Chromium profile at `~/.local/share/carlos/profile`. Erase
+removes the whole Chromium profile, so it removes that cached copy and the pairing keys too.
+Forgetting the computer in Settings › AI, or pairing another one, removes the cached copy with the
+pairing record.
 
 ### The weather
 

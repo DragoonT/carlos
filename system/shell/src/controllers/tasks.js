@@ -16,6 +16,8 @@ import { todayItems } from "@carlos/models/tasks-rules.ts";
 import apps from "./apps.js";
 import clock from "./clock.js";
 import { COLORS, contributedGroups, nextOf, openCount, projectSummary, tasksOf, todayString, tomorrowString } from "../lib/tasks.js";
+import { hostDue } from "../lib/computer-tasks.js";
+import computerTasks from "./computer-tasks.js";
 import windows from "./windows.js";
 
 /** @import { Duty, Project, Task, TasksState, TodayItem } from "../../../backend/contract.ts" */
@@ -33,6 +35,7 @@ import windows from "./windows.js";
  *   when: AddWhen,
  *   title: string,
  *   time: string,
+ *   computerProject: string | null,
  *   name: string,
  *   color: string,
  *   days: number[],
@@ -50,6 +53,7 @@ const emptySheet = (kind) => ({
   when: "today",
   title: "",
   time: "",
+  computerProject: null,
   name: "",
   color: COLORS[0] ?? "#4f46e5",
   days: [0, 1, 2, 3, 4, 5, 6],
@@ -299,6 +303,16 @@ class Tasks extends Controller {
     if (sheet === null) return;
     const title = sheet.title.trim();
     if (title.length === 0) return;
+    if (sheet.computerProject !== null) {
+      const due = hostDue(sheet.when, sheet.time);
+      try {
+        await computerTasks.add({ project: sheet.computerProject, title, ...due });
+        this.closeSheet();
+      } catch (error) {
+        this.sheetError.value = messageOf(error);
+      }
+      return;
+    }
     const input = {
       title,
       project: sheet.project,

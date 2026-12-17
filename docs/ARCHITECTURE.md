@@ -237,6 +237,16 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   controller over the same channel (`@carlos/models/device.ts`); a change is one of the device's
   actions. What else the system reports (the displays, updates, the Wi-Fi networks, …) is a
   `resource()` on the `settings` controller, read again on an event, a timer or a write's answer.
+- **Tasks and the paired computer.** Tasks shows carlOS's own projects from the device store and,
+  when the phone is paired with a computer (`src/lib/carlos-keys.js`), that computer's lightcode
+  projects and tasks under the computer's name (`carlos-tasks-computer`,
+  `controllers/computer-tasks.js`). The page asks the paired AI host for them over a sealed
+  `POST /v2/tasks` (Noise KK, through the backend's AI relay on the phone or plain `fetch` in a
+  tab), and the host forwards the request to lightcode's hub on the computer's loopback
+  (`system/ai/host/lightcode-hub.ts`). It fetches when Tasks opens and every five minutes while it
+  is open, sends ticks and new tasks the same way while the host answers, and keeps the last good
+  answer with its time in the page's IndexedDB (`carlos-ai` database, `tasks` store, separated
+  from the keys) for when the computer is out of reach; offline ticks and adds are disabled.
 - **The page and the controllers.** `carlos-root` is the one view that binds the document: the size
   class and the zoom, the theme (`applyTheme`), the appearance, the body's classes, the long-press
   menu, and the document's events (activity, the power key, visibility, the fields' focus for the

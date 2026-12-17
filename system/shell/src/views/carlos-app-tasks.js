@@ -6,6 +6,7 @@ import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import tasks from "../controllers/tasks.js";
+import computerTasks from "../controllers/computer-tasks.js";
 import { todayString } from "../lib/tasks.js";
 
 /** @import { NavEvent } from "./carlos-tasks-nav.js" */
@@ -14,6 +15,7 @@ import { todayString } from "../lib/tasks.js";
 /** @import { DutiesEvent } from "./carlos-tasks-duties.js" */
 /** @import { ProjectEvent } from "./carlos-tasks-project.js" */
 /** @import { ContributedEvent } from "./carlos-tasks-contributed.js" */
+/** @import { ComputerEvent } from "./carlos-tasks-computer.js" */
 /** @import { SheetEvent } from "./carlos-tasks-sheet.js" */
 
 /** @typedef {{ id: string, name: string, color: string, lock: "titles" | "counts" | "hidden", open: number }} ProjectSummary */
@@ -21,11 +23,13 @@ import { todayString } from "../lib/tasks.js";
 class TasksApp extends View {
   connected() {
     tasks.attach();
+    computerTasks.attach();
     return null;
   }
 
   disconnected() {
     tasks.detach();
+    computerTasks.detach();
     return null;
   }
 
@@ -89,6 +93,12 @@ class TasksApp extends View {
     else if (detail.type === "open") tasks.openContributed(detail.id);
   }
 
+  /** @param {ComputerEvent} detail */
+  _onComputer(detail) {
+    if (detail.type === "toggle") void computerTasks.toggle(detail.id);
+    else if (detail.type === "open") computerTasks.openLink(detail.link);
+  }
+
   /** @param {SheetEvent} detail */
   _onSheet(detail) {
     if (detail.type === "field" && detail.patch !== undefined) tasks.setSheet(detail.patch);
@@ -141,6 +151,9 @@ class TasksApp extends View {
     const projectTasks = project === null ? [] : tasks.tasksOf(project.id);
     const openTasks = projectTasks.filter((task) => !task.done);
     const doneCount = projectTasks.length - openTasks.length;
+    const computerChoice = computerTasks.paired.value
+      ? { host: computerTasks.host.value, online: computerTasks.online.value, projects: computerTasks.projects.value.map((entry) => ({ id: entry.id, name: entry.name })) }
+      : null;
     return html`
       <div class="tasks-app" data-view=${view}>
         <carlos-command-bar .items=${this.commandItems()} @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => this.command(event)}></carlos-command-bar>
@@ -156,6 +169,9 @@ class TasksApp extends View {
               ${view === "projects"
                 ? html`<carlos-tasks-projects .projects=${projects} .tasks=${taskRows}
                     @carlos-tasks-projects=${(/** @type {CustomEvent<ProjectsEvent>} */ event) => this._onProjects(event.detail)}></carlos-tasks-projects>
+                  <carlos-tasks-computer ?paired=${computerTasks.paired.value} host=${computerTasks.host.value} status=${computerTasks.stateLine.value}
+                    .groups=${computerTasks.groups.value} ?online=${computerTasks.online.value} error=${computerTasks.error.value}
+                    @carlos-tasks-computer=${(/** @type {CustomEvent<ComputerEvent>} */ event) => this._onComputer(event.detail)}></carlos-tasks-computer>
                   <carlos-tasks-contributed .groups=${tasks.contributed.value}
                     @carlos-tasks-contributed=${(/** @type {CustomEvent<ContributedEvent>} */ event) => this._onContributed(event.detail)}></carlos-tasks-contributed>`
                 : nothing}
@@ -176,7 +192,7 @@ class TasksApp extends View {
         </div>
         ${sheet === null
           ? nothing
-          : html`<carlos-tasks-sheet .sheet=${sheet} .projects=${projects} .error=${tasks.sheetError.value}
+          : html`<carlos-tasks-sheet .sheet=${sheet} .projects=${projects} .computer=${computerChoice} .error=${tasks.sheetError.value}
               @carlos-tasks-sheet=${(/** @type {CustomEvent<SheetEvent>} */ event) => this._onSheet(event.detail)}></carlos-tasks-sheet>`}
       </div>
     `;

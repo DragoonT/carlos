@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { forgetPairing, pairedComputer, phoneKey, savePairing } from "../src/lib/carlos-keys.js";
+import { cachedComputerTasks, forgetPairing, pairedComputer, phoneKey, savePairing, saveComputerTasks } from "../src/lib/carlos-keys.js";
 
 const memory = () => {
   const rows = new Map();
@@ -46,4 +46,26 @@ test("a pairing is saved, read back and forgotten", async () => {
 
   await forgetPairing(storage);
   assert.equal(await pairedComputer(storage), null);
+});
+
+test("the computer's tasks cache is kept and read back", async () => {
+  const storage = memory();
+  assert.equal(await cachedComputerTasks(storage), null);
+  const value = { projects: [{ id: "p1", name: "Work", open: 0, done: 0 }], tasks: [], syncedAt: 100 };
+  await saveComputerTasks(value, storage);
+  assert.deepEqual(await cachedComputerTasks(storage), value);
+});
+
+test("forgetting the computer or pairing another drops its cached tasks", async () => {
+  const keys = memory();
+  const cache = memory();
+  const value = { projects: [], tasks: [], syncedAt: 100 };
+  const record = { url: "http://192.168.1.20:8765", hostKey: "a2V5", hostName: "laptop", phoneId: "p", pairedAt: "2026-12-17" };
+  await saveComputerTasks(value, cache);
+  await forgetPairing(keys, cache);
+  assert.equal(await cachedComputerTasks(cache), null);
+  await saveComputerTasks(value, cache);
+  await savePairing(record, keys, cache);
+  assert.equal(await cachedComputerTasks(cache), null);
+  assert.deepEqual(await pairedComputer(keys), record);
 });

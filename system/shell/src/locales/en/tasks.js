@@ -56,6 +56,17 @@ export default {
   contributed: {
     from: "From {app}",
   },
+  computer: {
+    synced: "Synced {time}",
+    offline: "Offline, last synced {time}",
+    unreachable: "The computer is not reachable.",
+    projectChip: "{project} · {host}",
+    mark: {
+      doing: "Doing",
+      blocked: "Blocked",
+      review: "Review",
+    },
+  },
   sheet: {
     addTitle: "Add a task",
     newProjectTitle: "New project",

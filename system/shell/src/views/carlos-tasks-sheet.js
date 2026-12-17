@@ -10,6 +10,7 @@ import { COLORS } from "../lib/tasks.js";
 
 /** @typedef {{ id: string, name: string, color: string, lock: "titles" | "counts" | "hidden", open: number }} ProjectSummary */
 /** @typedef {{ id: string | null, name: string, color: string | null }} Chip */
+/** @typedef {{ host: string, online: boolean, projects: Array<{ id: string, name: string }> }} ComputerChoice */
 
 /**
  * What the sheet asks the app to do: patch its fields, toggle a day, close, submit, or move between
@@ -32,6 +33,7 @@ const inputValue = (event) => event instanceof CustomEvent && typeof event.detai
 class TasksSheet extends View.props({
   sheet: /** @type {import("@lightstart/light/types").TypeDefinition<Sheet | null>} */ (T.object({ attribute: false, defaultValue: null })),
   projects: /** @type {import("@lightstart/light/types").TypeDefinition<ProjectSummary[]>} */ (T.array({ defaultValue: [] })),
+  computer: /** @type {import("@lightstart/light/types").TypeDefinition<ComputerChoice | null>} */ (T.object({ attribute: false, defaultValue: null })),
   error: T.string({ defaultValue: "" }),
 }) {
   /** @param {string} id */
@@ -67,7 +69,7 @@ class TasksSheet extends View.props({
 
   /**
    * @param {Chip[]} entries
-   * @param {string | null} selected
+   * @param {string | null | undefined} selected
    * @param {(id: string | null) => void} action
    */
   _chips(entries, selected, action) {
@@ -81,13 +83,13 @@ class TasksSheet extends View.props({
 
   /**
    * @param {{ label: string, action: () => void } | null} cancel
-   * @param {{ label: string, action: () => void, danger?: boolean }} confirm
+   * @param {{ label: string, action: () => void, danger?: boolean, disabled?: boolean }} confirm
    */
   _actions(cancel, confirm) {
     return html`
       <div slot="actions" class="tasks-actions">
         ${cancel !== null ? html`<button type="button" class="tasks-btn" aria-label=${cancel.label} @click=${cancel.action}><span>${cancel.label}</span></button>` : nothing}
-        <button type="button" class=${"tasks-btn" + (confirm.danger === true ? " danger" : " primary")} aria-label=${confirm.label} @click=${confirm.action}><span>${confirm.label}</span></button>
+        <button type="button" class=${"tasks-btn" + (confirm.danger === true ? " danger" : " primary")} aria-label=${confirm.label} ?disabled=${confirm.disabled === true} @click=${confirm.action}><span>${confirm.label}</span></button>
       </div>
     `;
   }
@@ -97,6 +99,8 @@ class TasksSheet extends View.props({
     if (sheet === null) return nothing;
     const whens = /** @type {Array<["today" | "tomorrow" | "none", string]>} */ ([["today", t("tasks.sheet.today")], ["tomorrow", t("tasks.sheet.tomorrow")], ["none", t("tasks.sheet.noDate")]]);
     const projects = [{ id: /** @type {string | null} */ (null), name: t("tasks.sheet.inbox"), color: /** @type {string | null} */ (null) }, ...this.projects.map((project) => ({ id: /** @type {string | null} */ (project.id), name: project.name, color: /** @type {string | null} */ (project.color) }))];
+    const computer = this.computer;
+    const selectedProject = sheet.computerProject === null ? sheet.project : undefined;
     return html`
       <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder=${t("tasks.sheet.titlePlaceholder")} aria-label=${t("tasks.sheet.titlePlaceholder")} .value=${sheet.title} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { title: inputValue(event) } })}></lc-input>
       <lc-input class="tasks-field" type="text" autocomplete="off" spellcheck="false" placeholder=${t("tasks.sheet.timePlaceholder")} aria-label=${t("tasks.sheet.timeLabel")} .value=${sheet.time} @input=${(/** @type {Event} */ event) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { time: inputValue(event) } })}></lc-input>
@@ -105,7 +109,18 @@ class TasksSheet extends View.props({
         ${whens.map(([id, label]) => html`<button type="button" class=${"tasks-chip" + (sheet.when === id ? " on" : "")} aria-label=${label} @click=${() => this.$emit("carlos-tasks-sheet", { type: "field", patch: { when: id } })}><span>${label}</span></button>`)}
       </div>
       <div class="tasks-eyebrow">${t("tasks.sheet.project")}</div>
-      <div class="tasks-chips">${this._chips(projects, sheet.project, (id) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { project: typeof id === "string" ? id : null } }))}</div>
+      <div class="tasks-chips">
+        ${this._chips(projects, selectedProject, (id) => this.$emit("carlos-tasks-sheet", { type: "field", patch: { project: typeof id === "string" ? id : null, computerProject: null } }))}
+        ${computer !== null ? computer.projects.map((project) => {
+          const label = t("tasks.computer.projectChip", { project: project.name, host: computer.host });
+          return html`
+            <button type="button" class=${"tasks-chip" + (sheet.computerProject === project.id ? " on" : "")} aria-label=${label} ?disabled=${!computer.online}
+              @click=${() => this.$emit("carlos-tasks-sheet", { type: "field", patch: { computerProject: project.id, project: null } })}>
+              <span>${label}</span>
+            </button>
+          `;
+        }) : nothing}
+      </div>
       ${this._error()}
     `;
   }
@@ -164,11 +179,18 @@ class TasksSheet extends View.props({
     return this._lockBody();
   }
 
+  /** @returns {boolean} */
+  _computerAddBlocked() {
+    const sheet = this.sheet;
+    if (sheet === null || sheet.computerProject === null) return false;
+    return this.computer === null || !this.computer.online;
+  }
+
   _footer() {
     const sheet = this.sheet;
     if (sheet === null) return nothing;
     if (sheet.kind === "add")
-      return this._actions({ label: t("tasks.sheet.cancel"), action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) }, { label: t("tasks.sheet.add"), action: () => this.$emit("carlos-tasks-sheet", { type: "submit-add" }) });
+      return this._actions({ label: t("tasks.sheet.cancel"), action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) }, { label: t("tasks.sheet.add"), action: () => this.$emit("carlos-tasks-sheet", { type: "submit-add" }), disabled: this._computerAddBlocked() });
     if (sheet.kind === "newProject")
       return this._actions(
         { label: t("tasks.sheet.cancel"), action: () => this.$emit("carlos-tasks-sheet", { type: "close" }) },

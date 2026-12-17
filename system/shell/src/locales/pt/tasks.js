@@ -56,6 +56,17 @@ export default {
   contributed: {
     from: "De {app}",
   },
+  computer: {
+    synced: "Sincronizado às {time}",
+    offline: "Sem conexão, última sincronização às {time}",
+    unreachable: "Não foi possível falar com o computador.",
+    projectChip: "{project} · {host}",
+    mark: {
+      doing: "Fazendo",
+      blocked: "Bloqueada",
+      review: "Revisão",
+    },
+  },
   sheet: {
     addTitle: "Adicionar uma tarefa",
     newProjectTitle: "Novo projeto",
