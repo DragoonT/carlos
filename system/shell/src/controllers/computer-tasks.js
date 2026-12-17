@@ -257,7 +257,9 @@ class ComputerTasks extends Controller {
     try {
       await client.update({ project: row.project, id: row.id, state });
     } catch (error) {
-      this.error.value = messageOf(error);
+      const message = messageOf(error);
+      await this.refresh();
+      this.error.value = message;
       return;
     }
     await this.refresh();
@@ -275,6 +277,7 @@ class ComputerTasks extends Controller {
       await client.add(change);
     } catch (error) {
       const message = messageOf(error);
+      await this.refresh();
       this.error.value = message;
       throw new Error(message);
     }

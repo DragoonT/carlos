@@ -92,6 +92,12 @@ describe("relayFetch", () => {
     assert.deepEqual(calls[0], { name: "aiRequest", args: ["http://192.168.1.5:8765", "/v2/pair/1", '{"m":"x"}'] });
   });
 
+  it("rejects as fetch does when the backend cannot reach the host", async () => {
+    const { backend } = fake({ request: async () => { throw new Error("connect ECONNREFUSED 192.168.1.5:8765"); } });
+    useRelayBackend(backend);
+    await assert.rejects(relayFetch("http://192.168.1.5:8765/v2/tasks", { method: "POST", body: "{}" }), (error) => error instanceof TypeError && /ECONNREFUSED/.test(error.message));
+  });
+
   it("cancels the backend's stream when the reader cancels", async () => {
     const { backend, calls, emit } = fake();
     useRelayBackend(backend);

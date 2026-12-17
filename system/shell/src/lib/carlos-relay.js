@@ -106,7 +106,7 @@ const relay = async (backend, input, init) => {
     try {
       id = await backend.call.aiOpen(base, path, body);
     } catch (error) {
-      return new Response(messageOf(error), { status: 400 });
+      throw new TypeError(messageOf(error));
     }
     return new Response(bodyOfTurn(backend, id), { status: 200, headers: { "content-type": "application/x-ndjson" } });
   }
@@ -114,7 +114,7 @@ const relay = async (backend, input, init) => {
     const answer = await backend.call.aiRequest(base, path, body);
     return new Response(answer.body, { status: answer.status });
   } catch (error) {
-    return new Response(messageOf(error), { status: 400 });
+    throw new TypeError(messageOf(error));
   }
 };
 

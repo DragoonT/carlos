@@ -83,6 +83,7 @@ const client = {
   },
   async update(change) {
     calls.push({ op: "update", change });
+    if (offline) throw new Error("The AI host could not be reached: Failed to fetch");
     const found = taskRows.find((row) => row.id === change.id);
     if (found === undefined) throw new Error("no such task");
     if (change.state !== undefined) found.state = change.state;
@@ -171,6 +172,24 @@ describe("the paired computer's tasks", () => {
     const added = /** @type {HostTaskAdd} */ (calls.find((call) => call.op === "add")?.change);
     assert.equal(added.hasTime, true);
     assert.equal(added.due, new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 9, 30, 0, 0).getTime());
+  });
+
+  it("a tick the computer cannot take turns the section offline", async () => {
+    await until(() => computerTasks.online.value);
+    offline = true;
+    const section = await opened().find("carlos-app-tasks carlos-tasks-computer");
+    const row = [...section.querySelectorAll("lc-list-row")].find((entry) => entry.textContent?.includes("Write the tests"));
+    assert.ok(row instanceof HTMLElement);
+    const box = row.querySelector("button.tasks-box");
+    assert.ok(box instanceof HTMLButtonElement);
+    box.click();
+    await until(() => !computerTasks.online.value);
+    await opened().settle();
+    assert.match(section.textContent ?? "", /Offline, last synced \d{2}:\d{2}/);
+    assert.match(computerTasks.error.value, /could not be reached/);
+    offline = false;
+    await computerTasks.refresh();
+    await until(() => computerTasks.online.value);
   });
 
   it("shows the cached copy offline, with ticks disabled and the offline line", async () => {
