@@ -8,49 +8,49 @@
   "boards": {
     "FolderHome.dc.html": {
       "x": 0,
-      "y": 296,
+      "y": 315,
       "w": 390,
       "h": 844,
       "title": "Mustache home: Studio among the apps"
     },
     "FolderOpen.dc.html": {
       "x": 510,
-      "y": 296,
+      "y": 315,
       "w": 390,
       "h": 844,
       "title": "Mustache home: Studio opened"
     },
     "FolderAllApps.dc.html": {
       "x": 1020,
-      "y": 296,
+      "y": 315,
       "w": 390,
       "h": 844,
       "title": "Tiles home, All apps: Studio as one row"
     },
     "FolderAllAppsOpen.dc.html": {
       "x": 1530,
-      "y": 296,
+      "y": 315,
       "w": 390,
       "h": 844,
       "title": "Tiles home, All apps › Studio"
     },
     "SectionHome.dc.html": {
       "x": 0,
-      "y": 1813,
+      "y": 1832,
       "w": 390,
       "h": 844,
       "title": "Mustache home: the person's block, Studio's at the edge"
     },
     "SectionHomeNext.dc.html": {
       "x": 510,
-      "y": 1813,
+      "y": 1832,
       "w": 390,
       "h": 844,
       "title": "Mustache home: swiped to Studio's block"
     },
     "SectionAllApps.dc.html": {
       "x": 1020,
-      "y": 1813,
+      "y": 1832,
       "w": 390,
       "h": 844,
       "title": "Tiles home, All apps: a Studio section"
@@ -69,7 +69,7 @@
     "band-0": {
       "x": 0,
       "y": 0,
-      "text": "A · Studio as a folder · Dec 16",
+      "text": "A · Studio as a folder (chosen) · Dec 16",
       "kind": "title1",
       "maxW": 1600
     },
@@ -77,60 +77,60 @@
       "x": 0,
       "y": 80,
       "w": 900,
-      "text": "Video, Image, Carousel, Audio, Posts, Deals and Coach come with carlOS, each still its own app (its window, its tools, Carlos's context, \"open Video\"), and the homes gather them under one name, Studio, the way a phone's folder does. Studio is one word among the person's apps; its mark is the four editors' colours in a 2×2 square the size of an app's mark, so it reads as a group without a new kind of icon. What an app inside says (Video rendering, Posts scheduled) rises to the folder's word, so nothing live is hidden by the grouping. Opening it puts its seven apps where the blocks were; Back returns. Fewer words on the home, one more tap to an app."
+      "text": "Chosen, and built as folders in general (docs/creator-apps.md): an app's record names its folder and the homes draw any folder this way. Video, Image, Carousel, Audio, Posts, Deals and Coach come with carlOS, each still its own app (its window, its tools, Carlos's context, \"open Video\"), and the homes gather them under one name, Studio, the way a phone's folder does. Studio is one word among the person's apps; its mark is the four editors' colours in a 2×2 square the size of an app's mark, so it reads as a group without a new kind of icon. What an app inside says (Video rendering, Posts scheduled) rises to the folder's word, so nothing live is hidden by the grouping. Opening it puts its seven apps where the blocks were; Back returns. Fewer words on the home, one more tap to an app."
     },
     "FolderHome": {
       "x": 0,
-      "y": 1170,
+      "y": 1189,
       "w": 390,
       "text": "Studio sits in the person's first block like any app they put there, its mark the four editors' colours. Its state is what its apps say: Video is rendering, so Studio says Video rendering 62%. The person may move Studio, or any app out of it, like any word."
     },
     "FolderOpen": {
       "x": 510,
-      "y": 1170,
+      "y": 1189,
       "w": 390,
       "text": "Tapping Studio puts its seven apps where the blocks were, one column wide so each says its state in full, under an eyebrow that names the folder and goes back. The lines above do not move. At the end, Pin Studio to the first block when it is not there yet; any app in it can be held and put among the person's own."
     },
     "FolderAllApps": {
       "x": 1020,
-      "y": 1170,
+      "y": 1189,
       "w": 390,
       "text": "In All apps, Studio is one row under S with the folder's mark, how many apps it holds and what they say; the chevron says it opens. The seven apps do not also appear under their letters, so the list stays as long as it was."
     },
     "FolderAllAppsOpen": {
       "x": 1530,
-      "y": 1170,
+      "y": 1189,
       "w": 390,
       "text": "Studio's page: its name, a line on what it is, its apps in Studio's order with their states, and Pin to Start, which pins the group as a tile that opens this page (any one app can still be pinned alone)."
     },
     "band-1": {
       "x": 0,
-      "y": 1555,
-      "text": "B · Studio as a section · Dec 16",
+      "y": 1574,
+      "text": "B · Studio as a section (not taken) · Dec 16",
       "kind": "title1",
       "maxW": 1600
     },
     "band-1-note": {
       "x": 0,
-      "y": 1635,
+      "y": 1654,
       "w": 900,
       "text": "The same seven apps, nothing to open: the homes list them under a Studio heading. In the Mustache home Studio is a block of its own, headed, after the person's own block; in All apps it is a section above the letters. Every app is one tap away, but the lists grow by seven words, and the heading is a label, not a thing the person can move, pin or put in their first block."
     },
     "SectionHome": {
       "x": 0,
-      "y": 2687,
+      "y": 2706,
       "w": 390,
       "text": "The first block is the person's own, as today. At the right edge the next block begins, and it is Studio's: its heading and its first marks cut by the screen."
     },
     "SectionHomeNext": {
       "x": 510,
-      "y": 2687,
+      "y": 2706,
       "w": 390,
       "text": "Swiped, Studio's block holds its seven apps under the heading, each with its state, three places left empty so the block keeps its size; the rest of the apps follow in the next block."
     },
     "SectionAllApps": {
       "x": 1020,
-      "y": 2687,
+      "y": 2706,
       "w": 390,
       "text": "All apps opens on the Studio section, its seven apps in Studio's order, then every other app by letter. The section is a heading: it cannot be pinned or moved, only its apps can."
     }

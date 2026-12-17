@@ -152,6 +152,17 @@ WebMCP.
 
 ### Apps (`apps/<id>`, Light apps, open source)
 
+Built in since 2026-12-16: the seven are system apps (`SYSTEM_APPS` in `apps/catalogue.py`),
+shipped with the phone and updated with carlOS, so the Store does not list them, and Carlos trusts
+them as carlOS's own. The homes gather them in the **Studio folder** (`design/studio`, A): one word
+on the Mustache home whose mark is the editors' colours and whose line is what one of them says,
+opening in place of the blocks; one row in the Tiles home's All apps opening Studio's page, and one
+door on Start. Folders are general: an app's record names one (`"folder": "studio"`, checked
+against the catalogue's `FOLDERS`), `system/shell/src/lib/folders.js` gives its order and the
+dictionary its name and caption, and the homes' feed (`home.apps`) carries a folder as one entry
+holding its apps. A folder is drawn only with two of its apps installed. Search still finds each
+app by name. Not built yet: folders the person makes, and pinning a folder by hand.
+
 | App | From | What it is | Uses |
 |---|---|---|---|
 | **Video** | Studio's project editor for `kind: video`, its timeline, Challenges | Makes a video: the timeline, the canvas, captions, filters, renders to MP4. A project is a folder in `~/Videos/Projects/<slug>/`, in the `studio/0.1` format, so it is a file the person owns. The CSS series' run of show (beats, 9:16, editing by transcript) arrives as an episode template and an editing mode here. Desktop first; the phone opens, trims and renders. | the library and its picker, capture, transcription, transcoding |

@@ -150,8 +150,8 @@ export default (tokensCss) => {
     title: "carlOS · Studio, the creator apps built in",
     bands: [
       {
-        title: "A · Studio as a folder", date: "Dec 16",
-        note: "Video, Image, Carousel, Audio, Posts, Deals and Coach come with carlOS, each still its own app (its window, its tools, Carlos's context, \"open Video\"), and the homes gather them under one name, Studio, the way a phone's folder does. Studio is one word among the person's apps; its mark is the four editors' colours in a 2×2 square the size of an app's mark, so it reads as a group without a new kind of icon. What an app inside says (Video rendering, Posts scheduled) rises to the folder's word, so nothing live is hidden by the grouping. Opening it puts its seven apps where the blocks were; Back returns. Fewer words on the home, one more tap to an app.",
+        title: "A · Studio as a folder (chosen)", date: "Dec 16",
+        note: "Chosen, and built as folders in general (docs/creator-apps.md): an app's record names its folder and the homes draw any folder this way. Video, Image, Carousel, Audio, Posts, Deals and Coach come with carlOS, each still its own app (its window, its tools, Carlos's context, \"open Video\"), and the homes gather them under one name, Studio, the way a phone's folder does. Studio is one word among the person's apps; its mark is the four editors' colours in a 2×2 square the size of an app's mark, so it reads as a group without a new kind of icon. What an app inside says (Video rendering, Posts scheduled) rises to the folder's word, so nothing live is hidden by the grouping. Opening it puts its seven apps where the blocks were; Back returns. Fewer words on the home, one more tap to an app.",
         boards: [
           B("FolderHome.dc.html", "Mustache home: Studio among the apps", folderHome, "Studio sits in the person's first block like any app they put there, its mark the four editors' colours. Its state is what its apps say: Video is rendering, so Studio says Video rendering 62%. The person may move Studio, or any app out of it, like any word."),
           B("FolderOpen.dc.html", "Mustache home: Studio opened", folderOpen, "Tapping Studio puts its seven apps where the blocks were, one column wide so each says its state in full, under an eyebrow that names the folder and goes back. The lines above do not move. At the end, Pin Studio to the first block when it is not there yet; any app in it can be held and put among the person's own."),
@@ -160,7 +160,7 @@ export default (tokensCss) => {
         ],
       },
       {
-        title: "B · Studio as a section", date: "Dec 16",
+        title: "B · Studio as a section (not taken)", date: "Dec 16",
         note: "The same seven apps, nothing to open: the homes list them under a Studio heading. In the Mustache home Studio is a block of its own, headed, after the person's own block; in All apps it is a section above the letters. Every app is one tap away, but the lists grow by seven words, and the heading is a label, not a thing the person can move, pin or put in their first block.",
         boards: [
           B("SectionHome.dc.html", "Mustache home: the person's block, Studio's at the edge", sectionHome, "The first block is the person's own, as today. At the right edge the next block begins, and it is Studio's: its heading and its first marks cut by the screen."),
