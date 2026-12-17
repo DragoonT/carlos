@@ -105,6 +105,7 @@ tab) may call the host across origins; it answers their preflight and names them
 | `POST /v1/turn` | NDJSON, one event per line, until the turn ends |
 | `POST /v1/result` | `{ ok: true }`, or 404 when no such call waits |
 | `POST /v1/tools` | `{ ok: true }`, replaces the session's tool list, or 404 when no such session |
+| `POST /v1/tasks` | `{ ok: true, projects }`, `{ ok: true, tasks }` or `{ ok: true, task }`, or `{ ok: false, message }` |
 | `POST /v1/cancel` | `{ ok: true }`, cancels the session's current turn |
 | `POST /v1/close` | `{ ok: true }`, closes the session's agent process |
 
@@ -169,6 +170,24 @@ The host calls `updateTools` on the running agent session when it has it (`@ligh
 the agent keeps the conversation and is told the list changed. Until Light has it, the fallback
 updates the session's spec and the next turn starts a new process with the new list; that fallback
 goes when Light has `updateTools`.
+
+## lightcode's tasks
+
+`POST /v1/tasks` and sealed `POST /v2/tasks` on a paired phone forward task requests to lightcode's
+hub on the same computer. The body is one object whose `op` names the call: `projects` lists the
+projects, `list` lists every task or one project's when `project` is given, `add` adds a task with
+`project` and `title`, and `update` changes the task `id` in `project`. `add` takes `due`, `hasTime`,
+`kind`, `link` and `note`, and `update` takes `state`, `title`, `due`, `hasTime` and `note`. Add and
+update send `by: "carlos"`, and add also sends `source: "carlos"`. The host refuses an unknown op or
+a field of the wrong type with 400 and a message. The answer is `{ ok: true, projects }`,
+`{ ok: true, tasks }` or `{ ok: true, task }`, or `{ ok: false, message }` with the hub's own
+message when the hub refuses the request.
+
+The host reads lightcode's hub state from `<root>/hub/hub.json`, where `<root>` is
+`$LIGHTCODE_HOME` when set and `~/.lightcode` otherwise, and probes `/api/state` with the token in
+that file. When no hub answers and `lightcode` is on `PATH`, the host starts `lightcode --hub` on
+demand and waits for the state file and `/api/state` to answer. The hub listens on the loopback
+only, so the phone never reaches it directly; the host makes every hub call on the loopback.
 
 ## Tests
 

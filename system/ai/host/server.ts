@@ -7,6 +7,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { hostname } from "node:os";
 import { recordOf, str } from "@lightstart/lib/json.ts";
 import type { KeyPair } from "@carlos/pair";
+import { LightcodeHub, answerTaskRequest, type TaskHub } from "./lightcode-hub.ts";
 import { HostSessions, type StartAgent } from "./sessions.ts";
 import { parseTools, parseTurn } from "./turn.ts";
 import { SecureSessions } from "./secure.ts";
@@ -48,6 +49,8 @@ export interface HostOptions {
   name?: string;
   /** Pairing and encrypted sessions, when they are configured. */
   v2?: V2Options;
+  /** The client for lightcode's hub (default one that reads `$LIGHTCODE_HOME` or `~/.lightcode`). */
+  lightcodeHub?: TaskHub;
 }
 
 /** A running host: the address it listens on and a close. */
@@ -126,6 +129,7 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
     serverName: options.serverName,
     hostName: name,
   });
+  const hub = options.lightcodeHub ?? new LightcodeHub();
   const v2 = options.v2;
   const secure =
     v2 === undefined
@@ -134,6 +138,7 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
           hostKey: v2.hostKey,
           phones: v2.phones,
           sessions,
+          hub,
           idleMs: v2.idleMs,
         });
 
@@ -168,6 +173,11 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
     }
     if (path === "/v2/tools") {
       const reply = await secure.tools(record);
+      send(res, reply.status, reply.body);
+      return;
+    }
+    if (path === "/v2/tasks") {
+      const reply = await secure.tasks(record);
       send(res, reply.status, reply.body);
       return;
     }
@@ -240,6 +250,11 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
           return;
         }
         send(res, 200, { ok: true });
+        return;
+      }
+      if (path === "/v1/tasks") {
+        const reply = await answerTaskRequest(hub, record);
+        send(res, reply.status, reply.body);
         return;
       }
       if (path === "/v1/cancel") {
