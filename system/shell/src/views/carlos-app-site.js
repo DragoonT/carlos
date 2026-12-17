@@ -9,7 +9,7 @@ import journal from "../controllers/journal.js";
 import keyboard from "../controllers/keyboard.js";
 import passwords from "../controllers/passwords.js";
 import { hostOf, opensInFrame } from "../lib/browser.js";
-import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom, sentLogin } from "../lib/frame.js";
+import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom, sentLogin, unnavigated } from "../lib/frame.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { attachFrame, frameGo, frameTarget, hasControlledFrame, markFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
@@ -149,7 +149,7 @@ class AppSite extends View {
       this._log("warn", "could not read the adapter: " + String(error));
     }
     await applyFrameIdentity(frame, hostOf(record.entry));
-    if (frame.isConnected && !frame.hasAttribute("src")) frame.setAttribute("src", wakeAddress(record.entry, windows.list.peek().find((entry) => entry.id === windowId(record.id))?.route ?? null));
+    if (frame.isConnected && unnavigated(frame)) frame.setAttribute("src", wakeAddress(record.entry, windows.list.peek().find((entry) => entry.id === windowId(record.id))?.route ?? null));
   }
 
   /** A Light app: its token and content script before it navigates, then its origin. @param {FrameElement} frame @param {Installed} record @param {string} origin @returns {Promise<void>} */

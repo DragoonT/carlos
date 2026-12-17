@@ -324,9 +324,10 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   backend pauses every controlled frame as it starts and gives it Chrome's identity (user agent
   and client hints) before its first request; on a phone the frames present Android Chrome's
   mobile identity, so sites such as YouTube serve their phone layout instead of a desktop one
-  squeezed into the screen. A site may need another identity: the shell marks each frame before it
-  navigates and asks the backend for the desktop or mobile one (`src/controllers/identity.js`,
-  `setFrameAgent`); WhatsApp Web defaults to desktop, and the Browser's site sheet has a Desktop
+  squeezed into the screen. A site may need another identity: before a site's frame navigates, the
+  shell marks it and asks the backend for the desktop or mobile one, only when the frame does not
+  have it already (`src/attach/identity.js`, `setFrameAgent`; Light apps keep the machine's own);
+  WhatsApp Web defaults to desktop, and the Browser's site sheet has a Desktop
   site switch that keeps the choice per host in the setting row's `siteAgents`. The frame's field
   script reports each focused field's login role and,
   when a form sends a password, the sent login with the frame's real origin; those lines are handed

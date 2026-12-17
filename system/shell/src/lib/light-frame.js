@@ -6,8 +6,6 @@
 import { noMenuScripts } from "../attach/frame.js";
 import { resetZoom } from "./frame.js";
 import host from "../controllers/host-api.js";
-import { hostOf } from "./browser.js";
-import { applyFrameIdentity } from "../attach/identity.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "./frame.js" */
@@ -34,7 +32,6 @@ export const attachLightFrame = async (frame, record, origin, attached, log, ext
     } catch (error) {
       log("warn", "could not install the host API: " + String(error));
     }
-  await applyFrameIdentity(frame, hostOf(origin));
   if (frame.isConnected && !frame.hasAttribute("src")) frame.setAttribute("src", origin);
   resetZoom(frame);
 };

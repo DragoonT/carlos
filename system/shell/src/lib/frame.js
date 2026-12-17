@@ -152,6 +152,17 @@ export const adapterScripts = (entry, adapter) => {
 };
 
 /**
+ * Whether a frame has not been sent to a page yet: no `src`, or only the about:blank its identity
+ * was given on (attach/identity.js).
+ * @param {{ getAttribute: (name: string) => string | null }} frame
+ * @returns {boolean}
+ */
+export const unnavigated = (frame) => {
+  const src = frame.getAttribute("src");
+  return src === null || src.length === 0 || src === "about:blank";
+};
+
+/**
  * Keeps a frame at its own size (zoom 1) inside the shell's zoomed page: Chromium remembers a zoom
  * per site, so a frame once given another keeps it across restarts unless told otherwise.
  * @param {FrameElement} frame

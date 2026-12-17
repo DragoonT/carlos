@@ -307,6 +307,8 @@ class Browser extends Controller {
         pieces.push(piece);
         from += utf8.encode(piece).length;
       }
+      // The Privacy switch went off while the list was read: it stays off.
+      if (!this._blocking) return;
       this._filters = parseFilters(pieces.join(""));
       try {
         await backend().call.setPageScripts(compileScriptlets(this._filters));
