@@ -84,6 +84,17 @@ export const carlosFiles = (carlos) => ({
   /** @param {string} path */
   async readBlob(path) {
     try {
+      const stat = objectOf(await carlos.request("files.stat", [{ path }]));
+      const size = typeof stat["size"] === "number" ? stat["size"] : 0;
+      if (size > PART_BYTES) {
+        /** @type {BlobPart[]} */
+        const parts = [];
+        for (let offset = 0; offset < size; offset += PART_BYTES) {
+          const answer = objectOf(await carlos.request("files.read", [{ path, as: "bytes", range: { offset, length: PART_BYTES } }], { timeoutMs: BYTES_TIMEOUT_MS }));
+          parts.push(/** @type {ArrayBuffer} */ (bytesOf(textOf(answer["data"])).buffer));
+        }
+        return new Blob(parts, { type: guessMime(extOf(path)) });
+      }
       const answer = objectOf(await carlos.request("files.read", [{ path, as: "bytes" }], { timeoutMs: BYTES_TIMEOUT_MS }));
       const data = textOf(answer["data"]);
       if (data === "") return null;

@@ -11,9 +11,13 @@ const fakeCarlos = (files, { served = 6, grants = ["files:documents"] } = {}) =>
   ready: Promise.resolve({ served }),
   async request(method, args = []) {
     if (method === "files.read") {
-      const [options] = /** @type {[{ path: string, as?: string }]} */ (args);
+      const [options] = /** @type {[{ path: string, as?: string, range?: { offset: number, length: number } }]} */ (args);
       const bytes = files[options.path];
       if (bytes === undefined) throw new Error("missing");
+      if (options.as === "bytes" && options.range !== undefined) {
+        ranges.push(options.range.offset);
+        return { data: encode(bytes.subarray(options.range.offset, options.range.offset + options.range.length)), size: bytes.length };
+      }
       if (options.as === "bytes") return { data: encode(bytes) };
       return { text: new TextDecoder().decode(bytes) };
     }
@@ -61,6 +65,8 @@ const fakeCarlos = (files, { served = 6, grants = ["files:documents"] } = {}) =>
 const uploads = {};
 /** @type {string[]} */
 const writes = [];
+/** @type {number[]} */
+const ranges = [];
 
 const main = async () => {
   const files = /** @type {Record<string, Uint8Array>} */ ({
@@ -96,6 +102,10 @@ const main = async () => {
   eq("a Blob over 8 MiB goes in parts, the last marked", writes.join(","), "0:false,1:false,2:true");
   eq("and arrives whole", files["Documents/Posts/media/render.mp4"]?.length, big.length);
   eq("in order", files["Documents/Posts/media/render.mp4"]?.[8 * 1024 * 1024 + 7], big[8 * 1024 * 1024 + 7]);
+  const back = await backend.readBlob("Documents/Posts/media/render.mp4");
+  eq("a file over 8 MiB is read back in ranges", ranges.join(","), [0, 8 * 1024 * 1024, 16 * 1024 * 1024].join(","));
+  const again = new Uint8Array(await /** @type {Blob} */ (back).arrayBuffer());
+  eq("whole and in order", `${again.length}:${again[16 * 1024 * 1024 + 2]}`, `${big.length}:${big[16 * 1024 * 1024 + 2]}`);
 
   const listing = await backend.list("Documents/Posts/posts");
   eq("list maps the entries", listing.map((entry) => `${entry.name}:${entry.kind}`).join(","), "one.md:file,two.md:file,sub:dir");

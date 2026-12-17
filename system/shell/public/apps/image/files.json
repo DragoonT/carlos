@@ -1,15 +1,15 @@
 {
-  "version": "0.2.9",
+  "version": "0.2.10",
   "files": [
     {
       "path": "404.html",
       "size": 1016,
-      "sha256": "2075b415840acb5efaefbfb9771a7229bf2f1a61fa6b98fde1ec0a34e5cebe8f"
+      "sha256": "a9a7f86ee4e62be6044836334c4bd610491773ef92c6b581addf0c16fd26ad68"
     },
     {
       "path": "_headers",
       "size": 3599,
-      "sha256": "6460ff6a648aea9e357d9f32735e2adbfe3d15b8eed272fa771abf1669253bc2"
+      "sha256": "b2d588291b3efd585b8b85a2ec9ee862cf3f9adb7155ee232a82481b9ac33a7b"
     },
     {
       "path": "aac-transcode-RZUSQVRO.js",
@@ -179,7 +179,7 @@
     {
       "path": "index.html",
       "size": 1016,
-      "sha256": "2075b415840acb5efaefbfb9771a7229bf2f1a61fa6b98fde1ec0a34e5cebe8f"
+      "sha256": "a9a7f86ee4e62be6044836334c4bd610491773ef92c6b581addf0c16fd26ad68"
     },
     {
       "path": "indexeddb-WHYQLDK5.js",
@@ -192,9 +192,9 @@
       "sha256": "96db758bd4ddf0d761305dec993103f6178912559acd1cfecf3e19100c4f331c"
     },
     {
-      "path": "module-0-MHLNF24L.js",
-      "size": 443574,
-      "sha256": "bd185ec3e04fb5b5108ab093676bb4801c542e8b55b92ad602873ac823030dab"
+      "path": "module-0-LUMVMGOY.js",
+      "size": 443871,
+      "sha256": "507e2fa7d67e4c53e1fc95c8c56ef7ac0f4860035ef22cb5fcbefc6a4655571b"
     },
     {
       "path": "neobrutalist-EZIHTKI6.js",
@@ -253,8 +253,8 @@
     },
     {
       "path": "worker.js",
-      "size": 149590,
-      "sha256": "e8469538fd0bd48be56aafdcccb4323ca1133a4c497a0ee1dcb5d43101b18e64"
+      "size": 149883,
+      "sha256": "8f40d47a596d4762f10c7df7fc4e61f7a2c49605dc9ea9a0017b716964dd6408"
     }
   ]
 }

@@ -27,7 +27,7 @@ export const ROOT = "Videos";
 export const MEDIA = "Projects";
 const LEVEL = 6;
 
-/** @typedef {{ can: (name: string) => boolean, ready: Promise<unknown>, request: (method: string, args?: unknown[]) => Promise<unknown>, port: import("@lightstart/rpc").Port }} Carlos */
+/** @typedef {{ can: (name: string) => boolean, ready: Promise<unknown>, request: (method: string, args?: unknown[], options?: { timeoutMs?: number }) => Promise<unknown>, port: import("@lightstart/rpc").Port }} Carlos */
 
 /** @type {{ ready: Promise<void>, pick: (() => Promise<Array<{ uri: string, kind: string, ext: string, name: string }>>) | null } | null} */
 let state = null;
@@ -285,7 +285,7 @@ const transcodeFor = (carlos, backend) => async (blob, onProgress) => {
   transcodeJob = onProgress === undefined ? null : { output, onProgress };
   try {
     await backend.write(input, blob);
-    await carlos.request("media.transcode", [{ path: input, to: output }]);
+    await carlos.request("media.transcode", [{ path: input, to: output }], { timeoutMs: 300_000 });
     const result = await backend.readBlob(output);
     if (result === null) throw new Error("the transcoded file came back empty");
     return result;
