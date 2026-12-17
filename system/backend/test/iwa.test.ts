@@ -67,6 +67,11 @@ describe("the loopback server's Light app origins", () => {
     writeFileSync(join(systemApp, "current"), "1.0.0");
     writeFileSync(join(systemApp, "1.0.0", "index.html"), "<h1>a system lock</h1>");
 
+    const stale = join(state, "apps", "lock-mustache");
+    mkdirSync(join(stale, "0.9.0"), { recursive: true });
+    writeFileSync(join(stale, "current"), "0.9.0");
+    writeFileSync(join(stale, "0.9.0", "index.html"), "<h1>a copy from before it was built in</h1>");
+
     const gone = join(state, "apps", "gone");
     mkdirSync(gone, { recursive: true });
 
@@ -81,6 +86,12 @@ describe("the loopback server's Light app origins", () => {
     server.close();
     if (server.node !== null) await server.node.close();
     rmSync(root, { recursive: true, force: true });
+  });
+
+  it("serves a system app from the system folder, past a copy the person's folder kept from before", async () => {
+    const got = await answer(server.port, "lock-mustache.apps.localhost:" + String(server.port), "/");
+    assert.equal(got.status, 200);
+    assert.equal(got.body.toString("utf8"), "<h1>a system lock</h1>");
   });
 
   it("serves index.html at / from the app's origin", async () => {

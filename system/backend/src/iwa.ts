@@ -19,7 +19,7 @@ import { conversionFor, playableFor, setPlayable, type Playable, type PlayableSt
 export interface LightApps {
   /** The state folder where `apps/<id>/<version>/` and `apps/<id>/current` live. */
   dir: string;
-  /** A read-only system folder, each `<id>/<version>/` and `<id>/current`; tried after the state folder. */
+  /** A read-only system folder, each `<id>/<version>/` and `<id>/current`; tried first, since a system app is carlOS's own and a copy in the state folder is only one kept from before it was built in. */
   systemDir?: string;
   /** Whether `id` names an installed Light app with a current version on disk. */
   installed: (id: string) => boolean;
@@ -75,13 +75,8 @@ const isDir = (path: string): boolean => {
   }
 };
 
-/** A bundle's current folder: the state folder first, then the system folder. */
+/** A bundle's current folder: the system folder first, then the state folder. */
 const currentFolder = (apps: LightApps, id: string): string | null => {
-  const stateRoot = join(apps.dir, "apps", id);
-  const stateVersion = readTextFile(join(stateRoot, "current")).trim();
-  if (bundlePathOf(stateVersion) !== null && isDir(join(stateRoot, stateVersion))) {
-    return join(stateRoot, stateVersion);
-  }
   if (apps.systemDir !== undefined && apps.systemDir.length > 0) {
     const systemRoot = join(apps.systemDir, id);
     const systemVersion = readTextFile(join(systemRoot, "current")).trim();
@@ -89,6 +84,9 @@ const currentFolder = (apps: LightApps, id: string): string | null => {
       return join(systemRoot, systemVersion);
     }
   }
+  const stateRoot = join(apps.dir, "apps", id);
+  const stateVersion = readTextFile(join(stateRoot, "current")).trim();
+  if (bundlePathOf(stateVersion) !== null && isDir(join(stateRoot, stateVersion))) return join(stateRoot, stateVersion);
   return null;
 };
 
