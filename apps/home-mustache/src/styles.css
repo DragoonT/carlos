@@ -250,6 +250,49 @@ home-face {
   width: 24px;
   height: 24px;
 }
+/* A folder's mark: its first four apps' colours two by two, the size of an app's mark. */
+:where(home-face, home-face *).mh-fold {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  width: 24px;
+  height: 24px;
+}
+:where(home-face, home-face *).mh-fold i {
+  display: block;
+}
+/* A folder open in place of the blocks: its name goes back, its apps one to a row. */
+:where(home-face, home-face *).mh-folder {
+  display: grid;
+  grid-auto-rows: 46px;
+  align-content: end;
+  margin-top: auto;
+}
+:where(home-face, home-face *).mh-folder .mh-app {
+  font-size: 18px;
+}
+:where(home-face, home-face *).mh-folder-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  font: var(--font-eyebrow, 600 11px/1 var(--font-family-base));
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: left;
+}
+:where(home-face, home-face *).mh-folder-head small {
+  font: inherit;
+  opacity: 0.85;
+}
+:where(home-face, home-face *).mh-back {
+  width: 8px;
+  height: 8px;
+  border-left: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg);
+}
 :where(home-face, home-face *).mh-sq i,
 :where(home-face, home-face *).mh-glyph i,
 :where(home-face, home-face *).mh-dock i {

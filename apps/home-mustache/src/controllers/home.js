@@ -12,8 +12,8 @@ import { follow, isMusic, whenCarlos } from "@carlos/host";
 
 /**
  * @typedef {{ id: string, name: string, ground: string, ink: string, inkDim: string, accent: string, font: string, fontUrl: string }} Theme
- * @typedef {{ image: string, glyph: string, text: string, color: string, ink: boolean, on?: "square" | "ink" }} Mark
- * @typedef {{ id: string, name: string, mark: Mark, live: string }} HomeApp
+ * @typedef {{ image: string, glyph: string, text: string, color: string, ink: boolean, on?: "square" | "ink", tiles?: string[] }} Mark
+ * @typedef {{ id: string, name: string, mark: Mark, live: string, apps?: HomeApp[], caption?: string }} HomeApp
  * @typedef {{ pinned: HomeApp[], others: HomeApp[], dock: HomeApp[] }} Apps
  * @typedef {{ theme: Theme, options: Record<string, string>, insets: { top: number, bottom: number }, person?: { name: string }, language?: string }} Info
  */
@@ -102,10 +102,30 @@ class Home extends Controller {
     void this._carlos?.request("home.shown").catch(() => null);
   }
 
-  /** @param {string} id */
+  /** The folder open in place of the blocks (a `folder:` id carlOS gives), or "" for none. @type {import("@lightstart/light/signals").Signal<string>} */
+  folder = signal("");
+
+  /** The open folder's entry, or null when none is open or it is gone. @returns {HomeApp | null} */
+  openFolder() {
+    const id = this.folder.value;
+    if (id.length === 0) return null;
+    const apps = this.apps.value;
+    return [...apps.pinned, ...apps.others].find((app) => app.id === id && Array.isArray(app.apps)) ?? null;
+  }
+
+  /** Open an app through carlOS, or a folder in place of the blocks. @param {string} id */
   open(id) {
     if (id.length === 0) return;
+    if (id.startsWith("folder:")) {
+      this.folder.value = id;
+      return;
+    }
+    this.folder.value = "";
     void this._carlos?.request("home.open", [id]).catch(() => null);
+  }
+
+  closeFolder() {
+    this.folder.value = "";
   }
 
   search() {

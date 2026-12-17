@@ -4,7 +4,8 @@
  * (while a song is loaded, its line is the lock's music block with its controls, and the weather
  * gives way), and under them the apps as words in blocks of ten, the next block's first column showing at the
  * screen's edge, swiped in and back; in the Words layout, every line and app a big light word, in
- * pages. The dock's four glyphs at the foot. Every colour comes from the theme carlOS gives.
+ * pages. A folder carlOS gives (design/studio) is one app whose mark is its apps' colours, and opens
+ * in place of the blocks. The dock's four glyphs at the foot. Every colour comes from the theme carlOS gives.
  */
 import View from "@lightstart/light";
 import { applyTheme } from "@lightstart/light/theme";
@@ -58,6 +59,8 @@ class HomeFace extends View {
   mark(app, marks) {
     if (marks === "plain") return nothing;
     const mark = app.mark;
+    if (Array.isArray(mark.tiles) && mark.tiles.length > 0)
+      return html`<span class="mh-fold" aria-hidden="true">${mark.tiles.map((color) => html`<i style=${"background:" + color}></i>`)}</span>`;
     const letter = (mark.text.length > 0 ? mark.text : app.name.charAt(0)).slice(0, 2);
     const inner = mark.image.length > 0
       ? html`<img src=${mark.image} alt="" @error=${(/** @type {Event} */ event) => {
@@ -162,6 +165,19 @@ class HomeFace extends View {
     </div>`;
   }
 
+  /**
+   * A folder open in place of the blocks: its name, which goes back, how many it holds, and its
+   * apps one to a row so each says what it has to say in full.
+   * @param {HomeApp} folder @param {string} marks @param {"en" | "pt"} language
+   */
+  folder(folder, marks, language) {
+    const inside = folder.apps ?? [];
+    return html`<div class="mh-folder" aria-label=${folder.name}>
+      <button type="button" class="mh-folder-head" @click=${() => home.closeFolder()}><span class="mh-back" aria-hidden="true"></span>${folder.name} <small>· ${t(language, "folderApps", { count: inside.length })}</small></button>
+      ${inside.map((app) => this.app(app, marks))}
+    </div>`;
+  }
+
   /** @param {Line[]} lines @param {HomeApp[]} pinned @param {HomeApp[]} others @param {"en" | "pt"} language */
   words(lines, pinned, others, language) {
     const items = [
@@ -194,14 +210,15 @@ class HomeFace extends View {
     const marks = options.marks === "glyph" || options.marks === "plain" ? options.marks : "square";
     const apps = home.apps.value;
     const lines = home.lines.value;
+    const folder = home.openFolder();
     return html`
       <div class=${"mh " + layout + (home.ready.value ? " ready" : "")}>
         <div class="mh-face">
           <div class="mh-date">${dateText(now, language)}</div>
           <div class="mh-hi">${greeting(now, home.name.value, language)}</div>
           ${layout === "words"
-            ? this.words(lines, apps.pinned, apps.others, language)
-            : html`${this.glance(lines, home.music.value, home.workout.value, home.live.value, now, language)}${this.blocks(appBlocks(apps.pinned, apps.others, BLOCK), marks, language)}`}
+            ? (folder !== null ? this.words([], folder.apps ?? [], [], language) : this.words(lines, apps.pinned, apps.others, language))
+            : html`${this.glance(lines, home.music.value, home.workout.value, home.live.value, now, language)}${folder !== null ? this.folder(folder, marks, language) : this.blocks(appBlocks(apps.pinned, apps.others, BLOCK), marks, language)}`}
         </div>
         ${this.dock(apps.dock)}
       </div>
