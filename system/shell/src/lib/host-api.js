@@ -129,7 +129,7 @@ export const LEVELS = Object.freeze({
     summary: "The media library: the system's picker, and the library as rows for apps the person allows. The screen: a screenshot, and one screen recording at a time with its sound, state and event. Media: a video's sound re-encoded to AAC through the backend. Tasks: an app's tasks contributed to Tasks, and the person's ticks relayed to it.",
   }),
   7: Object.freeze({
-    released: null,
+    released: "0.6.7",
     summary: "Carlos in an app: the assistant tells an app when he acts in it for a task. And keyboard.key takes every key of a PC keyboard (Tab, Escape, Delete, Insert, Home, End, the page keys, the four arrows, F1 to F12) with an optional second argument of modifiers ({ ctrl, alt, shift, meta }); one argument works as before.",
   }),
 });
