@@ -4,7 +4,7 @@
   "name": "Deals",
   "description": "Brand partnerships: a deal's stages, its brief, and the media kit as a page to send.",
   "icon": {
-    "name": "os-doc"
+    "name": "doc"
   },
   "color": "#b07d2b",
   "categories": [
@@ -30,6 +30,6 @@
   "api": 6,
   "system": true,
   "folder": "studio",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "tested": []
 }

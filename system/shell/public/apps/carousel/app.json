@@ -4,7 +4,7 @@
   "name": "Carousel",
   "description": "Arrange a carousel: slides in order, crops, covers, alt text and a caption, exported as a numbered set.",
   "icon": {
-    "name": "layers"
+    "name": "gridview"
   },
   "color": "#5b4ee8",
   "categories": [
@@ -28,6 +28,6 @@
   "api": 6,
   "system": true,
   "folder": "studio",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "tested": []
 }
