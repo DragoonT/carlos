@@ -4,8 +4,10 @@
  * AI host over its NDJSON protocol; `chatModel` drives an OpenAI-style chat endpoint and runs the
  * tool loop here, on the phone. Both only propose calls: the loop and its gate decide what runs.
  */
-import { decodeBase64, encodeBase64, sessionInitiator } from "@carlos/pair";
-import type { Bytes, KeyPair, MessageChannel, Session } from "@carlos/pair";
+import { decodeBase64, encodeBase64 } from "@carlos/pair";
+import type { Bytes } from "@carlos/pair";
+import { PairedSession } from "./session.ts";
+import type { OpenedSession, PairedSessionOptions } from "./session.ts";
 import type { Tool, ToolOutcome } from "./tools.ts";
 
 /** What a model streams to the loop. */
@@ -60,15 +62,7 @@ export interface HostModelOptions {
 }
 
 /** The pieces a paired AI host needs: its address and the two static keys, never a token. */
-export interface PairedHostModelOptions {
-  /** The host's base address, as the person typed it when pairing. */
-  url: string;
-  /** The id the host gave this phone at pairing. */
-  phoneId: string;
-  /** The phone's static X25519 key pair; its private key may be non-extractable. */
-  staticKey: KeyPair;
-  /** The host's static public key, base64, as pairing kept it. */
-  hostKey: string;
+export interface PairedHostModelOptions extends PairedSessionOptions {
   /** Which agent on the host answers. */
   agent: "claude" | "opencode";
   /** The agent's model, when one is chosen. */
@@ -305,11 +299,6 @@ export const hostModel = (options: HostModelOptions): Model => {
   };
 };
 
-interface OpenedSession {
-  id: string;
-  session: Session;
-}
-
 /**
  * The AI host's paired client: a Noise KK session, opened lazily and kept across turns, whose turn
  * body, stream lines and tool results are sealed. A session the host forgot is reopened once and
@@ -318,83 +307,10 @@ interface OpenedSession {
 export const pairedHostModel = (options: PairedHostModelOptions): Model => {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
-  const remoteStatic = decodeBase64(options.hostKey);
   const agentName = options.agent === "claude" ? "Claude" : options.model ?? "DeepSeek";
-  let active: OpenedSession | undefined;
+  const paired = new PairedSession(options);
   let hostName = options.hostName ?? "your computer";
   let sent: WireTool[] = [];
-
-  const openSession = async (signal?: AbortSignal): Promise<OpenedSession> => {
-    let deliverFirst: ((message: Bytes) => void) | undefined;
-    const first = new Promise<Bytes>((resolve) => {
-      deliverFirst = resolve;
-    });
-    let deliverResponse: ((message: Bytes) => void) | undefined;
-    let failResponse: ((error: Error) => void) | undefined;
-    const responseMessage = new Promise<Bytes>((resolve, reject) => {
-      deliverResponse = resolve;
-      failResponse = reject;
-    });
-    const channel: MessageChannel = {
-      async send(message) {
-        deliverFirst?.(message.slice());
-      },
-      receive() {
-        return responseMessage;
-      },
-    };
-    const run = sessionInitiator(options.staticKey, remoteStatic, channel, options.phoneId);
-    const message1 = await first;
-    let response: Response;
-    let answer: Record<string, unknown> = {};
-    try {
-      response = await options.fetch(endpoint(options.url, "/v2/session"), {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ m: encodeBase64(message1) }),
-        ...(signal === undefined ? {} : { signal }),
-      });
-      try {
-        answer = recordOf(await response.json());
-      } catch {
-        answer = {};
-      }
-    } catch (error) {
-      const reason = error instanceof Error ? error : new Error(String(error));
-      failResponse?.(reason);
-      await run.catch(() => undefined);
-      throw new Error(`The AI host could not be reached: ${reason.message}`);
-    }
-    if (!response.ok || typeof answer["session"] !== "string" || typeof answer["m"] !== "string") {
-      const message = typeof answer["message"] === "string" ? answer["message"] : `The AI host answered ${response.status}.`;
-      failResponse?.(new Error(message));
-      await run.catch(() => undefined);
-      throw new Error(message);
-    }
-    deliverResponse?.(decodeBase64(answer["m"]));
-    const session = await run;
-    return { id: answer["session"], session };
-  };
-
-  const postSession = async (path: string, opened: OpenedSession, plaintext: string, signal?: AbortSignal): Promise<Record<string, unknown>> => {
-    const sealed = await opened.session.send.seal(encoder.encode(plaintext));
-    const response = await options.fetch(endpoint(options.url, path), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ session: opened.id, m: encodeBase64(sealed) }),
-      ...(signal === undefined ? {} : { signal }),
-    });
-    let answer: Record<string, unknown> = {};
-    try {
-      answer = recordOf(await response.json());
-    } catch {
-      answer = {};
-    }
-    if (!response.ok) {
-      throw new Error(typeof answer["message"] === "string" ? answer["message"] : `The AI host answered ${response.status}.`);
-    }
-    return answer;
-  };
 
   return {
     get answeredBy() {
@@ -405,12 +321,12 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
       let current: OpenedSession | undefined;
       let cancelPromise: Promise<void> | undefined;
       const cancel = (): Promise<void> => {
-        const opened = current ?? active;
+        const opened = current ?? paired.current;
         if (opened === undefined) return Promise.resolve();
         if (cancelPromise === undefined) {
           cancelPromise = (async () => {
             try {
-              const answer = await postSession("/v2/cancel", opened, "cancel");
+              const answer = await paired.post("/v2/cancel", opened, "cancel");
               if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));
             } catch {
               // The host is gone or has forgotten the session; there is nothing to cancel.
@@ -430,10 +346,10 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
       try {
         let retried = false;
         for (;;) {
-          let opened = active;
+          let opened = paired.current;
           if (opened === undefined) {
             try {
-              opened = await openSession(signal);
+              opened = await paired.open(signal);
             } catch (error) {
               if (signal?.aborted) {
                 await cancel();
@@ -442,7 +358,6 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
               yield { type: "error", message: error instanceof Error ? error.message : String(error) };
               return;
             }
-            active = opened;
           }
           current = opened;
           if (signal?.aborted) {
@@ -487,7 +402,7 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
           }
           if ((response.status === 400 || response.status === 403 || response.status === 404) && !retried) {
             retried = true;
-            active = undefined;
+            paired.forget();
             try {
               await response.body?.cancel();
             } catch {
@@ -556,7 +471,7 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
               const currentTools = toolsNow(tools).map(wireTool);
               if (!sameTools(currentTools, sent)) {
                 try {
-                  const answer = await postSession("/v2/tools", opened, JSON.stringify({ tools: currentTools }), signal);
+                  const answer = await paired.post("/v2/tools", opened, JSON.stringify({ tools: currentTools }), signal);
                   if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));
                   sent = currentTools;
                 } catch (error) {
@@ -569,7 +484,7 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
                 }
               }
               try {
-                const answer = await postSession("/v2/result", opened, JSON.stringify({ id, text: outcome.text, isError: outcome.isError === true }), signal);
+                const answer = await paired.post("/v2/result", opened, JSON.stringify({ id, text: outcome.text, isError: outcome.isError === true }), signal);
                 if (typeof answer["m"] === "string") await opened.session.receive.open(decodeBase64(answer["m"]));
               } catch (error) {
                 if (signal?.aborted) {
@@ -601,15 +516,7 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
       }
     },
     async close() {
-      const ending = active;
-      active = undefined;
-      if (ending === undefined) return;
-      try {
-        const answer = await postSession("/v2/close", ending, "close");
-        if (typeof answer["m"] === "string") await ending.session.receive.open(decodeBase64(answer["m"]));
-      } catch {
-        // Forgetting the session is enough; a host that is gone has nothing to close.
-      }
+      await paired.close();
     },
   };
 };

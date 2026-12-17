@@ -26,6 +26,15 @@ rule, the models and the loop.
   staticKey, fetch })` reads a `carlos-pair:1` QR link and runs the phone's Noise IK side over one
   `/v2/pair/qr` request, resolving with the same `{ hostKey, hostName, phoneId, url }` (or rejecting
   with the link's or the host's message).
+- `session.ts`: `PairedSession({ url, phoneId, staticKey, hostKey, fetch })` keeps one Noise KK
+  session with a paired AI host. `request(path, value, signal?)` opens the session lazily, seals a
+  JSON request, posts it, opens and parses the sealed answer, and reopens a session the host forgot
+  once after a 400, 403 or 404. A plain JSON error body becomes an Error with its message.
+  `close()` sends the sealed "close" and forgets the session.
+- `host-tasks.ts`: `hostTasks(options)` answers a `HostTasks` over one `PairedSession`:
+  `projects()`, `tasks(project?)`, `add(change)`, `update(change)` and `close()`. It speaks the
+  host's sealed `/v2/tasks` operations, parses every row defensively, drops malformed rows and
+  throws the host's message when an answer is `{ ok: false }`.
 - `loop.ts`: `runTurn({ text, model, tools, env, locked, confirm })` streams `heard`, `step`,
   `confirm`, `text`, `done` (with the turn's last `undo`) and `error`.
 
