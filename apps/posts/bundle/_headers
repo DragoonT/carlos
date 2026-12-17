@@ -25,6 +25,9 @@
 /chunk-4TKZ7C6W.js
   Cache-Control: public, max-age=31536000, immutable
 
+/chunk-4ULCCZLF.js
+  Cache-Control: public, max-age=31536000, immutable
+
 /chunk-6REKIR7I.js
   Cache-Control: public, max-age=31536000, immutable
 
@@ -64,9 +67,6 @@
 /chunk-YBI3YIHO.js
   Cache-Control: public, max-age=31536000, immutable
 
-/chunk-YMRVC45S.js
-  Cache-Control: public, max-age=31536000, immutable
-
 /clips-7GPPBH66.js
   Cache-Control: public, max-age=31536000, immutable
 
@@ -94,22 +94,22 @@
 /lottie-web-YL5RN4QO.js
   Cache-Control: public, max-age=31536000, immutable
 
-/module-0-XC2HBWJC.js
+/module-0-5TTJROL4.js
   Cache-Control: public, max-age=31536000, immutable
 
 /neobrutalist-EZIHTKI6.js
   Cache-Control: public, max-age=31536000, immutable
 
-/run-KKYZRROH.js
+/run-ORQLDIPR.js
   Cache-Control: public, max-age=31536000, immutable
 
 /settings-YAGGCWIO.js
   Cache-Control: public, max-age=31536000, immutable
 
-/studio-6MC7OIUT.js
+/studio-FW4HGARE.js
   Cache-Control: public, max-age=31536000, immutable
 
-/studio-doc-JQ7P2AEF.js
+/studio-doc-377CXUHO.js
   Cache-Control: public, max-age=31536000, immutable
 
 /style-0-PYPE3OG4.css

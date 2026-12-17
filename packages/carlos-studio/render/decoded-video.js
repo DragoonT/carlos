@@ -64,6 +64,15 @@ export const createDecodedVideoSource = async (blob) => {
       return cursor.current?.canvas || null;
     };
 
+    // canDecode() can say yes where decoding then fails (on the phone, and headless): decode the
+    // first frame now, so such a clip falls back to the <video> element instead of failing a render.
+    try {
+      await frameAt("probe", 0);
+    } finally {
+      closeCursor(cursors.get("probe"));
+      cursors.delete("probe");
+    }
+
     return {
       type: "video-decoded",
       width,
