@@ -54,7 +54,11 @@ const ensureHost = () => {
   return host;
 };
 
-/** @param {Blob} blob */
+/**
+ * A `<video>` source for a clip, answered once its first frame is decoded (`loadeddata`): with only
+ * its size known, the stage drew it black and nothing drew it again until playback.
+ * @param {Blob} blob
+ */
 export const createVideoSource = async (blob) => {
   const url = URL.createObjectURL(blob);
   const videoEl = document.createElement("video");
@@ -67,7 +71,7 @@ export const createVideoSource = async (blob) => {
   videoEl.style.cssText = "width:1px;height:1px;";
   ensureHost().appendChild(videoEl);
   await new Promise((resolve, reject) => {
-    videoEl.onloadedmetadata = () => resolve(undefined);
+    videoEl.onloadeddata = () => resolve(undefined);
     videoEl.onerror = () => reject(new Error("video load failed"));
   });
   return {
