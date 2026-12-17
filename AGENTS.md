@@ -10,9 +10,9 @@ this repository (`../light`); its own `AGENTS.md` covers it. The website
 ([trycarlos/devices](https://github.com/trycarlos/devices)) are separate repositories; carlOS never
 reads the devices checkout.
 
-Notes about your own machines (hosts, paths, devices) go in `CLAUDE.local.md` at the repository's
-root, which git ignores. Never put a password, a key, a token or a PIN in a file, a command or a
-commit.
+Read `AGENTS.local.md` at the repository's root (git-ignored, when present) before working on the
+phone, the Mac or another own machine: it holds the local hosts, paths and gotchas. Never put a
+password, a key, a token or a PIN in a file, a command or a commit.
 
 ## The areas
 

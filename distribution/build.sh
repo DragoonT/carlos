@@ -43,7 +43,7 @@ set -eu
 rm -rf /tmp/phone-src
 git clone -q --no-hardlinks --branch phone-build ~/Projects/carlos /tmp/phone-src
 if [ "$(git -C ~/Projects/light rev-parse HEAD)" != "$light" ]; then
-  echo "the Mac's Light is at $(git -C ~/Projects/light rev-parse --short HEAD), carlOS pins ${light%"${light#???????}"}: sync it (CLAUDE.local.md, Syncing the Mac)" >&2
+  echo "the Mac's Light is at $(git -C ~/Projects/light rev-parse --short HEAD), carlOS pins ${light%"${light#???????}"}: sync it (AGENTS.local.md, Syncing the Mac)" >&2
   exit 1
 fi
 # The shell's dependencies and light come from the Mac's own checkouts, read-only, installed from

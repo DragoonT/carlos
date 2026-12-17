@@ -43,7 +43,7 @@ system
 | `scripts/` | Repository-wide developer scripts that stay at the root (`check`, `pin-light`, `host-api-reference`, `video`, `instagram-worker`) | Release, package, image or platform scripts (those are in `distribution/scripts/` or `platforms/`) |
 | `skills/` | The carlOS skill, guides and phone helper scripts | Phone device folders or app sources |
 | `.github/` | Issue forms and pull request template | CI workflows that run elsewhere |
-| `.claude/` | Claude skill files kept in this repository | Machine-specific notes (`CLAUDE.local.md`, ignored) |
+| `.claude/` | Claude skill files kept in this repository | Machine-specific notes (`AGENTS.local.md`, ignored) |
 | Root | `AGENTS.md`, `CONTRIBUTING.md`, `LICENSE`, `LIGHT`, `README.md`, `package.json`, `pnpm-lock.yaml`, `.gitignore` | Documentation that belongs in `docs/` |
 
 ## Where new things go
