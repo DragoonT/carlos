@@ -227,6 +227,7 @@ Built and committed: Steps 0 to 5 and the end tests of Step 6 on the laptop.
   (`docs/webmcp.md`, "Whom Carlos trusts"); run 4 edited without a confirmation and Undo all
   restored the project byte for byte.
 - **Open**: the request spoken rather than typed, and recorded
-  with carlOS's screen recording; Claude through the host (not logged in on the Mac); an app
+  with carlOS's screen recording; a run with Claude through the host (now logged in on the Mac); an app
   reinstalled while it runs keeps its old code until reopened; the stage and the project's poster
-  show the library hash instead of the video's frame; Undo all's button draws over the step lines.
+  showed the library hash instead of the video's frame, and Undo all's button drew over the step
+  lines (both fixed 2026-12-17; exports had the same hash card, also fixed, docs/measurements.md).

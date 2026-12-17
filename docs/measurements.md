@@ -788,3 +788,14 @@ the person installed. Run 4, the same request with carlOS `ec1b9208`:
 
 The face then named 33 steps as kept (reads, render_status seventeen times, the model's own
 undo_changes); Undo all now names only what was left behind, here the render.
+
+**The picture in these exports** (2026-12-17): every export above drew a card with the clip's
+library hash where its picture belonged (their length and sound were right, so nothing measured
+here showed it). Studio read a `/library/<hash>` clip from the project's folder; it now reads it at
+`/.carlos/media/<hash>`. With the real picture the export failed three more ways, each fixed: the
+WebCodecs decoder said it could decode H.264 and then could not (it now falls back to the `<video>`
+element), the 45 MB file was past the five and thirty second limits of an app's and the page's
+requests, and past the 16 MiB of one write and one read (files now cross in parts and ranges). The
+48 s project now exports on the phone in 99 s: 44,961,122 bytes, H.264 with the bars' real picture
+and AAC sound. The laptop's headless Chromium cannot decode H.264, so the end-to-end test's render
+step now skips there.
