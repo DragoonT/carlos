@@ -152,7 +152,7 @@ describe("ChromiumApp", () => {
       assert.equal(service.name, "shell");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["blocklist", "locationInUse", "locateOnce", "cameraUrl", "musicStream", "setNotifyHosts", "insertText", "pressKey", "printPage", "gpuInfo", "systemInfo"],
+        ["blocklist", "filters", "setPageScripts", "locationInUse", "locateOnce", "cameraUrl", "musicStream", "setNotifyHosts", "insertText", "pressKey", "printPage", "gpuInfo", "systemInfo"],
       );
       assert.deepEqual(service.events, ["open", "download", "siteNotification", "screen", "powerHold", "volumeKey", "screenshot", "screenshotPrepare", "screenFading", "shortcut", "tick"]);
 
@@ -513,6 +513,83 @@ describe("ChromiumApp", () => {
     }
   });
 
+  it("gives a phone's controlled frames Android Chrome's mobile identity", { timeout: 180000 }, async (t) => {
+    const userDataDir = mkdtempSync(join(tmpdir(), "carlos-shell-mobile-"));
+    const requests: { path: string; headers: Record<string, unknown> }[] = [];
+    const page = createServer((req, res) => {
+      requests.push({ path: req.url ?? "", headers: req.headers as Record<string, unknown> });
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end("<!doctype html><html><head><meta charset=\"utf-8\"><title>mobile</title></head><body><p>mobile</p></body></html>");
+    });
+    await new Promise<void>((resolve) => page.listen(0, "127.0.0.1", resolve));
+    const bound = page.address();
+    assert.ok(bound !== null && typeof bound !== "string");
+    const pageUrl = "http://127.0.0.1:" + String(bound.port) + "/page";
+    const app = new ChromiumApp({
+      web,
+      light: join(here, "..", "light", "packages", "light"),
+      launcher,
+      chromium: "/usr/bin/chromium",
+      userDataDir,
+      mobile: true,
+      flags: ["--headless=new", "--no-proxy-server"],
+      iwa: true,
+    });
+    new ServiceHost([shellService(app)]).register(app);
+    const ready = readyPromise(app);
+    await serveModelsOn(app);
+    app.start();
+    try {
+      await withTimeout(ready, 90000, "IWA page ready");
+      const up = await waitFor(async () => (await app.evaluate("typeof window.__browser")) === "object", 30000);
+      assert.equal(up, true, "the browser app is up");
+      await app.evaluate("window.__shell.open('browser')");
+      await waitFor(async () => (await app.evaluate("window.__browser.count()")) === 1, 10000);
+      const configured = nextFrameReady(app);
+      await app.evaluate("window.__browser.navigate('about:blank')");
+      const primed = await waitFor(async () => (await app.evaluate("(() => { const frame = window.__browser.active(); return frame ? frame.src : ''; })()")) === "about:blank", 10000);
+      assert.equal(primed, true, "the tab's frame starts on about:blank");
+      assert.equal(await configured, true, "the frame's identity was configured before its first request");
+      await app.evaluate("window.__browser.navigate(" + JSON.stringify(pageUrl) + ")");
+      const loaded = await waitFor(async () => requests.some((entry) => entry.path.startsWith("/page")), 30000);
+      assert.equal(loaded, true, "the controlled frame reached the test server");
+
+      let report: { ua: string; mobile: boolean; platform: string } | null = null;
+      const end = Date.now() + 30000;
+      while (Date.now() < end && report === null) {
+        const value = await app.evaluate(`(async () => {
+          const frame = window.__browser && window.__browser.active();
+          if (!frame) return null;
+          try {
+            return await frame.executeScript({ code: "JSON.stringify({ ua: navigator.userAgent, mobile: navigator.userAgentData ? navigator.userAgentData.mobile : false, platform: navigator.userAgentData ? navigator.userAgentData.platform : '' })" });
+          } catch (error) {
+            return null;
+          }
+        })()`);
+        const raw = typeof value === "string" ? value : Array.isArray(value) && typeof value[0] === "string" ? value[0] : null;
+        if (raw !== null) report = JSON.parse(raw) as { ua: string; mobile: boolean; platform: string };
+        else await delay(100);
+      }
+      assert.ok(report !== null, "the frame reported its identity");
+      assert.match(report.ua, /Android 10; K\).*Chrome\/.* Mobile Safari\/537\.36$/, "the frame's user agent is Android Chrome's mobile one");
+      assert.equal(report.mobile, true, "userAgentData says mobile");
+      assert.equal(report.platform, "Android", "the frame's client hints say Android");
+
+      const request = requests.find((entry) => entry.path.startsWith("/page"));
+      assert.ok(request !== undefined);
+      assert.equal(request.headers["sec-ch-ua-platform"], '"Android"', "a request carries Android in its client hints");
+      assert.equal(request.headers["sec-ch-ua-mobile"], "?1", "a request says it is mobile");
+      assert.equal(JSON.stringify(request.headers).includes("ControlledFrame"), false, "no request header carries the ControlledFrame brand");
+      t.diagnostic("mobile frame user agent: " + report.ua);
+    } finally {
+      app.quit();
+      await delay(1000);
+      if (app.child !== null && app.child.exitCode === null) app.child.kill("SIGKILL");
+      page.close();
+      rmSync(userDataDir, { recursive: true, force: true });
+    }
+  });
+
   it("opens an open event's URL in a new tab", { timeout: 180000 }, async () => {
     const userDataDir = mkdtempSync(join(tmpdir(), "carlos-shell-open-"));
     const requests: string[] = [];
@@ -797,6 +874,107 @@ describe("ChromiumApp", () => {
 
   // The pop-up opens and loads in its own tab (the backend logs it); whether it keeps its
   // opener is unconfirmed: headless, the click's pop-up with rel=opener stalled.
+  it("applies filter list network, cosmetic and scriptlet rules", { timeout: 180000 }, async (t) => {
+    const root = mkdtempSync(join(tmpdir(), "carlos-shell-filters-"));
+    const userDataDir = join(root, "profile");
+    const filtersFile = join(root, "filters.txt");
+    writeFileSync(
+      filtersFile,
+      [
+        "! a test list",
+        "||ok.test.local*/ad.js",
+        "ok.test.local##.ad-box",
+        "ok.test.local##+js(json-prune, adPlacements playerAds)",
+      ].join("\n") + "\n",
+    );
+    const requests: { path: string; host: string }[] = [];
+    let pagePort = 0;
+    const page = createServer((req, res) => {
+      const path = req.url ?? "";
+      const host = String(req.headers.host ?? "").split(":")[0];
+      requests.push({ path, host });
+      if (path.startsWith("/page")) {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        res.end(
+          "<!doctype html><html><head><meta charset=\"utf-8\"><title>filters</title>" +
+            "<script src=\"http://ok.test.local:" + String(pagePort) + "/ad.js\"></script>" +
+            "</head><body><div class=\"ad-box\">ad</div><div id=\"ok\">ok</div>" +
+            "<script>document.documentElement.dataset.pruned = JSON.stringify(JSON.parse('{\"adPlacements\":[1],\"playerAds\":[2],\"keep\":3}'));</script>" +
+            "</body></html>",
+        );
+        return;
+      }
+      if (path.startsWith("/ad.js")) {
+        res.writeHead(200, { "content-type": "text/javascript" });
+        res.end("window.__adLoaded = true;");
+        return;
+      }
+      res.writeHead(404);
+      res.end("");
+    });
+    await new Promise<void>((resolve) => page.listen(0, "127.0.0.1", resolve));
+    const bound = page.address();
+    assert.ok(bound !== null && typeof bound !== "string");
+    pagePort = bound.port;
+    const pageUrl = "http://ok.test.local:" + String(pagePort) + "/page";
+    const app = new ChromiumApp({
+      web,
+      light: join(here, "..", "light", "packages", "light"),
+      launcher,
+      chromium: "/usr/bin/chromium",
+      userDataDir,
+      filters: filtersFile,
+      flags: ["--headless=new", "--no-proxy-server", "--host-resolver-rules=MAP *.test.local 127.0.0.1"],
+      iwa: true,
+    });
+    new ServiceHost([shellService(app)]).register(app);
+    const ready = readyPromise(app);
+    await serveModelsOn(app);
+    app.start();
+    try {
+      await withTimeout(ready, 90000, "IWA page ready");
+      const up = await waitFor(async () => (await app.evaluate("typeof window.__browser")) === "object", 30000);
+      assert.equal(up, true, "the browser app is up");
+      await app.evaluate("window.__shell.open('browser')");
+      await waitFor(async () => (await app.evaluate("window.__browser.count()")) === 1, 10000);
+      const scriptlets = await waitFor(async () => app.pageScripts.length > 0, 15000);
+      assert.equal(scriptlets, true, "the page handed the backend its scriptlets");
+      const served = await ask(app, "filters", [0]);
+      assert.equal(typeof served === "string" && served.includes("ok.test.local##.ad-box"), true, "the backend serves the filter list text");
+
+      await app.evaluate("window.__browser.openTab(" + JSON.stringify(pageUrl) + ")");
+      const loaded = await waitFor(async () => requests.some((entry) => entry.path.startsWith("/page")), 30000);
+      assert.equal(loaded, true, "the page loaded");
+      await waitFor(async () => (await app.evaluate("(() => { const f = window.__browser.active(); return f ? f.src : ''; })()")) === pageUrl, 10000);
+      const filtered = await waitFor(async () => Number(await app.evaluate("window.__browser.blocked()")) >= 1, 10000);
+      assert.equal(filtered, true, "the network filter counted the blocked script");
+      await delay(300);
+      assert.equal(requests.some((entry) => entry.path === "/ad.js"), false, "the $script filter's URL never reached the server");
+      const raw = await app.evaluate(`(async () => {
+        const frame = window.__browser.active();
+        if (!frame) return null;
+        try {
+          return await frame.executeScript({ code: "JSON.stringify({ pruned: document.documentElement.dataset.pruned, ad: getComputedStyle(document.querySelector('.ad-box')).display, ok: getComputedStyle(document.querySelector('#ok')).display })" });
+        } catch (error) {
+          return null;
+        }
+      })()`);
+      const reported = typeof raw === "string" ? raw : Array.isArray(raw) && typeof raw[0] === "string" ? raw[0] : null;
+      assert.ok(reported !== null, "the frame reported its styles and scriptlet result");
+      const value = JSON.parse(reported) as { pruned: string; ad: string; ok: string };
+      assert.deepEqual(JSON.parse(value.pruned), { keep: 3 }, "the json-prune scriptlet removed the ad fields");
+      assert.equal(value.ad, "none", "the cosmetic rule hid the ad element");
+      assert.notEqual(value.ok, "none", "the cosmetic rule only hid its selector");
+      t.diagnostic("filtered page: " + reported);
+    } finally {
+      app.quit();
+      await delay(1000);
+      if (app.child !== null && app.child.exitCode === null) app.child.kill("SIGKILL");
+      page.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it.skip("keeps a pop-up's opener through attach", { timeout: 180000 }, async (t) => {
     const userDataDir = mkdtempSync(join(tmpdir(), "carlos-shell-popup-"));
     const requests: string[] = [];

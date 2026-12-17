@@ -111,7 +111,7 @@ class BrowserFrame extends View.props({
   active: T.boolean({ defaultValue: false }),
   outside: T.boolean({ defaultValue: false }),
   sites: /** @type {import("@lightstart/light/types").TypeDefinition<Installed[]>} */ (T.array({ defaultValue: [] })),
-  isBlocked: /** @type {import("@lightstart/light/types").TypeDefinition<(host: string) => boolean>} */ (T.function({ defaultValue: () => false })),
+  isBlocked: /** @type {import("@lightstart/light/types").TypeDefinition<(host: string, url?: string, type?: string, pageHost?: string) => boolean>} */ (T.function({ defaultValue: () => false })),
 }) {
   /** @type {FrameElement | null} */
   _installed = null;
@@ -164,8 +164,10 @@ class BrowserFrame extends View.props({
         if (typeof value !== "object" || value === null) return;
         const request = /** @type {Record<string, unknown>} */ (value);
         if (request.type === "main-frame") return;
-        const host = hostOf(typeof request.url === "string" ? request.url : "");
-        if (host.length === 0 || !this.isBlocked(host)) return;
+        const url = typeof request.url === "string" ? request.url : "";
+        const type = typeof request.type === "string" ? request.type : "";
+        const host = hostOf(url);
+        if (host.length === 0 || !this.isBlocked(host, url, type, hostOf((this.tab ?? tab).url))) return;
         if (typeof ev.preventDefault === "function") /** @type {() => void} */ (ev.preventDefault)();
         this.$emit("carlos-browser-frame", { type: "blocked", id: tab.id, host });
       });
@@ -192,7 +194,7 @@ class BrowserFrame extends View.props({
         runAt: "document-start",
         allFrames: true,
         matchAboutBlank: true,
-      }, ...fieldScripts(tab.token), ...accessScripts(tab.token), ...pullScripts(tab.token), ...noMenuScripts()]);
+      }, ...fieldScripts(tab.token), ...accessScripts(tab.token), ...pullScripts(tab.token), ...noMenuScripts(), ...browser.cosmeticScripts()]);
       Promise.resolve(added).catch((error) => this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) }));
     } catch (error) {
       this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) });

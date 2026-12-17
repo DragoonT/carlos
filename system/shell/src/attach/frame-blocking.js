@@ -10,7 +10,7 @@ import { hostOf } from "../lib/browser.js";
 
 /**
  * @param {FrameElement} frame
- * @param {(host: string) => boolean} isBlocked
+ * @param {(host: string, url: string, type: string) => boolean} isBlocked
  * @param {(host: string) => void} blocked
  * @returns {boolean} whether the frame has a request interceptor
  */
@@ -27,8 +27,10 @@ export const attachFrameBlocking = (frame, isBlocked, blocked) => {
       if (typeof value !== "object" || value === null) return;
       const request = /** @type {Record<string, unknown>} */ (value);
       if (request.type === "main-frame") return;
-      const host = hostOf(typeof request.url === "string" ? request.url : "");
-      if (host.length === 0 || !isBlocked(host)) return;
+      const url = typeof request.url === "string" ? request.url : "";
+      const type = typeof request.type === "string" ? request.type : "";
+      const host = hostOf(url);
+      if (host.length === 0 || !isBlocked(host, url, type)) return;
       if (typeof ev.preventDefault === "function") /** @type {() => void} */ (ev.preventDefault)();
       if (told.has(host)) return;
       told.add(host);

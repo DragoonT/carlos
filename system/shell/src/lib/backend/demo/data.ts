@@ -124,6 +124,8 @@ const loadDemo = async (options: DemoLoadOptions = {}): Promise<{ handlers: Map<
   handlers.set("setAccountPin", () => Promise.resolve({ state: "working", message: "", at: Date.now() }));
   handlers.set("cameraUrl", () => Promise.resolve(""));
   handlers.set("blocklist", () => Promise.resolve(""));
+  handlers.set("filters", () => Promise.resolve(""));
+  handlers.set("setPageScripts", () => Promise.resolve(true));
   handlers.set("setNotifyHosts", () => Promise.resolve(true));
   handlers.set("insertText", () => Promise.resolve(undefined));
   handlers.set("pressKey", () => Promise.resolve(undefined));

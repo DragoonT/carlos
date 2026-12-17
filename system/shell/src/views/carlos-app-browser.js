@@ -379,7 +379,7 @@ class BrowserApp extends View {
               @reader-close=${() => browser.closeReader()}></carlos-browser-reader>`;
           })()}
           <carlos-browser-frames .tabs=${tabs} .activeId=${browser.activeId.value} .reloadTick=${browser.reloadTick.value}
-            .sites=${installed} .isBlocked=${(/** @type {string} */ host) => browser.isBlocked(host)}
+            .sites=${installed} .isBlocked=${(/** @type {string} */ host, /** @type {string | undefined} */ url, /** @type {string | undefined} */ type, /** @type {string | undefined} */ pageHost) => browser.isBlocked(host, url, type, pageHost)}
             @carlos-browser-frames=${(/** @type {CustomEvent<FramesEvent>} */ event) => this._onFrames(event.detail)}></carlos-browser-frames>
           ${phone
             ? html`<div class="pull-overlay"><lc-pull-indicator variant="line" .pull=${browser.pull.value} ?refreshing=${browser.pullRefreshing.value}></lc-pull-indicator></div>`

@@ -13,6 +13,7 @@ import system from "./system.js";
 import { backend } from "../lib/backend/index.js";
 import { resolveAddress } from "../lib/address.js";
 import { WEB_PARTITION, clampZoom, hostForTab, hostOf, isBlockedHost, parseBlocklist, parseUnread, privatePartition, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
+import { compileScriptlets, cosmeticScripts, emptyFilters, networkBlocked, parseFilters } from "../lib/filters.js";
 import { sentLogin } from "../lib/frame.js";
 import { PULL_THRESHOLD, pullBand, pullLine } from "../lib/pull.js";
 import library from "./library.js";
@@ -158,6 +159,8 @@ class Browser extends Controller {
   _titleListeners = new Set();
   /** @type {ReadonlySet<string>} */
   _blockedHosts = new Set();
+  /** @type {import("../lib/filters.js").Filters} */
+  _filters = emptyFilters();
   /** Whether the Privacy switch blocks ads and trackers now; null until it was read. @type {boolean | null} */
   _blocking = null;
   /** @type {Map<string, SiteState>} */
@@ -196,8 +199,12 @@ class Browser extends Controller {
       const on = device.now("privacy")?.blocking !== false;
       if (on === this._blocking) return;
       this._blocking = on;
-      if (on) void this._loadBlocklist();
-      else this._blockedHosts = new Set();
+      if (on) { void this._loadBlocklist(); void this._loadFilters(); }
+      else {
+        this._blockedHosts = new Set();
+        this._filters = emptyFilters();
+        void Promise.resolve(backend().call.setPageScripts([])).catch(() => {});
+      }
     });
     this.$own(() => following.dispose());
     return null;
@@ -284,6 +291,30 @@ class Browser extends Controller {
       this._blockedHosts = parseBlocklist(pieces.join(""));
     } catch {
       this._blockedHosts = new Set();
+    }
+  }
+
+  /** @returns {Promise<void>} */
+  async _loadFilters() {
+    try {
+      const utf8 = new TextEncoder();
+      /** @type {string[]} */
+      const pieces = [];
+      let from = 0;
+      for (;;) {
+        const piece = await backend().call.filters(from);
+        if (typeof piece !== "string" || piece.length === 0) break;
+        pieces.push(piece);
+        from += utf8.encode(piece).length;
+      }
+      this._filters = parseFilters(pieces.join(""));
+      try {
+        await backend().call.setPageScripts(compileScriptlets(this._filters));
+      } catch {
+        // A backend without the method (the demo) still gets the network/cosmetic rules.
+      }
+    } catch {
+      this._filters = emptyFilters();
     }
   }
 
@@ -408,10 +439,28 @@ class Browser extends Controller {
     await preferences.save({ sitePermissions: next });
   }
 
-  /** @param {string} host @returns {boolean} */
-  isBlocked(host) {
+  /**
+   * Whether a request is blocked by the hosts list or the filter list.
+   * @param {string} host
+   * @param {string} [url]
+   * @param {string} [type]
+   * @param {string} [pageHost]
+   * @returns {boolean}
+   */
+  isBlocked(host, url, type, pageHost) {
     if (!this._blocking) return false;
-    return isBlockedHost(host, this._blockedHosts);
+    if (host.length > 0 && isBlockedHost(host, this._blockedHosts)) return true;
+    if (typeof url === "string" && url.length > 0) return networkBlocked(this._filters, url, type ?? "", pageHost ?? "");
+    return false;
+  }
+
+  /**
+   * The cosmetic rules' content scripts for a frame.
+   * @returns {unknown[]}
+   */
+  cosmeticScripts() {
+    if (!this._blocking) return [];
+    return cosmeticScripts(this._filters);
   }
 
   /** @param {string} id @param {string} host */

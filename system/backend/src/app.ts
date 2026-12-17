@@ -18,13 +18,14 @@ import { createIwaServer, type IwaServer } from "./iwa.ts";
 import type { Camera } from "./camera.ts";
 import type { Music } from "./music.ts";
 import { readBlocking } from "./settings.ts";
+import { formMode, readForm } from "../host/form.ts";
 import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts";
 import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
 import { Location } from "./location.ts";
 import { BridgePort, portShim } from "./port.ts";
 import { WebMcp, readFrameTag } from "./webmcp.ts";
 import { defineService, method, type Service } from "../host/service.ts";
-import type { GpuInfo, SystemInfo } from "../contract.ts";
+import type { GpuInfo, PageScript, SystemInfo } from "../contract.ts";
 
 /** One method the page may call. */
 export class Route {
@@ -209,35 +210,62 @@ const pdfBaseName = (title: string): string => {
   return limited.length > 0 ? limited : "page";
 };
 
-/** How many bytes of the blocklist one `blocklist` answer carries at most. */
+/** How many bytes of a list one `blocklist` or `filters` answer carries at most. */
 export const BLOCKLIST_PIECE = 256 * 1024;
+export const FILTERS_PIECE = 256 * 1024;
 
 /**
- * The hosts-format blocklist at `path` from byte `from`, up to the last line's end within
- * BLOCKLIST_PIECE bytes, as text; "" at its end or when it can't be read. The page asks piece by
- * piece and parses the whole (lib/browser.js `parseBlocklist`), so the backend never holds the
+ * A list file at `path` from byte `from`, up to the last line's end within `size` bytes, as text;
+ * "" at its end or when it can't be read. The page asks piece by piece and parses the whole
+ * (lib/browser.js `parseBlocklist`, lib/filters.js `parseFilters`), so the backend never holds the
  * list: as one string per host the image's 80,000 names took some 31 MiB of its heap, and as one
  * answer of the whole 2.4 MB text some 20 MiB, which scriptc's allocator does not give back.
  */
-export const readBlocklistPiece = (path: string, from: number): string => {
+const readListPiece = (path: string, from: number, size: number, label: string): string => {
   if (path.length === 0) return "";
   let fd = -1;
   try {
     fd = openSync(path, "r");
-    const buffer = Buffer.alloc(BLOCKLIST_PIECE);
-    const read = readSync(fd, buffer, 0, BLOCKLIST_PIECE, from);
+    const buffer = Buffer.alloc(size);
+    const read = readSync(fd, buffer, 0, size, from);
     let end = read;
-    if (read === BLOCKLIST_PIECE) {
+    if (read === size) {
       const newline = buffer.lastIndexOf(10, read - 1);
       if (newline >= 0) end = newline + 1;
     }
     return buffer.subarray(0, end).toString("utf8");
   } catch (error) {
-    process.stderr.write("carlos-shell: could not read the blocklist: " + (error instanceof Error ? error.message : String(error)) + "\n");
+    process.stderr.write("carlos-shell: could not read the " + label + ": " + (error instanceof Error ? error.message : String(error)) + "\n");
     return "";
   } finally {
     if (fd >= 0) closeSync(fd);
   }
+};
+
+export const readBlocklistPiece = (path: string, from: number): string => readListPiece(path, from, BLOCKLIST_PIECE, "blocklist");
+
+/** A piece of the image's filter list (EasyList/uBO-style subset), read like the blocklist. */
+export const readFiltersPiece = (path: string, from: number): string => readListPiece(path, from, FILTERS_PIECE, "filters");
+
+/** The most scripts the page may give the frames, and the most bytes each may carry. */
+const PAGE_SCRIPTS_MAX = 128;
+const PAGE_SCRIPT_CODE_MAX = 256 * 1024;
+
+/**
+ * One script for `Page.addScriptToEvaluateOnNewDocument`: a page scriptlet runs in the page's main
+ * world before its own scripts only on the hosts whose filter rule named it. The code is placed
+ * directly in the wrapper, never through eval, so a site's CSP does not stop it.
+ * @param scripts
+ */
+export const pageScriptsSource = (scripts: readonly PageScript[]): string => {
+  if (scripts.length === 0) return "";
+  const blocks: string[] = [];
+  for (const script of scripts) {
+    const domains = script.domains.length > 0 ? script.domains : ["*"];
+    const tests = domains.map((domain) => domain === "*" ? "true" : "(host === " + JSON.stringify(domain) + " || host.endsWith(" + JSON.stringify("." + domain) + "))");
+    blocks.push("  if (" + tests.join(" || ") + ") {\n    try {\n" + script.code + "\n    } catch (error) {}\n  }");
+  }
+  return "(() => {\n  const host = (location.hostname || \"\").toLowerCase();\n" + blocks.join("\n") + "\n})();";
 };
 
 /** One download the backend is tracking, keyed by DevTools' guid. */
@@ -261,6 +289,8 @@ export interface ChromiumAppOptions {
   home?: string;
   /** A hosts-format list of ad and tracker hosts; without one nothing is blocked. */
   blocklist?: string;
+  /** An EasyList/uBO-style filter list: network, cosmetic and scriptlet rules; without one none. */
+  filters?: string;
   /** Where blocking on or off is kept; the blocklist is empty while it is off. */
   settings?: string;
   /** Install the shell as an Isolated Web App and trust its isolated-app origin. */
@@ -269,6 +299,8 @@ export interface ChromiumAppOptions {
   iwaPort?: number;
   /** Leave the window as the compositor places it: the phone's sway lays it out itself (platforms/phone/session.sh), and a fullscreen request makes Chromium show its "press to exit full screen" notice. */
   windowed?: boolean;
+  /** Whether sites get a phone's mobile Chrome identity; default: whether the machine is a phone (host/form.ts). */
+  mobile?: boolean;
   /** The camera the Camera app's page watches through the IWA server; none: no camera. */
   camera?: Camera;
   /** The music whose tracks the page streams from the IWA server; none: no music. */
@@ -300,6 +332,32 @@ export const fallbackMetadata = (userAgent: string): Record<string, unknown> => 
     model: "",
     mobile: false,
     wow64: false,
+  };
+};
+
+/**
+ * The mobile Chrome identity a phone's frames present: Android Chrome's reduced user agent and
+ * client hints, with the browser's own Chrome version. Sites that serve a desktop layout to Linux
+ * Chrome (YouTube is one) then serve their phone layout, which fits a phone's width.
+ * @param userAgent the browser's own user agent
+ */
+export const mobileIdentity = (userAgent: string): { userAgent: string; metadata: Record<string, unknown> } => {
+  const match = /Chrome\/([0-9]+)\.([0-9.]+)/.exec(userAgent);
+  const major = match !== null ? match[1] : "0";
+  const full = match !== null ? match[1] + "." + match[2] : "0.0.0.0";
+  return {
+    userAgent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + full + " Mobile Safari/537.36",
+    metadata: {
+      brands: [{ brand: "Chromium", version: major }, { brand: "Not_A Brand", version: "24" }],
+      fullVersionList: [{ brand: "Chromium", version: full }, { brand: "Not_A Brand", version: "24.0.0.0" }],
+      platform: "Android",
+      platformVersion: "15.0.0",
+      architecture: "arm",
+      bitness: "64",
+      model: "K",
+      mobile: true,
+      wow64: false,
+    },
   };
 };
 
@@ -495,6 +553,8 @@ export class ChromiumApp {
   music: Music | undefined;
   windowed: boolean;
   iwaServer: IwaServer | null;
+  /** Whether sites get a phone's mobile Chrome identity. */
+  mobile: boolean;
   /** The browser's own user agent and the shell page's client hints, without the ControlledFrame brand. */
   userAgent: string;
   userAgentMetadata: Record<string, unknown> | null;
@@ -545,6 +605,12 @@ export class ChromiumApp {
   downloadReserved: Set<string>;
   /** The hosts-format blocklist the page blocks from; "" for none. */
   blocklistPath: string;
+  /** The filter list the page reads for network, cosmetic and scriptlet rules; "" for none. */
+  filtersPath: string;
+  /** Main-world scriptlets the page asked for, by page host; installed into each frame before its first document. */
+  pageScripts: PageScript[];
+  /** The script identifier installed in each frame session, so an update replaces it. */
+  pageScriptIds: Map<string, string>;
   /** The hosts of the pinned sites whose notifications are caught; set by the page at startup. */
   notifyHosts: string[];
   /** The settings file that says whether blocking is on. */
@@ -566,6 +632,13 @@ export class ChromiumApp {
     this.camera = options.camera;
     this.music = options.music;
     this.windowed = options.windowed === true;
+    this.mobile = options.mobile ?? (formMode(readForm((path) => {
+      try {
+        return readFileSync(path, "utf8");
+      } catch {
+        return "";
+      }
+    })) === "phone");
     this.iwaServer = null;
     this.userAgent = "";
     this.userAgentMetadata = null;
@@ -612,6 +685,9 @@ export class ChromiumApp {
     this.downloads = new Map();
     this.downloadReserved = new Set();
     this.blocklistPath = options.blocklist ?? "";
+    this.filtersPath = options.filters ?? "";
+    this.pageScripts = [];
+    this.pageScriptIds = new Map();
     this.notifyHosts = [];
     this.settingsPath = options.settings ?? argValue("--settings") ?? "/var/lib/carlos/settings.json";
     this.blocking = () => readBlocking(this.settingsPath);
@@ -762,6 +838,7 @@ export class ChromiumApp {
     this.ready = false;
     this.trusted.clear();
     this.webviewSessions.clear();
+    this.pageScriptIds.clear();
     this.deniedContexts.clear();
     this.hints = null;
     this.userAgentMetadata = null;
@@ -1000,7 +1077,8 @@ export class ChromiumApp {
     await startupSend(cdp, "Runtime.enable", {}, sessionId);
     // Copy the hints a real top-level page reports, while the shell's page is still the target
     // in front: its hints have no ControlledFrame brand. Frames attaching meanwhile wait on it.
-    this.hints = this.readClientHints(cdp, sessionId).then((metadata) => {
+    // A phone's frames keep the mobile identity built in `identity`.
+    this.hints = this.mobile ? Promise.resolve() : this.readClientHints(cdp, sessionId).then((metadata) => {
       if (metadata !== null) this.userAgentMetadata = metadata;
     });
     await startupSend(cdp, "Runtime.addBinding", { name: "__desktopSend" }, sessionId);
@@ -1253,10 +1331,17 @@ export class ChromiumApp {
     throw new Error("Chromium did not install or open the shell IWA");
   }
 
-  /** Remember the browser's own user agent; the hints come from the shell page. */
+  /** Remember the browser's own user agent; the hints come from the shell page, or are mobile on a phone. */
   identity(version: Record<string, unknown>): void {
     const userAgent = version["userAgent"];
-    this.userAgent = typeof userAgent === "string" ? userAgent : "";
+    const own = typeof userAgent === "string" ? userAgent : "";
+    if (this.mobile) {
+      const identity = mobileIdentity(own);
+      this.userAgent = identity.userAgent;
+      this.userAgentMetadata = identity.metadata;
+      return;
+    }
+    this.userAgent = own;
   }
 
   /** @param text */
@@ -1544,6 +1629,7 @@ export class ChromiumApp {
       const id = params["sessionId"];
       if (typeof id !== "string") return;
       this.webviewSessions.delete(id);
+      this.pageScriptIds.delete(id);
       this.webmcp.detach(id);
     });
     await startupSend(cdp, "Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
@@ -1596,6 +1682,13 @@ export class ChromiumApp {
           await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: accessShim() }, id);
         } catch (error) {
           process.stderr.write("carlos-shell: a frame's permissions could not be watched: " + (error instanceof Error ? error.message : String(error)) + "\n");
+        }
+        // The page's filter scriptlets (YouTube's ad prune and the like) run in the main world at
+        // document start, before the site's own scripts read the player response.
+        try {
+          await this.installPageScript(cdp, id);
+        } catch (error) {
+          process.stderr.write("carlos-shell: a frame's page scripts could not be installed: " + (error instanceof Error ? error.message : String(error)) + "\n");
         }
       }
       try {
@@ -1675,6 +1768,58 @@ export class ChromiumApp {
     for (const id of this.webviewSessions) {
       cdp.send("Runtime.addBinding", { name: NOTIFY_BINDING }, id).catch(() => undefined);
       cdp.send("Runtime.evaluate", { expression: notificationShim(next) }, id).catch(() => undefined);
+    }
+  }
+
+  /** Install the page's scriptlets into one frame session, replacing the previous script if any. */
+  private async installPageScript(cdp: Cdp, id: string): Promise<void> {
+    const previous = this.pageScriptIds.get(id);
+    if (previous !== undefined) {
+      this.pageScriptIds.delete(id);
+      try {
+        await cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: previous }, id);
+      } catch {
+        // The session may have gone; a new one starts with no script.
+      }
+    }
+    const source = pageScriptsSource(this.pageScripts);
+    if (source.length === 0) return;
+    const result = await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source }, id);
+    const identifier = result["identifier"];
+    if (typeof identifier === "string") this.pageScriptIds.set(id, identifier);
+  }
+
+  /** Keep the page's scriptlets; frames attached from now on get them before their first document. */
+  setPageScripts(raw: unknown): void {
+    const list: PageScript[] = [];
+    if (Array.isArray(raw)) {
+      for (const entry of raw) {
+        if (typeof entry !== "object" || entry === null || Array.isArray(entry)) continue;
+        const record = entry as Record<string, unknown>;
+        const domains: string[] = [];
+        if (Array.isArray(record["domains"])) {
+          for (const value of record["domains"]) {
+            if (typeof value !== "string" || value.length === 0) continue;
+            const domain = value.toLowerCase().trim();
+            if (domain.length === 0 || domain.length > 253) continue;
+            if (!domains.includes(domain)) domains.push(domain);
+          }
+        }
+        const code = typeof record["code"] === "string" ? record["code"] : "";
+        if (code.length === 0 || code.length > PAGE_SCRIPT_CODE_MAX) continue;
+        if (list.length >= PAGE_SCRIPTS_MAX) break;
+        list.push({ domains, code });
+      }
+    }
+    this.pageScripts = list;
+    const cdp = this.cdp;
+    if (cdp === null) return;
+    for (const id of this.webviewSessions) {
+      void this.installPageScript(cdp, id).then(() => {
+        const source = pageScriptsSource(this.pageScripts);
+        if (source.length === 0) return;
+        return cdp.send("Runtime.evaluate", { expression: source }, id);
+      }).catch(() => undefined);
     }
   }
 
@@ -1772,6 +1917,14 @@ export const shellService = (app: ChromiumApp): Service =>
       method("blocklist", ["number"], (args) => {
         const from = Math.max(0, Math.floor(args.num(0)));
         return Promise.resolve(app.blocking() ? readBlocklistPiece(app.blocklistPath, from) : "");
+      }),
+      method("filters", ["number"], (args) => {
+        const from = Math.max(0, Math.floor(args.num(0)));
+        return Promise.resolve(app.blocking() ? readFiltersPiece(app.filtersPath, from) : "");
+      }),
+      method("setPageScripts", ["value"], (args) => {
+        app.setPageScripts(args.value(0));
+        return Promise.resolve(true);
       }),
       method("locationInUse", ["boolean"], (args) => app.locationInUse(args.bool(0))),
       method("locateOnce", ["number"], (args) => app.locateOnce(args.num(0))),

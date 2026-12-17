@@ -19,6 +19,10 @@ export interface Api {
    * back empty, then parses the whole. "" from 0 means none (or blocking off).
    */
   blocklist(from: number): string;
+  /** A piece of the image's filter list (EasyList/uBO-style), read like the blocklist. */
+  filters(from: number): string;
+  /** The page's scriptlets for controlled frames' main world, by page host. */
+  setPageScripts(scripts: PageScript[]): boolean;
   /** The hosts of the sites the person pinned on Start, whose notifications the shell catches. */
   setNotifyHosts(hosts: string[]): boolean;
   /**
@@ -958,6 +962,12 @@ export interface AdapterCode {
   css: string;
   js: string;
   runAt: "document-idle" | "document-start";
+}
+
+/** One main-world page script (a filtered scriptlet) that runs on `domains` (or all pages when "*"). */
+export interface PageScript {
+  domains: string[];
+  code: string;
 }
 
 export interface Catalogue {

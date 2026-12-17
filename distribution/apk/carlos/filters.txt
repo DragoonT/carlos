@@ -1,0 +1,30 @@
+! carlOS content filters, a small EasyList/uBO-compatible subset.
+! Network rules cancel requests (||host^, paths, @@ exceptions and a few $ options).
+! Cosmetic rules hide elements (domain##selector); +js(...) scriptlets run before the page.
+! Updated with carlOS; the hosts list (blocklist.hosts) still blocks whole hosts.
+
+! YouTube: sponsored cards, shelves and masthead ads
+youtube.com##ytd-ad-slot-renderer
+youtube.com##ytd-in-feed-ad-layout-renderer
+youtube.com##ytd-display-ad-renderer
+youtube.com##ytd-promoted-sparkles-web-renderer
+youtube.com##ytd-promoted-video-renderer
+youtube.com##ytd-compact-promoted-video-renderer
+youtube.com##ytd-banner-promo-renderer
+youtube.com##ytd-statement-banner-renderer
+youtube.com##ytd-brand-video-shelf-renderer
+youtube.com##ytd-merch-shelf-renderer.ad-slot
+youtube.com##ytm-promoted-video-renderer
+youtube.com##ytm-companion-ad-renderer
+youtube.com##ytm-ad-slot-renderer
+youtube.com##ytm-promoted-sparkles-web-renderer
+youtube.com##ytm-brand-video-shelf-renderer
+youtube.com##ytm-companion-slot
+youtube.com##.video-ads
+youtube.com##.ytp-ad-module
+youtube.com##.ytp-ad-overlay-slot
+youtube.com##.ytp-ad-player-overlay
+youtube.com##.ytp-ad-image-overlay
+
+! YouTube: strip the ad placements from the player response before the player reads them
+youtube.com##+js(json-prune, adPlacements playerAds adSlots adBreakHeartbeatParams playerResponse.adPlacements playerResponse.playerAds)

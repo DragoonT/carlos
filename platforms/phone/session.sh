@@ -477,6 +477,10 @@ blocklist=""
 for list in "$prefix/share/carlos/blocklist.hosts" /usr/share/carlos/blocklist.hosts; do
   if [ -f "$list" ]; then blocklist="--blocklist $list"; break; fi
 done
+filters=""
+for list in "$prefix/share/carlos/filters.txt" /usr/share/carlos/filters.txt; do
+  if [ -f "$list" ]; then filters="--filters $list"; break; fi
+done
 # Prefer the built-in panel's DSI connector: its name (not always DSI-1) and first mode come from
 # /sys/class/drm. Scale it so the logical screen is 540 pixels wide: Chromium will not make an
 # installed app's window narrower than 500, so the shell gets 540 and zooms its page back to the
@@ -711,7 +715,7 @@ exec "$session_start"
 # --disable-pinch: a two-finger pinch must not rescale the shell or the frames inside it. The
 # viewport meta cannot do it (desktop Chromium ignores it; checked on the phone), and the shell
 # sets its own scale (size.js; the Browser's own zoom controls).
-exec ${safe_env}$runner $prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --user-data-dir $state/profile --home $home --downloads $home/Downloads --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light $blocklist --terminal-socket $terminal_socket --windowed -- --ozone-platform=wayland --no-startup-window --disable-pinch --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera $extra
+exec ${safe_env}$runner $prefix/bin/carlos-shell --launcher $prefix/bin/chromium-launch --chromium /usr/lib/chromium/chromium --user-data-dir $state/profile --home $home --downloads $home/Downloads --web $prefix/share/carlos-shell/web --light $prefix/share/carlos-shell/light $blocklist $filters --terminal-socket $terminal_socket --windowed -- --ozone-platform=wayland --no-startup-window --disable-pinch --password-store=basic --enable-features=OverlayScrollbar --enable-features=WebRtcPipeWireCamera $extra
 CONF
 # Settings of the system's own for sway, from packages (carlos-phone-screen: a phone's screen in a
 # virtual machine); only the files that exist, so sway never reports a missing one.

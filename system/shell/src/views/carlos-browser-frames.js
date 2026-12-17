@@ -53,7 +53,7 @@ class BrowserFrames extends View.props({
   activeId: T.string({ defaultValue: "" }),
   reloadTick: T.number({ defaultValue: 0 }),
   sites: /** @type {import("@lightstart/light/types").TypeDefinition<Installed[]>} */ (T.array({ defaultValue: [] })),
-  isBlocked: /** @type {import("@lightstart/light/types").TypeDefinition<(host: string) => boolean>} */ (T.function({ defaultValue: () => false })),
+  isBlocked: /** @type {import("@lightstart/light/types").TypeDefinition<(host: string, url?: string, type?: string, pageHost?: string) => boolean>} */ (T.function({ defaultValue: () => false })),
 }) {
   _reloadTick = 0;
   /** @type {Map<string, number>} */

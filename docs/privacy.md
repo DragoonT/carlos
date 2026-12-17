@@ -314,12 +314,15 @@ accounts.google.com about that sign-in again.
 
 carlOS has a blocking engine. Browser tabs, and installed sites and PWAs, check each request's host
 against a hosts-format list and cancel a request whose host, or a parent domain of it, is on the
-list. Settings › Privacy has the switch, and the list's size is shown from the same file.
+list. A filter list (`/usr/share/carlos/filters.txt`) adds network rules for URLs and paths,
+cosmetic CSS rules that hide elements, and scriptlets that run in the page's own world before its
+scripts (for example, pruning YouTube's ad fields from its player response). Settings › Privacy has
+the switch, and the hosts list's size is shown from the same file.
 
-The list is StevenBlack's unified hosts list, pinned to one release in the `carlos` package
-(`distribution/apk/carlos/APKBUILD`, `/usr/share/carlos/blocklist.hosts`) and updated with carlOS;
-`platforms/phone/session.sh` passes it to the backend. Without the file nothing is blocked, and Settings ›
-Privacy shows 0 hosts.
+The hosts list is StevenBlack's unified hosts list, pinned to one release in the `carlos` package
+(`distribution/apk/carlos/APKBUILD`, `/usr/share/carlos/blocklist.hosts`), updated with carlOS;
+`platforms/phone/session.sh` passes it and the filter list (`--blocklist`, `--filters`) to the
+backend. Without the files nothing is blocked, and Settings › Privacy shows 0 hosts.
 
 ## Permissions
 

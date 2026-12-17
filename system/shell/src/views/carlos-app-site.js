@@ -8,7 +8,7 @@ import windows from "../controllers/windows.js";
 import journal from "../controllers/journal.js";
 import keyboard from "../controllers/keyboard.js";
 import passwords from "../controllers/passwords.js";
-import { opensInFrame } from "../lib/browser.js";
+import { hostOf, opensInFrame } from "../lib/browser.js";
 import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom, sentLogin } from "../lib/frame.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
@@ -135,12 +135,12 @@ class AppSite extends View {
   async _mount(frame, record) {
     if (this._mounted.has(frame)) return;
     this._mounted.add(frame);
-    attachFrameBlocking(frame, (host) => browser.isBlocked(host), (host) => { this._log("info", "blocked " + host); browser.blockRequest("", host); });
+    attachFrameBlocking(frame, (host, url, type) => browser.isBlocked(host, url, type, hostOf(record.entry)), (host) => { this._log("info", "blocked " + host); browser.blockRequest("", host); });
     try {
       const adapter = await apps.adapterOf(record.id);
       this._access(frame, record, originOfUrl(record.entry));
       if (typeof frame.addContentScripts === "function") {
-        const scripts = [...adapterScripts(record.entry, adapter), ...fieldScripts(this._fieldToken(frame)), ...accessScripts(this._fieldToken(frame)), ...noMenuScripts()];
+        const scripts = [...adapterScripts(record.entry, adapter), ...fieldScripts(this._fieldToken(frame)), ...accessScripts(this._fieldToken(frame)), ...noMenuScripts(), ...browser.cosmeticScripts()];
         if (scripts.length > 0) await Promise.resolve(frame.addContentScripts(scripts)).catch((error) => this._log("warn", "could not install the adapter: " + String(error)));
       }
       resetZoom(/** @type {import("../lib/frame.js").FrameElement} */ (frame));

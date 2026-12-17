@@ -316,11 +316,15 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   Start fill in order.
 - **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): web
   permissions through the broker (below), new windows opened in the Browser, trackers blocked in
-  installed sites as in Browser tabs (`src/attach/frame-blocking.js`, the same list and switch);
-  uninstalling an app clears its own partition (`persist:app-<id>`, through a frame briefly made in
-  it, `clearPartition` in `src/app.ts`). The backend pauses
-  every controlled frame as it starts and gives it Chrome's identity (user agent and client hints)
-  before its first request. The frame's field script reports each focused field's login role and,
+  installed sites as in Browser tabs (`src/attach/frame-blocking.js`, the same list and switch;
+  the hosts list and the filter list of `src/lib/filters.js`: network rules in the request
+  interceptor, cosmetic CSS as content scripts, and scriptlets installed in the frame's main world
+  by the backend before its first document); uninstalling an app clears its own partition
+  (`persist:app-<id>`, through a frame briefly made in it, `clearPartition` in `src/app.ts`). The
+  backend pauses every controlled frame as it starts and gives it Chrome's identity (user agent
+  and client hints) before its first request; on a phone the frames present Android Chrome's
+  mobile identity, so sites such as YouTube serve their phone layout instead of a desktop one
+  squeezed into the screen. The frame's field script reports each focused field's login role and,
   when a form sends a password, the sent login with the frame's real origin; those lines are handed
   to the passwords controller and never logged.
 - **Language**: every word the shell draws goes through Light's i18n (`t("<area>.<key>")`), with a
