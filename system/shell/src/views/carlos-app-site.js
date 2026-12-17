@@ -15,6 +15,7 @@ import { attachFrameAccess } from "../attach/frame-access.js";
 import { attachFrame, frameGo, frameTarget, hasControlledFrame, markFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
 import { commitRoute, followRoute, hasAddress, homeWindow, wakeAddress } from "../attach/app-route.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
+import { applyFrameIdentity } from "../attach/identity.js";
 import tools from "../controllers/tools.js";
 import { tagOf } from "../lib/frame-tag.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
@@ -147,6 +148,7 @@ class AppSite extends View {
     } catch (error) {
       this._log("warn", "could not read the adapter: " + String(error));
     }
+    await applyFrameIdentity(frame, hostOf(record.entry));
     if (frame.isConnected && !frame.hasAttribute("src")) frame.setAttribute("src", wakeAddress(record.entry, windows.list.peek().find((entry) => entry.id === windowId(record.id))?.route ?? null));
   }
 

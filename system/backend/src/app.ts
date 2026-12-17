@@ -25,7 +25,7 @@ import { Location } from "./location.ts";
 import { BridgePort, portShim } from "./port.ts";
 import { WebMcp, readFrameTag } from "./webmcp.ts";
 import { defineService, method, type Service } from "../host/service.ts";
-import type { GpuInfo, PageScript, SystemInfo } from "../contract.ts";
+import type { FrameIdentities, FrameIdentity, GpuInfo, PageScript, SystemInfo } from "../contract.ts";
 
 /** One method the page may call. */
 export class Route {
@@ -611,6 +611,8 @@ export class ChromiumApp {
   pageScripts: PageScript[];
   /** The script identifier installed in each frame session, so an update replaces it. */
   pageScriptIds: Map<string, string>;
+  /** A shell frame marker to the webview session carrying it, so the page can set that frame's identity. */
+  frameSessions: Map<string, string>;
   /** The hosts of the pinned sites whose notifications are caught; set by the page at startup. */
   notifyHosts: string[];
   /** The settings file that says whether blocking is on. */
@@ -688,6 +690,7 @@ export class ChromiumApp {
     this.filtersPath = options.filters ?? "";
     this.pageScripts = [];
     this.pageScriptIds = new Map();
+    this.frameSessions = new Map();
     this.notifyHosts = [];
     this.settingsPath = options.settings ?? argValue("--settings") ?? "/var/lib/carlos/settings.json";
     this.blocking = () => readBlocking(this.settingsPath);
@@ -839,6 +842,7 @@ export class ChromiumApp {
     this.trusted.clear();
     this.webviewSessions.clear();
     this.pageScriptIds.clear();
+    this.frameSessions.clear();
     this.deniedContexts.clear();
     this.hints = null;
     this.userAgentMetadata = null;
@@ -1076,9 +1080,9 @@ export class ChromiumApp {
     if (frameId !== null) this.mainFrameId = frameId;
     await startupSend(cdp, "Runtime.enable", {}, sessionId);
     // Copy the hints a real top-level page reports, while the shell's page is still the target
-    // in front: its hints have no ControlledFrame brand. Frames attaching meanwhile wait on it.
-    // A phone's frames keep the mobile identity built in `identity`.
-    this.hints = this.mobile ? Promise.resolve() : this.readClientHints(cdp, sessionId).then((metadata) => {
+    // in front: its hints have no ControlledFrame brand. Frames get the identity at attach and the
+    // page may change it per site before navigating.
+    this.hints = this.readClientHints(cdp, sessionId).then((metadata) => {
       if (metadata !== null) this.userAgentMetadata = metadata;
     });
     await startupSend(cdp, "Runtime.addBinding", { name: "__desktopSend" }, sessionId);
@@ -1331,17 +1335,54 @@ export class ChromiumApp {
     throw new Error("Chromium did not install or open the shell IWA");
   }
 
-  /** Remember the browser's own user agent; the hints come from the shell page, or are mobile on a phone. */
+  /** Remember the browser's own user agent; the hints come from the shell page. */
   identity(version: Record<string, unknown>): void {
     const userAgent = version["userAgent"];
-    const own = typeof userAgent === "string" ? userAgent : "";
-    if (this.mobile) {
-      const identity = mobileIdentity(own);
-      this.userAgent = identity.userAgent;
-      this.userAgentMetadata = identity.metadata;
-      return;
+    this.userAgent = typeof userAgent === "string" ? userAgent : "";
+  }
+
+  /** The identity for one mode: the browser's own Chrome on desktop, Android Chrome on a phone. */
+  private async identityOf(mode: "mobile" | "desktop"): Promise<FrameIdentity> {
+    if (mode === "mobile") return mobileIdentity(this.userAgent);
+    return { userAgent: this.userAgent, metadata: await this.awaitHints() };
+  }
+
+  /** The identities a controlled frame can present, and the machine's default. */
+  async frameIdentities(): Promise<FrameIdentities> {
+    return {
+      default: this.mobile ? "mobile" : "desktop",
+      desktop: await this.identityOf("desktop"),
+      mobile: await this.identityOf("mobile"),
+    };
+  }
+
+  /**
+   * Set one framed page's identity before the shell navigates it, by the shell's marker on its
+   * frame document. A site or installed app can ask for desktop Chrome on a phone (WhatsApp Web)
+   * while the rest of the machine keeps the mobile identity.
+   */
+  async setFrameAgent(tag: string, mode: string): Promise<boolean> {
+    const cdp = this.cdp;
+    if (cdp === null || tag.length === 0 || (mode !== "mobile" && mode !== "desktop")) return false;
+    let session = this.frameSessions.get(tag);
+    if (session === undefined || !this.webviewSessions.has(session)) {
+      session = undefined;
+      for (const id of this.webviewSessions) {
+        if ((await readFrameTag(cdp, id)) === tag) {
+          session = id;
+          break;
+        }
+      }
+      if (session === undefined) return false;
+      this.frameSessions.set(tag, session);
     }
-    this.userAgent = own;
+    try {
+      const identity = await this.identityOf(mode);
+      await cdp.send("Emulation.setUserAgentOverride", { userAgent: identity.userAgent, userAgentMetadata: identity.metadata }, session);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** @param text */
@@ -1630,6 +1671,7 @@ export class ChromiumApp {
       if (typeof id !== "string") return;
       this.webviewSessions.delete(id);
       this.pageScriptIds.delete(id);
+      for (const [tag, session] of this.frameSessions) if (session === id) this.frameSessions.delete(tag);
       this.webmcp.detach(id);
     });
     await startupSend(cdp, "Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
@@ -1692,9 +1734,9 @@ export class ChromiumApp {
         }
       }
       try {
-        const metadata = await this.awaitHints();
+        const identity = await this.identityOf(this.mobile ? "mobile" : "desktop");
         if (controlled) {
-          await cdp.send("Emulation.setUserAgentOverride", { userAgent: this.userAgent, userAgentMetadata: metadata }, id);
+          await cdp.send("Emulation.setUserAgentOverride", { userAgent: identity.userAgent, userAgentMetadata: identity.metadata }, id);
         }
       } finally {
         await cdp.send("Runtime.runIfWaitingForDebugger", {}, id);
@@ -1926,6 +1968,8 @@ export const shellService = (app: ChromiumApp): Service =>
         app.setPageScripts(args.value(0));
         return Promise.resolve(true);
       }),
+      method("frameIdentities", [], () => app.frameIdentities()),
+      method("setFrameAgent", ["string", "string"], (args) => app.setFrameAgent(args.str(0), args.str(1))),
       method("locationInUse", ["boolean"], (args) => app.locationInUse(args.bool(0))),
       method("locateOnce", ["number"], (args) => app.locateOnce(args.num(0))),
       method("cameraUrl", [], () => {

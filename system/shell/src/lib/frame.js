@@ -12,6 +12,8 @@
  *   reload?: () => void,
  *   addContentScripts?: (scripts: unknown[]) => unknown,
  *   executeScript?: (details: { code: string, allFrames?: boolean }) => unknown,
+ *   setUserAgentOverride?: (userAgent: string, metadata?: Record<string, unknown>) => unknown,
+ *   getUserAgent?: () => string,
  *   canGoBack?: () => boolean | Promise<boolean>,
  *   canGoForward?: () => boolean | Promise<boolean>,
  *   forward?: () => unknown,

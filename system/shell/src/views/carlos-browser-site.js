@@ -10,6 +10,7 @@ import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import { signal } from "@lightstart/light/signals";
 import browser from "../controllers/browser.js";
+import identity from "../controllers/identity.js";
 import permissions from "../controllers/permissions.js";
 import store from "../controllers/store.js";
 import tools from "../controllers/tools.js";
@@ -98,6 +99,22 @@ class BrowserSite extends View.props({
     browser.closeSite();
   }
 
+  /** @param {boolean} desktop */
+  async _setDesktopSite(desktop) {
+    const host = hostOf(this.url);
+    if (host.length === 0) return;
+    await identity.setMode(host, desktop ? "desktop" : "mobile");
+    // Sites that redirected the phone to a /mobile path (WhatsApp Web) need the root again
+    // when asked for their desktop version; anything else reloads in place.
+    let root = "";
+    try {
+      const address = new URL(this.url);
+      if (desktop && /(^|\/)mobile(\/|$)/i.test(address.pathname)) root = address.origin + "/";
+    } catch {}
+    if (root.length > 0) browser.navigate(root);
+    else browser.reload();
+  }
+
   render() {
     if (!this.open) return nothing;
     const host = hostOf(this.url);
@@ -110,6 +127,7 @@ class BrowserSite extends View.props({
     }
     const secure = protocol === "https:";
     const connection = secure ? t("browserSite.private") : protocol === "http:" ? t("browserSite.notPrivate") : "";
+    const desktop = identity.modeFor(host) === "desktop";
     const frontTools = tools.front.value;
     const toolCount = frontTools.length;
     const toolSummary = frontTools.map((tool) => (tool.title.trim().length > 0 ? tool.title.trim() : tool.name)).join(" · ");
@@ -155,6 +173,11 @@ class BrowserSite extends View.props({
             `))}
           </div>`
         : nothing}
+      <lc-list-row class="site-row site-agent-row" label=${t("browserSite.desktopSite")}
+        hint=${desktop ? t("browserSite.desktopSiteHint") : t("browserSite.phoneSiteHint")}>
+        <lc-switch slot="trailing" ?checked=${desktop} aria-label=${t("browserSite.desktopSite")}
+          @change=${(/** @type {CustomEvent<{ checked?: boolean }>} */ event) => void this._setDesktopSite(event.detail?.checked === true)}></lc-switch>
+      </lc-list-row>
       <lc-list-row class="site-row site-permissions-row" label=${t("browserSite.permissions")}
         @select=${() => this._changePermissions()}>
         <button slot="trailing" type="button" class="site-action" @click=${(/** @type {MouseEvent} */ event) => {

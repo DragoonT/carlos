@@ -9,6 +9,7 @@ import { attachFrameAccess } from "../attach/frame-access.js";
 import { accessScripts, fieldScripts, linkScript } from "../lib/frame.js";
 import { pullScripts } from "../lib/pull-script.js";
 import { hostOf } from "../lib/browser.js";
+import { applyFrameIdentity } from "../attach/identity.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
 /** @import { Installed } from "../../../backend/contract.ts" */
@@ -20,6 +21,7 @@ import { hostOf } from "../lib/browser.js";
  *   reload?: () => void,
  *   addContentScripts?: (scripts: unknown[]) => unknown,
  *   executeScript?: (details: { code: string, allFrames?: boolean }) => unknown,
+ *   setUserAgentOverride?: (userAgent: string, metadata?: Record<string, unknown>) => unknown,
  *   request?: { createWebRequestInterceptor?: (options: unknown) => { addEventListener: (name: string, fn: (event: unknown) => void) => void } },
  * }} FrameElement
  */
@@ -117,12 +119,38 @@ class BrowserFrame extends View.props({
   _installed = null;
   /** @type {WeakSet<Element>} */
   _accessed = new WeakSet();
+  /** The tab URL last given to the frame's src, so a load's own URL update does not navigate again. */
+  _lastNav = "";
+  _syncSeq = 0;
 
   updated() {
     const tab = this.tab;
     if (tab === null) return;
     const frame = /** @type {FrameElement | null} */ (this.$("controlledframe"));
-    if (frame !== null) this._install(tab, frame);
+    if (frame !== null) {
+      this._install(tab, frame);
+      void this._sync(tab, frame);
+    }
+  }
+
+  /**
+   * Give the frame its site's identity before navigating it to the tab's URL.
+   * @param {BrowserTab} tab
+   * @param {FrameElement} frame
+   */
+  async _sync(tab, frame) {
+    if (tab.attached || tab.url.length === 0) return;
+    const seq = ++this._syncSeq;
+    const url = tab.url;
+    await applyFrameIdentity(frame, hostOf(url));
+    if (seq !== this._syncSeq || !this.isConnected) return;
+    const current = this.tab;
+    if (current === null || current.id !== tab.id || current.attached || current.url.length === 0) return;
+    const src = typeof frame.getAttribute === "function" ? frame.getAttribute("src") ?? "" : "";
+    if (src === current.url) return;
+    if (src.length > 0 && src !== "about:blank" && !(current.loading && this._lastNav !== current.url)) return;
+    this._lastNav = current.url;
+    if (typeof frame.setAttribute === "function") frame.setAttribute("src", current.url);
   }
 
   /** @param {BrowserTab} tab @param {FrameElement} frame */
@@ -213,7 +241,6 @@ class BrowserFrame extends View.props({
         "data-tab": tab.id,
         partition: tab.partition,
         style,
-        ...src,
         "@loadstart": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadstart", id: tab.id, event }),
         "@loadstop": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "load", id: tab.id, event }),
         "@loadabort": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadabort", id: tab.id, event }),

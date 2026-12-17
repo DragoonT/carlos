@@ -23,6 +23,10 @@ export interface Api {
   filters(from: number): string;
   /** The page's scriptlets for controlled frames' main world, by page host. */
   setPageScripts(scripts: PageScript[]): boolean;
+  /** The Chrome identities frames may present: the machine's default and both phone/desktop variants. */
+  frameIdentities(): FrameIdentities;
+  /** Set a controlled frame's identity (by its shell frame marker) before the shell navigates it. */
+  setFrameAgent(tag: string, mode: "mobile" | "desktop"): boolean;
   /** The hosts of the sites the person pinned on Start, whose notifications the shell catches. */
   setNotifyHosts(hosts: string[]): boolean;
   /**
@@ -968,6 +972,19 @@ export interface AdapterCode {
 export interface PageScript {
   domains: string[];
   code: string;
+}
+
+/** A user agent and its client hints, without the ControlledFrame brand. */
+export interface FrameIdentity {
+  userAgent: string;
+  metadata: Record<string, unknown>;
+}
+
+/** The identities a controlled frame can present; `default` is the machine's own form. */
+export interface FrameIdentities {
+  default: "mobile" | "desktop";
+  desktop: FrameIdentity;
+  mobile: FrameIdentity;
 }
 
 export interface Catalogue {

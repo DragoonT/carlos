@@ -23,6 +23,8 @@ const setting = defineModel("setting", {
   homeOptions: T.object({ defaultValue: {} }),
   /** Browser sites' permissions, by origin: `{ [origin]: { granted: string[], refused: string[] } }`. */
   sitePermissions: T.object({ defaultValue: {} }),
+  /** Per-site Chrome identity overrides, by host: `{ [host]: "mobile" | "desktop" }`. */
+  siteAgents: T.object({ defaultValue: {} }),
   /** carlOS's own features' permissions, by feature id: `{ [feature]: { granted: string[], refused: string[] } }`. */
   systemPermissions: T.object({ defaultValue: {} }),
   /** The keyboard package chosen; "" for carlOS's own, built into the shell. */

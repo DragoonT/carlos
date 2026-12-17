@@ -13,7 +13,8 @@ import { hasControlledFrame } from "../attach/frame.js";
 import tools from "../controllers/tools.js";
 import { tagOf } from "../lib/frame-tag.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
-import { opensInFrame } from "../lib/browser.js";
+import { hostOf, opensInFrame } from "../lib/browser.js";
+import { applyFrameIdentity } from "../attach/identity.js";
 import { META_CODE, hrefOf } from "./carlos-browser-frame.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
@@ -226,9 +227,16 @@ class BrowserFrames extends View.props({
       this._reloadTick = tick;
       const tab = this.tabs.find((entry) => entry.id === this.activeId);
       const frame = tab === undefined ? null : this.frameFor(tab.id);
-      if (tab !== undefined && frame !== null)
-        if (typeof frame.reload === "function") frame.reload();
-        else frame.setAttribute("src", tab.url);
+      if (tab !== undefined && frame !== null) {
+        const go = () => {
+          try {
+            if (typeof frame.reload === "function") frame.reload();
+            else frame.setAttribute("src", tab.url);
+          } catch {}
+        };
+        if (tab.url.length > 0) void applyFrameIdentity(frame, hostOf(tab.url)).then(go);
+        else go();
+      }
     }
     const live = new Set();
     for (const tab of this.tabs) {
