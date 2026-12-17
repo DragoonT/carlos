@@ -48,6 +48,11 @@ test("projects group by name with open tasks before done ones and dropped left o
   assert.equal(groups.flatMap((group) => [...group.open, ...group.done]).some((row) => row.id === "d"), false);
 });
 
+test("a project with no task, or only dropped ones, has no group", () => {
+  const groups = computerProjects(projects, [task({ id: "a", project: "p1" }), task({ id: "b", project: "p2", state: "dropped" })]);
+  assert.deepEqual(groups.map((group) => group.name), ["Work"]);
+});
+
 test("states become short marks and the kind is kept as its label", () => {
   const rows = [
     task({ id: "a", state: "todo" }),

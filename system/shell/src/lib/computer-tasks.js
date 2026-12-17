@@ -73,7 +73,7 @@ export const dueLabel = (due, hasTime) => {
 
 /**
  * Lightcode's projects and tasks as the section draws them: one group per project by name, its
- * open tasks then its done ones, and dropped tasks left out.
+ * open tasks then its done ones, dropped tasks left out, and a project with no task left out.
  * @param {HostProject[]} projects
  * @param {HostTask[]} tasks
  * @returns {ComputerProject[]}
@@ -119,7 +119,7 @@ export const computerProjects = (projects, tasks) => {
     if (item.done) group.done.push(item);
     else group.open.push(item);
   }
-  return [...byName.values()];
+  return [...byName.values()].filter((group) => group.open.length + group.done.length > 0);
 };
 
 /**
