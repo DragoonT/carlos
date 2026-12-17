@@ -53,6 +53,14 @@ body {
     font: inherit;
     color: inherit;
   }
+
+  /* The shell's icon size, by Light's own variable and under every component's: unlayered, it won
+     over the nav bar's, status bar's and quick toggles' own sizes and over an icon's size="…", and
+     drew them all at 18px from 0.6.7 to 0.6.9. */
+  lc-icon {
+    --lc-icon-size: 18px;
+    flex: none;
+  }
 }
 
 :where(html) input[type="search"] {
@@ -425,11 +433,6 @@ body.dragging controlledframe {
 :where(html)[data-size="compact"] :where(carlos-app-tasks, carlos-app-tasks *, carlos-desktop-start, carlos-desktop-start *, carlos-search, carlos-search *, carlos-tile-today, carlos-tile-today *, carlos-windows, carlos-windows *).row .n .k lc-icon {
   width: 22px;
   height: 22px;
-}
-lc-icon {
-  width: 18px;
-  height: 18px;
-  flex: none;
 }
 :where(carlos-desktop-icons, carlos-desktop-icons *, carlos-desktop-start, carlos-desktop-start *, carlos-notification, carlos-notification *, carlos-quick, carlos-quick *, carlos-search, carlos-search *, carlos-start, carlos-start *, carlos-switcher, carlos-switcher *, body > .switcher-hits *, carlos-taskbar, carlos-taskbar *, carlos-windows, carlos-windows *).app-icon lc-icon {
   width: 50%;
