@@ -14,6 +14,7 @@ import { preloadProjectFonts } from "../../fonts/loader.js";
 import { brandHash, resolveTokensInScene } from "../../lib/brand-tokens.js";
 import { createVideoSource, disposeVideoSource } from "../../render/video-sources.js";
 import { getFs } from "./shared.js";
+import { fetchLibraryBlob } from "../../render/library-media.js";
 
 /** @import { StudioDocController } from "../controller-types.d.ts" */
 
@@ -21,11 +22,11 @@ import { getFs } from "./shared.js";
 
 /** @param {import("../../types.ts").StudioFs} fs @param {string} slug @param {string} src */
 const decodeImageAsset = async (fs, slug, src) => {
-  let blob;
-  if (/^https?:\/\//.test(src) || src.startsWith("/")) {
+  let blob = await fetchLibraryBlob(src);
+  if (blob === null && (/^https?:\/\//.test(src) || src.startsWith("/"))) {
     const res = await fetch(src).catch(() => null);
     blob = res?.ok ? await res.blob() : null;
-  } else {
+  } else if (blob === null) {
     const uri = resolveProjectAssetUri(slug, src);
     blob = await fs.readFileAsBlob?.(uri);
   }
@@ -105,8 +106,7 @@ export const docAssets = defineMixin(/** @satisfies {ThisType<StudioDocControlle
     if (!fs || !tl) return;
     for (const vc of listVideoClips(tl)) {
       if (this.assets.has(vc.src)) continue;
-      const uri = resolveProjectAssetUri(this.activeSlug, vc.src);
-      const blob = await fs.readFileAsBlob?.(uri);
+      const blob = (await fetchLibraryBlob(vc.src)) ?? (await fs.readFileAsBlob?.(resolveProjectAssetUri(this.activeSlug, vc.src)));
       if (!blob) continue;
       try {
         this.assets.set(vc.src, await createVideoSource(blob));

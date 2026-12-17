@@ -1,6 +1,7 @@
 /** @import { Timeline } from "../types.ts" */
 import { projectAssetUri } from "../timeline/ops.js";
 import { volumeCurve } from "../lib/volume-curve.js";
+import { fetchLibraryBlob } from "./library-media.js";
 
 const TARGET_SAMPLE_RATE = 48000;
 const TARGET_CHANNELS = 2;
@@ -20,11 +21,8 @@ export const resolveSourceUri = (slug, src) =>
  */
 export const readSourceBlob = async ({ slug, src, fs }) => {
   if (!src) return null;
-  const library = /^\/library\/([a-f0-9]+)$/i.exec(src);
-  if (library) {
-    const res = await fetch(`/.carlos/media/${library[1]}`).catch(() => null);
-    if (res?.ok) return await res.blob();
-  }
+  const library = await fetchLibraryBlob(src);
+  if (library) return library;
   if (/^https?:\/\//.test(src) || src.startsWith("/")) {
     const res = await fetch(src).catch(() => null);
     return res?.ok ? await res.blob() : null;

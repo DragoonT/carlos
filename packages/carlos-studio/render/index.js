@@ -12,6 +12,7 @@ import { preloadProjectFonts } from "../fonts/loader.js";
 import { resolveTokensInScene } from "../lib/brand-tokens.js";
 import { currentBrandKit } from "./seams.js";
 import { evenDim } from "../lib/formats.js";
+import { fetchLibraryBlob } from "./library-media.js";
 
 const KEYFRAME_INTERVAL = 60;
 
@@ -28,9 +29,9 @@ const resolveAssetUri = (slug, src) =>
  * @param {string} src
  */
 const decodeImageAsset = async (fs, slug, src) => {
-  const blob = (/^https?:\/\//.test(src) || src.startsWith("/"))
+  const blob = (await fetchLibraryBlob(src)) ?? ((/^https?:\/\//.test(src) || src.startsWith("/"))
     ? await fetch(src).then((r) => (r.ok ? r.blob() : null)).catch(() => null)
-    : await fs.readFileAsBlob?.(resolveAssetUri(slug, src));
+    : await fs.readFileAsBlob?.(resolveAssetUri(slug, src)));
   if (!blob) throw new Error(`Asset not found: ${src}`);
   return await createImageBitmap(blob);
 };
@@ -73,7 +74,7 @@ export const renderTimeline = async ({ slug, timeline, fs, onProgress, signal, s
     checkAbort();
     onProgress?.({ stage: "decode", index: assetStep++, total: totalAssetSteps });
     if (assets.has(vc.src)) continue;
-    const blob = await fs.readFileAsBlob?.(resolveAssetUri(slug, vc.src));
+    const blob = (await fetchLibraryBlob(vc.src)) ?? (await fs.readFileAsBlob?.(resolveAssetUri(slug, vc.src)));
     if (!blob) continue;
     const entry = (await createDecodedVideoSource(blob)) || (await createVideoSource(blob));
     assets.set(vc.src, entry);

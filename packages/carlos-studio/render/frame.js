@@ -15,6 +15,7 @@ import { currentBrandKit } from "./seams.js";
 import { createVideoSource, disposeVideoSource, awaitFrameAt, videoSourceMs } from "./video-sources.js";
 import { createDecodedVideoSource } from "./decoded-video.js";
 import { evenDim } from "../lib/formats.js";
+import { fetchLibraryBlob } from "./library-media.js";
 
 /** @import { StudioFs } from "../types.ts" */
 
@@ -31,6 +32,8 @@ const resolveAssetUri = (slug, src) =>
  * @param {string} src
  */
 const fetchAssetBlob = async (fs, slug, src) => {
+  const library = await fetchLibraryBlob(src);
+  if (library) return library;
   if (/^https?:\/\//.test(src) || src.startsWith("/")) {
     const res = await fetch(src).catch(() => null);
     return res?.ok ? await res.blob() : null;

@@ -9,6 +9,7 @@
  */
 import { resolveProjectAssetUri } from "../../timeline/ops.js";
 import { STRIP_HEIGHT, frameTimes } from "../../lib/filmstrip.js";
+import { fetchLibraryBlob } from "../../render/library-media.js";
 
 /** @import { Filmstrip } from "../../types.ts" */
 
@@ -108,7 +109,7 @@ const decodeWithVideoElement = async (blob) => {
  * @returns {Promise<Filmstrip | null>}
  */
 const load = async (fs, slug, src) => {
-  const blob = await fs?.readFileAsBlob?.(resolveProjectAssetUri(slug, src));
+  const blob = (await fetchLibraryBlob(src)) ?? (await fs?.readFileAsBlob?.(resolveProjectAssetUri(slug, src)));
   if (!blob) return null;
   await acquire();
   try {

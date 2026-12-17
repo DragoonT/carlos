@@ -14,6 +14,7 @@ import { preloadProjectFonts } from "../fonts/loader.js";
 import { projectAssetUri } from "../timeline/ops.js";
 import { resolveTokensInScene } from "../lib/brand-tokens.js";
 import { currentBrandKit } from "./seams.js";
+import { fetchLibraryBlob } from "./library-media.js";
 
 /** @import { StudioFs } from "../types.ts" */
 
@@ -23,6 +24,8 @@ const resolveAssetUri = (slug, src) =>
 
 /** @param {StudioFs} fs @param {string} slug @param {string} src */
 const fetchAssetBlob = async (fs, slug, src) => {
+  const library = await fetchLibraryBlob(src);
+  if (library) return library;
   if (/^https?:\/\//.test(src) || src.startsWith("/")) {
     const res = await fetch(src).catch(() => null);
     return res?.ok ? await res.blob() : null;
