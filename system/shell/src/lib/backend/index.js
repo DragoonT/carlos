@@ -64,6 +64,10 @@ const off = (name, fn) => {
   stops.get(name)?.delete(fn);
 };
 
+/** The calls that carry a file's bytes; a render's MP4 is tens of megabytes, past the worker's thirty seconds on a phone. */
+const BYTES_CALLS = new Set(["readFile", "writeFile"]);
+const BYTES_TIMEOUT_MS = 300_000;
+
 /** @type {Backend} */
 const connected = {
   call: /** @type {Backend["call"]} */ (
@@ -73,7 +77,7 @@ const connected = {
         get:
           (_target, property) =>
           (/** @type {unknown[]} */ ...args) =>
-            worker.request(String(property), args),
+            worker.request(String(property), args, BYTES_CALLS.has(String(property)) ? BYTES_TIMEOUT_MS : undefined),
       },
     )
   ),
