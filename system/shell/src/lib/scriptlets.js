@@ -82,6 +82,60 @@ const jsonPrune = (args) => {
 })();`;
 };
 
+
+/**
+ * `unmute, <selector>`: when a video autoplays muted and the site shows its "Tap to unmute"
+ * control (the selector, default `.ytp-unmute`), click that control once per video. It checks
+ * that the control is visible and that the video is muted, and never clicks anything else, so a
+ * video that needs no unmute is left alone; a person who mutes it themselves stays unmuted
+ * until the next video loads.
+ * @param {string[]} args
+ * @returns {string}
+ */
+const unmute = (args) => {
+  const raw = (args[0] ?? "").trim();
+  const selector = raw.length > 0 ? raw : ".ytp-unmute";
+  return `(() => {
+  const selector = ${JSON.stringify(selector)};
+  const visible = (element) => {
+    if (element === null || !element.isConnected) return false;
+    const rect = element.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    const style = getComputedStyle(element);
+    return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
+  };
+  let armed = true;
+  let tries = 0;
+  let timer = 0;
+  const tryUnmute = () => {
+    if (!armed) return;
+    const video = document.querySelector("video");
+    if (video === null || !video.muted || video.paused || video.ended || video.readyState < 2 || !(video.currentTime > 0)) return;
+    const button = document.querySelector(selector);
+    if (!visible(button)) return;
+    armed = false;
+    try { button.click(); } catch (error) {}
+  };
+  const poll = () => {
+    timer = 0;
+    tryUnmute();
+    if (armed && tries < 20) {
+      tries += 1;
+      timer = setTimeout(poll, 250);
+    }
+  };
+  const schedule = () => {
+    if (timer !== 0) clearTimeout(timer);
+    timer = setTimeout(poll, 0);
+  };
+  document.addEventListener("loadstart", () => { armed = true; tries = 0; schedule(); }, true);
+  document.addEventListener("emptied", () => { armed = true; tries = 0; schedule(); }, true);
+  for (const type of ["play", "playing", "loadedmetadata", "canplay"]) document.addEventListener(type, () => { tries = 0; schedule(); }, true);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schedule, { once: true });
+  else schedule();
+})();`;
+};
+
 /**
  * The JavaScript for one scriptlet, or "" for a scriptlet this engine does not know.
  * @param {string} name
@@ -90,5 +144,6 @@ const jsonPrune = (args) => {
  */
 export const scriptletCode = (name, args) => {
   if (name === "json-prune") return jsonPrune(args);
+  if (name === "unmute") return unmute(args);
   return "";
 };

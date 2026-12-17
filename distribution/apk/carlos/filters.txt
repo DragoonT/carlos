@@ -28,3 +28,6 @@ youtube.com##.ytp-ad-image-overlay
 
 ! YouTube: strip the ad placements from the player response before the player reads them
 youtube.com##+js(json-prune, adPlacements playerAds adSlots adBreakHeartbeatParams playerResponse.adPlacements playerResponse.playerAds)
+
+! YouTube: the phone's player starts muted with "Tap to unmute"; click that control once per video
+youtube.com##+js(unmute, .ytp-unmute)

@@ -885,6 +885,7 @@ describe("ChromiumApp", () => {
         "||ok.test.local*/ad.js",
         "ok.test.local##.ad-box",
         "ok.test.local##+js(json-prune, adPlacements playerAds)",
+        "ok.test.local##+js(unmute, .ytp-unmute)",
       ].join("\n") + "\n",
     );
     const requests: { path: string; host: string }[] = [];
@@ -899,7 +900,8 @@ describe("ChromiumApp", () => {
           "<!doctype html><html><head><meta charset=\"utf-8\"><title>filters</title>" +
             "<script src=\"http://ok.test.local:" + String(pagePort) + "/ad.js\"></script>" +
             "</head><body><div class=\"ad-box\">ad</div><div id=\"ok\">ok</div>" +
-            "<script>document.documentElement.dataset.pruned = JSON.stringify(JSON.parse('{\"adPlacements\":[1],\"playerAds\":[2],\"keep\":3}'));</script>" +
+            "<video muted id=\"v\"></video><button class=\"ytp-unmute\" onclick=\"document.documentElement.dataset.unmuted = String(Number(document.documentElement.dataset.unmuted || 0) + 1); this.style.display='none';\">Tap to unmute</button>" +
+            "<script>const __v = document.getElementById('v'); Object.defineProperty(__v, 'paused', { get: () => false }); Object.defineProperty(__v, 'ended', { get: () => false }); Object.defineProperty(__v, 'readyState', { get: () => 4 }); Object.defineProperty(__v, 'currentTime', { get: () => 1 }); document.documentElement.dataset.pruned = JSON.stringify(JSON.parse('{\"adPlacements\":[1],\"playerAds\":[2],\"keep\":3}'));</script>" +
             "</body></html>",
         );
         return;
@@ -954,17 +956,30 @@ describe("ChromiumApp", () => {
         const frame = window.__browser.active();
         if (!frame) return null;
         try {
-          return await frame.executeScript({ code: "JSON.stringify({ pruned: document.documentElement.dataset.pruned, ad: getComputedStyle(document.querySelector('.ad-box')).display, ok: getComputedStyle(document.querySelector('#ok')).display })" });
+          return await frame.executeScript({ code: "JSON.stringify({ pruned: document.documentElement.dataset.pruned, ad: getComputedStyle(document.querySelector('.ad-box')).display, ok: getComputedStyle(document.querySelector('#ok')).display, unmuted: document.documentElement.dataset.unmuted || '' })" });
         } catch (error) {
           return null;
         }
       })()`);
       const reported = typeof raw === "string" ? raw : Array.isArray(raw) && typeof raw[0] === "string" ? raw[0] : null;
       assert.ok(reported !== null, "the frame reported its styles and scriptlet result");
-      const value = JSON.parse(reported) as { pruned: string; ad: string; ok: string };
+      const value = JSON.parse(reported) as { pruned: string; ad: string; ok: string; unmuted: string };
       assert.deepEqual(JSON.parse(value.pruned), { keep: 3 }, "the json-prune scriptlet removed the ad fields");
       assert.equal(value.ad, "none", "the cosmetic rule hid the ad element");
       assert.notEqual(value.ok, "none", "the cosmetic rule only hid its selector");
+      const unmuted = await waitFor(async () => {
+        const rawNow = await app.evaluate(`(async () => {
+          const frame = window.__browser.active();
+          if (!frame) return null;
+          try {
+            return await frame.executeScript({ code: "document.documentElement.dataset.unmuted || ''" });
+          } catch (error) {
+            return null;
+          }
+        })()`);
+        return (typeof rawNow === "string" ? rawNow : Array.isArray(rawNow) && typeof rawNow[0] === "string" ? rawNow[0] : "") === "1";
+      }, 3000);
+      assert.equal(unmuted, true, "the unmute scriptlet clicked the visible Tap to unmute control once");
       t.diagnostic("filtered page: " + reported);
     } finally {
       app.quit();
