@@ -38,7 +38,10 @@
 :where(carlos-face) .face-in {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 :where(carlos-face) .eyebrow {
   font: var(--font-eyebrow);
@@ -169,6 +172,7 @@
 /* The actions at the foot, by the thumb: words in the ink; Send the one solid block. */
 :where(carlos-face) .face-acts {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: flex-end;
   gap: 20px;
