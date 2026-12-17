@@ -449,7 +449,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(LEVELS[4].released, "0.5.0");
     assert.equal(LEVELS[5].released, "0.6.0");
     assert.equal(LEVELS[6].released, "0.6.5");
-    assert.equal(LEVELS[7].released, null);
+    assert.equal(LEVELS[7].released, "0.6.7");
   });
 
   it("names a level for every method, and only the highest may be unreleased", () => {
