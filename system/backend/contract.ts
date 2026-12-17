@@ -56,7 +56,7 @@ export interface Api {
   /** Delete the file or folder (with what it holds) at `path`; answers the parent's listing. */
   remove(path: string, scope?: string): Listing;
   /** A file's contents: its UTF-8 text (`as` "text") or its bytes as base64 (`as` "bytes"). */
-  readFile(path: string, as: string, scope?: string): FileRead;
+  readFile(path: string, as: string, scope?: string, range?: { offset: number; length: number } | null): FileRead;
   /** Write a file atomically, making its folders inside `scope`; exactly one of `text` or `data` (base64). */
   writeFile(path: string, text: string | null, data: string | null, scope?: string, part?: { id: string; index: number; last: boolean } | null): boolean;
   /** What is at `path`: a file or a folder with its size and modification time, or null when nothing is. */
@@ -523,6 +523,8 @@ export interface Listing {
 export interface FileRead {
   text?: string;
   data?: string;
+  /** For a ranged read of bytes: the whole file's size, so the reader knows how many ranges remain. */
+  size?: number;
 }
 
 /** What is at a path: a file or a folder, its size (0 for a folder) and when it changed. */

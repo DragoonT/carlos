@@ -4,11 +4,14 @@
  */
 import {
   appendFileSync,
+  closeSync,
   cpSync,
   existsSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
+  readSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -53,6 +56,15 @@ export interface WritePart {
   index: number;
   last: boolean;
 }
+
+/** A read's byte range from what the app sent, or null for the whole file. */
+export const readRangeOf = (value: unknown): { offset: number; length: number } | null => {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
+  const offset = record["offset"];
+  const length = record["length"];
+  return typeof offset === "number" && typeof length === "number" ? { offset, length } : null;
+};
 
 /** A write's part from what the app sent, or null for a whole file. */
 export const writePartOf = (value: unknown): WritePart | null => {
@@ -191,7 +203,7 @@ export class Files {
   }
 
   /** A file's contents: its UTF-8 text, or its bytes as base64. */
-  readFile(path: string, as: string, scope = ""): FileRead {
+  readFile(path: string, as: string, scope = "", range: { offset: number; length: number } | null = null): FileRead {
     const target = this.locate(path, scope);
     let info: Stats;
     try {
@@ -203,6 +215,23 @@ export class Files {
     if (as === "text") {
       if (info.size > MAX_FILE_READ_TEXT) throw new Error("the file is larger than " + String(MAX_FILE_READ_TEXT) + " bytes");
       return { text: readFileSync(target, "utf8") };
+    }
+    if (as === "bytes" && range !== null) {
+      if (!Number.isInteger(range.offset) || !Number.isInteger(range.length) || range.offset < 0 || range.length < 0) throw new Error("invalid range");
+      const length = Math.max(0, Math.min(range.length, MAX_FILE_READ_BYTES, info.size - range.offset));
+      const buffer = Buffer.alloc(length);
+      const fd = openSync(target, "r");
+      try {
+        let read = 0;
+        while (read < length) {
+          const got = readSync(fd, buffer, read, length - read, range.offset + read);
+          if (got === 0) break;
+          read += got;
+        }
+        return { data: buffer.subarray(0, read).toString("base64"), size: info.size };
+      } finally {
+        closeSync(fd);
+      }
     }
     if (as === "bytes") {
       if (info.size > MAX_FILE_READ_BYTES) throw new Error("the file is larger than " + String(MAX_FILE_READ_BYTES) + " bytes");
@@ -634,7 +663,7 @@ export const filesService = (files: Files): Service =>
       method("remove", ["string", "string"], (args) => files.remove(args.str(0), args.str(1))),
       method("move", ["strings", "string"], (args) => files.move(args.strings(0), args.str(1))),
       method("copy", ["strings", "string"], (args) => files.copy(args.strings(0), args.str(1))),
-      method("readFile", ["string", "string", "string"], (args) => files.readFile(args.str(0), args.str(1), args.str(2))),
+      method("readFile", ["string", "string", "string", "value"], (args) => files.readFile(args.str(0), args.str(1), args.str(2), readRangeOf(args.value(3)))),
       method("writeFile", ["string", "value", "value", "string", "value"], (args) => {
         const text = args.value(1);
         const data = args.value(2);

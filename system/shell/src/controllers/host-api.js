@@ -1264,7 +1264,7 @@ class HostApi extends Controller {
     else if (method === "files.read") {
       const record = /** @type {Record<string, unknown>} */ (args[0]);
       const as = record.as === "bytes" ? "bytes" : "text";
-      value = await hostFiles.readFile(/** @type {string} */ (record.path), as, scope);
+      value = await hostFiles.readFile(/** @type {string} */ (record.path), as, scope, typeof record.range === "object" && record.range !== null ? /** @type {{ offset: number, length: number }} */ (record.range) : null);
     } else if (method === "files.write") {
       const record = /** @type {Record<string, unknown>} */ (args[0]);
       value = await hostFiles.writeFile(

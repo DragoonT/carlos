@@ -417,6 +417,21 @@ describe("files", () => {
     }
   });
 
+  it("reads a file's bytes by range, saying the whole size", () => {
+    const home = mkdtempSync(join(tmpdir(), "os-files-range-"));
+    try {
+      const files = new Files(home);
+      mkdirSync(join(home, "Videos"), { recursive: true });
+      writeFileSync(join(home, "Videos", "big.bin"), Buffer.from([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
+      assert.deepEqual(files.readFile("Videos/big.bin", "bytes", "Videos", { offset: 3, length: 4 }), { data: Buffer.from([3, 4, 5, 6]).toString("base64"), size: 10 });
+      assert.deepEqual(files.readFile("Videos/big.bin", "bytes", "Videos", { offset: 8, length: 4 }), { data: Buffer.from([8, 9]).toString("base64"), size: 10 });
+      assert.deepEqual(files.readFile("Videos/big.bin", "bytes", "Videos", { offset: 12, length: 4 }), { data: "", size: 10 });
+      assert.throws(() => files.readFile("Videos/big.bin", "bytes", "Videos", { offset: -1, length: 4 }), /invalid range/);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it("refuses a write over its limit, and a text read over its own", () => {
     const home = mkdtempSync(join(tmpdir(), "os-files-limits-"));
     try {

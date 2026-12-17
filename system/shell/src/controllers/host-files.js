@@ -18,7 +18,7 @@ import { backend } from "../lib/backend/index.js";
  *   remove: (path: string, scope: string) => Listing | Promise<Listing>,
  *   move: (paths: string[], folder: string) => Listing | Promise<Listing>,
  *   copy: (paths: string[], folder: string) => Listing | Promise<Listing>,
- *   readFile: (path: string, as: string, scope: string) => FileRead | Promise<FileRead>,
+ *   readFile: (path: string, as: string, scope: string, range?: { offset: number, length: number } | null) => FileRead | Promise<FileRead>,
  *   writeFile: (path: string, text: string | null, data: string | null, scope: string, part?: { id: string, index: number, last: boolean } | null) => boolean | Promise<boolean>,
  *   stat: (path: string, scope: string) => FileStat | null | Promise<FileStat | null>,
  *   storage: () => Storage | Promise<Storage>,
@@ -39,7 +39,7 @@ class HostFiles extends Controller {
     remove: (path, scope) => backend().call.remove(path, scope),
     move: (paths, folder) => backend().call.move(paths, folder),
     copy: (paths, folder) => backend().call.copy(paths, folder),
-    readFile: (path, as, scope) => backend().call.readFile(path, as, scope),
+    readFile: (path, as, scope, range) => backend().call.readFile(path, as, scope, range ?? null),
     writeFile: (path, text, data, scope, part) => backend().call.writeFile(path, text, data, scope, part ?? null),
     stat: (path, scope) => backend().call.stat(path, scope),
     storage: () => backend().call.storage(),
@@ -78,9 +78,9 @@ class HostFiles extends Controller {
     return this.api.remove(path, scope);
   }
 
-  /** @param {string} path @param {string} as @param {string} [scope] @returns {FileRead | Promise<FileRead>} */
-  readFile(path, as, scope = "") {
-    return this.api.readFile(path, as, scope);
+  /** @param {string} path @param {string} as @param {string} [scope] @param {{ offset: number, length: number } | null} [range] @returns {FileRead | Promise<FileRead>} */
+  readFile(path, as, scope = "", range = null) {
+    return this.api.readFile(path, as, scope, range);
   }
 
   /** @param {string} path @param {string | null} text @param {string | null} data @param {string} [scope] @param {{ id: string, index: number, last: boolean } | null} [part] @returns {boolean | Promise<boolean>} */
