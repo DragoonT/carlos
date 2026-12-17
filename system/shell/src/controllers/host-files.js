@@ -19,7 +19,7 @@ import { backend } from "../lib/backend/index.js";
  *   move: (paths: string[], folder: string) => Listing | Promise<Listing>,
  *   copy: (paths: string[], folder: string) => Listing | Promise<Listing>,
  *   readFile: (path: string, as: string, scope: string) => FileRead | Promise<FileRead>,
- *   writeFile: (path: string, text: string | null, data: string | null, scope: string) => boolean | Promise<boolean>,
+ *   writeFile: (path: string, text: string | null, data: string | null, scope: string, part?: { id: string, index: number, last: boolean } | null) => boolean | Promise<boolean>,
  *   stat: (path: string, scope: string) => FileStat | null | Promise<FileStat | null>,
  *   storage: () => Storage | Promise<Storage>,
  *   saveGame: (id: string, data: string) => boolean | Promise<boolean>,
@@ -40,7 +40,7 @@ class HostFiles extends Controller {
     move: (paths, folder) => backend().call.move(paths, folder),
     copy: (paths, folder) => backend().call.copy(paths, folder),
     readFile: (path, as, scope) => backend().call.readFile(path, as, scope),
-    writeFile: (path, text, data, scope) => backend().call.writeFile(path, text, data, scope),
+    writeFile: (path, text, data, scope, part) => backend().call.writeFile(path, text, data, scope, part ?? null),
     stat: (path, scope) => backend().call.stat(path, scope),
     storage: () => backend().call.storage(),
     saveGame: (id, data) => backend().call.saveGame(id, data),
@@ -83,9 +83,9 @@ class HostFiles extends Controller {
     return this.api.readFile(path, as, scope);
   }
 
-  /** @param {string} path @param {string | null} text @param {string | null} data @param {string} [scope] @returns {boolean | Promise<boolean>} */
-  writeFile(path, text, data, scope = "") {
-    return this.api.writeFile(path, text, data, scope);
+  /** @param {string} path @param {string | null} text @param {string | null} data @param {string} [scope] @param {{ id: string, index: number, last: boolean } | null} [part] @returns {boolean | Promise<boolean>} */
+  writeFile(path, text, data, scope = "", part = null) {
+    return this.api.writeFile(path, text, data, scope, part);
   }
 
   /** @param {string} path @param {string} [scope] @returns {FileStat | null | Promise<FileStat | null>} */

@@ -3,6 +3,7 @@
  * API. Paths are relative to the home, and nothing outside it, after symlinks, is ever reached.
  */
 import {
+  appendFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -35,8 +36,33 @@ export const MAX_GAME_SAVE = 256 * 1024;
 export const MAX_FILE_READ_TEXT = 8 * 1024 * 1024;
 /** The most bytes `readFile` answers as base64 data. */
 export const MAX_FILE_READ_BYTES = 16 * 1024 * 1024;
-/** The most bytes one `writeFile` may write. */
+/** The most bytes one `writeFile` may write, a part of a file written in parts included. */
 export const MAX_FILE_WRITE = 16 * 1024 * 1024;
+/** The most bytes a file written in parts may reach. */
+export const MAX_FILE_PARTS = 4 * 1024 * 1024 * 1024;
+/** An upload's id, which names its temporary file beside the target. */
+const UPLOAD_ID = /^[a-z0-9]{8,40}$/;
+
+/**
+ * A part of a file too large for one write (a render's MP4): its upload's id, its index from 0, and
+ * whether it is the last. The parts go to a temporary file beside the target, renamed onto it after
+ * the last, so the file never shows half written.
+ */
+export interface WritePart {
+  id: string;
+  index: number;
+  last: boolean;
+}
+
+/** A write's part from what the app sent, or null for a whole file. */
+export const writePartOf = (value: unknown): WritePart | null => {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
+  const id = record["id"];
+  const index = record["index"];
+  if (typeof id !== "string" || typeof index !== "number") return null;
+  return { id, index, last: record["last"] === true };
+};
 
 /** An app id, as the catalogue and the host API make them. */
 const GAME_ID = /^[a-z0-9-]{1,40}$/;
@@ -186,13 +212,14 @@ export class Files {
   }
 
   /** Write a file atomically, making the folders above it inside the scope. */
-  writeFile(path: string, text: string | null, data: string | null, scope = ""): boolean {
+  writeFile(path: string, text: string | null, data: string | null, scope = "", part: WritePart | null = null): boolean {
     let bytes: Buffer;
     if (text !== null && data === null) bytes = Buffer.from(text, "utf8");
     else if (data !== null && text === null) bytes = Buffer.from(data, "base64");
     else throw new Error("nothing to write");
     if (bytes.length > MAX_FILE_WRITE) throw new Error("the file is larger than " + String(MAX_FILE_WRITE) + " bytes");
     const target = this.writeTarget(path, scope);
+    if (part !== null) return this.writePart(path, target, bytes, part);
     const temp = target + "." + String(process.pid) + "." + String(++tempSeq) + ".tmp";
     try {
       writeFileSync(temp, bytes);
@@ -204,6 +231,26 @@ export class Files {
       throw new Error("could not write");
     }
     this.changed([path]);
+    return true;
+  }
+
+  /** Append one part of a file written in parts; the last renames the whole onto the target. */
+  private writePart(path: string, target: string, bytes: Buffer, part: WritePart): boolean {
+    if (!UPLOAD_ID.test(part.id) || !Number.isInteger(part.index) || part.index < 0) throw new Error("invalid part");
+    const temp = target + ".upload-" + part.id + ".tmp";
+    if (part.index > 0 && !existsSync(temp)) throw new Error("no such upload");
+    try {
+      if (part.index === 0) writeFileSync(temp, bytes);
+      else appendFileSync(temp, bytes);
+      if (statSync(temp).size > MAX_FILE_PARTS) throw new Error("too large");
+      if (part.last) renameSync(temp, target);
+    } catch (error) {
+      try {
+        rmSync(temp, { force: true });
+      } catch {}
+      throw new Error(error instanceof Error && error.message === "too large" ? "the file is larger than " + String(MAX_FILE_PARTS) + " bytes" : "could not write");
+    }
+    if (part.last) this.changed([path]);
     return true;
   }
 
@@ -588,10 +635,10 @@ export const filesService = (files: Files): Service =>
       method("move", ["strings", "string"], (args) => files.move(args.strings(0), args.str(1))),
       method("copy", ["strings", "string"], (args) => files.copy(args.strings(0), args.str(1))),
       method("readFile", ["string", "string", "string"], (args) => files.readFile(args.str(0), args.str(1), args.str(2))),
-      method("writeFile", ["string", "value", "value", "string"], (args) => {
+      method("writeFile", ["string", "value", "value", "string", "value"], (args) => {
         const text = args.value(1);
         const data = args.value(2);
-        return files.writeFile(args.str(0), typeof text === "string" ? text : null, typeof data === "string" ? data : null, args.str(3));
+        return files.writeFile(args.str(0), typeof text === "string" ? text : null, typeof data === "string" ? data : null, args.str(3), writePartOf(args.value(4)));
       }),
       method("stat", ["string", "string"], (args) => files.stat(args.str(0), args.str(1))),
       method("storage", [], () => files.storage()),

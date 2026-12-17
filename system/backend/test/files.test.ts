@@ -398,6 +398,25 @@ describe("files", () => {
     }
   });
 
+  it("writes a file too large for one write in parts, showing it only once whole", () => {
+    const home = mkdtempSync(join(tmpdir(), "os-files-parts-"));
+    try {
+      const files = new Files(home);
+      const path = "Videos/Projects/demo/renders/r1/output.mp4";
+      const chunk = (byte: number) => Buffer.alloc(4, byte).toString("base64");
+      assert.equal(files.writeFile(path, null, chunk(1), "Videos", { id: "abcd1234ef", index: 0, last: false }), true);
+      assert.equal(files.stat(path, "Videos"), null, "nothing under the name while the parts arrive");
+      assert.equal(files.writeFile(path, null, chunk(2), "Videos", { id: "abcd1234ef", index: 1, last: false }), true);
+      assert.equal(files.writeFile(path, null, chunk(3), "Videos", { id: "abcd1234ef", index: 2, last: true }), true);
+      assert.deepEqual([...readFileSync(join(home, path))], [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
+      assert.deepEqual(readdirSync(join(home, "Videos/Projects/demo/renders/r1")), ["output.mp4"], "the temporary file is gone");
+      assert.throws(() => files.writeFile(path, null, chunk(4), "Videos", { id: "nosuch1234", index: 1, last: true }), /no such upload/);
+      assert.throws(() => files.writeFile(path, null, chunk(4), "Videos", { id: "../../etc", index: 0, last: true }), /invalid part/);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it("refuses a write over its limit, and a text read over its own", () => {
     const home = mkdtempSync(join(tmpdir(), "os-files-limits-"));
     try {

@@ -1272,6 +1272,7 @@ class HostApi extends Controller {
         typeof record.text === "string" ? record.text : null,
         typeof record.data === "string" ? record.data : null,
         scope,
+        typeof record.part === "object" && record.part !== null ? /** @type {{ id: string, index: number, last: boolean }} */ (record.part) : null,
       );
     } else if (method === "files.stat") {
       const record = /** @type {Record<string, unknown>} */ (args[0]);

@@ -58,7 +58,7 @@ export interface Api {
   /** A file's contents: its UTF-8 text (`as` "text") or its bytes as base64 (`as` "bytes"). */
   readFile(path: string, as: string, scope?: string): FileRead;
   /** Write a file atomically, making its folders inside `scope`; exactly one of `text` or `data` (base64). */
-  writeFile(path: string, text: string | null, data: string | null, scope?: string): boolean;
+  writeFile(path: string, text: string | null, data: string | null, scope?: string, part?: { id: string; index: number; last: boolean } | null): boolean;
   /** What is at `path`: a file or a folder with its size and modification time, or null when nothing is. */
   stat(path: string, scope?: string): FileStat | null;
   /** Move each path into `folder`, naming one that is taken with the next free name; answers the folder's listing. */
