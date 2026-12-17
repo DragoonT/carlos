@@ -29,7 +29,8 @@
   ],
   "api": 7,
   "system": true,
-  "version": "0.3.7",
+  "folder": "studio",
+  "version": "0.3.8",
   "tested": [],
   "actions": [
     {

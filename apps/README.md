@@ -21,12 +21,8 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 <!-- CATALOGUE:START -->
 | App | What it is | Kind | Layouts | Last tested on |
 |---|---|---|---|---|
-| [Audio](audio/) | Record and cut sound: a voice-over, an episode, a music bed; edited by its transcript, levels and noise reduction, exported as audio or handed to Video. | light | phone, desktop | not tested yet |
-| [Carousel](carousel/) | Arrange a carousel: slides in order, crops, covers, alt text and a caption, exported as a numbered set. | light | phone, desktop | not tested yet |
 | [ChatGPT](chatgpt/) | ChatGPT: OpenAI's assistant for questions, writing and ideas. | site | phone, desktop | not tested yet |
 | [Claude](claude/) | Claude: Anthropic's assistant for writing, thinking and working through problems. | site | phone, desktop | not tested yet |
-| [Coach](coach/) | Speaking practice: drills, a take recorded and reviewed with its waveform and transcript, scripts, and progress. | light | phone, desktop | not tested yet |
-| [Deals](deals/) | Brand partnerships: a deal's stages, its brief, and the media kit as a page to send. | light | phone, desktop | not tested yet |
 | [DeepSeek](deepseek/) | DeepSeek: a chat assistant for questions, writing and code. | site | phone, desktop | not tested yet |
 | [Element](element/) | Element: Matrix chat for secure conversations and rooms. | site | phone, desktop | not tested yet |
 | [Excalidraw](excalidraw/) | Excalidraw: a virtual whiteboard for diagrams that look drawn by hand. | pwa | phone, desktop | not tested yet |
@@ -34,7 +30,6 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [GitHub](github/) | GitHub: browse and manage the repositories you work on, in the browser. | site | phone, desktop | not tested yet |
 | [Hacker News](hacker-news/) | Hacker News: what the technology world is talking about, ranked by the community. | site | phone, desktop | not tested yet |
 | [Mustache](home-mustache/) | The lock opened: what waits in a few lines, and the apps as words in blocks you swipe, on the lock's cobalt and cream. | home | phone | not tested yet |
-| [Image](image/) | Make one image: a photo retouched and cropped, or a designed card, exported as an image. | light | phone, desktop | not tested yet |
 | [Instagram](instagram/) | Instagram: photos, stories and reels from the people you follow. | site | phone, desktop | not tested yet |
 | [Português (ABNT2)](keyboard-abnt2/) | The Brazilian layout: ç on the home row and Portuguese's accents on a long press, drawn by carlOS's keyboard. | keyboard | phone | not tested yet |
 | [Lobsters](lobsters/) | Lobsters: a small, focused community's links on computing and technology. | site | phone, desktop | not tested yet |
@@ -42,7 +37,6 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [Mustache](lock-mustache/) | The time stacked large on the boot splash's cobalt, what waits in a few lines, and a mustache to slide into the lock. | lockscreen | phone, desktop | not tested yet |
 | [Minesweeper](minesweeper/) | Clear every safe square, flag the mines and keep the clock down. | light | phone, desktop | not tested yet |
 | [Notes](notes/) | Keep short notes: write, edit and delete them on your phone or desktop. | light | phone, desktop | not tested yet |
-| [Posts](posts/) | Plan and publish: ideas and hooks, the calendar, a post and its variants, series that recur, and results. | light | phone, desktop | not tested yet |
 | [Proton Mail](proton-mail/) | Proton Mail: encrypted email that keeps your messages private. | site | phone, desktop | not tested yet |
 | [Solitaire](solitaire/) | Klondike solitaire: draw one or three and bring every card home. | light | phone, desktop | not tested yet |
 | [Streaming](streaming/) | Plays films from open providers, starting with the Internet Archive's public-domain films. | light | phone, desktop | not tested yet |

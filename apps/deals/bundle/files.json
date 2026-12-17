@@ -1,15 +1,15 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.2",
   "files": [
     {
       "path": "404.html",
       "size": 600,
-      "sha256": "4901bd9bb05437ba844a18b07030cfe671392c68dcaa7d01f84203c7119b4a7f"
+      "sha256": "959bcc19ea5cc469808142cba6bc245989d67ea18e0a68f759b3b9ac21ca7c50"
     },
     {
       "path": "_headers",
       "size": 1627,
-      "sha256": "c3a0f87703490c50dbca3711fe7d12ba402910ba4e7a44368250a6e42ebf3f30"
+      "sha256": "c75cbb3ac400adb413b0a566d663b9e5ca173b4f07dc5a274ab1fc54d692d450"
     },
     {
       "path": "accordion-BPUJY4BL.js",
@@ -79,7 +79,7 @@
     {
       "path": "index.html",
       "size": 600,
-      "sha256": "4901bd9bb05437ba844a18b07030cfe671392c68dcaa7d01f84203c7119b4a7f"
+      "sha256": "959bcc19ea5cc469808142cba6bc245989d67ea18e0a68f759b3b9ac21ca7c50"
     },
     {
       "path": "indexeddb-GSOPJFP3.js",
@@ -87,9 +87,9 @@
       "sha256": "943f5529d18058c2093607d4b8766db36c541381496f1d8449bcbe2e6bda066c"
     },
     {
-      "path": "module-0-GASZDBGC.js",
-      "size": 268362,
-      "sha256": "703375e20c237b04a660bff91c2ae102ca15151df08b45399c322b03d1958d88"
+      "path": "module-0-3EWECEVN.js",
+      "size": 273200,
+      "sha256": "e3c412874278d14c1ae9d5043c5c01fb6e73886ec65655e8294d3b00cc7890f5"
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
@@ -107,9 +107,9 @@
       "sha256": "ce3680f08b222e796561c3daf1ab2de8b2df0a29f646f557d179b51f5ef151f0"
     },
     {
-      "path": "style-0-U2JEXRLF.css",
-      "size": 113809,
-      "sha256": "d9fafbfa85b5ea21b67d892a956ad88a8a315d566bf7ae573ca552450a745509"
+      "path": "style-0-F5GQQMNG.css",
+      "size": 114514,
+      "sha256": "b71bfb28eaf2d4a90b8fd65f02023ac95094c4a53047a3daa0683b012dca7a6f"
     },
     {
       "path": "textarea-DX6UXIFB.js",

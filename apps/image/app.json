@@ -26,6 +26,8 @@
     "library:read"
   ],
   "api": 6,
-  "version": "0.2.3",
+  "system": true,
+  "folder": "studio",
+  "version": "0.2.4",
   "tested": []
 }

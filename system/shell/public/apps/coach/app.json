@@ -1,0 +1,36 @@
+{
+  "kind": "light",
+  "id": "coach",
+  "name": "Coach",
+  "description": "Speaking practice: drills, a take recorded and reviewed with its waveform and transcript, scripts, and progress.",
+  "icon": {
+    "name": "os-mic"
+  },
+  "color": "#0e7c66",
+  "categories": [
+    "Make"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1440,
+    "height": 900,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "files:documents",
+    "files:music",
+    "library:read",
+    "library:write",
+    "microphone"
+  ],
+  "api": 6,
+  "system": true,
+  "folder": "studio",
+  "version": "0.1.2",
+  "tested": []
+}

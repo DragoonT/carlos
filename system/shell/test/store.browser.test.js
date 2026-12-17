@@ -141,11 +141,11 @@ describe("the Store on the demo backend", () => {
   });
 
   it("shows Installing… while an install from the sheet runs, ignores a second confirm, and closes on success", async () => {
-    await act("apps.uninstall", { id: "audio" });
+    await act("apps.uninstall", { id: "notes" });
     windows.open("store");
     await waitFor(() => store.catalogue.value !== null);
-    const app = store.catalogue.value?.apps.find((entry) => entry.id === "audio");
-    assert.ok(app !== undefined, "the catalogue lists Audio");
+    const app = store.catalogue.value?.apps.find((entry) => entry.id === "notes");
+    assert.ok(app !== undefined, "the catalogue lists Notes");
     if (app === undefined) return;
     store.openApp(app);
     await opened().settle();
@@ -170,7 +170,7 @@ describe("the Store on the demo backend", () => {
       const confirm = document.querySelector('carlos-store-install [data-action="confirm"]');
       if (!(confirm instanceof HTMLButtonElement)) throw new Error("no confirm button");
       confirm.click();
-      assert.equal(store.isInstalling("audio"), true, "the install is marked busy at once");
+      assert.equal(store.isInstalling("notes"), true, "the install is marked busy at once");
       const second = store.confirmSheet();
       assert.equal(calls, 1, "a second confirm during the install does nothing");
       await second;
@@ -199,24 +199,24 @@ describe("the Store on the demo backend", () => {
       const run = releases[0];
       if (run === undefined) throw new Error("the install was not held");
       run();
-      await waitFor(() => store.sheet.value === null && !store.isInstalling("audio"));
+      await waitFor(() => store.sheet.value === null && !store.isInstalling("notes"));
       await opened().settle();
-      assert.equal(store.isInstalling("audio"), false);
-      assert.equal(apps.installed.value.some((entry) => entry.id === "audio"), true);
+      assert.equal(store.isInstalling("notes"), false);
+      assert.equal(apps.installed.value.some((entry) => entry.id === "notes"), true);
     } finally {
       worker.request = originalRequest;
       store.closeSheet();
       store.closeApp();
-      await act("apps.uninstall", { id: "audio" });
+      await act("apps.uninstall", { id: "notes" });
     }
   });
 
   it("clears the busy state and shows the error when an install fails", async () => {
-    await act("apps.uninstall", { id: "carousel" });
+    await act("apps.uninstall", { id: "streaming" });
     windows.open("store");
     await waitFor(() => store.catalogue.value !== null);
-    const app = store.catalogue.value?.apps.find((entry) => entry.id === "carousel");
-    assert.ok(app !== undefined, "the catalogue lists Carousel");
+    const app = store.catalogue.value?.apps.find((entry) => entry.id === "streaming");
+    assert.ok(app !== undefined, "the catalogue lists Streaming");
     if (app === undefined) return;
     store.openApp(app);
     store.openSheet(app, null);
@@ -235,14 +235,14 @@ describe("the Store on the demo backend", () => {
       const confirm = document.querySelector('carlos-store-install [data-action="confirm"]');
       if (!(confirm instanceof HTMLButtonElement)) throw new Error("no confirm button");
       confirm.click();
-      assert.equal(store.isInstalling("carousel"), true);
+      assert.equal(store.isInstalling("streaming"), true);
       await waitFor(() => fails.length === 1);
       const fail = fails[0];
       if (fail === undefined) throw new Error("the install was not held");
       fail();
-      await waitFor(() => !store.isInstalling("carousel"));
+      await waitFor(() => !store.isInstalling("streaming"));
       await opened().settle();
-      assert.equal(store.isInstalling("carousel"), false);
+      assert.equal(store.isInstalling("streaming"), false);
       assert.equal(store.sheet.value?.error, "Download failed");
       const error = document.querySelector("carlos-store-install .store-error");
       assert.equal(error?.textContent?.includes("Download failed"), true);
@@ -258,7 +258,7 @@ describe("the Store on the demo backend", () => {
       if (!(pageButton instanceof HTMLButtonElement)) throw new Error("no app page install button");
       assert.equal(pageButton.disabled, false);
       assert.equal(pageButton.querySelector("carlos-busy-ring"), null);
-      assert.equal(apps.installed.value.some((entry) => entry.id === "carousel"), false);
+      assert.equal(apps.installed.value.some((entry) => entry.id === "streaming"), false);
     } finally {
       worker.request = originalRequest;
       store.closeSheet();

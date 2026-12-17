@@ -1,0 +1,90 @@
+{
+  "version": "0.1.3",
+  "files": [
+    {
+      "path": "404.html",
+      "size": 402,
+      "sha256": "5162ce227893abb4387b97e42b37d5cfbbfc973e7da267f297402bec46c75232"
+    },
+    {
+      "path": "_headers",
+      "size": 795,
+      "sha256": "541ce1232d446c19258f60f2ce385b6262106631bc71ec38ad0b15c0ec34e9e2"
+    },
+    {
+      "path": "chunk-ASRH4ISF.js",
+      "size": 4455,
+      "sha256": "b35f24b56bb8bcba4ee90ad6199a1b48613022526c4419f9d8c362f2a684c380"
+    },
+    {
+      "path": "daisy-TXHTI5SQ.js",
+      "size": 2931,
+      "sha256": "45338cb6c9c93f9d436bb29e87c2a465bdc447d3bf83c1c8aef89bafc5d57c01"
+    },
+    {
+      "path": "default-LDBT72XO.js",
+      "size": 2866,
+      "sha256": "9d5a41f6a038b41398cfdba840c5197464b292250de74c08b1bc56c8683a9a81"
+    },
+    {
+      "path": "demo/CREDITS.md",
+      "size": 265,
+      "sha256": "3c8d6326494d06ac17dd3bc63b473e0f377f186c29d5659d19053d12e1be5f3a"
+    },
+    {
+      "path": "demo/beach.jpg",
+      "size": 67599,
+      "sha256": "aea53005e96002c800078f2796154687d0840292411aee7bb34fcf27961b5030"
+    },
+    {
+      "path": "demo/city.jpg",
+      "size": 42735,
+      "sha256": "b6ebc46d5e1497944ff0848ef800aad2d8aac8a77c8a932c284a3ade8e870f4f"
+    },
+    {
+      "path": "demo/nature.jpg",
+      "size": 42666,
+      "sha256": "03c961abb545355845546eaa3d70fd22a8fed9bbbdfd0f60ba87b718e0ad5430"
+    },
+    {
+      "path": "gruvbox-dark-KQETGJI4.js",
+      "size": 4996,
+      "sha256": "c57b2840455536baa320590d751ded29e6ee7b5d457e56370ed08c750dd2943f"
+    },
+    {
+      "path": "gruvbox-light-PZQFSRQ3.js",
+      "size": 2203,
+      "sha256": "3fe72f3577f9637753aae2671acd0fda18f0ec408e8006c7e3cbe68e83f2cc87"
+    },
+    {
+      "path": "index.html",
+      "size": 402,
+      "sha256": "5162ce227893abb4387b97e42b37d5cfbbfc973e7da267f297402bec46c75232"
+    },
+    {
+      "path": "indexeddb-6FDXDM3I.js",
+      "size": 5770,
+      "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
+    },
+    {
+      "path": "module-0-B7Y257LY.js",
+      "size": 352944,
+      "sha256": "eed38ec41dd5c5fea2d500a049784c86c6faf52f0ee89097d22ec85520fcfaf1"
+    },
+    {
+      "path": "neobrutalist-NH7X4JL6.js",
+      "size": 2708,
+      "sha256": "044a8f064c453ef865dde768b1dd283fad9692e0e64b33ed775c2bf6b30d0427"
+    },
+    {
+      "path": "robots.txt",
+      "size": 23,
+      "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95"
+    },
+    {
+      "path": "style-0-PQWXEFNP.css",
+      "size": 29282,
+      "sha256": "496a4e0233ba4e5bcc75de1d5dbdcecfc9ad0927d5f478f9d8bcc0d977d8fd87"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "kind": "light",
+  "id": "carousel",
+  "name": "Carousel",
+  "description": "Arrange a carousel: slides in order, crops, covers, alt text and a caption, exported as a numbered set.",
+  "icon": {
+    "name": "layers"
+  },
+  "color": "#5b4ee8",
+  "categories": [
+    "Make"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1440,
+    "height": 900,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "files:pictures",
+    "library:read"
+  ],
+  "api": 6,
+  "system": true,
+  "folder": "studio",
+  "version": "0.1.3",
+  "tested": []
+}
