@@ -18,8 +18,18 @@ const fakeCarlos = (files, { served = 6, grants = ["files:documents"] } = {}) =>
       return { text: new TextDecoder().decode(bytes) };
     }
     if (method === "files.write") {
-      const [options] = /** @type {[{ path: string, text?: string, data?: string }]} */ (args);
-      files[options.path] = options.data !== undefined ? bytesOf(options.data) : new TextEncoder().encode(options.text ?? "");
+      const [options] = /** @type {[{ path: string, text?: string, data?: string, part?: { id: string, index: number, last: boolean } }]} */ (args);
+      const bytes = options.data !== undefined ? bytesOf(options.data) : new TextEncoder().encode(options.text ?? "");
+      if (options.part === undefined) files[options.path] = bytes;
+      else {
+        writes.push(`${options.part.index}:${options.part.last}`);
+        const before = options.part.index === 0 ? new Uint8Array(0) : (uploads[options.part.id] ?? new Uint8Array(0));
+        const joined = new Uint8Array(before.length + bytes.length);
+        joined.set(before);
+        joined.set(bytes, before.length);
+        uploads[options.part.id] = joined;
+        if (options.part.last) files[options.path] = joined;
+      }
       return {};
     }
     if (method === "files.remove") {
@@ -46,6 +56,11 @@ const fakeCarlos = (files, { served = 6, grants = ["files:documents"] } = {}) =>
     throw new Error(`unexpected ${method}`);
   },
 });
+
+/** @type {Record<string, Uint8Array>} */
+const uploads = {};
+/** @type {string[]} */
+const writes = [];
 
 const main = async () => {
   const files = /** @type {Record<string, Uint8Array>} */ ({
@@ -75,6 +90,12 @@ const main = async () => {
 
   await backend.write("Documents/Posts/media/new.png", new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" }));
   eq("write stores a Blob as base64", encode(files["Documents/Posts/media/new.png"]), encode(new Uint8Array([1, 2, 3])));
+
+  const big = new Uint8Array(8 * 1024 * 1024 * 2 + 5).map((_, at) => at % 251);
+  await backend.write("Documents/Posts/media/render.mp4", new Blob([big]));
+  eq("a Blob over 8 MiB goes in parts, the last marked", writes.join(","), "0:false,1:false,2:true");
+  eq("and arrives whole", files["Documents/Posts/media/render.mp4"]?.length, big.length);
+  eq("in order", files["Documents/Posts/media/render.mp4"]?.[8 * 1024 * 1024 + 7], big[8 * 1024 * 1024 + 7]);
 
   const listing = await backend.list("Documents/Posts/posts");
   eq("list maps the entries", listing.map((entry) => `${entry.name}:${entry.kind}`).join(","), "one.md:file,two.md:file,sub:dir");

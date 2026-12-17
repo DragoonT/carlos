@@ -16,6 +16,11 @@ import { guessMime } from "./assets.js";
 
 /** How long a file's bytes may take to cross to carlOS and back: a render's MP4 is tens of megabytes, past the rpc's five seconds. */
 const BYTES_TIMEOUT_MS = 120_000;
+/** A Blob larger than this is written in parts of this size (carlOS takes at most 16 MiB a write). */
+const PART_BYTES = 8 * 1024 * 1024;
+
+/** An upload's id: sixteen hex digits. @returns {string} */
+const uploadId = () => [...crypto.getRandomValues(new Uint8Array(8))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /** @param {unknown} value @returns {Record<string, unknown>} */
 export const objectOf = (value) => (typeof value === "object" && value !== null && !Array.isArray(value) ? /** @type {Record<string, unknown>} */ (value) : {});
@@ -91,7 +96,16 @@ export const carlosFiles = (carlos) => ({
   /** @param {string} path @param {string | Blob} content */
   async write(path, content) {
     if (typeof content === "string") await carlos.request("files.write", [{ path, text: content }]);
-    else await carlos.request("files.write", [{ path, data: base64Of(new Uint8Array(await content.arrayBuffer())) }], { timeoutMs: BYTES_TIMEOUT_MS });
+    else if (content.size <= PART_BYTES) await carlos.request("files.write", [{ path, data: base64Of(new Uint8Array(await content.arrayBuffer())) }], { timeoutMs: BYTES_TIMEOUT_MS });
+    else {
+      const id = uploadId();
+      const parts = Math.ceil(content.size / PART_BYTES);
+      for (let index = 0; index < parts; index += 1) {
+        const slice = content.slice(index * PART_BYTES, (index + 1) * PART_BYTES);
+        const data = base64Of(new Uint8Array(await slice.arrayBuffer()));
+        await carlos.request("files.write", [{ path, data, part: { id, index, last: index === parts - 1 } }], { timeoutMs: BYTES_TIMEOUT_MS });
+      }
+    }
   },
   /** @param {string} path */
   async delete(path) {
