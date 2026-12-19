@@ -799,3 +799,27 @@ requests, and past the 16 MiB of one write and one read (files now cross in part
 48 s project now exports on the phone in 99 s: 44,961,122 bytes, H.264 with the bars' real picture
 and AAC sound. The laptop's headless Chromium cannot decode H.264, so the end-to-end test's render
 step now skips there.
+
+## carlOS's two video players on the phone (2026-12-19)
+
+The Redmi Note 9 Pro on battery, screen on, in Photos as a person uses it, driven over the shell's
+CDP: 50 s of 1080p30 with sound, each run checked playing (the page's `<video>` position advancing,
+the native player's process running) and screenshotted. The page's player is `carlos-video-player`
+(Chromium's `<video>`; an HEVC video plays from the backend's H.264 copy, streamed as it is made on
+the video engine). The native player is `carlos-player` (C, GStreamer to `waylandsink` in its own
+fullscreen window, its own cairo controls), here with the software decoder: the hardware one
+deadlocks on a pause on this phone until its restart mode exists. Idle (Photos' grid) about 1.3 W.
+
+| | CPU (8 cores) | Above idle | Energy for 50 s | Disk |
+|---|---|---|---|---|
+| Page player, H.264 | 28% | +162 mW | 2.25 mWh | none |
+| Native player, H.264 | 30% | +221 mW | 3.07 mWh | none |
+| Page player, HEVC, first watch (copy made in hardware) | 33% | +264 mW | 3.81 mWh | an 80 MB copy of a 38 MB original |
+| Native player, HEVC (the original) | 29% | +271 mW | 3.76 mWh | none |
+
+A first watch of an HEVC video costs the same either way; from the second, the page plays the copy
+at the H.264 cost while the native player decodes again. The native player keeps no copy, and the
+copy is larger than its original here: the hardware encoder writes 8 Mbit/s whatever the source's
+rate. A clip made by joining five HEVC files without re-encoding failed the hardware conversion
+(`not-negotiated` between the V4L2 decoder and encoder) and was converted by ffmpeg in software:
+77% CPU, +1.1 W, 64.5 °C for the same 50 s.
