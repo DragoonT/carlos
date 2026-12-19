@@ -51,6 +51,8 @@ const METHODS = [
   "home.search",
   "home.shown",
   "window.setTitle",
+  "window.fullscreen",
+  "window.keepAwake",
   "games.save",
   "games.load",
   "games.progress",
@@ -372,6 +374,8 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
       if (typeof document !== "undefined") document.title = String(title);
       return null;
     },
+    "window.fullscreen": () => true,
+    "window.keepAwake": () => true,
     "games.save": (/** @type {unknown} */ data) => {
       writeStore(gameKey, JSON.stringify(data));
       return true;
@@ -540,7 +544,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
   }
 
   /** @type {Record<string, import("@lightstart/light/signals").Emitter<unknown>>} */
-  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event(), "media.transcode": event(), "tasks.done": event(), "assistant.acting": event() };
+  const events = { "lock.pin": event(), "lock.wake": event(), "app.paused": event(), "app.resumed": event(), "library.changed": event(), "library.transcribe": event(), "media.transcode": event(), "tasks.done": event(), "assistant.acting": event(), "window.fullscreen": event() };
   const channel = new MessageChannel();
   const served = channel.port1;
   const page = channel.port2;

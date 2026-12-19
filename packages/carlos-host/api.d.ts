@@ -555,6 +555,8 @@ export interface CarlosRequest {
   "music.scan": { args: []; answer: null };
   "stores.request": { args: [frame: unknown]; answer: StoreAnswer };
   "window.setTitle": { args: [title: string]; answer: null };
+  "window.fullscreen": { args: [on: boolean]; answer: true };
+  "window.keepAwake": { args: [on: boolean]; answer: true };
   "people.pick": { args: [input?: PeoplePick]; answer: { people: PersonRow[] } };
   "people.rows": { args: []; answer: { people: PersonRow[] } };
   "people.save": { args: [record: { id?: string; name: string; tels: string[]; emails: string[] }]; answer: null };
@@ -649,6 +651,7 @@ export interface CarlosEvent {
   "capture.state": CaptureState;
   "media.transcode": TranscodeProgress;
   "assistant.acting": { task: string; acting: boolean };
+  "window.fullscreen": { on: false; reason: "back" | "background" | "lock" | "app" };
   "tasks.done": { id: string };
 }
 

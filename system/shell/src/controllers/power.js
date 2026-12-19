@@ -45,6 +45,8 @@ class Power extends Controller {
   _lockOn = "power-key";
   _askedOff = false;
   _held = false;
+  /** @type {Set<string>} */
+  _holds = new Set();
   /** @type {ReturnType<typeof setTimeout> | null} */
   _idle = null;
   /** @type {(() => void) | null} */
@@ -221,12 +223,16 @@ class Power extends Controller {
   }
 
   /**
-   * Keeps the screen on while something needs it (a call ringing or going on), or lets the idle timer
-   * turn it off again.
+   * Keeps the screen on while something needs it (a call ringing or going on, an app's video), or
+   * lets the idle timer turn it off again. Holds are counted by reason, so one ending leaves the
+   * others' hold.
    * @param {boolean} on
+   * @param {string} [reason]
    */
-  hold(on) {
-    this._held = on;
+  hold(on, reason = "") {
+    if (on) this._holds.add(reason);
+    else this._holds.delete(reason);
+    this._held = this._holds.size > 0;
     this.rearm();
   }
 

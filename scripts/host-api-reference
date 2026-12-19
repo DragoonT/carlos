@@ -98,6 +98,7 @@ const EVENTS = {
   "library.transcribe": { kinds: APP_KINDS, level: 6, value: "A transcription job `{ id, hash, state, pct, reason? }`: `state` is `queued`, `running`, `done` or `failed`; to an app that holds `library:read` or `library:all`." },
   "tasks.done": { kinds: APP_KINDS, level: 6, value: "`{ id }`: the person ticked one of the app's contributed tasks, with the app's own id; to that app only." },
   "assistant.acting": { kinds: APP_KINDS, level: 7, value: "`{ task, acting }`: Carlos starts (acting true) or stops (false) acting in the app for a task, so it can mark his changes; to that app only." },
+  "window.fullscreen": { kinds: APP_KINDS, level: 8, value: "`{ on: false, reason }`: the shell left fullscreen for the app; `reason` is `back` (Back was pressed), `background` (another app, home or the switcher came), `lock` (the phone locked) or `app` (the app closed)." },
 };
 
 /** The values carlOS mirrors, and the level each was added at. */
@@ -227,6 +228,8 @@ const buildArguments = (api) => {
     "media.repeat": "One boolean: on or off.",
     "music.covers": "One array: 1 to " + MAX_ALBUM_IDS + " album ids, each 1 to " + MAX_ALBUM_ID + " characters.",
     "window.setTitle": "One string: 1 to " + MAX_WINDOW_TITLE + " characters after trimming.",
+    "window.fullscreen": "One boolean: on to fill the screen with the app's frame, off to leave fullscreen.",
+    "window.keepAwake": "One boolean: on to keep the screen on, off to let it sleep again.",
     "people.pick":
       "One object, `{ fields?, multiple? }`: up to " +
       MAX_FIELDS +
@@ -384,6 +387,8 @@ const ANSWERS = {
   "music.covers": "An array of `{ id, data }`: each album's cover as a JPEG data URL.",
   "music.scan": "`null`: the Music folder is scanned into the album and track rows.",
   "window.setTitle": "`null`: the app's window title is set in its title bar and the switcher.",
+  "window.fullscreen": "`true` when applied: the shell hides its bars and the app's frame fills the screen. Refused while the app is not in front; the app hears `window.fullscreen` when the shell leaves it.",
+  "window.keepAwake": "`true`: the screen stays on while on; released when the app leaves the front, closes or the phone locks.",
   "people.pick": "`{ people }`: each person the person picked, with only the fields asked for (`name`, `tels`, `emails`); empty when they cancelled.",
   "people.rows": "`{ people }`: each person with `name`, `tels` and `emails`, from the persons and their records.",
   "people.save": "`null`: the card is saved into the app's own source, `app:<id>`.",

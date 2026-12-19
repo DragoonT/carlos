@@ -151,7 +151,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -256,6 +256,8 @@ class HostApi extends Controller {
   _liveChanged = signal(0);
   /** The app whose transcode is running, by the output file it writes. @type {Map<string, string>} */
   _transcodes = new Map();
+  /** The apps holding the screen awake with `window.keepAwake`. @type {Set<string>} */
+  _keepAwake = new Set();
   /** @type {Map<string, HostSession>} */
   _sessions = new Map();
   /** The values a session may follow, owned here; a session is told one when it says hello. @type {Record<string, Signal<unknown>>} */
@@ -445,6 +447,32 @@ class HostApi extends Controller {
       screenLast = on;
     });
     this.$own(() => wakeChanges.dispose());
+
+    const fullscreenExit = windows.fullscreenExit.on(({ id, reason }) => {
+      for (const session of this._sessions.values()) {
+        if (apiOf(session.record) < 8 || windowId(session.record.id) !== id) continue;
+        session.events?.fullscreen?.emit({ on: false, reason });
+      }
+    });
+    this.$own(fullscreenExit);
+
+    let front = windows.front.peek();
+    const leavingFront = effect(() => {
+      const now = windows.front.value;
+      if (now === front) return;
+      front = now;
+      for (const id of [...this._keepAwake]) if (windowId(id) !== now) this._releaseKeepAwake(id);
+    });
+    this.$own(() => leavingFront.dispose());
+
+    let locked = lock.locked.peek();
+    const locking = effect(() => {
+      const now = lock.locked.value;
+      if (now === locked) return;
+      locked = now;
+      if (now) for (const id of [...this._keepAwake]) this._releaseKeepAwake(id);
+    });
+    this.$own(() => locking.dispose());
     return null;
   }
 
@@ -567,6 +595,11 @@ class HostApi extends Controller {
       session.events = { ...(session.events ?? {}), assistantActing };
       session.stops.push(relay(port, { "assistant.acting": assistantActing }));
     }
+    if (record.kind !== "lockscreen" && record.kind !== "home" && record.kind !== "keyboard" && apiOf(record) >= 8) {
+      const fullscreen = /** @type {Emitter<unknown>} */ (event());
+      session.events = { ...(session.events ?? {}), fullscreen };
+      session.stops.push(relay(port, { "window.fullscreen": fullscreen }));
+    }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
       const wake = /** @type {Emitter<unknown>} */ (event());
@@ -585,6 +618,8 @@ class HostApi extends Controller {
   forget(id) {
     const session = this._sessions.get(id);
     if (session === undefined) return;
+    this._releaseKeepAwake(id);
+    if (windows.fullscreen.peek() === windowId(id)) windows.exitFullscreen("app");
     this._sessions.delete(id);
     for (const stop of session.stops) try {
       stop.dispose();
@@ -775,6 +810,15 @@ class HostApi extends Controller {
     const state = this._live.get(app);
     const label = state?.action?.id === actionId ? state.action.label : "";
     this._sessions.get(app)?.events?.live?.emit({ action: { id: actionId, label } });
+  }
+
+  /**
+   * Lets an app's hold on the screen go, by its reason.
+   * @param {string} id
+   */
+  _releaseKeepAwake(id) {
+    if (!this._keepAwake.delete(id)) return;
+    power.hold(false, "app:" + id);
   }
 
   /**
@@ -1784,6 +1828,23 @@ class HostApi extends Controller {
     else if (method === "window.setTitle") {
       windows.setTitle(windowId(session.record.id), /** @type {string} */ (args[0]).trim());
       value = null;
+    } else if (method === "window.fullscreen") {
+      const id = windowId(session.record.id);
+      if (windows.front.value !== id) {
+        const reason = session.record.name + " may only go fullscreen while it is in front";
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      windows.setFullscreen(id, /** @type {boolean} */ (args[0]));
+      value = true;
+    } else if (method === "window.keepAwake") {
+      const on = /** @type {boolean} */ (args[0]);
+      const id = session.record.id;
+      if (on && windows.front.peek() === windowId(id)) {
+        this._keepAwake.add(id);
+        power.hold(true, "app:" + id);
+      } else this._releaseKeepAwake(id);
+      value = true;
     }
     this._log(session, method, "");
     return value;

@@ -1,6 +1,6 @@
 {
   "API_FLOOR": 1,
-  "API_LEVEL": 7,
+  "API_LEVEL": 8,
   "capabilities": {
     "activity:read": {
       "kind": "asked",
@@ -353,6 +353,15 @@
         "light"
       ],
       "level": 2
+    },
+    "window.fullscreen": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 8
     },
     "workout.control": {
       "kinds": [
@@ -1721,6 +1730,26 @@
         "light"
       ],
       "level": 3
+    },
+    "window.fullscreen": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 8
+    },
+    "window.keepAwake": {
+      "capability": null,
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 8
     },
     "window.setTitle": {
       "capability": null,

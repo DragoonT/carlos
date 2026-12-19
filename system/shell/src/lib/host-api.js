@@ -94,7 +94,7 @@ export const WORKOUT_CONTROLS = Object.freeze(["pause", "resume", "lap"]);
 export const CAPTURE_AUDIO = Object.freeze(["none", "mic", "system"]);
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 7;
+export const API_LEVEL = 8;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -131,6 +131,10 @@ export const LEVELS = Object.freeze({
   7: Object.freeze({
     released: "0.6.7",
     summary: "Carlos in an app: the assistant tells an app when he acts in it for a task. And keyboard.key takes every key of a PC keyboard (Tab, Escape, Delete, Insert, Home, End, the page keys, the four arrows, F1 to F12) with an optional second argument of modifiers ({ ctrl, alt, shift, meta }); one argument works as before.",
+  }),
+  8: Object.freeze({
+    released: null,
+    summary: "Fullscreen and keeping the screen on, for carlOS's video player and any app.",
   }),
 });
 
@@ -225,6 +229,8 @@ export const CAPABILITIES = Object.freeze({
   "music.scan": "music:read",
   "stores.request": null,
   "window.setTitle": null,
+  "window.fullscreen": null,
+  "window.keepAwake": null,
   "people.pick": null,
   "people.rows": "people:read",
   "people.save": "people:write",
@@ -297,8 +303,8 @@ export const CAPABILITIES = Object.freeze({
  * `photos.*`, the files' level 2 methods, `media.*`, `music.*` and `stores.request`, added at
  * level 2, `window.setTitle`, `files.move`, `files.copy`, the games' methods, `tile.set` and
  * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, the
- * workout, activity, heart, bluetooth and live methods at level 5, and the media and library
- * methods at level 6.
+ * workout, activity, heart, bluetooth and live methods at level 5, the media and library methods
+ * at level 6, and `window.fullscreen` and `window.keepAwake` at level 8.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -344,6 +350,8 @@ export const METHOD_LEVELS = Object.freeze({
   "music.scan": 2,
   "stores.request": 2,
   "window.setTitle": 3,
+  "window.fullscreen": 8,
+  "window.keepAwake": 8,
   "games.save": 3,
   "games.load": 3,
   "games.progress": 3,
@@ -2196,6 +2204,8 @@ export const argumentError = (method, args) => {
     return args.length === 1 && typeof args[0] === "string" && args[0].trim().length >= 1 && args[0].trim().length <= MAX_WINDOW_TITLE
       ? null
       : "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters";
+  if (method === "window.fullscreen" || method === "window.keepAwake")
+    return args.length === 1 && typeof args[0] === "boolean" ? null : method + " takes a boolean";
   return args.length === 0 ? null : method + " takes no arguments";
 };
 

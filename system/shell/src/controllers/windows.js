@@ -7,7 +7,8 @@
  * - `covered`: whether a window covers the whole screen, so what is behind it need not be drawn.
  */
 import { Controller } from "@lightstart/light/controller/class";
-import { computed, effect, signal } from "@lightstart/light/signals";
+import { computed, effect, event, signal } from "@lightstart/light/signals";
+import lock from "./lock.js";
 import navigation, { LAYER } from "./navigation.js";
 import preferences from "./preferences.js";
 import system from "./system.js";
@@ -26,6 +27,8 @@ import { restorePlace, snapRect } from "../lib/snap.js";
  * @typedef {{ id: string, title: string, minimized: boolean, maximized: boolean, asleep?: boolean, snapped?: "left" | "right" | null, restore?: { x: number, y: number, width: number, height: number } | null, z: number, x: number, y: number, width: number, height: number, minWidth: number, minHeight: number, resizable: boolean, workspace: number, route?: string | null }} Win
  */
 
+/** @typedef {"back" | "background" | "lock" | "app"} FullscreenExit */
+
 class Windows extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<Win[]>} */
   list = signal(/** @type {Win[]} */ ([]));
@@ -36,6 +39,10 @@ class Windows extends Controller {
   area = signal({ width: 1440, height: 900 });
   /** The workspace in front, 1 to `WORKSPACES`. @type {import("@lightstart/light/signals").Signal<number>} */
   workspace = signal(1);
+  /** The window in fullscreen, or null: the shell's bars and the window's chrome go and its frame fills the screen. @type {import("@lightstart/light/signals").Signal<string | null>} */
+  fullscreen = signal(/** @type {string | null} */ (null));
+  /** When fullscreen ends by itself, the app and why, for the host API's event. @type {import("@lightstart/light/signals").Emitter<{ id: string, reason: FullscreenExit }>} */
+  fullscreenExit = event();
   /** Each workspace's keep-tiling layout, by workspace: null (floating) or "grid", "main", "columns". @type {import("@lightstart/light/signals").Signal<(null | "grid" | "main" | "columns")[]>} */
   tilings = signal(/** @type {(null | "grid" | "main" | "columns")[]} */ (Array(WORKSPACES).fill(null)));
   /** The current workspace's keep-tiling layout. @type {import("@lightstart/light/signals").Computed<null | "grid" | "main" | "columns">} */
@@ -68,6 +75,10 @@ class Windows extends Controller {
 
   connected() {
     this.$own(navigation.layer({
+      priority: LAYER.fullscreen,
+      back: () => this.exitFullscreen("back"),
+    }));
+    this.$own(navigation.layer({
       priority: LAYER.app,
       back: () => {
         const id = this.front.value;
@@ -82,6 +93,22 @@ class Windows extends Controller {
       if (id !== null && this.departure !== null) this.departure(id, () => this.minimizeAll());
       else this.minimizeAll();
     }));
+    let front = this.front.peek();
+    const leavingFront = effect(() => {
+      const now = this.front.value;
+      if (now === front) return;
+      front = now;
+      if (this.fullscreen.peek() !== null && this.fullscreen.peek() !== now) this.exitFullscreen("background");
+    });
+    this.$own(() => leavingFront.dispose());
+    let locked = lock.locked.peek();
+    const locking = effect(() => {
+      const now = lock.locked.value;
+      if (now === locked) return;
+      locked = now;
+      if (now && this.fullscreen.peek() !== null) this.exitFullscreen("lock");
+    });
+    this.$own(() => locking.dispose());
     const retile = effect(() => {
       if (this.area.value.width >= 0 && this.gap.value >= 0) this._retile();
     });
@@ -198,8 +225,35 @@ class Windows extends Controller {
     this._edit(id, { route });
   }
 
+  /**
+   * Fill the screen with a window's frame, hiding the shell's bars and the window's chrome.
+   * @param {string} id
+   * @param {boolean} on
+   * @returns {boolean} whether it is applied: the window is in front
+   */
+  setFullscreen(id, on) {
+    if (this.front.peek() !== id) return false;
+    if (on) this.fullscreen.value = id;
+    else if (this.fullscreen.peek() === id) this.fullscreen.value = null;
+    return true;
+  }
+
+  /**
+   * Leave fullscreen by the shell's own doing and say why, for the app's `window.fullscreen` event.
+   * @param {FullscreenExit} reason
+   * @returns {boolean} whether an app was in fullscreen
+   */
+  exitFullscreen(reason) {
+    const id = this.fullscreen.peek();
+    if (id === null) return false;
+    this.fullscreen.value = null;
+    this.fullscreenExit.emit({ id, reason });
+    return true;
+  }
+
   /** @param {string} id */
   close(id) {
+    if (this.fullscreen.peek() === id) this.exitFullscreen("app");
     this.list.value = this.list.value.filter((win) => win.id !== id);
     this.backs.delete(id);
     this.homes.delete(id);

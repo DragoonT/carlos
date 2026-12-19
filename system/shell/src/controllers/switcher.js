@@ -52,6 +52,7 @@ class Switcher extends Controller {
 
   open() {
     if (system.size.value !== "compact" || this.drive === null || this.drive.isOpen()) return;
+    if (windows.fullscreen.peek() !== null) windows.exitFullscreen("background");
     this.drive.open();
     this.shown.value = true;
     this._layer = navigation.layer({

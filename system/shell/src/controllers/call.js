@@ -64,7 +64,7 @@ class Call extends Controller {
     if (info.state === "active" || info.state === "held") this.startTicker();
     else this.stopTicker();
     if (info.state === "ended") this.scheduleHide();
-    power.hold(info.state !== "ended");
+    power.hold(info.state !== "ended", "call");
     if (info.state === "ringing" && info.direction === "in") power.wake();
     void this.loadAudio();
   }
@@ -74,7 +74,7 @@ class Call extends Controller {
     this.stopTicker();
     this.call.value = null;
     this.keypadOpen.value = false;
-    power.hold(false);
+    power.hold(false, "call");
   }
 
   clearHide() {

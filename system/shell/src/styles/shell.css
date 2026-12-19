@@ -568,6 +568,41 @@ html[data-size="compact"] *::-webkit-scrollbar {
   bottom: 0;
 }
 
+/* Fullscreen (`window.fullscreen`): the app and its frame alone on the screen, the shell's bars and
+   the window's chrome gone. On a desktop the taskbar goes and the frame takes the whole screen; on
+   a phone the status bar and the navigation bar go and the frame starts at the top edge. */
+body.fullscreen #statusbar,
+body.fullscreen #navbar,
+body.fullscreen #taskbar,
+body.fullscreen #desktop-icons {
+  display: none;
+}
+body.fullscreen #windows {
+  top: 0;
+  bottom: 0;
+}
+body.fullscreen :where(carlos-window).fwin[fullscreen] {
+  grid-template-rows: 1fr;
+  box-shadow: none;
+}
+body.fullscreen :where(carlos-window).fwin[fullscreen] .titlebar,
+body.fullscreen :where(carlos-window).fwin[fullscreen] .rz {
+  display: none;
+}
+body.fullscreen :where(carlos-window).fwin .win-content {
+  padding-bottom: 0;
+}
+:where(html)[data-size="compact"] body.fullscreen :where(carlos-root, carlos-root *).statusbar,
+:where(html)[data-size="compact"] body.fullscreen :where(carlos-root, carlos-root *).navbar {
+  display: none;
+}
+:where(html)[data-size="compact"] body.fullscreen :where(carlos-windows)#windows {
+  top: 0;
+}
+:where(html)[data-size="compact"] body.fullscreen :where(carlos-window).fwin .win-content {
+  padding-bottom: 0;
+}
+
 /* The taskbar's two menus: the small one a right-click on an app opens, and the arrange flyout.
    They float above everything on the second colour, with no border. */
 :where(carlos-root) .taskbar-menu,

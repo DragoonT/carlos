@@ -58,6 +58,7 @@ export const RELAYED = Object.freeze([
   "tasks.done",
   "terminal.data",
   "terminal.exit",
+  "window.fullscreen",
   "workout.control",
   "workout.sample",
   "workout.state",

@@ -6,6 +6,18 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
+## Level 8 — not released yet
+
+Fullscreen and keeping the screen on, for carlOS's video player and any app.
+
+Added:
+
+- Methods: `window.fullscreen`, `window.keepAwake`.
+- Events: `window.fullscreen`.
+- Mirrored values: none.
+- Models: none.
+- Capabilities: none.
+
 ## Level 7 — carlOS 0.6.7
 
 Carlos in an app: the assistant tells an app when he acts in it for a task. And keyboard.key takes every key of a PC keyboard (Tab, Escape, Delete, Insert, Home, End, the page keys, the four arrows, F1 to F12) with an optional second argument of modifiers ({ ctrl, alt, shift, meta }); one argument works as before.

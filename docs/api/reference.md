@@ -24,7 +24,7 @@ carlOS relays. See [making.md](../apps/making.md).
 The Since column is the level a method was added at. An app's record names the lowest level it
 needs (`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not
 serve. An app may call only the methods up to the level it names: a newer method is refused with
-`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 7 or
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 8 or
 below its floor, level 1.
 
 ## app
@@ -357,6 +357,8 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
+| `window.fullscreen` | 8 | None | One boolean: on to fill the screen with the app's frame, off to leave fullscreen. | `true` when applied: the shell hides its bars and the app's frame fills the screen. Refused while the app is not in front; the app hears `window.fullscreen` when the shell leaves it. |
+| `window.keepAwake` | 8 | None | One boolean: on to keep the screen on, off to let it sleep again. | `true`: the screen stays on while on; released when the app leaves the front, closes or the phone locks. |
 | `window.setTitle` | 3 | None | One string: 1 to 200 characters after trimming. | `null`: the app's window title is set in its title bar and the switcher. |
 
 ## terminal.*
@@ -464,6 +466,12 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 |---|---|---|---|
 | `terminal.data` | 2 | `shell`, `site`, `pwa`, `light` | `{ id, data }`: a session's output. |
 | `terminal.exit` | 2 | `shell`, `site`, `pwa`, `light` | `{ id, status }`: a session ended. |
+
+### window
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `window.fullscreen` | 8 | `shell`, `site`, `pwa`, `light` | `{ on: false, reason }`: the shell left fullscreen for the app; `reason` is `back` (Back was pressed), `background` (another app, home or the switcher came), `lock` (the phone locked) or `app` (the app closed). |
 
 ### workout
 

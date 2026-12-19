@@ -170,13 +170,14 @@ class WindowsView extends View {
     const app = appById(win.id);
     const record = apps.appOfWindow(win.id);
     const focused = windows.focused.value === win.id;
+    const full = windows.fullscreen.value === win.id;
     const area = windows.area.value;
-    const box = win.maximized ? { x: 0, y: 0, width: area.width, height: area.height } : win;
+    const box = full || win.maximized ? { x: 0, y: 0, width: area.width, height: area.height } : win;
     const colour = record === null ? "" : record.color.length > 0 ? record.color : "var(--color-surface)";
     const away = system.mode.value === "desktop" && win.workspace !== windows.workspace.value;
     const style = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px;z-index:${win.z};${win.minimized || away ? "display:none;" : ""}${record === null ? "" : `--carlos-app-color:${colour};--carlos-app-fg:${textOn(record.color)}`}`;
     return html`
-      <carlos-window data-app=${win.id} .title=${win.title} .app=${record ?? app ?? win.id} .titleClass=${app?.titleClass ?? ""} ?focused=${focused} ?maximized=${win.maximized} ?resizable=${win.resizable !== false}
+      <carlos-window data-app=${win.id} .title=${win.title} .app=${record ?? app ?? win.id} .titleClass=${app?.titleClass ?? ""} ?focused=${focused} ?maximized=${win.maximized} ?fullscreen=${full} ?resizable=${win.resizable !== false}
         style=${style}
         @focus=${() => windows.focus(win.id)}
         @minimize=${() => windows.minimize(win.id)}

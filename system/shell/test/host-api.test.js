@@ -226,6 +226,8 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(isMethod("music.covers"), true);
     assert.equal(isMethod("music.scan"), true);
     assert.equal(isMethod("stores.request"), true);
+    assert.equal(isMethod("window.fullscreen"), true);
+    assert.equal(isMethod("window.keepAwake"), true);
     assert.equal(isMethod("people.create"), true);
     assert.equal(isMethod("people.update"), true);
     assert.equal(isMethod("people.remove"), true);
@@ -293,6 +295,8 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("library.transcript"), "library:read");
     for (const method of ["library.transcribe", "library.transcribeState"]) assert.equal(capabilityOf(method), "library:write", method);
     for (const method of ["tasks.contribute", "tasks.contributed"]) assert.equal(capabilityOf(method), "tasks:contribute", method);
+    assert.equal(capabilityOf("window.fullscreen"), null);
+    assert.equal(capabilityOf("window.keepAwake"), null);
     assert.equal(scopeOf("files:all"), "");
     assert.equal(scopeOf("files:videos"), "Videos");
     assert.equal(scopeOf("files:documents"), "Documents");
@@ -405,10 +409,11 @@ describe("the host API's methods and capabilities", () => {
       "home.live.action",
     ]);
     const level6 = new Set(["media.pick", "media.transcode", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
-    assert.equal(API_LEVEL, 7);
+    const level8 = new Set(["window.fullscreen", "window.keepAwake"]);
+    assert.equal(API_LEVEL, 8);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
-      assert.equal(levelOf(method), level6.has(method) ? 6 : level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
+      assert.equal(levelOf(method), level8.has(method) ? 8 : level6.has(method) ? 6 : level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
     assert.equal(refusal({ name: "Notes", api: 1 }, "apps.open"), "Notes must name api 2 to use apps.open");
     assert.equal(refusal({ name: "Notes", api: 2 }, "apps.open"), null);
     assert.equal(refusal({ name: "Notes" }, "apps.open"), "Notes must name api 2 to use apps.open");
@@ -450,6 +455,11 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(LEVELS[5].released, "0.6.0");
     assert.equal(LEVELS[6].released, "0.6.5");
     assert.equal(LEVELS[7].released, "0.6.7");
+    assert.equal(LEVELS[8].released, null);
+    for (const method of level8) {
+      assert.equal(refusal({ name: "Notes", api: 7 }, method), "Notes must name api 8 to use " + method, method);
+      assert.equal(refusal({ name: "Notes", api: 8 }, method), null, method);
+    }
   });
 
   it("names a level for every method, and only the highest may be unreleased", () => {
@@ -788,6 +798,17 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("window.setTitle", [7]), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
     assert.equal(argumentError("window.setTitle", []), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
     assert.equal(argumentError("window.setTitle", ["a", "b"]), "window.setTitle takes a title of 1 to " + String(MAX_WINDOW_TITLE) + " characters");
+  });
+
+  it("checks window.fullscreen and window.keepAwake's one boolean", () => {
+    for (const method of ["window.fullscreen", "window.keepAwake"]) {
+      assert.equal(argumentError(method, [true]), null);
+      assert.equal(argumentError(method, [false]), null);
+      assert.equal(argumentError(method, []), method + " takes a boolean");
+      assert.equal(argumentError(method, ["on"]), method + " takes a boolean");
+      assert.equal(argumentError(method, [1]), method + " takes a boolean");
+      assert.equal(argumentError(method, [true, false]), method + " takes a boolean");
+    }
   });
 
   it("checks the people, calls and messages of level 4, and returns only the fields the sheet gave", () => {

@@ -94,6 +94,7 @@ class Root extends View {
       effect(() => {
         body.classList.toggle("covered", windows.covered.value);
         body.classList.toggle("home", windows.front.value === null);
+        body.classList.toggle("fullscreen", windows.fullscreen.value !== null);
       }),
       effect(() => {
         const locked = lock.locked.value;
