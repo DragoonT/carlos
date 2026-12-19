@@ -6,9 +6,9 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
-## Level 8 — not released yet
+## Level 8 — carlOS 0.6.10
 
-Fullscreen and keeping the screen on, for carlOS's video player and any app.
+Fullscreen and keeping the screen on, for any app (a game, a presentation, a workout).
 
 Added:
 

@@ -455,7 +455,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(LEVELS[5].released, "0.6.0");
     assert.equal(LEVELS[6].released, "0.6.5");
     assert.equal(LEVELS[7].released, "0.6.7");
-    assert.equal(LEVELS[8].released, null);
+    assert.equal(LEVELS[8].released, "0.6.10");
     for (const method of level8) {
       assert.equal(refusal({ name: "Notes", api: 7 }, method), "Notes must name api 8 to use " + method, method);
       assert.equal(refusal({ name: "Notes", api: 8 }, method), null, method);

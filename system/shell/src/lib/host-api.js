@@ -133,8 +133,8 @@ export const LEVELS = Object.freeze({
     summary: "Carlos in an app: the assistant tells an app when he acts in it for a task. And keyboard.key takes every key of a PC keyboard (Tab, Escape, Delete, Insert, Home, End, the page keys, the four arrows, F1 to F12) with an optional second argument of modifiers ({ ctrl, alt, shift, meta }); one argument works as before.",
   }),
   8: Object.freeze({
-    released: null,
-    summary: "Fullscreen and keeping the screen on, for carlOS's video player and any app.",
+    released: "0.6.10",
+    summary: "Fullscreen and keeping the screen on, for any app (a game, a presentation, a workout).",
   }),
 });
 
