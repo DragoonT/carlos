@@ -205,8 +205,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -242,9 +242,11 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 64px;
-  height: 64px;
-  background: var(--carlos-video-player-control-bg, rgba(0, 0, 0, 0.64));
+  width: 88px;
+  height: 88px;
+  /* A circle, the same as carlOS's native player draws: the square read as a stray box. */
+  border-radius: 50%;
+  background: var(--carlos-video-player-control-bg, rgba(0, 0, 0, 0.45));
   transform: translate(-50%, -50%);
 }
 
@@ -258,15 +260,15 @@
 
 :where(carlos-video-player) .vp-center .vp-icon,
 :where(carlos-video-player) .vp-center svg {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
 }
 
 :where(carlos-video-player) .vp-time {
   flex: none;
-  min-width: 36px;
+  min-width: 44px;
   color: var(--carlos-on-media, #fff);
-  font: var(--font-caption, 12px sans-serif);
+  font: 400 16px/1.2 var(--font-family-base, sans-serif);
   font-variant-numeric: tabular-nums;
   text-align: center;
   white-space: nowrap;
