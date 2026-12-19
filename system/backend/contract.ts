@@ -151,6 +151,10 @@ export interface Api {
   captureStop(): CaptureStopResult;
   /** The recording running now, or null. */
   captureState(): CaptureState | null;
+  /** Play, pause, seek or close the one native player; false when none is open. */
+  nativePlayerControl(command: "play" | "pause" | "seek" | "close", ms?: number): boolean;
+  /** The native player's state now, or null when none has been opened. */
+  nativePlayerState(): NativePlayerState | null;
   /** The phone's cameras and the one in use. */
   cameras(): Cameras;
   /** Use another camera; the viewfinder comes back on it. */
@@ -1120,6 +1124,22 @@ export interface CaptureState {
   reason?: string;
 }
 
+/** Where the native player is: opening, playing, paused, buffering, ended, failed or closed. */
+export type NativePlayerStatus = "opening" | "playing" | "paused" | "buffering" | "ended" | "error" | "closed";
+
+/** The native player's state, as the page receives it in `nativePlayer` events. */
+export interface NativePlayerState {
+  state: NativePlayerStatus;
+  /** Milliseconds into the media. */
+  position: number;
+  /** The media's length in milliseconds; 0 until known. */
+  duration: number;
+  /** The file name the page opened it with. */
+  title: string;
+  /** Why it failed, or "" otherwise. */
+  message: string;
+}
+
 /** The phone's cameras, by libcamera's id for each, and the one in use (empty: none). */
 export interface Cameras {
   current: string;
@@ -1774,6 +1794,8 @@ export interface Events {
   screenshotPrepare: boolean;
   /** A screen recording started, its elapsed seconds each second, stopped, or failed with a reason. */
   capture: CaptureState;
+  /** The native player opened, changed state, ended, failed or closed. */
+  nativePlayer: NativePlayerState;
   /** A desktop shortcut sway caught before any app (platforms/phone/session.sh, src/keys.ts): its name, as `switch-next`. */
   shortcut: string;
   /** The power key is turning the screen off in a moment: the page fades it to black first. */

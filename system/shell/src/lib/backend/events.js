@@ -49,6 +49,7 @@ export const BACKEND_EVENTS = [
   "suggested",
   "runs",
   "workshop",
+  "nativePlayer",
 ];
 
 /** @type {Array<keyof PageEvents>} */

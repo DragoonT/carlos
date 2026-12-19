@@ -20,6 +20,7 @@ import { Camera } from "./src/camera.ts";
 import { Capture } from "./src/capture.ts";
 import { Transcode } from "./src/transcode.ts";
 import { Playable } from "./src/playable.ts";
+import { NativePlayer, setNativePlayer } from "./src/native-player.ts";
 import { Transcribe } from "./src/transcribe.ts";
 import { Settings } from "./src/settings.ts";
 import { Terminals } from "./src/terminal.ts";
@@ -187,7 +188,7 @@ const activity = new Activity({
   emit: (event, value) => route("activity", event, value),
 });
 // The media library: the images, videos and sounds under Pictures, Videos and Music by content hash.
-const mediaSettings = { onOpen: true, ahead: true };
+const mediaSettings = { onOpen: true, ahead: true, player: "page" as "page" | "native" };
 const library = new Library({
   home,
   dir: stateDir,
@@ -205,6 +206,7 @@ const playable = new Playable({
   library,
   onOpen: () => mediaSettings.onOpen,
   ahead: () => mediaSettings.ahead,
+  player: () => mediaSettings.player,
   charging: () => readBattery().charging === "yes",
 });
 setPlayable(playable);
@@ -214,6 +216,7 @@ const reloadMediaSettings = async (): Promise<void> => {
     const row = (await settingModel.get("device")) as Record<string, unknown> | null;
     mediaSettings.onOpen = row === null || row["convertOnOpen"] !== false;
     mediaSettings.ahead = row === null || row["convertAhead"] !== false;
+    mediaSettings.player = row !== null && row["videoPlayer"] === "native" ? "native" : "page";
   } catch {
     // The models are not open yet; the defaults stay on.
   }
@@ -226,6 +229,9 @@ const files = new Files(home, stateDir, library);
 const capture = new Capture({ home, library, emit: (event, value) => route("capture", event, value) });
 // A video's sound re-encoded to AAC through GStreamer or ffmpeg, its video stream copied.
 const transcode = new Transcode({ home, library, emit: (event, value) => route("transcode", event, value) });
+// One native player window for Photos' granted originals, a fullscreen Wayland window of its own.
+const nativePlayer = new NativePlayer({ emit: (event, value) => route("nativePlayer", event, value) });
+setNativePlayer(nativePlayer);
 // Speech to text: a library item's sound becomes its transcript sidecar, one job at a time.
 const transcribe = new Transcribe({ home, dir: stateDir, library, emit: (event, value) => route("transcribe", event, value) });
 // The system's Bluetooth: BlueZ over D-Bus, and one bluetoothctl for pairing and discovery.
@@ -341,6 +347,7 @@ host = new ServiceHost(
     camera,
     capture,
     transcode,
+    nativePlayer,
     me,
     auth,
     messages,
@@ -477,6 +484,7 @@ const shutdown = (signal: string): void => {
   if (stopping) return;
   stopping = true;
   process.stderr.write("carlos-shell: " + signal + ", closing Chromium\n");
+  nativePlayer.stop();
   bluetooth.stop();
   gatt.stop();
   app.quit();

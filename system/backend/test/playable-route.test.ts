@@ -182,6 +182,7 @@ describe("the loopback server's playable video copies", () => {
     assert.equal(nativeBody.streamable, true);
     assert.equal(nativeBody.onOpen, true);
     assert.equal(nativeBody.ahead, true);
+    assert.equal(nativeBody.player, "page");
 
     const asked = await answer(server.port, host, "/.carlos/media/" + statusVideo + "?status");
     assert.equal(asked.status, 200);

@@ -68,6 +68,16 @@ describe("Settings' Videos on the demo backend", () => {
     assert.equal((await switchOf("Convert while charging")).checked, false);
   });
 
+  it("offers the player choice and writes videoPlayer", async () => {
+    const segment = await opened().find('carlos-settings-videos lc-segmented[label="Player"]');
+    assert.match(segment.textContent ?? "", /carlOS \(in the app\)/);
+    assert.match(segment.textContent ?? "", /Native \(experimental\)/);
+    await opened().shows("plays the original without a copy and opens fullscreen on its own");
+    segment.dispatchEvent(new CustomEvent("change", { detail: { value: "native" }, bubbles: true }));
+    await until(() => saved()?.videoPlayer === "native");
+    await opened().settle();
+  });
+
   it("opens Settings at a page whose route it is given, and at the usual page otherwise", async () => {
     assert.equal(apps.open("settings", "/videos"), true);
     await until(() => settings.page.value === "videos");

@@ -189,6 +189,11 @@ class Settings extends Controller {
     return preferences.save({ sleepAtOnce: on });
   }
 
+  /** @param {"page" | "native"} value */
+  setVideoPlayer(value) {
+    return preferences.save(/** @type {Partial<import("../models/setting.js").Setting>} */ (/** @type {unknown} */ ({ videoPlayer: value === "native" ? "native" : "page" })));
+  }
+
   /** @param {boolean} on */
   setConvertAhead(on) {
     return preferences.save(/** @type {Partial<import("../models/setting.js").Setting>} */ (/** @type {unknown} */ ({ convertAhead: on })));

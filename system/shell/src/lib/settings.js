@@ -87,6 +87,9 @@ export const pageFromRoute = (route) => {
 const settingField = (saved, name) =>
   typeof saved === "object" && saved !== null ? /** @type {Record<string, unknown>} */ (saved)[name] : undefined;
 
+/** Which player a video opens in: "page" (carlOS's in the app) or "native"; a missing choice means the page. @param {unknown} saved @returns {"page" | "native"} */
+export const videoPlayerOf = (saved) => (settingField(saved, "videoPlayer") === "native" ? "native" : "page");
+
 /** Whether videos are converted while charging; a missing choice means on. @param {unknown} saved @returns {boolean} */
 export const convertsAhead = (saved) => settingField(saved, "convertAhead") !== false;
 

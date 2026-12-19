@@ -27,6 +27,7 @@ import {
   updateVersion,
   updatesState,
   visiblePages,
+  videoPlayerOf,
 } from "../src/lib/settings.js";
 
 test("uptime is written in the largest units it has", () => {
@@ -108,6 +109,10 @@ test("a Settings route names a registered page, and video choices default to on"
   assert.equal(convertsAhead(null), true);
   assert.equal(convertsAhead({}), true);
   assert.equal(convertsAhead({ convertAhead: false }), false);
+  assert.equal(videoPlayerOf(null), "page");
+  assert.equal(videoPlayerOf({}), "page");
+  assert.equal(videoPlayerOf({ videoPlayer: "native" }), "native");
+  assert.equal(videoPlayerOf({ videoPlayer: "other" }), "page");
 });
 
 test("Sound is shown only when a speaker is present, and Look always", () => {

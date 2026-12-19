@@ -109,6 +109,10 @@ export default {
     note: "The model is downloaded from Hugging Face. Nothing else leaves the phone, and transcription runs here.",
   },
   videos: {
+    player: "Player",
+    playerPage: "carlOS (in the app)",
+    playerNative: "Native (experimental)",
+    playerCaption: "Native plays the original without a copy and opens fullscreen on its own.",
     convertAhead: "Convert while charging",
     convertAheadCaption: "Videos in such formats are converted in the background while this device charges, so they play at once later.",
     note: "Browsers leave HEVC out because of its patent licensing. The conversion happens on this device, on its video hardware where it has one, and the copies are kept in carlOS's own folder (at most 2 GB, the least recently watched removed first).",

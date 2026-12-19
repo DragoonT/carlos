@@ -15,6 +15,7 @@ import { Controller } from "@lightstart/light/controller/class";
 
 /** The priorities the shell's layers use, highest first. */
 export const LAYER = Object.freeze({
+  player: 110,
   fullscreen: 95,
   onboarding: 90,
   sheet: 80,

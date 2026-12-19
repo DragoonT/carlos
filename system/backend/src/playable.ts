@@ -140,6 +140,8 @@ export interface PlayableStatus {
   onOpen: boolean;
   /** Whether unplayable videos are converted in the background while charging. */
   ahead: boolean;
+  /** Which player a video is set to open in: "page" (carlOS's in the app) or "native". */
+  player: "page" | "native";
 }
 
 const speedOf = (value: string): number => {
@@ -420,6 +422,8 @@ export interface PlayableOptions {
   onOpen?: () => boolean;
   /** Whether unconverted videos are converted in the background while charging; on when not named. */
   ahead?: () => boolean;
+  /** Which player a video opens in; the page's when not named. */
+  player?: () => "page" | "native";
   /** Whether the device is charging; off when not named. */
   charging?: () => boolean;
   /** How often the ahead worker checks again, in ms; five minutes when not named. */
@@ -434,6 +438,7 @@ export class Playable {
   private log: (text: string) => void;
   private onOpenFn: () => boolean;
   private aheadFn: () => boolean;
+  private playerFn: () => "page" | "native";
   private chargingFn: () => boolean;
   private aheadIntervalMs: number;
   private aheadRunning: boolean;
@@ -465,6 +470,7 @@ export class Playable {
       options.log ?? ((text: string) => process.stderr.write("carlos-shell: playable: " + text + "\n"));
     this.onOpenFn = options.onOpen ?? (() => true);
     this.aheadFn = options.ahead ?? (() => true);
+    this.playerFn = options.player ?? (() => "page");
     this.chargingFn = options.charging ?? (() => false);
     this.aheadIntervalMs = options.aheadIntervalMs ?? AHEAD_INTERVAL_MS;
     this.aheadRunning = false;
@@ -513,8 +519,8 @@ export class Playable {
     return join(this.folder, hash + ".tmp." + ext);
   }
 
-  private settingsFields(): { onOpen: boolean; ahead: boolean } {
-    return { onOpen: this.onOpenFn(), ahead: this.aheadFn() };
+  private settingsFields(): { onOpen: boolean; ahead: boolean; player: "page" | "native" } {
+    return { onOpen: this.onOpenFn(), ahead: this.aheadFn(), player: this.playerFn() };
   }
 
   /** Where this hash's copy stands, reading the running job's progress file. */

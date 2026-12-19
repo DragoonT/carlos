@@ -992,7 +992,7 @@ describe("store Light apps", () => {
   it("refuses to install an app that needs a newer api than this carlOS serves", async () => {
     await withStore(async (harness) => {
       const store = await harness.store();
-      await assert.rejects(store.installApp(lightRecord({ api: 8 }), choiceOf()), /Notes needs api 8, but this carlOS serves api 7/);
+      await assert.rejects(store.installApp(lightRecord({ api: 9 }), choiceOf()), /Notes needs api 9, but this carlOS serves api 8/);
       assert.deepEqual(store.list(), []);
     });
   });
@@ -1215,10 +1215,10 @@ describe("store upgrades", () => {
     await withStore(async (harness) => {
       const store = await installOld(harness);
       const hash = setBundle(harness, "notes", "1.1.0", [{ path: "index.html", body: "two" }]);
-      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version: "1.1.0", api: 8, filesHash: hash })]));
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version: "1.1.0", api: 9, filesHash: hash })]));
       await store.catalogue(true);
 
-      await assert.rejects(store.upgradeApp("notes"), /Notes needs api 8, but this carlOS serves api 7/);
+      await assert.rejects(store.upgradeApp("notes"), /Notes needs api 9, but this carlOS serves api 8/);
       assert.equal(store.list()[0]?.version, "1.0.0");
       assert.equal(readFileSync(join(harness.share, "apps", "notes", "current"), "utf8"), "1.0.0");
     });

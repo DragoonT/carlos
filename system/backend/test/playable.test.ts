@@ -748,12 +748,14 @@ describe("playable status", () => {
     await withLibrary(async (_home, dir, library, hashes) => {
       let onOpen = true;
       let ahead = true;
+      let player: "page" | "native" = "page";
       const playable = new Playable({
         dir,
         library,
         charging: () => false,
         onOpen: () => onOpen,
         ahead: () => ahead,
+        player: () => player,
         run: async (command, args) => {
           if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
           writeFileSync(args[args.length - 1] ?? "", "copy");
@@ -765,12 +767,15 @@ describe("playable status", () => {
       assert.equal(idle.state, "idle");
       assert.equal(idle.onOpen, true);
       assert.equal(idle.ahead, true);
+      assert.equal(idle.player, "page");
       onOpen = false;
       ahead = false;
+      player = "native";
       const off = playable.status(a);
       assert.equal(off.state, "idle");
       assert.equal(off.onOpen, false);
       assert.equal(off.ahead, false);
+      assert.equal(off.player, "native");
       playable.request(a);
       await playable.whenIdle();
       assert.equal(playable.status(a).state, "ready");

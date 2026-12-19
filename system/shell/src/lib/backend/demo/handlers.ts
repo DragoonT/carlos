@@ -2157,6 +2157,22 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("terminalWrite", () => Promise.resolve(undefined));
   app.handle("terminalResize", () => Promise.resolve(undefined));
   app.handle("terminalClose", () => Promise.resolve(undefined));
+  // The native player: one foreground playback, its state pushed as it changes.
+  let nativePlayer = { state: "closed", position: 0, duration: 0, title: "", message: "" };
+  app.handle("nativePlayerState", () => Promise.resolve({ ...nativePlayer }));
+  app.handle("nativePlayerControl", (args: unknown[]) => {
+    const command = str(args, 0);
+    const ms = typeof args[1] === "number" && Number.isFinite(args[1]) ? Math.max(0, args[1]) : undefined;
+    if (command === "play") nativePlayer = { ...nativePlayer, state: "playing", message: "" };
+    else if (command === "pause") nativePlayer = { ...nativePlayer, state: "paused" };
+    else if (command === "seek" && ms !== undefined) {
+      const position = nativePlayer.duration > 0 ? Math.min(ms, nativePlayer.duration) : ms;
+      nativePlayer = { ...nativePlayer, position };
+    } else if (command === "close") nativePlayer = { state: "closed", position: 0, duration: 0, title: "", message: "" };
+    else return Promise.resolve(undefined);
+    app.emit("nativePlayer", { ...nativePlayer });
+    return Promise.resolve(undefined);
+  });
   app.handle("setScreen", () => Promise.resolve(false));
   app.handle("leaveSession", () => Promise.resolve(false));
   app.handle("powerOff", () => Promise.resolve(false));
