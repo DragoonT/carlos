@@ -13,13 +13,17 @@ pkgver=0.2.0
 pkgrel=0
 pkgdesc="carlOS's native video player: fullscreen, hardware decoding, no copies"
 url="https://trycarlos.dev"
-arch="aarch64 x86_64"
+# aarch64 only for now: carlOS's package VM is aarch64 and this is its one package compiled from
+# source; a PC's x86_64 build needs an x86_64 Alpine to build in.
+arch="aarch64"
 license="AGPL-3.0-or-later"
 depends="gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav"
 makedepends="wayland-dev wayland-protocols cairo-dev gstreamer-dev gst-plugins-base-dev gst-plugins-bad-dev"
 source="Makefile main.c window.c window.h playback.c playback.h controls.c controls.h"
 builddir="$srcdir"
-options="!check" # its controls' render test (controls-test.c) runs on the laptop; playback needs a display
+# !check: its controls' render test (controls-test.c) runs on the laptop; playback needs a display.
+# !strip: the build sandbox has no cross-named strip, and the binary is 86 KB as it is.
+options="!check !strip"
 
 build() {
 	make CC="${CC:-cc}"
