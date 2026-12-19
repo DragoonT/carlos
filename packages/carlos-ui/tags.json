@@ -234,7 +234,7 @@
     "module": "video-player/video-player.js",
     "style": "video-player/video-player.css",
     "extends": null,
-    "uses": ["lc-icon", "carlos-busy-ring"],
+    "uses": ["carlos-busy-ring"],
     "loads": [],
     "doc": {
       "description": "carlOS's one video player: the video with carlOS's own controls, states, gestures, fullscreen and keep-awake",

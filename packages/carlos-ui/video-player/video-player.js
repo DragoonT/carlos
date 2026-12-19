@@ -31,6 +31,30 @@ import {
   shouldAutoHide,
 } from "./timing.js";
 
+
+/**
+ * The player's icons, drawn inline in the shapes of carlOS's shell icons (system/shell/icons/os-*):
+ * an app draws only the icons in its own icons/ folder, so a player that relied on lc-icon showed
+ * empty buttons inside Photos.
+ */
+const ICONS = {
+  play: svg`<path d="M8 5l11 7-11 7z" fill="currentColor"/>`,
+  pause: svg`<path d="M8 5v14M16 5v14"/>`,
+  max: svg`<rect x="5" y="5" width="14" height="14"/>`,
+  restore: svg`<rect x="7" y="4" width="13" height="13"/><path d="M4 8v12h12"/>`,
+  repeat: svg`<path d="M4 9a4 4 0 0 1 4-4h11M16 2l3 3-3 3M20 15a4 4 0 0 1-4 4H5M8 22l-3-3 3-3"/>`,
+  left: svg`<path d="M15 6l-6 6 6 6"/>`,
+  reload: svg`<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>`,
+};
+
+/**
+ * One of the player's icons.
+ * @param {keyof typeof ICONS} name
+ * @param {number} [size]
+ */
+const icon = (name, size = 24) =>
+  html`<svg class="vp-icon" width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+
 /**
  * @param {string} text
  * @param {Record<string, unknown>} params
@@ -921,12 +945,12 @@ export default defineComponent({
 
         ${state === "loading"
           ? html`<div class="vp-overlay" part="carlos-video-player-loading" role="status" aria-label=${word("loading", "Loading video")}>
-              <carlos-busy-ring ?busy=${true} class="vp-ring"><lc-icon name="os-play" size="20"></lc-icon></carlos-busy-ring>
+              <carlos-busy-ring ?busy=${true} class="vp-ring">${icon("play", 20)}</carlos-busy-ring>
             </div>`
           : nothing}
         ${state === "buffering"
           ? html`<div class="vp-overlay" part="carlos-video-player-buffering" role="status" aria-label=${word("buffering", "Buffering")}>
-              <carlos-busy-ring ?busy=${true} class="vp-ring"><lc-icon name="os-reload" size="20"></lc-icon></carlos-busy-ring>
+              <carlos-busy-ring ?busy=${true} class="vp-ring">${icon("reload", 20)}</carlos-busy-ring>
             </div>`
           : nothing}
         ${state === "preparing"
@@ -951,20 +975,20 @@ export default defineComponent({
           : nothing}
         ${state === "ended"
           ? html`<div class="vp-overlay vp-ended" part="carlos-video-player-ended">
-              <button type="button" class="vp-replay" part="carlos-video-player-replay" aria-label=${word("replay", "Replay")} @click=${(/** @type {MouseEvent} */ event) => { event.stopPropagation(); this._replay(); }}><lc-icon name="os-repeat"></lc-icon><span>${word("replay", "Replay")}</span></button>
+              <button type="button" class="vp-replay" part="carlos-video-player-replay" aria-label=${word("replay", "Replay")} @click=${(/** @type {MouseEvent} */ event) => { event.stopPropagation(); this._replay(); }}>${icon("repeat")}<span>${word("replay", "Replay")}</span></button>
             </div>`
           : nothing}
 
         <div class="vp-controls" part="carlos-video-player-controls" @click=${(/** @type {MouseEvent} */ event) => event.stopPropagation()}>
           <div class="vp-top" part="carlos-video-player-top">
             ${this.back !== false
-              ? html`<button type="button" class="vp-button vp-back" part="carlos-video-player-back" aria-label=${word("back", "Back")} @click=${() => this.$emit("back", {})}><lc-icon name="os-left"></lc-icon></button>`
+              ? html`<button type="button" class="vp-button vp-back" part="carlos-video-player-back" aria-label=${word("back", "Back")} @click=${() => this.$emit("back", {})}>${icon("left")}</button>`
               : nothing}
             <span class="vp-title" part="carlos-video-player-title">${this.title}</span>
           </div>
           ${state === "playing" || state === "paused"
             ? html`<button type="button" class="vp-button vp-center" part="carlos-video-player-play" aria-label=${this._playing ? word("pause", "Pause") : word("play", "Play")} @click=${(/** @type {MouseEvent} */ event) => { event.stopPropagation(); this._togglePlay(); }}>
-                <lc-icon name=${this._playing ? "os-pause" : "os-play"}></lc-icon>
+                ${icon(this._playing ? "pause" : "play")}
               </button>`
             : nothing}
           ${state === "playing" || state === "paused" || state === "buffering" || state === "ended"
@@ -994,7 +1018,7 @@ export default defineComponent({
                 : nothing}
             </div>
             <span class="vp-time vp-remaining" part="carlos-video-player-remaining">${formatRemaining(displayTime, duration)}</span>
-            <button type="button" class="vp-button vp-fullscreen" part="carlos-video-player-fullscreen" aria-label=${this._fullscreen ? word("exitFullscreen", "Exit fullscreen") : word("fullscreen", "Fullscreen")} @click=${(/** @type {MouseEvent} */ event) => { event.stopPropagation(); void this._toggleFullscreen(); }}><lc-icon name=${this._fullscreen ? "os-restore" : "os-max"}></lc-icon></button>
+            <button type="button" class="vp-button vp-fullscreen" part="carlos-video-player-fullscreen" aria-label=${this._fullscreen ? word("exitFullscreen", "Exit fullscreen") : word("fullscreen", "Fullscreen")} @click=${(/** @type {MouseEvent} */ event) => { event.stopPropagation(); void this._toggleFullscreen(); }}>${icon(this._fullscreen ? "restore" : "max")}</button>
           </div>`
             : nothing}
         </div>

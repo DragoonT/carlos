@@ -146,7 +146,7 @@
   transform: scale(var(--motion-press-scale, 0.97));
 }
 
-:where(carlos-video-player) .vp-replay lc-icon,
+:where(carlos-video-player) .vp-replay .vp-icon,
 :where(carlos-video-player) .vp-replay svg {
   width: 20px;
   height: 20px;
@@ -232,7 +232,7 @@
   outline-offset: 2px;
 }
 
-:where(carlos-video-player) .vp-button lc-icon,
+:where(carlos-video-player) .vp-button .vp-icon,
 :where(carlos-video-player) .vp-button svg {
   width: 22px;
   height: 22px;
@@ -256,7 +256,7 @@
   transform: translate(-50%, -50%) scale(var(--motion-press-scale, 0.97));
 }
 
-:where(carlos-video-player) .vp-center lc-icon,
+:where(carlos-video-player) .vp-center .vp-icon,
 :where(carlos-video-player) .vp-center svg {
   width: 30px;
   height: 30px;
