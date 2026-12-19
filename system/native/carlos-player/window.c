@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
+#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -782,8 +783,18 @@ static gboolean wayland_source_dispatch(GSource *source, GSourceFunc callback, g
   struct wl_display *display = wayland_source->window->display;
   GIOCondition revents = g_source_query_unix_fd(source, wayland_source->tag);
   if (revents & (G_IO_ERR | G_IO_HUP)) return G_SOURCE_REMOVE;
+  /* The connection is shared with GStreamer's threads (waylandsink's, the GL display's), which
+   * read it too. GLib's readiness may be stale by now: another thread can have read the data since
+   * our poll. Reading on it waits for that thread's next read, which a paused player never gets
+   * (the main thread froze there, one run in about twenty on the Redmi Note 9 Pro). So the fd is
+   * asked again once the read is prepared, and the read is cancelled when nothing is there. */
   if (wl_display_prepare_read(display) == 0) {
-    if (wl_display_read_events(display) < 0) return G_SOURCE_REMOVE;
+    struct pollfd pfd = {.fd = wl_display_get_fd(display), .events = POLLIN};
+    if (poll(&pfd, 1, 0) > 0 && (pfd.revents & POLLIN)) {
+      if (wl_display_read_events(display) < 0) return G_SOURCE_REMOVE;
+    } else {
+      wl_display_cancel_read(display);
+    }
   }
   if (wl_display_dispatch_pending(display) < 0) return G_SOURCE_REMOVE;
   return G_SOURCE_CONTINUE;

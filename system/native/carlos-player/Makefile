@@ -1,4 +1,4 @@
-PKGS = wayland-client cairo gstreamer-1.0 gstreamer-app-1.0 gstreamer-video-1.0 gstreamer-wayland-1.0
+PKGS = wayland-client cairo gstreamer-1.0 gstreamer-app-1.0 gstreamer-video-1.0 gstreamer-wayland-1.0 gstreamer-gl-1.0 gstreamer-gl-wayland-1.0
 PKG_CONFIG = pkg-config
 WAYLAND_PROTOCOLS_DIR = $(shell $(PKG_CONFIG) --variable=pkgdatadir wayland-protocols)
 XDG_SHELL_XML = $(WAYLAND_PROTOCOLS_DIR)/stable/xdg-shell/xdg-shell.xml

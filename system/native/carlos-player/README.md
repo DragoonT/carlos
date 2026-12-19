@@ -1,8 +1,9 @@
 # carlos-player
 
 carlOS's native video player, in C11: `carlos-player FILE` opens a fullscreen Wayland window and
-plays `FILE` through GStreamer's `playbin` straight to `waylandsink`, so GStreamer can pick the
-phone's hardware decoder by rank. The controls are drawn with cairo onto a transparent subsurface
+plays `FILE` through GStreamer's `playbin`, so GStreamer picks the machine's hardware decoder by
+rank, and draws it with `waylandsink` or, for a software decoder, `glimagesink` (Drawing, below).
+The controls are drawn with cairo onto a transparent subsurface
 over the video. For a landscape video (including one whose orientation tag swaps its sides) on an
 upright screen, the player rotates its picture and controls a quarter turn for the phone, and a
 control lets the person turn it back; on a PC's wide screen every video starts upright.
@@ -44,6 +45,40 @@ pipeline to NULL and exits 1. `SIGTERM` and `SIGINT` set the pipeline to NULL an
 on quit, end of stream and those signals; 1 on error. The pipeline is always set to NULL before
 exiting.
 
+## Drawing
+
+Before it plays, the player finds which decoder `playbin` will use: a `uridecodebin` on the same
+file offers each candidate in rank order and refuses them all, so the first video decoder offered
+is `playbin`'s and none is opened. GStreamer marks a hardware decoder's class `Hardware`.
+
+- **A hardware decoder** (V4L2 on a phone, VA-API on a PC): `waylandsink`, which hands the
+  decoder's buffers, already in the graphics' memory, to the compositor as they are.
+- **A software decoder**: `glimagesink`, which uploads each frame and converts it to RGB on the
+  GPU. `waylandsink` can only pass a frame in ordinary memory as shared memory, converted and
+  copied by the CPU and uploaded by the compositor every frame: 4K HEVC drew 342 of 360 frames at
+  62% CPU on the Redmi Note 9 Pro with its hardware decoder off, against 360 of 360 at 32% with
+  `glimagesink` (149 against 450 of 450 on a Galaxy S21, which has no hardware decoder in
+  mainline Linux). It draws with the player's own Wayland connection (its GL display answers
+  `need-context`) into a subsurface of the video surface, under the controls, and turns the
+  picture with its own `rotate-method`.
+- **OpenGL on the CPU** (Mesa's llvmpipe, softpipe or swrast, as in a virtual machine without 3D):
+  `waylandsink`, since drawing there is slower than the copy (2 frames of 360 against 213). The
+  player reads the renderer from a GL context made on its connection before it chooses.
+- **`glimagesink` failing** to start or erroring: the same position through `waylandsink`.
+
+`CARLOS_PLAYER_VIDEO_SINK=gl` or `wayland` forces one (`auto`, the default, chooses as above). The
+choice goes to stderr (`video decoder avdec_h265 (software), OpenGL FD618, drawn by glimagesink`),
+and on exit the frames the sinks drew and dropped (`360 frames drawn, 0 dropped`).
+
+## The Wayland connection
+
+The player's main loop shares its Wayland connection with GStreamer's threads (`waylandsink`'s,
+the GL display's), which read it too. The main loop reads only after preparing a read and finding
+data really there (`poll` with no timeout); otherwise it cancels the read. Reading on GLib's
+readiness alone, which another thread may have consumed meanwhile, waited for that thread's next
+read, which a paused player never gets: one run in about twenty froze on the Redmi Note 9 Pro
+(software or hardware decoder, either sink), none in 48 after.
+
 ## Controls
 
 The controls sit over the video on a transparent subsurface: the file name at the top, Back at the
@@ -77,9 +112,9 @@ key-unit seeks).
 
 In restart mode the pipeline is never paused or sought while playing; it is restarted instead:
 
-- **Pause**: the position is queried and waylandsink's `last-sample` (it is created with
-  `enable-last-sample`) is converted to `BGRx` with the video's own size (longer side capped at
-  1920) and painted on the video subsurface as a still. Then the pipeline is set to NULL and the
+- **Pause**: the position is queried and the pipeline set to NULL; a separate software decode of
+  the frame at that position (a `uridecodebin` that skips the V4L2 decoders, into an `appsink` as
+  `BGRx`, longer side capped at 1920) is painted on the video subsurface as a still, and the
   player reports `paused` with the remembered position.
 - **Play while paused**: the pipeline is set to PAUSED; on the next `ASYNC_DONE` it seeks to the
   remembered position (flush + key-unit + snap-before), and on the `ASYNC_DONE` after that seek
@@ -95,7 +130,9 @@ target (and is issued again if the restart had already sought).
 ## Build
 
 Needs the development files for `wayland-client`, `cairo`, `wayland-protocols` and GStreamer's
-`gstreamer-1.0`, `gstreamer-video-1.0` and `gstreamer-wayland-1.0` packages:
+`gstreamer-1.0`, `gstreamer-app-1.0`, `gstreamer-video-1.0`, `gstreamer-wayland-1.0`,
+`gstreamer-gl-1.0` and `gstreamer-gl-wayland-1.0` packages (Alpine's `gstreamer-dev`,
+`gst-plugins-base-dev` and `gst-plugins-bad-dev`):
 
 ```
 make -C system/native/carlos-player
