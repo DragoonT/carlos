@@ -208,6 +208,12 @@ describe("the player's words and markup", () => {
     assert.match(out, /data-controls="shown"/);
   });
 
+  it("hides its own Back button when back is false", async () => {
+    const out = await renderToStringAsync(html`<carlos-video-player src="/x" .back=${false}></carlos-video-player>`, { markers: false });
+    assert.equal(out.includes('part="carlos-video-player-back"'), false);
+    assert.equal(out.includes('aria-label="Back"'), false);
+  });
+
   it("writes its controls in Portuguese when the host is in Portuguese", async () => {
     configureTranslation({
       translate: (key, params = {}) => {

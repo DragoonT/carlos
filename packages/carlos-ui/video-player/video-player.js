@@ -65,10 +65,12 @@ export default defineComponent({
     title: T.string({ defaultValue: "" }),
     poster: T.string({ defaultValue: "" }),
     autoplay: T.boolean({ defaultValue: true }),
+    back: T.boolean({ defaultValue: true }),
   },
   events: {
     back: T.object({}),
     ended: T.object({}),
+    fullscreen: T.object({}),
   },
 
   _failed: false,
@@ -349,6 +351,7 @@ export default defineComponent({
     if (this._fullscreen === on) return;
     this._fullscreen = on;
     this._requestRender();
+    this.$emit("fullscreen", { on });
   },
 
   /** @param {unknown} value */
@@ -954,7 +957,9 @@ export default defineComponent({
 
         <div class="vp-controls" part="carlos-video-player-controls" @click=${(/** @type {MouseEvent} */ event) => event.stopPropagation()}>
           <div class="vp-top" part="carlos-video-player-top">
-            <button type="button" class="vp-button vp-back" part="carlos-video-player-back" aria-label=${word("back", "Back")} @click=${() => this.$emit("back", {})}><lc-icon name="os-left"></lc-icon></button>
+            ${this.back !== false
+              ? html`<button type="button" class="vp-button vp-back" part="carlos-video-player-back" aria-label=${word("back", "Back")} @click=${() => this.$emit("back", {})}><lc-icon name="os-left"></lc-icon></button>`
+              : nothing}
             <span class="vp-title" part="carlos-video-player-title">${this.title}</span>
           </div>
           ${state === "playing" || state === "paused"
@@ -1022,9 +1027,11 @@ export default defineComponent({
  * @prop {string} title The title shown at the top.
  * @prop {string} poster An optional cover image URL.
  * @prop {boolean} autoplay Start playing when the video is ready (default true).
+ * @prop {boolean} back Show the player's own Back button (default true).
  *
  * @event back - The Back button was pressed.
  * @event ended - The video reached its end.
+ * @event fullscreen - Entered or left fullscreen: `{ on }`.
  *
  * @part carlos-video-player-stage - The tap surface over the video.
  * @part carlos-video-player-video - The video element.

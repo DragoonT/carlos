@@ -169,7 +169,7 @@ const wait = async (ms) => {
 };
 
 /**
- * @param {{ src?: string, title?: string, poster?: string, autoplay?: boolean }} [props]
+ * @param {{ src?: string, title?: string, poster?: string, autoplay?: boolean, back?: boolean }} [props]
  */
 const mount = async (props = {}) => {
   const el = document.createElement("carlos-video-player");
@@ -179,6 +179,7 @@ const mount = async (props = {}) => {
   el.title = props.title ?? "Holiday";
   if (props.poster !== undefined) el.poster = props.poster;
   if (props.autoplay !== undefined) el.autoplay = props.autoplay;
+  if (props.back !== undefined) el.back = props.back;
   document.body.append(el);
   cleanup(() => el.remove());
   await until(() => el.querySelector("video") !== null);
@@ -372,9 +373,12 @@ describe("the video player in a page", () => {
     assert.equal(part(second.el, "carlos-video-player-failed-reason").textContent, "This copy could not be made.");
   });
 
-  it("asks carlOS for fullscreen and keep-awake, leaves fullscreen on its event, and follows the keyboard", async () => {
+  it("asks carlOS for fullscreen and keep-awake, emits fullscreen on every change, leaves fullscreen on its event, and follows the keyboard", async () => {
     const carlos = installCarlos();
     const { el, video } = await mount();
+    /** @type {boolean[]} */
+    const fullOn = [];
+    el.addEventListener("fullscreen", (event) => fullOn.push(/** @type {CustomEvent<{ on: boolean }>} */ (event).detail.on));
     ready(video, 120);
     await until(() => el.getAttribute("data-state") === "playing");
     await until(() => carlos.argsOf("window.keepAwake").length >= 1);
@@ -389,20 +393,29 @@ describe("the video player in a page", () => {
     await until(() => carlos.argsOf("window.fullscreen").some((args) => Array.isArray(args) && args[0] === true));
     await until(() => el.hasAttribute("data-fullscreen"));
     assert.equal(part(el, "carlos-video-player-fullscreen").getAttribute("aria-label"), "Exit fullscreen");
+    assert.deepEqual(fullOn, [true]);
 
     carlos.emit("window.fullscreen", { on: false, reason: "back" });
     await until(() => !el.hasAttribute("data-fullscreen"));
     assert.equal(part(el, "carlos-video-player-fullscreen").getAttribute("aria-label"), "Fullscreen");
+    assert.deepEqual(fullOn, [true, false]);
 
     press("f");
     await until(() => el.hasAttribute("data-fullscreen"));
     press("Escape");
     await until(() => !el.hasAttribute("data-fullscreen"));
+    assert.deepEqual(fullOn, [true, false, true, false]);
     const last = carlos.argsOf("window.fullscreen").at(-1);
     assert.deepEqual(last, [false]);
 
     el.remove();
     await until(() => carlos.argsOf("window.keepAwake").at(-1)?.[0] === false);
+  });
+
+  it("hides its own Back button when back is false", async () => {
+    const { el } = await mount({ back: false });
+    assert.equal(el.querySelector('[part~="carlos-video-player-back"]'), null);
+    assert.equal(el.querySelector('button[aria-label="Back"]'), null);
   });
 
   it("asks for fullscreen when the phone turns sideways while playing", async () => {
@@ -419,12 +432,20 @@ describe("the video player in a page", () => {
     cleanup(() => { globalThis.matchMedia = realMatchMedia; });
     const carlos = installCarlos();
     const { el, video } = await mount();
+    /** @type {boolean[]} */
+    const fullOn = [];
+    el.addEventListener("fullscreen", (event) => fullOn.push(/** @type {CustomEvent<{ on: boolean }>} */ (event).detail.on));
     ready(video, 120);
     await until(() => el.getAttribute("data-state") === "playing");
     mql.matches = true;
     for (const fn of [...listeners]) fn({ matches: true });
     await until(() => carlos.argsOf("window.fullscreen").some((args) => Array.isArray(args) && args[0] === true));
     await until(() => el.hasAttribute("data-fullscreen"));
+    assert.deepEqual(fullOn, [true]);
+    mql.matches = false;
+    for (const fn of [...listeners]) fn({ matches: false });
+    await until(() => !el.hasAttribute("data-fullscreen"));
+    assert.deepEqual(fullOn, [true, false]);
   });
 
   it("uses the element's own requestFullscreen in a tab without carlOS", async () => {
