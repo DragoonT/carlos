@@ -235,7 +235,9 @@ static void on_video_size(void *data) {
   if (!playback_video_size(p->playback, &w, &h)) return;
   if (p->orientation_known) return;
   p->orientation_known = 1;
-  p->landscape = w > h;
+  /* Turned a quarter for a landscape video on an upright screen, a phone the person can turn; a
+     PC's wide screen cannot be turned, so every video stays upright there. */
+  p->landscape = w > h && p->window->height > p->window->width;
   playback_set_rotation(p->playback, p->landscape);
   p->drawn = 0;
   emit_orientation(p);
