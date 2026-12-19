@@ -53,7 +53,10 @@ bw /bin/sh -euc '
         continue
       fi
       makedeps=$(set +u; CARCH=$target; . ./APKBUILD; echo $makedepends)
-      [ -z "$makedeps" ] || apk add -q build-base $makedeps
+      # apk installs every file but exits 1 when this sandbox cannot keep a file owner or extended
+      # attributes (unix_chkpwd of linux-pam, the ptp helper of gstreamer, pulled in by the makedepends
+      # of carlos-player): nothing a build needs, and abuild fails on its own if a tool is missing.
+      [ -z "$makedeps" ] || apk add -q build-base $makedeps || echo "apk: problems installing $makedeps; building anyway"
       CARCH=$target abuild -F checksum
       CARCH=$target abuild -F -d
     done
