@@ -242,32 +242,6 @@ body {
 
 /* A video playing in carlOS's native fullscreen window: its cover and a note where the page's
    own player would be. */
-:where(photos-viewer, photos-viewer *).pv-native {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-}
-
-:where(photos-viewer, photos-viewer *).pv-native-cover {
-  position: absolute;
-  inset: 0;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
-}
-
-:where(photos-viewer, photos-viewer *).pv-native-note {
-  position: relative;
-  z-index: 1;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--photos-shade);
-  color: var(--photos-on-ground);
-  font: var(--font-caption, 400 13px/1.35 inherit);
-}
-
 :where(photos-viewer, photos-viewer *).photos-viewer.video-fullscreen .pv-slide:has(> carlos-video-player) {
   padding-block: 0;
 }

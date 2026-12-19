@@ -12,10 +12,6 @@ export default {
       info: "Info",
       delete: "Delete",
     },
-    player: {
-      native: "Playing in the native player",
-      missing: "carlOS's native player is not installed",
-    },
     info: {
       title: "Title",
       tags: "Tags",

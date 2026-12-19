@@ -117,7 +117,6 @@ class PhotosViewer extends ViewerBase {
     this._previousName = this._shownName;
     const name = nameFromParam(this.name);
     photos.open(name);
-    void photos.openVideo(name);
   }
 
   willUpdate() {
@@ -132,7 +131,6 @@ class PhotosViewer extends ViewerBase {
     this.playerFullscreen.value = false;
     const name = nameFromParam(this.name);
     photos.open(name);
-    void photos.openVideo(name);
     if (this._previousName.length > 0 && this.name.length > 0) this._slide();
   }
 
@@ -376,10 +374,7 @@ class PhotosViewer extends ViewerBase {
     const when = photo === null ? "" : dayLabel(photo.takenAt) + ", " + timeLabel(photo.takenAt);
     const caption = photo === null ? "" : photo.kind === "video" ? durationLabel(photo.duration) : photoCaption(photo);
     const compact = photos.compact.value;
-    const playerChoice = photo !== null && photo.kind === "video" ? photos.videoPlayers.value.get(name) : undefined;
-    const nativeState = photo !== null && photo.kind === "video" ? photos.nativePlayers.value.get(name) ?? "" : "";
     const poster = photo === null ? "" : photos.posters.value.get(photo.hash ?? "") ?? "";
-    const coverStyle = poster.length > 0 ? 'background-image:url("' + poster + '")' : "";
     return html`<div class="photos-viewer-view">
       <div class="photos-underlay"><photos-grid></photos-grid></div>
       <div class=${"photos-viewer" + (this.barsHidden.value ? " bars-hidden" : "") + (this.playerFullscreen.value ? " video-fullscreen" : "")}>
@@ -388,14 +383,7 @@ class PhotosViewer extends ViewerBase {
             ? nothing
             : photo.kind === "video" && typeof photo.url === "string" && photo.url.length > 0
               ? html`<div class="pv-slide">
-                  ${playerChoice === undefined
-                    ? html`<div class="pv-native-cover" style=${coverStyle}></div>`
-                    : playerChoice === "native"
-                      ? html`<div class="pv-native" data-native-state=${nativeState}>
-                          <div class="pv-native-cover" style=${coverStyle}></div>
-                          <div class="pv-native-note" role="status">${nativeState === "missing" ? t("photos.player.missing") : t("photos.player.native")}</div>
-                        </div>`
-                      : this.carlos.value === undefined
+                  ${this.carlos.value === undefined
                         ? nothing
                         : html`<carlos-video-player
                             .src=${photo.url}

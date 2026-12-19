@@ -107,7 +107,16 @@ class PhotosGrid extends PhotosGridBase {
   /** @param {string} name */
   _open(name) {
     photosState.closeSheet();
-    navigate(photoRoute(name));
+    const entry = photos.entryFor(name);
+    if (entry === null || entry.kind !== "video") {
+      navigate(photoRoute(name));
+      return;
+    }
+    // A video plays in carlOS's native player straight from the grid when the person chose it;
+    // otherwise the viewer opens with the page's player.
+    void photos.playNative(name).then((started) => {
+      if (!started) navigate(photoRoute(name));
+    });
   }
 
   render() {
