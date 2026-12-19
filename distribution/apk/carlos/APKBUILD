@@ -90,13 +90,12 @@ depends="
 	!sway-wallpapers
 	$pkgname-release=$pkgver-r$pkgrel
 	"
-# carlos-player, the native video player, is built for aarch64 only so far (distribution/apk/carlos-player).
-# A PC decodes video on its graphics through VA-API (carlos-player, GStreamer's va plugin in
-# gst-plugins-bad): Intel's driver and Mesa's for AMD and the rest. Only x86_64 has Intel's; a phone
-# decodes through V4L2 and needs neither.
+# carlos-player is the native video player (distribution/apk/carlos-player). A PC decodes video on
+# its graphics through VA-API (GStreamer's va plugin in gst-plugins-bad): Intel's driver and Mesa's
+# for AMD and the rest. Only x86_64 has Intel's; a phone decodes through V4L2 and needs neither.
 case "$CARCH" in
 aarch64) depends="$depends carlos-player" ;;
-x86_64) depends="$depends intel-media-driver mesa-va-gallium" ;;
+x86_64) depends="$depends carlos-player intel-media-driver mesa-va-gallium" ;;
 esac
 subpackages="
 	$pkgname-release:release:noarch

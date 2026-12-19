@@ -104,6 +104,14 @@ distribution/scripts/release 0.3.0 --publish
 Every step prints what it does. A failure stops and names the step it was in. Dry run is the
 default; nothing is committed, tagged, built or published without `--publish`.
 
+**A package between releases.** A package with its own version (carlos-player) is published without
+a carlOS release: bump its `pkgver`, then on the Mac
+`distribution/scripts/build-packages --only carlos-player ~/carlos-packages/alpine/v3.24` builds just
+it, for both architectures, into the repository already there in place of its older version, and
+signs the index again; carlOS's own packages keep their bytes. Publish with
+`distribution/scripts/publish-packages --channel stable` as for a release. A change to `carlos`'s own
+APKBUILD waits for the next release.
+
 **postmarketOS drift, before every release.** Run `distribution/scripts/pmos-drift` and bring what it reports
 into `distribution/apk/carlos-phone`: it compares postmarketOS's base packages with the snapshot
 carlos-phone took (`distribution/apk/carlos-phone/upstream.txt`) and exits non-zero when a version, a

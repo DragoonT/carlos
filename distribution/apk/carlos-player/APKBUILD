@@ -9,13 +9,13 @@
 # (docs/measurements.md, 2026-12-19). The backend starts it (system/backend/src/native-player.ts).
 # Built from source here: distribution/scripts/build-packages copies its files beside this APKBUILD.
 pkgname=carlos-player
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=0
 pkgdesc="carlOS's native video player: fullscreen, hardware decoding, no copies"
 url="https://trycarlos.dev"
-# aarch64 only for now: carlOS's package VM is aarch64 and this is its one package compiled from
-# source; a PC's x86_64 build needs an x86_64 Alpine to build in.
-arch="aarch64"
+# Compiled in an Alpine of each architecture: x86_64's under emulation in carlOS's aarch64 package VM
+# (distribution/abuild-in-alpine.sh).
+arch="aarch64 x86_64"
 license="AGPL-3.0-or-later"
 depends="gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav"
 makedepends="wayland-dev wayland-protocols cairo-dev gstreamer-dev gst-plugins-base-dev gst-plugins-bad-dev"
