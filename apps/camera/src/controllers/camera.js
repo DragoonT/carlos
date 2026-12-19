@@ -1,6 +1,6 @@
 /**
  * @file The Camera's backend: the lenses the phone has and the one in use, the viewfinder's page,
- * taking a photo and opening it in Photos. The chosen lens lives in a prop bound to the `resume`
+ * taking a photo and opening it in Gallery. The chosen lens lives in a prop bound to the `resume`
  * adapter, so an app the shell puts to sleep comes back on the same camera when the backend forgot
  * it; a photo's thumbnail is kept for the session.
  */
@@ -168,7 +168,7 @@ export const camera = defineController({
     if (carlos === null) return;
     try {
       if (this.lastPath.length > 0) await openPhoto(carlos, this.lastPath);
-      else await carlos.request("apps.open", ["photos"]);
+      else await carlos.request("apps.open", ["gallery"]);
     } catch {
     }
   },

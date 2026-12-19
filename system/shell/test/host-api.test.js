@@ -557,18 +557,18 @@ describe("the host API's methods and capabilities", () => {
 
   it("lets apps.open take an app id and an optional route inside its origin", () => {
     const routeError = "apps.open's route is a path of at most " + String(MAX_ROUTE) + " characters";
-    assert.equal(argumentError("apps.open", ["photos"]), null);
-    assert.equal(argumentError("apps.open", ["photos", "/photo/abc"]), null);
-    assert.equal(argumentError("apps.open", ["photos", "/photo/abc?size=large#top"]), null);
-    assert.equal(argumentError("apps.open", ["photos", "/"]), null);
+    assert.equal(argumentError("apps.open", ["gallery"]), null);
+    assert.equal(argumentError("apps.open", ["gallery", "/photo/abc"]), null);
+    assert.equal(argumentError("apps.open", ["gallery", "/photo/abc?size=large#top"]), null);
+    assert.equal(argumentError("apps.open", ["gallery", "/"]), null);
     assert.equal(argumentError("apps.open", []), "apps.open takes an app's id and an optional route");
-    assert.equal(argumentError("apps.open", ["../photos"]), "apps.open takes an app's id and an optional route");
-    assert.equal(argumentError("apps.open", ["photos", "photo/abc"]), routeError);
-    assert.equal(argumentError("apps.open", ["photos", "//evil.example/"]), routeError);
-    assert.equal(argumentError("apps.open", ["photos", "https://evil.example/"]), routeError);
-    assert.equal(argumentError("apps.open", ["photos", "/" + "x".repeat(MAX_ROUTE)]), routeError);
-    assert.equal(argumentError("apps.open", ["photos", "/a", "/b"]), "apps.open takes an app's id and an optional route");
-    assert.equal(argumentError("apps.open", ["photos", 7]), routeError);
+    assert.equal(argumentError("apps.open", ["../gallery"]), "apps.open takes an app's id and an optional route");
+    assert.equal(argumentError("apps.open", ["gallery", "photo/abc"]), routeError);
+    assert.equal(argumentError("apps.open", ["gallery", "//evil.example/"]), routeError);
+    assert.equal(argumentError("apps.open", ["gallery", "https://evil.example/"]), routeError);
+    assert.equal(argumentError("apps.open", ["gallery", "/" + "x".repeat(MAX_ROUTE)]), routeError);
+    assert.equal(argumentError("apps.open", ["gallery", "/a", "/b"]), "apps.open takes an app's id and an optional route");
+    assert.equal(argumentError("apps.open", ["gallery", 7]), routeError);
   });
 
   it("checks notify's one object, its title and its body", () => {

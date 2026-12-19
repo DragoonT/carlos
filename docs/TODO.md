@@ -46,7 +46,7 @@ The phone already takes a screenshot with volume down + power (`platforms/phone/
 `system/shell/src/controllers/screenshot.js`). Turn that into a real feature on phone and desktop.
 
 - [ ] Decide the surface: a Capture app, a Quick settings tile, a key combo, or all three.
-- [ ] Screenshots: desktop keybind, save to `Pictures/Screenshots`, flash + notice, open in Photos.
+- [ ] Screenshots: desktop keybind, save to `Pictures/Screenshots`, flash + notice, open in Gallery.
 - [ ] Recording backend: capture the real output (Wayland/ffmpeg or CDP screencast), H.264/VP9,
       to `Videos/Screencasts`; start/stop without dropping frames.
 - [ ] Recorder UI: countdown, timer, mic on/off, stop; Quick settings indicator while recording.
@@ -115,7 +115,7 @@ bare-metal firmware, disk and network drivers, no cloud-init, and a writable or 
       already has a JavaScript engine). Until then the importer works when a person installs
       yt-dlp themselves.
 - [ ] A native fullscreen video player (GStreamer with waylandsink, on the phone's hardware decoder:
-      1080p HEVC played at about 2% CPU on the Redmi): Photos opens a video Chromium cannot play in it
+      1080p HEVC played at about 2% CPU on the Redmi): Gallery opens a video Chromium cannot play in it
       at once (its own controls, back closes it) while the copy converts in the background; then
       the Browser hands an HEVC plain file or HLS stream it cannot play to the same player through
       the shell's DevTools connection (with the tab's cookies). Not a custom Chromium build, not

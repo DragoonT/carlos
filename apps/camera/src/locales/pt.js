@@ -2,7 +2,7 @@ export default {
   camera: {
     label: "Câmera",
     lastPhoto: "Última foto",
-    photos: "Fotos",
+    photos: "Galeria",
     take: "Tirar foto",
     switch: "Trocar câmera",
     saved: "Salvo em Imagens",

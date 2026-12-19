@@ -527,7 +527,7 @@ config=$XDG_RUNTIME_DIR/carlos-sway.conf
 # and the file), then SIGUSR2 (system/backend/backend.ts). BusyBox's pkill -x compares the whole command
 # path, so it matches the backend's own command line, which starts with its path.
 # Volume down and the power key together take a screenshot, as on Android, whichever comes first:
-# a screenshot of the screen as it shows, into Pictures (Photos lists it), only while it is on.
+# a screenshot of the screen as it shows, into Pictures (Gallery lists it), only while it is on.
 shot=$XDG_RUNTIME_DIR/carlos-screenshot
 cat > "$shot" <<'KEY'
 #!/bin/sh

@@ -10,6 +10,7 @@ import { liveRows } from "@lightstart/light/model/binder";
 import { computed, signal } from "@lightstart/light/signals";
 import { backendKeepsModels } from "../lib/backend/index.js";
 import { carryOver } from "../lib/carry-over.js";
+import { savedAppKeys } from "../lib/app-ids.js";
 import setting from "../models/setting.js";
 
 /** @import { Setting } from "../models/setting.js" */
@@ -25,7 +26,10 @@ class Preferences extends Controller {
   carried = signal(!backendKeepsModels());
 
   /** @type {import("@lightstart/light/signals").Computed<Setting | null>} */
-  saved = computed(() => (this.carried.value && this.rows.value.length > 0 ? this.rows.value[0] : null));
+  saved = computed(() => {
+    const row = this.carried.value && this.rows.value.length > 0 ? this.rows.value[0] : null;
+    return row === null ? null : { ...row, gameTiles: savedAppKeys(row.gameTiles) };
+  });
 
   constructor() {
     super("preferences");

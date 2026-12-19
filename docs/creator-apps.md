@@ -10,12 +10,12 @@ until this map is agreed.
 
 - **2026-12-13/14, step 1 of the plan, most of it**: the library service (`system/backend/src/library.ts`,
   93144173), the carlOS API's level 6, not yet released (`media.pick`, `library.*`, picked items
-  served on the app's own origin, 444719f8), and the picker sheet (ddf3e6f8). Not yet: Photos and
+  served on the app's own origin, 444719f8), and the picker sheet (ddf3e6f8). Not yet: Gallery and
   Music reading the library, Files calling `noteChanged` when it moves a file, videos' and sounds'
   durations and posters, Discover (the importers).
 - **2026-12-14, the rest of step 1**: videos' and sounds' durations and sizes (`gst-discoverer`),
   videos' posters, `library.thumbs` and `library.get({ path })`, Files telling the library what it
-  changes (efd50048, 8552c44a), Photos 1.3.0 searching, tagging and showing videos through the
+  changes (efd50048, 8552c44a), Gallery 1.3.0 searching, tagging and showing videos through the
   library (052355d0).
 - **2026-12-14, step 2**: Studio's core, controllers and views in `packages/carlos-studio`
   (7a81e00f, 1e451150, 1d7e1f8d), behind a host adapter ported from Light's admin, so nothing
@@ -109,7 +109,7 @@ library under `media/`, the units' records beside them (`contacts/`, `deals/`, `
 
 ## What carlOS already has
 
-Files (a system app with `files:all`), Photos (`photo` rows over `~/Pictures`), Music (`track` and
+Files (a system app with `files:all`), Gallery (`photo` rows over `~/Pictures`), Music (`track` and
 `album` rows), Camera, People (persons made of records from sources), Messages (conversations from
 providers), Tasks (projects and duties, in the shell), Notes (`apps/notes`), the Workshop, Carlos
 (`docs/ai.md`), apps' actions as WebMCP tools (`docs/webmcp.md`), and the carlOS API's levels.
@@ -132,7 +132,7 @@ WebMCP.
    - a project, a post or a note names an asset by its hash, so a file can move or be renamed
      without breaking what uses it;
    - search over titles, tags and transcripts;
-   - Photos and Music become views over it; Files shows a file's library facts beside it.
+   - Gallery and Music become views over it; Files shows a file's library facts beside it.
    - **The picker** is the reusable widget asked for: `media.pick({ kinds, multiple })`, a system
      sheet over any app (recent, by kind, search, Discover for stock), answering only what the
      person picked, with no permission, as `people.pick` does for people. A system app can embed
@@ -267,8 +267,8 @@ What it showed a real port needs:
 Each step ends tested and tried on the desktop VM; the phone where only the phone can tell.
 
 1. **The library service and the picker**: the store over the person's folders, sidecars, search,
-   `media.pick` and the sheet, the `asset` rows, Photos and Music reading it. *Verified*: unit tests
-   on the store and its moves, the picker in a browser test, Photos unchanged for the person.
+   `media.pick` and the sheet, the `asset` rows, Gallery and Music reading it. *Verified*: unit tests
+   on the store and its moves, the picker in a browser test, Gallery unchanged for the person.
 2. **The core and Video**: Studio's core as `packages/carlos-studio`, the project editor as
    `apps/video` on its seams file, projects in `~/Videos/Projects`, render in the page, AAC through
    the backend. *Verified*: Studio's own tests moved, a template filled and rendered to MP4 on the

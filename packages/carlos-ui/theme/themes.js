@@ -453,7 +453,7 @@ export const APP_TILES = Object.freeze({
   "settings": "steel",
   "terminal": "#0b0e14",
   "notes": "violet",
-  "photos": "emerald",
+  "gallery": "emerald",
   "calendar": "crimson",
   "mail": "mauve",
   "messages": "teal",

@@ -938,13 +938,18 @@ export class Library {
   private loadGrants(): void {
     const record = recordOf(readJson(this.grantsFile()));
     if (record === null) return;
+    let migrated = false;
     for (const app of Object.keys(record)) {
-      const hashes: string[] = [];
+      const target = app === "photos" ? "gallery" : app;
+      if (target !== app) migrated = true;
+      const values = this.allowed.get(target) ?? [];
+      const hashes: string[] = copyStrings(values);
       for (const value of stringsOf(record, app)) {
         if ((value === "*" || /^[0-9a-f]{24}$/.test(value)) && hashes.indexOf(value) < 0) hashes.push(value);
       }
-      if (hashes.length > 0) this.allowed.set(app, hashes);
+      if (hashes.length > 0) this.allowed.set(target, hashes);
     }
+    if (migrated) this.saveGrants();
   }
 
   private saveGrants(): void {

@@ -1,4 +1,4 @@
-/** Photos lints with light's recommended config. */
+/** Lints with light's recommended config. */
 
 import recommended from "@lightstart/light/eslint/recommended.js";
 

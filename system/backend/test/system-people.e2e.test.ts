@@ -1,7 +1,7 @@
 /**
  * @file End to end: carlOS's system Light apps (People, Phone, Messages) opened from the shell on
  * their own origins, with the models served empty, must draw their header and their empty state.
- * Photos opens the same way as the working comparison. The frame's exceptions are heard over CDP
+ * Gallery opens the same way as the working comparison. The frame's exceptions are heard over CDP
  * (the shell's auto-attach enables Runtime before the frame's scripts run) and its DOM is read
  * through a session attached to the frame target, never by evaluating code in the shell's page.
  */
@@ -123,7 +123,7 @@ describe("system apps on carlOS", () => {
     { id: "people", name: "People", header: "people-hub .pl-head", empty: "No people yet" },
     { id: "phone", name: "Phone", header: "phone-root .phone-head", empty: "No calls yet" },
     { id: "messages", name: "Messages", header: "messages-list .messages-head", empty: "No conversations yet" },
-    { id: "photos", name: "Photos", header: "photos-grid .photos-head", empty: "No photos yet" },
+    { id: "gallery", name: "Gallery", header: "gallery-grid .photos-head", empty: "No photos yet" },
   ];
 
   for (const entry of cases) {

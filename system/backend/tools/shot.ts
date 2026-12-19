@@ -331,8 +331,8 @@ const main = async (): Promise<void> => {
       await delay(900);
       await capture("6-camera-shot.png");
       await app.evaluate("window.__shell.home()");
-      // Photos: the grid by day, one photo in the viewer, and Delete asking first.
-      await app.evaluate("window.__shell.open('photos')");
+      // Gallery: the grid by day, one photo in the viewer, and Delete asking first.
+      await app.evaluate("window.__shell.open('gallery')");
       await waitFor(async () => ((await app.evaluate("document.querySelectorAll('.photos-cell').length")) as number) > 0, 10000);
       await delay(900);
       await capture("7-photos.png");

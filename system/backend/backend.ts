@@ -219,7 +219,7 @@ const files = new Files(home, stateDir, library);
 const capture = new Capture({ home, library, emit: (event, value) => route("capture", event, value) });
 // A video's sound re-encoded to AAC through GStreamer or ffmpeg, its video stream copied.
 const transcode = new Transcode({ home, library, emit: (event, value) => route("transcode", event, value) });
-// One native player window for Photos' granted originals, a fullscreen Wayland window of its own.
+// One native player window for Gallery's granted originals, a fullscreen Wayland window of its own.
 const nativePlayer = new NativePlayer({ emit: (event, value) => route("nativePlayer", event, value) });
 setNativePlayer(nativePlayer);
 // Speech to text: a library item's sound becomes its transcript sidecar, one job at a time.

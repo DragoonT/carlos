@@ -118,7 +118,7 @@ export class SimulatedPhone implements Environment {
   readonly appList: App[] = [
     { id: "music", name: "Music" },
     { id: "browser", name: "Browser" },
-    { id: "photos", name: "Photos" },
+    { id: "gallery", name: "Gallery" },
     { id: "files", name: "Files" },
     { id: "settings", name: "Settings" },
     { id: "solitaire", name: "Solitaire" },

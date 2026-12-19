@@ -10,7 +10,7 @@ the phone. The riskiest unknowns are tried first, before any screen is drawn for
 - [Progress](#progress)
 - [Later, on Alpine](#later-on-alpine)
 - [1. Calls and contacts](#1-calls-and-contacts)
-- [2. Photos](#2-photos)
+- [2. Gallery](#2-gallery)
 - [3. The Store](#3-the-store)
 - [4. Daily use](#4-daily-use)
 - [5. Music, homes and Runs](#5-music-homes-and-runs)
@@ -28,7 +28,7 @@ the phone. The riskiest unknowns are tried first, before any screen is drawn for
 - **Camera:** the ultrawide and the macro work in the Camera app; photos go to `~/Pictures`. The
   ultrawide comes out bright (libcamera's uncalibrated defaults).
 - **Designed, not built:** the Store (Store, StoreApp, StoreInstall, StoreInstalled, SearchStore,
-  phone and desktop). Nothing designed yet for Photos, the phone app or contacts.
+  phone and desktop). Nothing designed yet for Gallery, the phone app or contacts.
 - **Waiting on the phone:** the new keyboard (nearest key, preview, rollover) is installed and
   takes effect at the next restart.
 
@@ -38,8 +38,8 @@ the phone. The riskiest unknowns are tried first, before any screen is drawn for
   - **Calls:** q6voice is ported (sdm845-mainline's patches plus this phone's ports), the voice
     device exists on the normal boot, and q6voiced is running. The first real call is still to
     try.
-  - **Designs:** Phone, Photos and the keyboard's suggestions.
-  - **Built:** Photos (on the phone), and keyboard suggestions (Portuguese first, plus the
+  - **Designs:** Phone, Gallery and the keyboard's suggestions.
+  - **Built:** Gallery (on the phone), and keyboard suggestions (Portuguese first, plus the
     person's own words).
   - **Camera:** libcamera tuning files with a fixed black level for both sensors.
   - **Start's swipe** to All apps was already there (pan-y, a 60 px drag).
@@ -100,9 +100,9 @@ are the things it had that Alpine could grow, one line each:
   follow call state. Through mmcli first, the way SMS works; over D-Bus if polling is too slow for
   an incoming call.
 
-## 2. Photos
+## 2. Gallery
 
-Design first (Photos, PhotoViewer):
+Design first (Gallery, PhotoViewer):
 
 - A grid by day with date headers, newest first. The camera's last-photo button opens the viewer
   on that photo, and Files' Pictures opens the grid.
@@ -215,9 +215,9 @@ The whole plan, with what was decided and why, is [`docs/ai.md`](ai.md); its boa
 ## Order
 
 1. **Spikes.** Place and take a call (needs the person), the call-audio investigation, and the
-   Photos thumbnail approach.
+   Gallery thumbnail approach.
 2. **Quick wins.** The keyboard check on the phone, the ultrawide tuning, and Start's swipe.
-3. **Photos.** Small, finishes the camera.
+3. **Gallery.** Small, finishes the camera.
 4. **Contacts.** Used by Messages straight away, and by the phone app next.
 5. **The phone app.** Fully, or with calls marked as not working, depending on the spike.
 6. **Notifications and feedbackd.** Ringing needs them, so with or just before the phone app.

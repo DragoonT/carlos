@@ -1,7 +1,7 @@
 /**
  * @file The camera and the photos an app reaches through the host API. The backend owns the camera
  * and Pictures; this controller keeps their calls together, so a test can stand a fake in, and
- * asks the photos' actions the same way the Photos app does.
+ * asks the photos' actions the same way the Gallery app does.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { act } from "../lib/actions.js";

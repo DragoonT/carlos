@@ -63,7 +63,7 @@ try {
   // In-page apps: from open() to the app's view drawn (two animation frames after it has a size).
   const openApp = (id) => page.evaluate(`new Promise((done) => { const t0 = performance.now(); window.__shell.open(${JSON.stringify(id)}); const tag = "carlos-app-${id}"; const look = () => { const el = document.querySelector(tag); if (el && el.getBoundingClientRect().height > 0 && el.childElementCount + (el.shadowRoot ? 1 : 0) > 0) requestAnimationFrame(() => requestAnimationFrame(() => done(Math.round(performance.now() - t0)))); else requestAnimationFrame(look); }; look(); })`);
   report.inPage = {};
-  for (const id of ["music", "tasks", "files", "photos", "messages", "phone", "settings"]) {
+  for (const id of ["music", "tasks", "files", "gallery", "messages", "phone", "settings"]) {
     const first = await openApp(id); await sleep(1200);
     await page.evaluate("window.__shell.home()"); await sleep(1200);
     const again = await openApp(id); await sleep(1200);

@@ -76,7 +76,7 @@ describe("a home's own settings", () => {
 });
 
 describe("the apps a home lists", () => {
-  const names = ["browser", "files", "photos", "music", "settings", "store", "tasks", "notes", "phone", "messages", "camera", "terminal"];
+  const names = ["browser", "files", "gallery", "music", "settings", "store", "tasks", "notes", "phone", "messages", "camera", "terminal"];
   const shell = names.map((id) => ({ id, record: record(id), start: false }));
   const installed = [
     { id: "hacker-news", record: record("hacker-news", { kind: "site", name: "Hacker News", icon: { name: "", url: "", file: "", text: "Y", ink: false } }), start: true },
@@ -86,7 +86,7 @@ describe("the apps a home lists", () => {
   const listed = homeApps({ entries: [...shell, ...installed], live: { messages: "6 new" }, icons: "/icons/" });
 
   it("starts with the shell's set order and the apps on Start, at most a block", () => {
-    assert.deepEqual(listed.pinned.map((app) => app.id), ["browser", "files", "photos", "music", "settings", "store", "tasks", "notes", "hacker-news", "github"]);
+    assert.deepEqual(listed.pinned.map((app) => app.id), ["browser", "files", "gallery", "music", "settings", "store", "tasks", "notes", "hacker-news", "github"]);
     assert.equal(listed.pinned.length, BLOCK);
   });
 

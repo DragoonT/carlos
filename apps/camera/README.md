@@ -1,14 +1,14 @@
 # Camera
 
 Camera is carlOS's camera as a Light app of its own: the viewfinder fills the frame, the shutter
-takes a photo, switching cameras goes to the next lens, and the last photo's thumbnail opens Photos.
+takes a photo, switching cameras goes to the next lens, and the last photo's thumbnail opens Gallery.
 It replaces, in a later step, the Camera drawn inside the shell's page.
 
 It asks carlOS for the `camera` capability. `camera.list` gives the lenses and the one in use,
 `camera.select` switches, `camera.viewfinder` is the camera page the shell's loopback server serves,
 and `camera.take` answers `{ path, preview }`: the photo in Pictures and its last frame for the
-thumbnail. A photo opens through `apps.open("photos", "/photo/<name>")`; while Photos is still the
-shell's own app it refuses the route, and the app asks for Photos alone.
+thumbnail. A photo opens through `apps.open("gallery", "/photo/<name>")`; while Gallery is still the
+shell's own app it refuses the route, and the app asks for Gallery alone.
 
 ## The viewfinder
 
@@ -25,12 +25,12 @@ stops the stream the way the in-page app's start/stop scripts did.
 | Path | What |
 |---|---|
 | `src/app.js` | The web host, the theme, the root view, the dev stand-in, and the resume key |
-| `src/controllers/camera.js` | The lens list, the viewfinder, the shutter, switching and Photos |
+| `src/controllers/camera.js` | The lens list, the viewfinder, the shutter, switching and Gallery |
 | `src/views/camera-root.js` | The viewfinder iframe, the chip, the band's three controls and the messages |
-| `src/lib/camera.js` | The labels, the next lens, the shapes, the Photos fallback and the thumbnail state |
+| `src/lib/camera.js` | The labels, the next lens, the shapes, the Gallery fallback and the thumbnail state |
 | `src/locales/en.js`, `src/locales/pt.js` | The app's words, English and Portuguese |
 | `src/styles.css` | The full-bleed viewfinder and the band above the navigation bar |
-| `test/camera.test.js` | The labels, switching, the shapes, the Photos fallback and the thumbnail |
+| `test/camera.test.js` | The labels, switching, the shapes, the Gallery fallback and the thumbnail |
 | `test/unavailable.browser.test.js` | The app in a tab, with no `camera.*` answer |
 | `app.json` | The catalogue record: kind `light`, `system`, `uses: ["camera"]`, `api: 2` |
 | `@carlos/build` | `light build` writes `bundle/` and `files.json` |

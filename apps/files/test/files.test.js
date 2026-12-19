@@ -75,7 +75,7 @@ describe("pictures and entry kinds", () => {
     assert.equal(isPictureName("folder"), false);
   });
 
-  it("opens a picture in Pictures through Photos' photo route", () => {
+  it("opens a picture in Pictures through Gallery's photo route", () => {
     assert.equal(pictureRoute("IMG 1 & 2.jpg"), "/photo/IMG%201%20%26%202.jpg");
   });
 

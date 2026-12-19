@@ -5,7 +5,7 @@ import notifications from "../controllers/notifications.js";
 
 /** @import { NoticeAction } from "../controllers/notifications.js" */
 
-const APP_IDS = new Set(["browser", "files", "music", "terminal", "notes", "settings", "photos", "tasks"]);
+const APP_IDS = new Set(["browser", "files", "music", "terminal", "notes", "settings", "gallery", "tasks"]);
 const SWIPE_DISMISS = 24;
 
 const NotificationBase = View.createClass("carlos-notification", {

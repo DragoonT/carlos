@@ -22,7 +22,7 @@ const lines = [
 const app = (id, name, color, glyph, live = "") => ({ id, name, live, mark: { image: "", glyph: glyph.length > 0 ? "/.carlos/icons/os-" + glyph + ".svg" : "", text: glyph.length > 0 ? "" : name.charAt(0), color, ink: false } });
 const apps = {
   pinned: [
-    app("browser", "Browser", "#0050ef", "app-browser"), app("files", "Files", "#f0a30a", "app-files"), app("photos", "Photos", "#008a00", "app-photos", "2 new"),
+    app("browser", "Browser", "#0050ef", "app-browser"), app("files", "Files", "#f0a30a", "app-files"), app("gallery", "Gallery", "#008a00", "app-gallery", "2 new"),
     app("music", "Music", "#d80073", "app-music"), app("settings", "Settings", "#4d5b70", "app-settings"), app("store", "Store", "#1ba1e2", "app-store"),
     app("tasks", "Tasks", "#a20025", "app-tasks", "4 left"), app("notes", "Notes", "#6a00ff", "app-notes"), app("hacker-news", "Hacker News", "#ff6600", ""), app("github", "GitHub", "#24292e", "github"),
   ],

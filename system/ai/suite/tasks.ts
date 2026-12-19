@@ -503,11 +503,11 @@ export const TASKS: SuiteTask[] = [
     },
   },
   {
-    id: "pt-open-photos",
+    id: "pt-open-gallery",
     lang: TASK_LANGUAGE_PT,
     category: "app",
     text: "abre as fotos",
-    check: (phone) => (phone.openedApp === "photos" ? null : `opened ${String(phone.openedApp)}, not photos`),
+    check: (phone) => (phone.openedApp === "gallery" ? null : `opened ${String(phone.openedApp)}, not gallery`),
   },
   {
     id: "pt-app-tool",

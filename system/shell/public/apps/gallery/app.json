@@ -1,0 +1,33 @@
+{
+  "kind": "light",
+  "id": "gallery",
+  "name": "Gallery",
+  "description": "The photos and videos on this machine.",
+  "icon": {
+    "name": "app-gallery"
+  },
+  "color": "#008a00",
+  "categories": [
+    "Photo"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 520,
+    "height": 820,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "photos:read",
+    "photos:write",
+    "library:all"
+  ],
+  "api": 8,
+  "system": true,
+  "version": "1.4.0",
+  "tested": []
+}

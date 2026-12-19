@@ -9,6 +9,7 @@ import { computed, signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { TOOLS, runTool } from "@carlos/ai";
 import { backend } from "../lib/backend/index.js";
+import { savedAppKeys } from "../lib/app-ids.js";
 import { originOfUrl } from "../lib/frame.js";
 import { formFields, inputFrom, labelOf, missingRequired } from "../lib/schema-form.js";
 import { idOfWindow } from "../lib/installed.js";
@@ -128,7 +129,7 @@ const loadRan = () => {
   try {
     const raw = globalThis.localStorage?.getItem(RAN_KEY);
     if (raw === null || raw === undefined || raw.length === 0) return {};
-    return pruneRan(JSON.parse(raw), Date.now());
+    return pruneRan(savedAppKeys(JSON.parse(raw)), Date.now());
   } catch {
     return {};
   }

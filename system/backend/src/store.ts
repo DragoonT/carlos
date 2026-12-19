@@ -973,6 +973,47 @@ export class Store {
   }
 
   /**
+   * Carry an installed system `photos` row (before the app was renamed Gallery) into `gallery`:
+   * the person's tile, notifications, shared media and addedAt move over and the old row goes.
+   */
+  private async migratePhotos(): Promise<void> {
+    const row = await installedModel.get("photos");
+    if (row === null) return;
+    const stale = installedOf(row, 0);
+    if (stale === null || stale.system !== true || stale.source !== "shell") return;
+    const kept = {
+      start: stale.start,
+      notifications: stale.notifications,
+      media: [...(stale.media ?? [])],
+      addedAt: stale.addedAt,
+    };
+    const target = await installedModel.get("gallery");
+    if (target !== null) {
+      await installedModel.edit("gallery", kept);
+    } else {
+      const app = this.systemApp("gallery");
+      if (app !== undefined && app.kind === "light") {
+        const notifications = app.uses.includes("notifications") && kept.notifications;
+        const grants = keptOf(systemGrantsOf(app.uses), [], app.uses, notifications);
+        const installed: Installed = {
+          ...app,
+          granted: grants.granted,
+          refused: grants.refused,
+          media: kept.media,
+          start: kept.start,
+          notifications: grants.granted.includes("notifications"),
+          addedAt: kept.addedAt,
+          updatedAt: this.clock(),
+        };
+        await installedModel.add(rowOf(installed));
+      } else {
+        await installedModel.add(rowOf({ ...stale, id: "gallery", version: "", ...kept }));
+      }
+    }
+    await installedModel.remove("photos");
+  }
+
+  /**
    * Give every system Light app the installed row the page reads: carlOS's own, every use it
    * declares granted, a tile on Start, and refreshed when the package's version changes while the
    * person's tile and notifications choices stay.
@@ -1022,6 +1063,7 @@ export class Store {
         // Left where it is: the model holds its rows, so the next start only tries again.
       }
     }
+    await this.migratePhotos();
     await this.syncSystem();
     await this.reload();
     if (this.stopWatching === null) this.stopWatching = onChange("installed", undefined, () => void this.reload());

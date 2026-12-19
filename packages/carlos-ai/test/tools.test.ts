@@ -35,7 +35,7 @@ const fakeEnv = (options: {
       return options.contacts ?? [{ name: "Ana", number: "+5511999999999" }];
     },
     async apps() {
-      return options.apps ?? [{ id: "photos", name: "Photos" }];
+      return options.apps ?? [{ id: "gallery", name: "Gallery" }];
     },
     async openApp(id) {
       opened.push(id);
@@ -122,9 +122,9 @@ describe("Carlos's tools", () => {
   });
 
   it("lists and opens apps only once the phone is unlocked", async () => {
-    const env = fakeEnv({ apps: [{ id: "photos", name: "Photos" }, { id: "music", name: "Music" }] });
+    const env = fakeEnv({ apps: [{ id: "gallery", name: "Gallery" }, { id: "music", name: "Music" }] });
     const listed = await runTool(tool("list_apps"), env, {});
-    assert.equal(listed.text, "Photos (photos)\nMusic (music)");
+    assert.equal(listed.text, "Gallery (gallery)\nMusic (music)");
     await runTool(tool("open_app"), env, { id: "music" });
     assert.deepEqual(env.opened, ["music"]);
     assert.equal(tool("list_apps").personal, true);

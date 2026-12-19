@@ -28,21 +28,21 @@ describe("the camera's choices", () => {
   });
 });
 
-describe("opening the photo in Photos", () => {
-  it("tries the photo's route, then Photos alone when Photos takes no route", async () => {
+describe("opening the photo in Gallery", () => {
+  it("tries the photo's route, then Gallery alone when Gallery takes no route", async () => {
     /** @type {[string, unknown[] | undefined][]} */
     const calls = [];
     const carlos = {
       request: async (/** @type {string} */ method, /** @type {unknown[] | undefined} */ args) => {
         calls.push([method, args]);
-        if (calls.length === 1) throw new Error("photos takes no route");
+        if (calls.length === 1) throw new Error("gallery takes no route");
         return true;
       },
     };
     await openPhoto(carlos, "Pictures/IMG_20261208_101010.jpg");
     assert.deepEqual(calls, [
-      ["apps.open", ["photos", "/photo/IMG_20261208_101010.jpg"]],
-      ["apps.open", ["photos"]],
+      ["apps.open", ["gallery", "/photo/IMG_20261208_101010.jpg"]],
+      ["apps.open", ["gallery"]],
     ]);
   });
 
@@ -57,7 +57,7 @@ describe("opening the photo in Photos", () => {
       },
     };
     await openPhoto(carlos, "Pictures/IMG_1.jpg");
-    assert.deepEqual(calls, [["apps.open", ["photos", "/photo/IMG_1.jpg"]]]);
+    assert.deepEqual(calls, [["apps.open", ["gallery", "/photo/IMG_1.jpg"]]]);
   });
 });
 

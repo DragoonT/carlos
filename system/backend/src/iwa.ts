@@ -2,7 +2,7 @@
  * @file Serve the shell as an Isolated Web App: its page and light's client at the root of a
  * loopback origin, where Chromium's developer-mode installer looks for the manifest at
  * `/.well-known/manifest.webmanifest`. Also serve each installed Light app's bundle on
- * `<id>.apps.localhost`. Only Photos may POST a request to open a granted original; otherwise only
+ * `<id>.apps.localhost`. Only Gallery may POST a request to open a granted original; otherwise only
  * GET and HEAD are answered.
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
@@ -133,7 +133,7 @@ const appFile = (c: Context, id: string, apps: LightApps): Reply => {
   let file = join(folder, relative);
   if (!isFile(file)) {
     // A route is the app's page: one without an extension, or any address the frame navigates to
-    // (Photos' /photo/IMG_….jpg ends in one); a script or a picture that is not there stays a 404.
+    // (Gallery's /photo/IMG_….jpg ends in one); a script or a picture that is not there stays a 404.
     if (extensionOf(relative) !== "" && c.header("sec-fetch-mode") !== "navigate") return text("not found", 404);
     file = join(folder, "index.html");
     if (!isFile(file)) return text("not found", 404);
@@ -532,12 +532,12 @@ export const createIwaServer = (webDir: string, lightDir: string, port: number, 
       const host = c.header("host") ?? "";
       if (c.method === "POST" && c.path.startsWith(MEDIA_PATH)) {
         const served = apps !== undefined ? apps : lightApps;
-        if (appIdOf(host, handle.port) !== "photos" || served === null || !served.installed("photos") ||
+        if (appIdOf(host, handle.port) !== "gallery" || served === null || !served.installed("gallery") ||
             c.header("origin") !== "http://" + host || !c.sameOrigin() || c.header("x-carlos-player") !== "open") {
           return text("forbidden", 403);
         }
         const hash = c.path.slice(MEDIA_PATH.length);
-        if (!MEDIA_HASH.test(hash) || mediaLibrary === null || !mediaLibrary.granted("photos", hash)) return text("not found", 404);
+        if (!MEDIA_HASH.test(hash) || mediaLibrary === null || !mediaLibrary.granted("gallery", hash)) return text("not found", 404);
         const source = mediaLibrary.sourceOf(hash);
         if (source === null || source.kind !== "video") return text("not found", 404);
         return json({ mode: openOriginal(source.path, basename(source.path)) }, 200).header("cache-control", "no-store");

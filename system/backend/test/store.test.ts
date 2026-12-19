@@ -1546,29 +1546,98 @@ describe("store system Light apps", () => {
     });
   });
 
-  it("lists Camera and Photos as system Light apps, granting every use they declare", async () => {
+  it("lists Camera and Gallery as system Light apps, granting every use they declare", async () => {
     await withStore(async (harness) => {
       writeSystem(harness.system, lightRecord({ id: "camera", name: "Camera", uses: ["camera"], system: true }), "1.0.0", "camera");
-      writeSystem(harness.system, lightRecord({ id: "photos", name: "Photos", uses: ["photos:read", "photos:write"], system: true }), "1.0.0", "photos");
+      writeSystem(harness.system, lightRecord({ id: "gallery", name: "Gallery", uses: ["photos:read", "photos:write", "library:all"], system: true }), "1.0.0", "gallery");
       writeSystem(harness.system, lightRecord({ id: "files", name: "Files", uses: ["files:all"], system: true }), "1.0.0", "files");
       writeSystem(harness.system, lightRecord({ id: "music", name: "Music", uses: ["music:read", "media"], system: true }), "1.0.0", "music");
       const store = await harness.store({ systemDir: harness.system });
       const camera = store.list().find((app) => app.id === "camera");
-      const photos = store.list().find((app) => app.id === "photos");
+      const gallery = store.list().find((app) => app.id === "gallery");
       const files = store.list().find((app) => app.id === "files");
       const music = store.list().find((app) => app.id === "music");
       assert.equal(camera?.kind, "light");
-      assert.equal(photos?.kind, "light");
+      assert.equal(gallery?.kind, "light");
       assert.equal(files?.kind, "light");
       assert.equal(music?.kind, "light");
       assert.deepEqual(camera?.granted, ["camera"]);
-      assert.deepEqual(photos?.granted, ["photos:read", "photos:write"]);
+      assert.deepEqual(gallery?.granted, ["library:all", "photos:read", "photos:write"]);
       assert.deepEqual(files?.granted, ["files:all"]);
       assert.deepEqual(music?.granted, ["media", "music:read"]);
       assert.equal(camera?.start, true);
-      assert.equal(photos?.start, true);
+      assert.equal(gallery?.start, true);
       assert.equal(files?.start, true);
       assert.equal(music?.start, true);
+    });
+  });
+
+  it("carries a saved photos system row into gallery and removes the old row", async () => {
+    await withStore(async (harness) => {
+      writeSystem(harness.system, lightRecord({ id: "photos", name: "Photos", version: "1.3.14", uses: ["photos:read", "photos:write"], system: true }), "1.3.14", "photos");
+      const first = await harness.store({ systemDir: harness.system, port: 4567 });
+      const media = ["a".repeat(24), "b".repeat(24)];
+      await first.updateInstalled("photos", { granted: ["photos:read", "photos:write"], refused: [], media, start: false, notifications: false });
+      const old = first.list().find((app) => app.id === "photos");
+      assert.ok(old !== undefined);
+      assert.equal(old.start, false);
+      rmSync(join(harness.system, "photos"), { recursive: true, force: true });
+      writeSystem(harness.system, lightRecord({ id: "gallery", name: "Gallery", version: "1.4.0", uses: ["photos:read", "photos:write", "library:all"], system: true }), "1.4.0", "gallery");
+      harness.clock.advance(5000);
+      const second = await harness.store({ systemDir: harness.system, port: 4567 });
+      const gallery = second.list().find((app) => app.id === "gallery");
+      assert.equal(second.list().find((app) => app.id === "photos"), undefined, "the old row is gone");
+      assert.equal(gallery?.name, "Gallery");
+      assert.equal(gallery?.version, "1.4.0");
+      assert.equal(gallery?.start, false, "the tile choice moves over");
+      assert.equal(gallery?.notifications, false);
+      assert.deepEqual(gallery?.media, media);
+      assert.equal(gallery?.addedAt, old.addedAt);
+      assert.deepEqual(gallery?.granted, ["library:all", "photos:read", "photos:write"]);
+
+      const third = await harness.store({ systemDir: harness.system, port: 4567 });
+      assert.deepEqual(third.list().find((app) => app.id === "gallery"), gallery, "opening again changes nothing");
+      assert.equal(third.list().find((app) => app.id === "photos"), undefined);
+    });
+  });
+
+  it("moves a saved photos row's choices onto an existing gallery row", async () => {
+    await withStore(async (harness) => {
+      writeSystem(harness.system, lightRecord({ id: "photos", name: "Photos", version: "1.3.14", uses: ["photos:read", "photos:write"], system: true }), "1.3.14", "photos");
+      writeSystem(harness.system, lightRecord({ id: "gallery", name: "Gallery", version: "1.4.0", uses: ["photos:read", "photos:write", "library:all"], system: true }), "1.4.0", "gallery");
+      const first = await harness.store({ systemDir: harness.system, port: 4567 });
+      const media = ["a".repeat(24)];
+      await first.updateInstalled("photos", { granted: ["photos:read", "photos:write"], refused: [], media, start: false, notifications: false });
+      const old = first.list().find((app) => app.id === "photos");
+      assert.ok(old !== undefined);
+      rmSync(join(harness.system, "photos"), { recursive: true, force: true });
+      harness.clock.advance(5000);
+      const second = await harness.store({ systemDir: harness.system, port: 4567 });
+      assert.equal(second.list().find((app) => app.id === "photos"), undefined, "the old row is gone");
+      const gallery = second.list().find((app) => app.id === "gallery");
+      assert.equal(gallery?.name, "Gallery");
+      assert.equal(gallery?.version, "1.4.0");
+      assert.equal(gallery?.start, false, "the tile choice moves over");
+      assert.equal(gallery?.notifications, false);
+      assert.deepEqual(gallery?.media, media);
+      assert.equal(gallery?.addedAt, old.addedAt);
+      assert.deepEqual(gallery?.granted, ["library:all", "photos:read", "photos:write"]);
+    });
+  });
+
+  it("leaves a non-system app called photos alone", async () => {
+    await withStore(async (harness) => {
+      writeSystem(harness.system, lightRecord({ id: "gallery", name: "Gallery", uses: ["photos:read", "photos:write", "library:all"], system: true }), "1.4.0", "gallery");
+      const first = await harness.store({ systemDir: harness.system, port: 4567 });
+      await first.installApp(validApp({ id: "photos", name: "Photos", kind: "site", source: "catalogue" }), choiceOf({ start: false, notifications: false }));
+      const media = ["c".repeat(24)];
+      await first.updateInstalled("photos", { granted: [], refused: [], media, start: false, notifications: false });
+      const old = first.list().find((app) => app.id === "photos");
+      assert.ok(old !== undefined);
+      harness.clock.advance(5000);
+      const second = await harness.store({ systemDir: harness.system, port: 4567 });
+      assert.deepEqual(second.list().find((app) => app.id === "photos"), old, "a catalogue app named photos keeps its choices");
+      assert.equal(second.list().find((app) => app.id === "gallery")?.start, true);
     });
   });
 

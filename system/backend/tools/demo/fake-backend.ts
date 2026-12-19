@@ -160,7 +160,7 @@ export const installFakeBackend = async (app: ChromiumApp, options: { data?: str
     locks: [lookPackage("locks", "lock-mustache"), lookPackage("locks", "lock-glance")].filter((entry) => entry !== null),
     homes: [lookPackage("homes", "home-mustache")].filter((entry) => entry !== null),
     // carlOS's own Light apps, as the page's demo lists them (system/shell/src/lib/backend/demo/data.ts).
-    systemApps: ["terminal", "camera", "photos", "files", "music"].map((id) => packageAt("apps", id)).filter((entry) => entry !== null),
+    systemApps: ["terminal", "camera", "gallery", "files", "music"].map((id) => packageAt("apps", id)).filter((entry) => entry !== null),
     // The games carlOS ships, as the page's demo lists them.
     shippedApps: ["solitaire", "minesweeper"].map((id) => packageAt("apps", id)).filter((entry) => entry !== null),
   };

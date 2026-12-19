@@ -4,12 +4,12 @@
     {
       "path": "404.html",
       "size": 426,
-      "sha256": "e709c236cf4e4f4bd60c108d3a698c08a70402695208701a4098edc0f2bd2bab"
+      "sha256": "5f5fd28ca55265008e9fa79efcf9283df31b3070aa8f4c630b6a8b56ef3ee258"
     },
     {
       "path": "_headers",
       "size": 927,
-      "sha256": "f84b0b26a0a0ce1c953cb8f60766f9195b4256d69b2924c16162a4766b8e8603"
+      "sha256": "84e8142a3e66b1f171ceedf3a99e0f2739e4f330d52cceccb87e1c89aac022a8"
     },
     {
       "path": "chunk-ASRH4ISF.js",
@@ -39,7 +39,7 @@
     {
       "path": "index.html",
       "size": 734,
-      "sha256": "5143642b822be1ed966d4d8742b1359cf95223cebcfbe84ff9dea7ba160ecc95"
+      "sha256": "e80bc6a1851c4e36dee683c413ad6e76545615ceb3b6812d8f75d32d285b6e2f"
     },
     {
       "path": "indexeddb-6FDXDM3I.js",
@@ -47,9 +47,9 @@
       "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
     },
     {
-      "path": "module-0-ZXORGEFQ.js",
-      "size": 279330,
-      "sha256": "7e79412ea196b4d94497e4577194d4becd92d992552e29cc3b3e876e3d0e2877"
+      "path": "module-0-GGNGLE3W.js",
+      "size": 286249,
+      "sha256": "f5e8c01a1e748b6572212e2df64fb8d2a7cda9adaada3824c1b63484727ab07a"
     },
     {
       "path": "neobrutalist-NH7X4JL6.js",
@@ -62,9 +62,9 @@
       "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95"
     },
     {
-      "path": "style-0-LCYKSIRY.css",
-      "size": 77769,
-      "sha256": "176176d7a423d40d152b3311bffc496848efdf5642b996234d98d1c22afa5856"
+      "path": "style-0-RQQY4W73.css",
+      "size": 78356,
+      "sha256": "7520a62d4a03692dea6bc5313cf17bc68ef944908368c00ce16eae7ba9ea0873"
     }
   ]
 }

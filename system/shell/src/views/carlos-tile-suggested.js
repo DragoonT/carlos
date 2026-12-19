@@ -19,7 +19,7 @@ class SuggestedTile extends View.props({
     this.setAttribute("role", "button");
     this.setAttribute("tabindex", "0");
     this.addEventListener("click", () => {
-      if (start.suggested.value === null) start.launch("photos");
+      if (start.suggested.value === null) start.launch("gallery");
     });
     const fit = () => {
       const why = /** @type {HTMLElement | null} */ (this.querySelector(".why"));
@@ -56,19 +56,19 @@ class SuggestedTile extends View.props({
       `;
     }
     this.classList.remove("ai");
-    this.setAttribute("aria-label", t("home.tile.photos"));
+    this.setAttribute("aria-label", t("home.tile.gallery"));
     const photo = start.latestPhoto.value;
     if (photo.length > 0) {
       this.classList.remove("has-glyph");
       this.dataset.role = "content";
       this.style.removeProperty("--carlos-mark");
-      return html`<carlos-tile .role=${"content"} name=${t("home.tile.photos")}><div slot="cover" class="photo" style=${'background-image:url("' + photo + '")'}></div><div class="shade"></div></carlos-tile>`;
+      return html`<carlos-tile .role=${"content"} name=${t("home.tile.gallery")}><div slot="cover" class="photo" style=${'background-image:url("' + photo + '")'}></div><div class="shade"></div></carlos-tile>`;
     }
     this.classList.add("has-glyph");
     this.dataset.role = "door";
-    this.style.setProperty("--carlos-tile", "var(--color-app-photos)");
+    this.style.setProperty("--carlos-tile", "var(--color-app-gallery)");
     this.style.setProperty("--carlos-mark", "#3ccf6e");
-    return html`<carlos-tile .role=${"door"} name=${t("home.tile.photos")}><span slot="glyph"><lc-icon name="os-app-photos"></lc-icon></span></carlos-tile>`;
+    return html`<carlos-tile .role=${"door"} name=${t("home.tile.gallery")}><span slot="glyph"><lc-icon name="os-app-gallery"></lc-icon></span></carlos-tile>`;
   }
 }
 

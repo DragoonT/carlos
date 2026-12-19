@@ -21,7 +21,7 @@ export default {
     tasks: "Tasks",
     suggested: "Suggested",
     from: "From {name}",
-    photos: "Photos",
+    gallery: "Gallery",
     today: "Today",
     newTask: "New task",
     markDone: "Mark {title} done",

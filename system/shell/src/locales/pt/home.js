@@ -21,7 +21,7 @@ export default {
     tasks: "Tarefas",
     suggested: "Sugerido",
     from: "De {name}",
-    photos: "Fotos",
+    gallery: "Galeria",
     today: "Hoje",
     newTask: "Nova tarefa",
     markDone: "Marcar {title} como feita",

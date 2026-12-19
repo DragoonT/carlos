@@ -1,7 +1,7 @@
 /**
  * @file The Camera app's pure parts, kept outside the view and the controller so they can be tested
  * under node: the name of the lens in use, which lens switching goes to, the route that opens a
- * photo in Photos with the fallback the shell's own Photos still needs, and the thumbnail's state.
+ * photo in Gallery with the fallback the shell's own Gallery still needs, and the thumbnail's state.
  */
 
 /** @typedef {{ current: string, cameras: { id: string, label: string }[] }} Cameras */
@@ -60,24 +60,24 @@ export const nextCamera = (cameras) => {
 export const photoName = (path) => path.slice(path.lastIndexOf("/") + 1);
 
 /**
- * Where Photos opens one photo: its route, with the file name encoded.
+ * Where Gallery opens one photo: its route, with the file name encoded.
  * @param {string} path
  * @returns {string}
  */
 export const photoRoute = (path) => "/photo/" + encodeURIComponent(photoName(path));
 
 /**
- * Open Photos at the photo just taken. Photos answers an error saying it "takes no route" while it
- * is still the shell's own app; then the app asks for Photos alone, which every Photos understands.
+ * Open Gallery at the photo just taken. Gallery answers an error saying it "takes no route" while it
+ * is still the shell's own app; then the app asks for Gallery alone, which every Gallery understands.
  * @param {Requester} carlos
  * @param {string} path
  * @returns {Promise<void>}
  */
 export const openPhoto = async (carlos, path) => {
   try {
-    await carlos.request("apps.open", ["photos", photoRoute(path)]);
+    await carlos.request("apps.open", ["gallery", photoRoute(path)]);
   } catch {
-    await carlos.request("apps.open", ["photos"]);
+    await carlos.request("apps.open", ["gallery"]);
   }
 };
 

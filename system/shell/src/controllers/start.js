@@ -36,7 +36,7 @@ class Start extends Controller {
   /** @type {import("@lightstart/light/model/binder").LiveRows<import("../../../backend/contract.ts").PhotoEntry>} */
   newestPhoto = /** @type {import("@lightstart/light/model/binder").LiveRows<import("../../../backend/contract.ts").PhotoEntry>} */ (/** @type {unknown} */ (liveRows(this, photo, () => ({ order: "-takenAt", limit: 1 }))));
   thumbs = keyedResource((name) => backend().call.photoThumbs([name]).then(([thumb]) => (thumb !== undefined && typeof thumb.data === "string" ? thumb.data : "")), { name: "start.thumb", ready: false, eager: true });
-  /** The newest picture's thumbnail, for the Photos tile; "" without one. @type {import("@lightstart/light/signals").Computed<string>} */
+  /** The newest picture's thumbnail, for the Gallery tile; "" without one. @type {import("@lightstart/light/signals").Computed<string>} */
   latestPhoto = computed(() => {
     const newest = this.newestPhoto.value[0];
     return newest === undefined ? "" : this.thumbs.get(newest.name).value.value ?? "";

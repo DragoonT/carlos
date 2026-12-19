@@ -10,7 +10,7 @@ import notifications from "../controllers/notifications.js";
 
 /** @import { Notice, NoticeAction } from "../controllers/notifications.js" */
 
-const APP_IDS = new Set(["browser", "files", "music", "terminal", "notes", "settings", "photos", "tasks"]);
+const APP_IDS = new Set(["browser", "files", "music", "terminal", "notes", "settings", "gallery", "tasks"]);
 
 class ToastsView extends View {
   /** @param {Notice} notice */

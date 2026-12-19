@@ -2,7 +2,7 @@
 
 carlOS has one way to watch a video: the native player (`carlos-player`), started by the backend
 and shown in its own fullscreen window over the page. It is always used; the page's own player
-component and the Settings choice between the two are gone. Photos is the first way in, and the
+component and the Settings choice between the two are gone. Gallery is the first way in, and the
 backend's route is the one apps use through the carlOS API.
 
 ## Why
@@ -22,7 +22,7 @@ for formats the browser cannot play.
   `carlos-player` beside the backend (a development build) over `/usr/bin/carlos-player`; a
   failed start, early exit or close becomes an event rather than a stuck player.
 - **The route**: a same-origin `POST` to `/.carlos/media/<hash>` with the header
-  `x-carlos-player: open`, from the Photos origin, answers JSON `{ mode: "starting" }` after
+  `x-carlos-player: open`, from the Gallery origin, answers JSON `{ mode: "starting" }` after
   starting the player on the original file, or `{ mode: "missing" }` when the player binary is
   not there. The hash must be a video the library holds and the app is granted.
 - **The player**: `carlos-player` (`system/native/carlos-player/`) is a fullscreen Wayland
@@ -44,7 +44,7 @@ for formats the browser cannot play.
   position, seeking there while hidden and muted until the seek's segment arrives, then clears
   the still.
 
-## Photos
+## Gallery
 
 - **The grid**: tapping a video `POST`s to the native player straight away, with no viewer in
   between. `starting` leaves the person on the grid. Anything else (missing, an error, no

@@ -1,6 +1,6 @@
 # carlOS's interface
 
-The page carlOS shows: the lock screen, Start with its live tiles, search, the apps (Browser, Messages, Phone, Music, Photos, Camera, Files, Tasks, Terminal, Settings), the keyboard and the first-use steps, at a phone's size and as a desktop. It is a [Light](https://github.com/alantriesagain/lightstart) app: models for the data it keeps, controllers for behaviour, views for the screen and `src/lib/` for pure logic.
+The page carlOS shows: the lock screen, Start with its live tiles, search, the apps (Browser, Messages, Phone, Music, Gallery, Camera, Files, Tasks, Terminal, Settings), the keyboard and the first-use steps, at a phone's size and as a desktop. It is a [Light](https://github.com/alantriesagain/lightstart) app: models for the data it keeps, controllers for behaviour, views for the screen and `src/lib/` for pure logic.
 
 The same build runs in three places:
 

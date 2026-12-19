@@ -75,7 +75,7 @@ describe("the loopback server's native player route", () => {
     sound = hashFile(soundFile);
     library = new Library({ home, dir: state });
     await library.scan();
-    library.setGrants("photos", [clip, picture, sound]);
+    library.setGrants("gallery", [clip, picture, sound]);
     setMediaLibrary(library);
     const player = new NativePlayer({
       exists: (path) => helper && path === NATIVE_PLAYER_HELPER,
@@ -88,7 +88,7 @@ describe("the loopback server's native player route", () => {
     });
     setNativePlayer(player);
     server = await new Promise((resolve) => {
-      const apps: LightApps = { dir: join(state, "apps"), installed: (id) => (id === "photos" && installed) || id === "demo" };
+      const apps: LightApps = { dir: join(state, "apps"), installed: (id) => (id === "gallery" && installed) || id === "demo" };
       createIwaServer(home, home, 0, resolve, undefined, undefined, apps);
     });
   });
@@ -101,8 +101,8 @@ describe("the loopback server's native player route", () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it("only lets an installed Photos request a granted video from its own origin", async () => {
-    const host = "photos.apps.localhost:" + String(server.port);
+  it("only lets an installed Gallery request a granted video from its own origin", async () => {
+    const host = "gallery.apps.localhost:" + String(server.port);
     const url = "/.carlos/media/" + clip;
     const headers = { origin: "http://" + host, "x-carlos-player": "open" };
     const post = (path: string, fields = headers) => answer(server.port, host, path, fields, "POST");
@@ -118,13 +118,13 @@ describe("the loopback server's native player route", () => {
     assert.equal((await post("/.carlos/media/" + picture)).status, 404, "a picture is not a video");
     assert.equal((await post("/.carlos/media/" + sound)).status, 404, "a sound is not a video");
     assert.equal((await post("/.carlos/media/not-a-hash")).status, 404);
-    library.setGrants("photos", [picture]);
+    library.setGrants("gallery", [picture]);
     assert.equal((await post(url)).status, 404, "a video without a grant is not served");
-    library.setGrants("photos", [clip, picture, sound]);
+    library.setGrants("gallery", [clip, picture, sound]);
   });
 
   it("opens the original in the native player and answers starting or missing", async () => {
-    const host = "photos.apps.localhost:" + String(server.port);
+    const host = "gallery.apps.localhost:" + String(server.port);
     const url = "/.carlos/media/" + clip;
     const headers = { origin: "http://" + host, "x-carlos-player": "open" };
     const started = await answer(server.port, host, url, headers, "POST");

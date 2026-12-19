@@ -164,9 +164,9 @@ never reaches it: only the page's own context at the page's origin may post on i
   loopback server streams a picked or `library:read` app's files from `/.carlos/media/<hash>` on
   its own origin, and answers anything else 404. Formats Chromium cannot show (HEVC videos,
   HEIC/HEIF pictures) are converted once into `<state>/library/playable/` by the table in
-  `playable.ts` (ffmpeg for videos, libheif's `heif-dec` for pictures), and the library, Photos and
+  `playable.ts` (ffmpeg for videos, libheif's `heif-dec` for pictures), and the library, Gallery and
   the media route use those copies. Settings › Videos holds two switches on the `setting` row: convert a
-  video when it is opened (off: Photos shows Convert), and convert ahead while the device charges.
+  video when it is opened (off: Gallery shows Convert), and convert ahead while the device charges.
 - **Transcoding** (`system/backend/src/transcode.ts`): a video's sound becomes AAC in an MP4 with its video
   stream copied, so Studio's Opus output (which WhatsApp and iOS Photos reject) becomes one they
   take. The backend runs GStreamer (`qtdemux` or `matroskademux`, the sound decoded, the first AAC
@@ -467,7 +467,7 @@ only way: the Browser keeps Reload in its menu and an app that pulls has a Refre
 desktop). Only touch pulls, and only in phone mode: a desktop has F5 and the command.
 
 Each app uses Light's `withPullToRefresh` and `lc-pull-indicator`, with its own scroller and what
-"refresh" means: Files re-lists the folder, its places and its storage; Photos scans for new photos;
+"refresh" means: Files re-lists the folder, its places and its storage; Gallery scans for new photos;
 Music rescans the library; the Store and Games reload the catalogue. An app that should never pull
 (a map, a game, the camera) simply does not use the component. A system gesture over every app
 would need a script in every frame; an `app.refresh` event in the carlOS API stays possible later.
@@ -485,7 +485,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
 | `shell` | A view of the page | `src/extensions/<id>.js`; versioned with carlOS |
 | `site` | A website as an app, with an adapter when it needs a phone layout | the catalogue, or Add a site |
 | `pwa` | A site with a web manifest | the catalogue, or Add a site |
-| `light` | A Light app as a bundle of files, on an origin of its own | the catalogue (Notes, `apps/notes/`); built into carlOS (`--system-apps`): Terminal (`apps/terminal/`), Camera (`apps/camera/`), Photos (`apps/photos/`), Files (`apps/files/`) and Music (`apps/music/`) |
+| `light` | A Light app as a bundle of files, on an origin of its own | the catalogue (Notes, `apps/notes/`); built into carlOS (`--system-apps`): Terminal (`apps/terminal/`), Camera (`apps/camera/`), Gallery (`apps/gallery/`), Files (`apps/files/`) and Music (`apps/music/`) |
 | `lockscreen` | A lock screen's look, a bundle like a Light app, drawing in the system theme (`lock` in its record: the theme it suggests, its mark, its preview) | built into carlOS (`--system-apps`): Mustache (`apps/lock-mustache`) and Glance (`apps/lock-glance`) |
 | `home` | A home, a bundle like a Light app, drawing in the system theme, with its own settings (`home` in its record: the theme it suggests, options with their choices, such as a layout) | built into carlOS (`--system-apps`): Mustache (`apps/home-mustache`) |
 
@@ -501,11 +501,13 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   person's grants, tile and notifications stay; a use the new version adds stays asked. A site or
   PWA has no bundle, so its adapter is fetched again. A system app updates with carlOS, never from
   the catalogue, and a developer's app updates from its own address.
-- **carlOS's own Light apps** (Terminal, Camera, Photos, Files, Music) are system packages like the looks: at
+- **carlOS's own Light apps** (Terminal, Camera, Gallery, Files, Music) are system packages like the looks: at
   open the backend lists each as an installed row (`source: "shell"`, `system: true`), grants every
   use it declares since it is the system's, and puts it on Start; it refreshes the row when the
   package's version changes, keeping the person's tile and notifications, and refuses to uninstall
-  it. The catalogue never installs over it. Photos draws the system's `photo` rows over its frame
+  it; when a system app's id changes (Photos became Gallery, `photos` to `gallery`), the saved
+  `photos` row's tile, notifications, shared media and addedAt move to `gallery` and the old row
+  goes. The catalogue never installs over it. Gallery draws the system's `photo` rows over its frame
   (`@carlos/host/stores`), so Start's and onboarding's pictures stay the same rows. Music's player
   stays the shell's (`system/shell/src/controllers/player.js`): the app reaches it through `media.*`,
   and the library's covers and a scan through `music.*`.
@@ -519,7 +521,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   whose catalogue entry verifies against carlOS's package key (`system/backend/src/signature.ts`); a
   developer's bundle, an install from an address and any third-party app never get one, and asking
   is refused with a plain reason. Everything else (contacts, photos, location, notifications) goes
-  through the broker as for any app, so a person can install another Photos or Music and give it the
+  through the broker as for any app, so a person can install another Gallery or Music and give it the
   same access.
 - **Sleep.** A frame cannot be frozen or discarded; the shell can only keep it or remove it. So an
   installed app's window may sleep (`controllers/sleep.js`): it stays in the list and the switcher,

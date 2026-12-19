@@ -57,6 +57,21 @@ const writeSidecar = (dir: string, hash: string, frontmatter: string, body = "")
   writeFileSync(file, "---\n" + frontmatter + "\n---\n\n" + body);
 };
 
+describe("the library's grants", () => {
+  it("reads grants saved for photos under gallery", async () => {
+    await withLibrary(async (home, dir) => {
+      const hash = "a".repeat(24);
+      mkdirSync(join(dir, "library"), { recursive: true });
+      writeFileSync(join(dir, "library", "grants.json"), JSON.stringify({ photos: [hash], other: ["*"] }));
+      const library = new Library({ home, dir });
+      assert.deepEqual(library.grantsOf("gallery"), [hash]);
+      assert.equal(library.granted("gallery", hash), true);
+      assert.deepEqual(library.grantsOf("photos"), []);
+      assert.deepEqual(library.grantsOf("other"), ["*"]);
+    });
+  });
+});
+
 describe("the library's hashing", () => {
   it("names a file with 24 hex characters and never rehashes an unchanged one", async () => {
     await withLibrary(async (home, dir) => {

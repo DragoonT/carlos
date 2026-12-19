@@ -174,7 +174,7 @@
   text-overflow: ellipsis;
 }
 :where(carlos-onboarding, carlos-onboarding *).onboarding-person-day { font: 400 13px/1.2 var(--font-family-base); opacity: 0.9; }
-/* Two plain choices under the tile: the background, or a photo from Photos. */
+/* Two plain choices under the tile: the background, or a photo from the phone's Pictures. */
 :where(carlos-onboarding, carlos-onboarding *).onboarding-pictures {
   display: flex;
   gap: 8px;

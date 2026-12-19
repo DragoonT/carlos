@@ -139,7 +139,7 @@ export const pathFromParam = (param) => {
 export const pathFromLocation = (pathname) => (pathname.startsWith("/folder/") ? pathFromParam(pathname.slice("/folder/".length)) : "");
 
 /**
- * Where Files asks Photos to open a picture.
+ * Where Files asks Gallery to open a picture.
  * @param {string} name
  * @returns {string}
  */
@@ -189,7 +189,7 @@ export const kindOf = (entry) => {
 };
 
 /**
- * Whether a name is a picture, the kind Photos opens.
+ * Whether a name is a picture, the kind Gallery opens.
  * @param {string} name
  * @returns {boolean}
  */

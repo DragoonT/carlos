@@ -128,10 +128,10 @@ and in `tools/shot.ts --phone`, then on the phone.
    with it in the same frame; the key preview pops above the finger (designed in Typing).
 6. **Pivots** (Phone, Settings, Store): the content slides with the finger between pages, the
    headers moving at a slower rate (parallax, as Metro's).
-7. **Lists and grids arrive** in a cascade: Start's tiles, All apps, Photos' days, a conversation.
-8. **Live tiles turn over** to show new content (Messages' last message, Photos' latest photo,
+7. **Lists and grids arrive** in a cascade: Start's tiles, All apps, Gallery's days, a conversation.
+8. **Live tiles turn over** to show new content (Messages' last message, Gallery's latest photo,
    the clock), one tile at a time, never while the person is scrolling.
-9. **Photos:** a thumbnail grows into the viewer (continuity), swipe between photos, pinch to
+9. **Gallery:** a thumbnail grows into the viewer (continuity), swipe between photos, pinch to
    zoom, swipe down to put it back into its place in the grid.
 10. **The browser:** the address bar and the tabs page (cards from the current page, as the
     switcher), a new tab sliding in, the page's load progress.
@@ -201,7 +201,7 @@ The tools, in `system/backend/tools/demo/`:
 - Only `transform`, `opacity` and `clip-path` animate; `will-change` is set during an animation
   and taken off after, so idle layers do not stay in memory (the shell's renderer is already
   measured in `measurements.md`).
-- The heavy surfaces (Start's tiles, Photos' grid) checked for layers and repaints with the
+- The heavy surfaces (Start's tiles, Gallery's grid) checked for layers and repaints with the
   shell's `tools/memdump.ts` LayerTree output before and after.
 - Results go in `measurements.md`: per transition, frames dropped on the phone, before and after.
 
@@ -218,7 +218,7 @@ from a file, a title and an end card in carlOS's look, the music track, and expo
 The first three:
 
 1. **The phone in 30 seconds** (9:16): unlock, Start's tiles, an app from its tile, the switcher,
-   Photos, a message typed with suggestions, quick settings, back to Start.
+   Gallery, a message typed with suggestions, quick settings, back to Start.
 2. **The desktop in 60 seconds** (16:9): the boot from the PIN screen to the desktop, Start, the
    browser with its blocking, Files, a window maximised and snapped, the Terminal in the
    development environment, Settings.
@@ -246,5 +246,5 @@ Later: one short clip per feature for the blog posts (the `blog` skill posts the
 - Reviews: the motion boards (step 1), the storyboards and the first cut of each video.
 - The phone on Wi-Fi for installs, and its PIN typed at the prompt when `apk` needs root.
 - Music for the videos: a track they choose and may publish (its licence noted beside it).
-- Photos for the demo gallery that may be published.
+- Gallery for the demo gallery that may be published.
 - Optional: footage of the phone in hand, filmed with another camera, for the start of video 1.

@@ -1,7 +1,7 @@
 /**
  * @file Files: the places, the folder on screen, the entries and the actions the head, the address
  * row, the places, the list and the sheets take. It reaches carlOS through the host API's `files.*`
- * calls (`places`, `list`, `createFolder`, `rename`, `remove`, `storage`) and opens a picture in Photos
+ * calls (`places`, `list`, `createFolder`, `rename`, `remove`, `storage`) and opens a picture in Gallery
  * with `apps.open`. A tab opened by hand has the host API's stand-in, which answers none of them:
  * the app then says its home cannot be read. The sleep check sets `window.__carlosDev`, and
  * `seed.js` answers demo places and listings so it can scroll and open a sheet. On a phone a tap
@@ -471,7 +471,7 @@ class Files extends Controller {
     const carlos = await this.host();
     if (carlos === null) return;
     try {
-      await carlos.request("apps.open", route.length > 0 ? ["photos", route] : ["photos"]);
+      await carlos.request("apps.open", route.length > 0 ? ["gallery", route] : ["gallery"]);
     } catch {}
   }
 

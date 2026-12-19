@@ -45,7 +45,7 @@ import { defineApp } from "@lightstart/app";
 import { stores } from "@carlos/models/stores.ts";
 import photo from "@carlos/models/photo.ts";
 
-export default defineApp({ name: "photos", host: "web", worker: true, stores, root: "carlos-root" });
+export default defineApp({ name: "gallery", host: "web", worker: true, stores, root: "carlos-root" });
 ```
 
 Then `liveRows(this, photo, () => ({ order: [{ field: "takenAt", direction: "desc" }] }))` and

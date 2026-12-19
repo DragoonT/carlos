@@ -18,7 +18,7 @@ src/locales/en/settings.js …
 
 `en.js` and `pt.js` import one file per area and export them together. An area is a folder of the
 shell or of an app: `shell`, `lock`, `home`, `keyboard`, `settings`, `store`, `browser`, `files`,
-`photos`, `music`, `phone`, `messages`, `tasks`, `camera`, `onboarding`, `permissions`. Work on one
+`gallery`, `music`, `phone`, `messages`, `tasks`, `camera`, `onboarding`, `permissions`. Work on one
 area touches only its two files, `src/locales/en/<area>.js` and `src/locales/pt/<area>.js`; the
 empty `export default {}` in the others is a placeholder, not a mistake.
 

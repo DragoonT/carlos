@@ -13,7 +13,7 @@ import { withPointerDrag } from "@lightstart/components/mixins/pointer-drag.js";
 /** @typedef {{ type: "open", item: Notice } | { type: "action", item: Notice, action: Notice["actions"][number] } | { type: "dismiss", id: string } | { type: "clear" }} NoticesEvent */
 
 const SWIPE_ROW = 24;
-const APP_IDS = new Set(["browser", "files", "music", "terminal", "notes", "settings", "photos", "tasks"]);
+const APP_IDS = new Set(["browser", "files", "music", "terminal", "notes", "settings", "gallery", "tasks"]);
 
 const NoticesProps = View.props({
   items: /** @type {import("@lightstart/light/types").TypeDefinition<Notice[]>} */ (T.array({ defaultValue: [] })),

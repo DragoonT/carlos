@@ -164,7 +164,7 @@ The host's step is one `record` per app plus the files it set aside.
 1. Light: `store.record` and `store.restore`, with tests on the JSONL, IndexedDB and SQL adapters.
 2. The host: steps and holds, the files set aside, the method table's undo column and the refusal,
    the bar and Super+Z, the Undo window setting. `docs/api` regenerated.
-3. carlOS's own apps: Files and Photos delete and move, Tasks archive and complete, a message's send
+3. carlOS's own apps: Files and Gallery delete and move, Tasks archive and complete, a message's send
    held.
 4. Carlos: each changing tool call in a step, the feed's Done with Undo, and tools whose writes are
    recorded moved from confirm to none.
@@ -175,5 +175,5 @@ The host's step is one `record` per app plus the files it set aside.
 - Whether Off should also hide the bar for reversible steps (as written) or still show it with
   Undo, since nothing waits.
 - The limits: a day, 50 steps, 2 GiB.
-- Whether Photos' delete, which uses the freedesktop Trash today (`system/backend/src/photos.ts`), keeps the
+- Whether Gallery's delete, which uses the freedesktop Trash today (`system/backend/src/photos.ts`), keeps the
   Trash once undo exists, or a removed photo's step becomes its trash.
