@@ -8,7 +8,6 @@ import {
   choiceLabel,
   clampLevel,
   convertsAhead,
-  convertsOnOpen,
   formatCount,
   formatUptime,
   gigabytes,
@@ -106,9 +105,6 @@ test("a Settings route names a registered page, and video choices default to on"
   assert.equal(pageFromRoute("/privacy"), "privacy");
   assert.equal(pageFromRoute("/not-a-page"), null);
   assert.equal(pageFromRoute("videos"), null);
-  assert.equal(convertsOnOpen(null), true);
-  assert.equal(convertsOnOpen({}), true);
-  assert.equal(convertsOnOpen({ convertOnOpen: false }), false);
   assert.equal(convertsAhead(null), true);
   assert.equal(convertsAhead({}), true);
   assert.equal(convertsAhead({ convertAhead: false }), false);

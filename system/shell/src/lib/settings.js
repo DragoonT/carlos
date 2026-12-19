@@ -87,9 +87,6 @@ export const pageFromRoute = (route) => {
 const settingField = (saved, name) =>
   typeof saved === "object" && saved !== null ? /** @type {Record<string, unknown>} */ (saved)[name] : undefined;
 
-/** Whether videos are converted when opened; a missing choice means on. @param {unknown} saved @returns {boolean} */
-export const convertsOnOpen = (saved) => settingField(saved, "convertOnOpen") !== false;
-
 /** Whether videos are converted while charging; a missing choice means on. @param {unknown} saved @returns {boolean} */
 export const convertsAhead = (saved) => settingField(saved, "convertAhead") !== false;
 

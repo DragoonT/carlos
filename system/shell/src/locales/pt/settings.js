@@ -109,8 +109,6 @@ export default {
     note: "O modelo é baixado do Hugging Face. Nada mais sai do telefone, e a transcrição roda aqui.",
   },
   videos: {
-    convertOnOpen: "Converter ao abrir",
-    convertOnOpenCaption: "Um vídeo num formato que este navegador não reproduz (HEVC, que iPhones e a maioria dos telefones gravam) é convertido quando você o abre. Desligado: ele espera você tocar em Converter.",
     convertAhead: "Converter enquanto carrega",
     convertAheadCaption: "Vídeos nesses formatos são convertidos em segundo plano enquanto este dispositivo carrega, para reproduzirem na hora depois.",
     note: "Os navegadores deixam o HEVC de fora por causa do licenciamento de patentes. A conversão acontece neste dispositivo, no hardware de vídeo dele quando há um, e as cópias ficam na pasta do próprio carlOS (no máximo 2 GB, e as assistidas há mais tempo são removidas primeiro).",

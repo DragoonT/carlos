@@ -56,26 +56,16 @@ describe("Settings' Videos on the demo backend", () => {
     await page?.stop();
   });
 
-  it("lists both switches on when the row has neither choice", async () => {
-    await opened().shows("Convert when opened");
+  it("lists Convert while charging on when the row has no such choice", async () => {
     await opened().shows("Convert while charging");
-    assert.equal((await switchOf("Convert when opened")).checked, true);
     assert.equal((await switchOf("Convert while charging")).checked, true);
   });
 
-  it("writes each switch to the setting row", async () => {
-    (await switchOf("Convert when opened")).click();
-    await until(() => saved()?.convertOnOpen === false);
-    await opened().settle();
-    assert.equal((await switchOf("Convert when opened")).checked, false);
-
+  it("writes the switch to the setting row", async () => {
     (await switchOf("Convert while charging")).click();
     await until(() => saved()?.convertAhead === false);
     await opened().settle();
     assert.equal((await switchOf("Convert while charging")).checked, false);
-
-    (await switchOf("Convert when opened")).click();
-    await until(() => saved()?.convertOnOpen === true);
   });
 
   it("opens Settings at a page whose route it is given, and at the usual page otherwise", async () => {
