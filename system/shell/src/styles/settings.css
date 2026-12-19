@@ -1002,13 +1002,6 @@
   white-space: nowrap;
 }
 
-/* Videos: the conversion switches and the note under them. */
-:where(carlos-settings-videos, carlos-settings-videos *).settings-note {
-  margin: 18px 0 0;
-  color: var(--text-secondary);
-  font: var(--font-caption);
-}
-
 /* Speech: the engine, and its model with a bar while it downloads from Hugging Face. */
 :where(carlos-settings-speech, carlos-settings-speech *).settings-note {
   margin: 0;

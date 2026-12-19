@@ -7,7 +7,6 @@ import {
   carlosPackage,
   choiceLabel,
   clampLevel,
-  convertsAhead,
   formatCount,
   formatUptime,
   gigabytes,
@@ -27,7 +26,6 @@ import {
   updateVersion,
   updatesState,
   visiblePages,
-  videoPlayerOf,
 } from "../src/lib/settings.js";
 
 test("uptime is written in the largest units it has", () => {
@@ -101,18 +99,11 @@ test("a PIN is four to twelve digits and both boxes match", () => {
   assert.equal(pinError("1234567890123", "1234567890123"), "A PIN is 4 to 12 digits.");
 });
 
-test("a Settings route names a registered page, and video choices default to on", () => {
-  assert.equal(pageFromRoute("/videos"), "videos");
+test("a Settings route names a registered page", () => {
   assert.equal(pageFromRoute("/privacy"), "privacy");
+  assert.equal(pageFromRoute("/videos"), null);
   assert.equal(pageFromRoute("/not-a-page"), null);
-  assert.equal(pageFromRoute("videos"), null);
-  assert.equal(convertsAhead(null), true);
-  assert.equal(convertsAhead({}), true);
-  assert.equal(convertsAhead({ convertAhead: false }), false);
-  assert.equal(videoPlayerOf(null), "page");
-  assert.equal(videoPlayerOf({}), "page");
-  assert.equal(videoPlayerOf({ videoPlayer: "native" }), "native");
-  assert.equal(videoPlayerOf({ videoPlayer: "other" }), "page");
+  assert.equal(pageFromRoute("privacy"), null);
 });
 
 test("Sound is shown only when a speaker is present, and Look always", () => {

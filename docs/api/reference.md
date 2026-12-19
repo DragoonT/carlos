@@ -41,7 +41,7 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
-| `apps.open` | 2 | None | One string: an app's `id` (`[a-z0-9-]{1,40}`), and an optional second string: a route inside it, a path of at most 300 characters starting with `/`, without `//` at its start and without a scheme (with an optional query and hash). | `null`: the app opens, or comes to the front, at its route when it is a framed bundle, and Settings at the page its route names (`/videos`). Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none. |
+| `apps.open` | 2 | None | One string: an app's `id` (`[a-z0-9-]{1,40}`), and an optional second string: a route inside it, a path of at most 300 characters starting with `/`, without `//` at its start and without a scheme (with an optional query and hash). | `null`: the app opens, or comes to the front, at its route when it is a framed bundle, and Settings at the page its route names (`/privacy`). Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none. |
 
 ## system
 

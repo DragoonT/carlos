@@ -37,7 +37,6 @@ export const PAGES = Object.freeze([
   { id: "region", name: "Language & region", icon: "globe", tint: "cobalt", caption: "The interface's language, the formats of dates and times, and the time zone.", view: "carlos-settings-region", order: 2 },
   { id: "ai", name: "AI", icon: "nav-mustache", tint: "cobalt", caption: "Carlos, the computer that answers, and what may run behind the lock.", view: "carlos-settings-ai", order: 2 },
   { id: "speech", name: "Speech", icon: "mic", tint: "cobalt", caption: "Turns what is said in your videos and sounds into text, on this phone.", view: "carlos-settings-speech", order: 2 },
-  { id: "videos", name: "Videos", icon: "play", tint: "cobalt", caption: "Plays the videos this browser cannot, by converting them on this device.", view: "carlos-settings-videos", order: 2 },
   { id: "lock", name: "Lock screen", icon: "lock", tint: "violet", caption: "What the lock screen shows, and its typeface.", view: "carlos-settings-lock", order: 3 },
   { id: "weather", name: "Weather", icon: "sun", tint: "amber", caption: "The place the lock screen and home show the weather for.", view: "carlos-settings-weather", order: 3 },
   { id: "keyboard", name: "Keyboard", icon: "keyboard", tint: "violet", caption: "The keyboard you type with: carlOS's, or a layout of another language.", view: "carlos-settings-keyboard", order: 3 },
@@ -69,7 +68,7 @@ export const pageCaptionKey = (id) => "settings.pages." + id + ".caption";
 export const pageName = (page) => tr(pageNameKey(page.id), page.name);
 
 /**
- * The Settings page a route such as "/videos" names, or null when it names none.
+ * The Settings page a route such as "/privacy" names, or null when it names none.
  * @param {string} route
  * @returns {string | null}
  */
@@ -77,21 +76,6 @@ export const pageFromRoute = (route) => {
   const id = route.startsWith("/") ? route.slice(1) : "";
   return PAGES.some((entry) => entry.id === id) ? id : null;
 };
-
-/**
- * A field of the setting row, read even before the model names it.
- * @param {unknown} saved
- * @param {string} name
- * @returns {unknown}
- */
-const settingField = (saved, name) =>
-  typeof saved === "object" && saved !== null ? /** @type {Record<string, unknown>} */ (saved)[name] : undefined;
-
-/** Which player a video opens in: "page" (carlOS's in the app) or "native"; a missing choice means the page. @param {unknown} saved @returns {"page" | "native"} */
-export const videoPlayerOf = (saved) => (settingField(saved, "videoPlayer") === "native" ? "native" : "page");
-
-/** Whether videos are converted while charging; a missing choice means on. @param {unknown} saved @returns {boolean} */
-export const convertsAhead = (saved) => settingField(saved, "convertAhead") !== false;
 
 /** @param {Page} page @returns {string} */
 export const pageCaption = (page) => tr(pageCaptionKey(page.id), page.caption);

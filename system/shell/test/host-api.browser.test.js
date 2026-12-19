@@ -144,10 +144,10 @@ describe("a Light app's window", () => {
       await until(() => windows.list.value.some((win) => win.id === "app:target-demo" && win.route === "/photo/def"));
       assert.equal(windows.front.value, "app:target-demo");
       windows.focus("app:caller-demo");
-      ask("r4", ["settings", "/videos"]);
+      ask("r4", ["settings", "/privacy"]);
       await until(() => sent.some((message) => message.id === "r4" && message.kind === "response"));
       assert.equal(sent.find((message) => message.id === "r4")?.ok, true);
-      await until(() => settings.page.value === "videos");
+      await until(() => settings.page.value === "privacy");
       assert.equal(windows.front.value, "settings");
     } finally {
       host.forget(record.id);

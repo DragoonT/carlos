@@ -11,7 +11,6 @@ export default {
     region: { name: "Idioma e região", caption: "O idioma da interface, os formatos de datas e horas, e o fuso horário." },
     ai: { name: "IA", caption: "O Carlos, o computador que responde, e o que pode rodar atrás do bloqueio." },
     speech: { name: "Fala", caption: "Transforma o que é dito nos seus vídeos e sons em texto, neste telefone." },
-    videos: { name: "Vídeos", caption: "Reproduz os vídeos que este navegador não consegue, convertendo-os neste dispositivo." },
     lock: { name: "Tela de bloqueio", caption: "O que a tela de bloqueio mostra, e seu tipo de letra." },
     weather: { name: "Clima", caption: "O lugar para o qual a tela de bloqueio e o início mostram o clima." },
     keyboard: { name: "Teclado", caption: "O teclado com que você digita: o do carlOS, ou um layout de outro idioma." },
@@ -107,15 +106,6 @@ export default {
     cancel: "Cancelar",
     remove: "Remover",
     note: "O modelo é baixado do Hugging Face. Nada mais sai do telefone, e a transcrição roda aqui.",
-  },
-  videos: {
-    player: "Player",
-    playerPage: "carlOS (no app)",
-    playerNative: "Nativo (experimental)",
-    playerCaption: "O nativo toca o original sem cópia e abre em tela cheia sozinho.",
-    convertAhead: "Converter enquanto carrega",
-    convertAheadCaption: "Vídeos nesses formatos são convertidos em segundo plano enquanto este dispositivo carrega, para reproduzirem na hora depois.",
-    note: "Os navegadores deixam o HEVC de fora por causa do licenciamento de patentes. A conversão acontece neste dispositivo, no hardware de vídeo dele quando há um, e as cópias ficam na pasta do próprio carlOS (no máximo 2 GB, e as assistidas há mais tempo são removidas primeiro).",
   },
   display: {
     language: "Idioma",
