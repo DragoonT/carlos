@@ -2,6 +2,7 @@ export default {
   photos: {
     eyebrow: "Photos",
     title: "photos",
+    play: "Play",
     empty: "No photos yet. The Camera app saves here.",
     search: {
       placeholder: "Search titles, tags and transcripts",

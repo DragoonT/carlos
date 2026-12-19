@@ -77,8 +77,6 @@ class Photos extends Controller {
   _searchTimer = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _changedTimer = null;
-  /** The last video the viewer asked to open, so a status answer after leaving does nothing. */
-  _videoRequest = 0;
 
 
   constructor() {
@@ -352,25 +350,18 @@ class Photos extends Controller {
 
 
   /**
-   * Plays a video in carlOS's native player when the person chose it (Settings › Videos › Player),
-   * straight from the grid: no viewer in between, and closing the player leaves the grid where it
-   * was. Answers false when the page's player should show it instead (the page player chosen, the
-   * native one missing, or no answer from carlOS), so the grid opens the viewer.
+   * Asks carlOS's native player to open `name` straight from the grid or the viewer. Answers true
+   * when it started (`starting`); anything else (the native player is missing, an error, or no
+   * carlOS) answers false so the viewer shows the cover or falls back to the browser's player.
    * @param {string} name
    * @returns {Promise<boolean>}
    */
   async playNative(name) {
-    const request = ++this._videoRequest;
     const entry = this.entryFor(name);
     if (entry === null || entry.kind !== "video") return false;
     const url = typeof entry.url === "string" ? entry.url : "";
     if (url.length === 0 || typeof fetch !== "function") return false;
     try {
-      // Asked afresh each time: the person may have changed the choice since.
-      const status = await fetch(url + (url.includes("?") ? "&" : "?") + "status", { cache: "no-store" });
-      const body = /** @type {unknown} */ (await status.json());
-      const player = body !== null && typeof body === "object" ? /** @type {Record<string, unknown>} */ (body).player : "";
-      if (player !== "native" || request !== this._videoRequest) return false;
       const answer = await fetch(mediaUrlOf(url), { method: "POST", headers: { "x-carlos-player": "open" }, cache: "no-store" });
       const opened = /** @type {unknown} */ (await answer.json());
       const mode = opened !== null && typeof opened === "object" ? /** @type {Record<string, unknown>} */ (opened).mode : "";

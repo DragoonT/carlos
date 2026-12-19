@@ -112,8 +112,8 @@ class PhotosGrid extends PhotosGridBase {
       navigate(photoRoute(name));
       return;
     }
-    // A video plays in carlOS's native player straight from the grid when the person chose it;
-    // otherwise the viewer opens with the page's player.
+    // A video plays in carlOS's native player straight from the grid; when it is missing the
+    // viewer opens at that video.
     void photos.playNative(name).then((started) => {
       if (!started) navigate(photoRoute(name));
     });

@@ -2,6 +2,7 @@ export default {
   photos: {
     eyebrow: "Fotos",
     title: "fotos",
+    play: "Reproduzir",
     empty: "Nenhuma foto ainda. O app Câmera salva aqui.",
     search: {
       placeholder: "Buscar títulos, tags e transcrições",

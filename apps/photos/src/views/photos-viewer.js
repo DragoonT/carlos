@@ -1,8 +1,9 @@
 /**
  * @file Photos' viewer: the photo alone on black over the grid it came from, its band and sheet,
  * and the stage that swipes to the next or previous photo (their routes), taps for the bars and
- * double-taps to zoom. A video is drawn by carlOS's own player, handed the app's carlOS client.
- * The route carries the photo's name, so a woken app opens where it was.
+ * double-taps to zoom. A video shows its cover with a play button that asks carlOS's native
+ * player, falling back to the browser's own <video> when it is missing. The route carries the
+ * photo's name, so a woken app opens where it was.
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
@@ -16,10 +17,9 @@ import photosState from "../controllers/photos-state.js";
 import { dayLabel, durationLabel, megabytes, nameFromParam, photoCaption, photoRoute, sizeText, timeLabel, fullDate } from "../lib/photos.js";
 
 /** @typedef {{ type: "next" } | { type: "previous" } | { type: "toggle-bars" } } ViewerGesture */
-/** @typedef {{ x: number, y: number, at: number, moved: boolean, multi: boolean, player: boolean }} Gesture */
+/** @typedef {{ x: number, y: number, at: number, moved: boolean, multi: boolean }} Gesture */
 /** @typedef {{ distance: number, midX: number, midY: number, scale: number, tx: number, ty: number }} Pinch */
 /** @typedef {{ scale: number, tx: number, ty: number }} Zoom */
-/** @typedef {{ request: (method: string, args?: unknown) => Promise<unknown>, on: (name: string, fn: (value: unknown) => void) => () => void } | null} CarlosClient */
 
 const ViewerProps = View.props({
   name: T.string({ defaultValue: "" }),
@@ -32,10 +32,8 @@ class PhotosViewer extends ViewerBase {
   static $methodHooks = true;
 
   barsHidden = signal(false);
-  /** Whether the video player is in fullscreen, hiding the date line and the command band. */
-  playerFullscreen = signal(false);
-  /** The app's carlOS client, once it is known; undefined until then, null when there is none. */
-  carlos = signal(/** @type {CarlosClient | undefined} */ (undefined));
+  /** Whether the native player was missing, so the browser's own `<video>` replaces the cover. */
+  fallback = signal(false);
   _pointerOnControl = false;
   /** @type {Gesture | null} */
   _gesture = null;
@@ -82,11 +80,6 @@ class PhotosViewer extends ViewerBase {
     const onPointerDownCapture = (event) => this._checkPointerTarget(event);
     this.addEventListener("pointerdown", onPointerDownCapture, true);
     this.$own(() => this.removeEventListener("pointerdown", onPointerDownCapture, true));
-
-    void photos.host().then((carlos) => {
-      if (!this.isConnected) return;
-      this.carlos.value = carlos === null ? null : carlos;
-    });
     return null;
   }
 
@@ -97,19 +90,6 @@ class PhotosViewer extends ViewerBase {
     queueMicrotask(() => {
       this._pointerOnControl = false;
     });
-  }
-
-  /** @param {Event} event */
-  _inPlayer(event) {
-    const path = typeof event.composedPath === "function" ? event.composedPath() : [];
-    return path.some((node) => node instanceof Element && node.matches("carlos-video-player"));
-  }
-
-  /** @param {CustomEvent<{ on: boolean }>} event */
-  _onFullscreen(event) {
-    const detail = event instanceof CustomEvent ? event.detail : null;
-    const on = detail !== null && typeof detail === "object" ? Reflect.get(detail, "on") : false;
-    this.playerFullscreen.value = on === true;
   }
 
   firstUpdated() {
@@ -128,7 +108,7 @@ class PhotosViewer extends ViewerBase {
     if (this._previousName === this._shownName) return;
     this._resetZoom();
     this.barsHidden.value = false;
-    this.playerFullscreen.value = false;
+    this.fallback.value = false;
     const name = nameFromParam(this.name);
     photos.open(name);
     if (this._previousName.length > 0 && this.name.length > 0) this._slide();
@@ -140,11 +120,11 @@ class PhotosViewer extends ViewerBase {
     return null;
   }
 
-  /** @param {{ x: number, y: number, pointerId: number, event: Event }} point */
-  onDragStart({ x, y, pointerId, event }) {
+  /** @param {{ x: number, y: number, pointerId: number }} point */
+  onDragStart({ x, y, pointerId }) {
     this._pointers.set(pointerId, { x, y });
     if (this._pointers.size === 1) {
-      this._gesture = { x, y, at: Date.now(), moved: false, multi: false, player: this._inPlayer(event) };
+      this._gesture = { x, y, at: Date.now(), moved: false, multi: false };
       this._pinch = null;
       return;
     }
@@ -207,7 +187,7 @@ class PhotosViewer extends ViewerBase {
     if (done === null) return;
     const held = Date.now() - done.at;
     if (!done.multi && !done.moved && !cancelled && held < 450) {
-      if (!done.player) this._tap();
+      this._tap();
       return;
     }
     if (!done.multi && done.moved && !cancelled && held < 900 && this._zoom.scale <= 1.01)
@@ -284,11 +264,17 @@ class PhotosViewer extends ViewerBase {
   }
 
   commandItems() {
-    const entry = photos.entryFor(nameFromParam(this.name));
-    const items = [{ id: "info", icon: "info", short: t("photos.command.info"), long: t("photos.command.info") }];
-    if (entry === null || entry.kind !== "video")
-      items.push({ id: "delete", icon: "trash-2", short: t("photos.command.delete"), long: t("photos.command.delete") });
-    return items;
+    return [
+      { id: "info", icon: "info", short: t("photos.command.info"), long: t("photos.command.info") },
+      { id: "delete", icon: "trash-2", short: t("photos.command.delete"), long: t("photos.command.delete") },
+    ];
+  }
+
+  /** Ask carlOS's native player for the video; replace the cover when it is missing. */
+  async _play() {
+    const name = nameFromParam(this.name);
+    const started = await photos.playNative(name);
+    if (!started && this.isConnected && nameFromParam(this.name) === name) this.fallback.value = true;
   }
 
   /**
@@ -377,27 +363,23 @@ class PhotosViewer extends ViewerBase {
     const poster = photo === null ? "" : photos.posters.value.get(photo.hash ?? "") ?? "";
     return html`<div class="photos-viewer-view">
       <div class="photos-underlay"><photos-grid></photos-grid></div>
-      <div class=${"photos-viewer" + (this.barsHidden.value ? " bars-hidden" : "") + (this.playerFullscreen.value ? " video-fullscreen" : "")}>
+      <div class=${"photos-viewer" + (this.barsHidden.value ? " bars-hidden" : "")}>
         <div class="pv-stage">
           ${photo === null
             ? nothing
             : photo.kind === "video" && typeof photo.url === "string" && photo.url.length > 0
               ? html`<div class="pv-slide">
-                  ${this.carlos.value === undefined
-                        ? nothing
-                        : html`<carlos-video-player
-                            .src=${photo.url}
-                            .poster=${poster}
-                            .title=${when}
-                            .back=${true}
-                            .host=${this.carlos.value}
-                            @back=${() => this._close()}
-                            @fullscreen=${(/** @type {CustomEvent<{ on: boolean }>} */ event) => this._onFullscreen(event)}
-                          ></carlos-video-player>`}
+                  ${this.fallback.value
+                    ? html`<video class="pv-video" controls playsinline autoplay src=${photo.url}></video>`
+                    : html`<div class="pv-cover" style=${poster.length > 0 ? 'background-image:url("' + poster + '")' : ""}>
+                        <button type="button" class="pv-play" aria-label=${t("photos.play")} @click=${() => void this._play()}>
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg>
+                        </button>
+                      </div>`}
                 </div>`
               : html`<div class="pv-slide"><img class="pv-img" alt="" .draggable=${false} src=${src} /></div>`}
         </div>
-        ${photo === null || photo.kind === "video"
+        ${photo === null
           ? nothing
           : html`<div class="pv-top">
               <div class="pv-when">${when}</div>
