@@ -3,7 +3,7 @@ PKG_CONFIG = pkg-config
 WAYLAND_PROTOCOLS_DIR = $(shell $(PKG_CONFIG) --variable=pkgdatadir wayland-protocols)
 XDG_SHELL_XML = $(WAYLAND_PROTOCOLS_DIR)/stable/xdg-shell/xdg-shell.xml
 CFLAGS = -std=c11 -O2 -Wall -Wextra -DGST_USE_UNSTABLE_API $(shell $(PKG_CONFIG) --cflags $(PKGS))
-LIBS = $(shell $(PKG_CONFIG) --libs $(PKGS))
+LIBS = $(shell $(PKG_CONFIG) --libs $(PKGS)) -lm
 CC ?= cc
 
 all: carlos-player
@@ -14,7 +14,7 @@ xdg-shell-client-protocol.h: $(XDG_SHELL_XML)
 xdg-shell-protocol.c: $(XDG_SHELL_XML)
 	wayland-scanner private-code $(XDG_SHELL_XML) $@
 
-main.o: main.c window.h playback.h xdg-shell-client-protocol.h
+main.o: main.c window.h playback.h controls.h xdg-shell-client-protocol.h
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 window.o: window.c window.h xdg-shell-client-protocol.h
@@ -23,10 +23,13 @@ window.o: window.c window.h xdg-shell-client-protocol.h
 playback.o: playback.c playback.h window.h xdg-shell-client-protocol.h
 	$(CC) $(CFLAGS) -c -o $@ $<
 
+controls.o: controls.c controls.h
+	$(CC) $(CFLAGS) -c -o $@ $<
+
 xdg-shell-protocol.o: xdg-shell-protocol.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-carlos-player: main.o window.o playback.o xdg-shell-protocol.o
+carlos-player: main.o window.o playback.o controls.o xdg-shell-protocol.o
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 
 clean:

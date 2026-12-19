@@ -27,7 +27,33 @@ struct ShmBuffer {
   struct wl_buffer *buffer;
 };
 
+struct ControlsBuffer {
+  Window *window;
+  struct wl_buffer *buffer;
+  void *data;
+  size_t size;
+  int32_t width;
+  int32_t height;
+  int32_t stride;
+  int busy;
+  struct ControlsBuffer *next;
+};
+
 static void paint_toplevel(Window *window);
+
+static int create_shm_fd(size_t size) {
+  int fd = memfd_create("carlos-player", MFD_CLOEXEC);
+  if (fd < 0) {
+    fprintf(stderr, "carlos-player: memfd_create failed: %s\n", strerror(errno));
+    return -1;
+  }
+  if (ftruncate(fd, (off_t)size) < 0) {
+    fprintf(stderr, "carlos-player: ftruncate failed: %s\n", strerror(errno));
+    close(fd);
+    return -1;
+  }
+  return fd;
+}
 
 static void wl_buffer_release(void *data, struct wl_buffer *buffer) {
   struct ShmBuffer *shm_buffer = data;
@@ -122,10 +148,11 @@ static void pointer_leave(void *data, struct wl_pointer *pointer, uint32_t seria
 static void pointer_motion(void *data, struct wl_pointer *pointer, uint32_t time, wl_fixed_t sx,
                            wl_fixed_t sy) {
   (void)pointer;
-  (void)time;
   Window *window = data;
   window->pointer_x = wl_fixed_to_double(sx);
   window->pointer_y = wl_fixed_to_double(sy);
+  if (window->pointer_down && window->on_move)
+    window->on_move(window->on_input_data, window->pointer_x, window->pointer_y, time);
 }
 
 static void pointer_button(void *data, struct wl_pointer *pointer, uint32_t serial, uint32_t time,
@@ -139,11 +166,13 @@ static void pointer_button(void *data, struct wl_pointer *pointer, uint32_t seri
     window->down_x = window->pointer_x;
     window->down_y = window->pointer_y;
     window->down_time = time;
+    if (window->on_down)
+      window->on_down(window->on_input_data, window->pointer_x, window->pointer_y, time);
   } else if (state == WL_POINTER_BUTTON_STATE_RELEASED) {
     if (window->pointer_down) {
       window->pointer_down = 0;
-      if (window->on_tap)
-        window->on_tap(window->on_tap_data, window->pointer_x, window->pointer_y, time);
+      if (window->on_up)
+        window->on_up(window->on_input_data, window->pointer_x, window->pointer_y, time);
     }
   }
 }
@@ -218,37 +247,39 @@ static void touch_down(void *data, struct wl_touch *touch, uint32_t serial, uint
   (void)touch;
   (void)serial;
   (void)surface;
-  (void)id;
   Window *window = data;
+  if (window->touch_down) return;
   window->touch_down = 1;
+  window->touch_id = id;
   window->touch_x = wl_fixed_to_double(x);
   window->touch_y = wl_fixed_to_double(y);
   window->down_x = window->touch_x;
   window->down_y = window->touch_y;
   window->down_time = time;
+  if (window->on_down)
+    window->on_down(window->on_input_data, window->touch_x, window->touch_y, time);
 }
 
 static void touch_up(void *data, struct wl_touch *touch, uint32_t serial, uint32_t time,
                      int32_t id) {
   (void)touch;
   (void)serial;
-  (void)id;
   Window *window = data;
-  if (window->touch_down) {
-    window->touch_down = 0;
-    if (window->on_tap)
-      window->on_tap(window->on_tap_data, window->touch_x, window->touch_y, time);
-  }
+  if (!window->touch_down || id != window->touch_id) return;
+  window->touch_down = 0;
+  if (window->on_up)
+    window->on_up(window->on_input_data, window->touch_x, window->touch_y, time);
 }
 
 static void touch_motion(void *data, struct wl_touch *touch, uint32_t time, int32_t id,
                          wl_fixed_t x, wl_fixed_t y) {
   (void)touch;
-  (void)time;
-  (void)id;
   Window *window = data;
+  if (!window->touch_down || id != window->touch_id) return;
   window->touch_x = wl_fixed_to_double(x);
   window->touch_y = wl_fixed_to_double(y);
+  if (window->on_move)
+    window->on_move(window->on_input_data, window->touch_x, window->touch_y, time);
 }
 
 static void touch_frame(void *data, struct wl_touch *touch) {
@@ -401,6 +432,43 @@ static const struct xdg_toplevel_listener toplevel_listener = {
     .wm_capabilities = toplevel_wm_capabilities,
 };
 
+static void black_release(void *data, struct wl_buffer *buffer) {
+  (void)data;
+  wl_buffer_destroy(buffer);
+}
+
+static const struct wl_buffer_listener black_listener = {
+    .release = black_release,
+};
+
+/* The video subsurface gets a black buffer of its own: a subsurface shows only once it has content,
+ * and waylandsink's subsurfaces go under it. Controls are placed above it, so above the video. */
+static void paint_video_surface(Window *window, int32_t scale, int32_t buffer_width, int32_t buffer_height) {
+  if (!window->video_surface) return;
+  int32_t stride = buffer_width * 4;
+  size_t size = (size_t)stride * (size_t)buffer_height;
+  int fd = create_shm_fd(size);
+  if (fd < 0) return;
+  void *data = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  if (data == MAP_FAILED) {
+    close(fd);
+    return;
+  }
+  memset(data, 0, size);
+  struct wl_shm_pool *pool = wl_shm_create_pool(window->shm, fd, (int32_t)size);
+  struct wl_buffer *buffer = wl_shm_pool_create_buffer(pool, 0, buffer_width, buffer_height, stride,
+                                                       WL_SHM_FORMAT_XRGB8888);
+  wl_shm_pool_destroy(pool);
+  munmap(data, size);
+  close(fd);
+  if (!buffer) return;
+  wl_buffer_add_listener(buffer, &black_listener, NULL);
+  wl_surface_set_buffer_scale(window->video_surface, scale);
+  wl_surface_attach(window->video_surface, buffer, 0, 0);
+  wl_surface_damage_buffer(window->video_surface, 0, 0, buffer_width, buffer_height);
+  wl_surface_commit(window->video_surface);
+}
+
 static void paint_toplevel(Window *window) {
   if (!window->shm || !window->surface) return;
   if (window->width <= 0 || window->height <= 0) return;
@@ -412,16 +480,8 @@ static void paint_toplevel(Window *window) {
   size_t size = (size_t)stride * (size_t)buffer_height;
   if (size == 0) return;
 
-  int fd = memfd_create("carlos-player", MFD_CLOEXEC);
-  if (fd < 0) {
-    fprintf(stderr, "carlos-player: memfd_create failed: %s\n", strerror(errno));
-    return;
-  }
-  if (ftruncate(fd, (off_t)size) < 0) {
-    fprintf(stderr, "carlos-player: ftruncate failed: %s\n", strerror(errno));
-    close(fd);
-    return;
-  }
+  int fd = create_shm_fd(size);
+  if (fd < 0) return;
   void *data = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
   if (data == MAP_FAILED) {
     fprintf(stderr, "carlos-player: mmap failed: %s\n", strerror(errno));
@@ -445,10 +505,145 @@ static void paint_toplevel(Window *window) {
   window->current_buffer = shm_buffer;
   window->buffer = buffer;
 
+  paint_video_surface(window, scale, buffer_width, buffer_height);
   wl_surface_set_buffer_scale(window->surface, scale);
   wl_surface_attach(window->surface, buffer, 0, 0);
   wl_surface_damage_buffer(window->surface, 0, 0, buffer_width, buffer_height);
   wl_surface_commit(window->surface);
+  wl_display_flush(window->display);
+}
+
+static void controls_buffer_release(void *data, struct wl_buffer *buffer) {
+  (void)buffer;
+  struct ControlsBuffer *cb = data;
+  cb->busy = 0;
+}
+
+static const struct wl_buffer_listener controls_buffer_listener = {
+    .release = controls_buffer_release,
+};
+
+static struct ControlsBuffer *controls_buffer_create(Window *window, int32_t width,
+                                                     int32_t height, int32_t stride,
+                                                     size_t size) {
+  int fd = create_shm_fd(size);
+  if (fd < 0) return NULL;
+  void *data = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  if (data == MAP_FAILED) {
+    fprintf(stderr, "carlos-player: mmap failed: %s\n", strerror(errno));
+    close(fd);
+    return NULL;
+  }
+
+  struct wl_shm_pool *pool = wl_shm_create_pool(window->shm, fd, (int32_t)size);
+  struct wl_buffer *buffer = wl_shm_pool_create_buffer(
+      pool, 0, width, height, stride, WL_SHM_FORMAT_ARGB8888);
+  wl_shm_pool_destroy(pool);
+  close(fd);
+  if (!buffer) {
+    munmap(data, size);
+    return NULL;
+  }
+
+  struct ControlsBuffer *cb = g_new0(struct ControlsBuffer, 1);
+  cb->window = window;
+  cb->buffer = buffer;
+  cb->data = data;
+  cb->size = size;
+  cb->width = width;
+  cb->height = height;
+  cb->stride = stride;
+  wl_buffer_add_listener(buffer, &controls_buffer_listener, cb);
+  return cb;
+}
+
+static void controls_buffer_destroy(struct ControlsBuffer *cb) {
+  if (cb->buffer) wl_buffer_destroy(cb->buffer);
+  if (cb->data) munmap(cb->data, cb->size);
+  g_free(cb);
+}
+
+static void ensure_controls_subsurface(Window *window) {
+  if (window->controls_surface) return;
+  window->controls_surface = wl_compositor_create_surface(window->compositor);
+  window->controls_subsurface = wl_subcompositor_get_subsurface(
+      window->subcompositor, window->controls_surface, window->surface);
+  wl_subsurface_set_desync(window->controls_subsurface);
+  wl_subsurface_set_position(window->controls_subsurface, 0, 0);
+  struct wl_region *empty_region = wl_compositor_create_region(window->compositor);
+  wl_surface_set_input_region(window->controls_surface, empty_region);
+  wl_region_destroy(empty_region);
+  wl_subsurface_place_above(window->controls_subsurface, window->video_surface);
+  wl_surface_commit(window->surface);
+}
+
+void window_controls_show(Window *window, void (*draw)(cairo_t *cr, void *data), void *data) {
+  if (!window || !window->shm || !window->compositor || !window->subcompositor) return;
+  int32_t scale = window->scale > 0 ? window->scale : 1;
+  if (window->width <= 0 || window->height <= 0) return;
+  int32_t buffer_width = window->width * scale;
+  int32_t buffer_height = window->height * scale;
+  int32_t stride = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, buffer_width);
+  size_t size = (size_t)stride * (size_t)buffer_height;
+  if (buffer_width <= 0 || buffer_height <= 0 || size == 0) return;
+
+  ensure_controls_subsurface(window);
+
+  struct ControlsBuffer **link = &window->controls_buffers;
+  while (*link) {
+    struct ControlsBuffer *b = *link;
+    if ((b->width != buffer_width || b->height != buffer_height || b->stride != stride) &&
+        !b->busy) {
+      *link = b->next;
+      controls_buffer_destroy(b);
+      continue;
+    }
+    link = &b->next;
+  }
+
+  struct ControlsBuffer *cb = NULL;
+  int matched = 0;
+  for (struct ControlsBuffer *b = window->controls_buffers; b; b = b->next) {
+    if (b->width != buffer_width || b->height != buffer_height || b->stride != stride) continue;
+    matched++;
+    if (!b->busy && !cb) cb = b;
+  }
+  if (!cb) {
+    if (matched >= 2) return;
+    cb = controls_buffer_create(window, buffer_width, buffer_height, stride, size);
+    if (!cb) return;
+    cb->next = window->controls_buffers;
+    window->controls_buffers = cb;
+  }
+
+  cairo_surface_t *surface = cairo_image_surface_create_for_data(
+      (unsigned char *)cb->data, CAIRO_FORMAT_ARGB32, buffer_width, buffer_height, stride);
+  if (cairo_surface_status(surface) != CAIRO_STATUS_SUCCESS) {
+    cairo_surface_destroy(surface);
+    return;
+  }
+  cairo_t *cr = cairo_create(surface);
+  cairo_set_operator(cr, CAIRO_OPERATOR_CLEAR);
+  cairo_paint(cr);
+  cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
+  cairo_scale(cr, scale, scale);
+  draw(cr, data);
+  cairo_destroy(cr);
+  cairo_surface_flush(surface);
+  cairo_surface_destroy(surface);
+
+  cb->busy = 1;
+  wl_surface_set_buffer_scale(window->controls_surface, scale);
+  wl_surface_attach(window->controls_surface, cb->buffer, 0, 0);
+  wl_surface_damage_buffer(window->controls_surface, 0, 0, buffer_width, buffer_height);
+  wl_surface_commit(window->controls_surface);
+  wl_display_flush(window->display);
+}
+
+void window_controls_hide(Window *window) {
+  if (!window || !window->controls_surface) return;
+  wl_surface_attach(window->controls_surface, NULL, 0, 0);
+  wl_surface_commit(window->controls_surface);
   wl_display_flush(window->display);
 }
 
@@ -602,6 +797,14 @@ void window_destroy(Window *window) {
     window->buffer = NULL;
     wl_buffer_destroy(shm_buffer->buffer);
     g_free(shm_buffer);
+  }
+
+  struct ControlsBuffer *controls_buffer = window->controls_buffers;
+  window->controls_buffers = NULL;
+  while (controls_buffer) {
+    struct ControlsBuffer *next = controls_buffer->next;
+    controls_buffer_destroy(controls_buffer);
+    controls_buffer = next;
   }
 
   if (window->controls_subsurface) wl_subsurface_destroy(window->controls_subsurface);

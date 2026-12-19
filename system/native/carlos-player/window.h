@@ -3,12 +3,14 @@
 
 #include <stdint.h>
 
+#include <cairo.h>
 #include <glib.h>
 #include <wayland-client.h>
 
 #include "xdg-shell-client-protocol.h"
 
 struct ShmBuffer;
+struct ControlsBuffer;
 
 typedef struct Window {
   struct wl_display *display;
@@ -32,9 +34,10 @@ typedef struct Window {
   struct wl_surface *video_surface;
   struct wl_subsurface *video_subsurface;
 
-  /* Controls layer for a later milestone; stays NULL for now. */
+  /* Controls layer, made on first show as a subsurface above the video. */
   struct wl_surface *controls_surface;
   struct wl_subsurface *controls_subsurface;
+  struct ControlsBuffer *controls_buffers;
 
   int width;
   int height;
@@ -53,8 +56,9 @@ typedef struct Window {
   double touch_x;
   double touch_y;
   int touch_down;
+  int32_t touch_id;
 
-  /* The last down position, kept for dragging in a later milestone. */
+  /* The last down position, kept for dragging. */
   double down_x;
   double down_y;
   uint32_t down_time;
@@ -64,11 +68,19 @@ typedef struct Window {
 
   void (*on_resize)(void *data, int width, int height);
   void *on_resize_data;
-  void (*on_tap)(void *data, double x, double y, uint32_t time_ms);
-  void *on_tap_data;
+  void (*on_down)(void *data, double x, double y, uint32_t time_ms);
+  void (*on_move)(void *data, double x, double y, uint32_t time_ms);
+  void (*on_up)(void *data, double x, double y, uint32_t time_ms);
+  void *on_input_data;
 } Window;
 
 Window *window_create(const char *title);
 void window_destroy(Window *window);
+
+/* Draw the controls into a transparent ARGB8888 shm buffer and show it on the controls
+   subsurface, creating the subsurface on first show. */
+void window_controls_show(Window *window, void (*draw)(cairo_t *cr, void *data), void *data);
+/* Detach the controls buffer and commit, hiding the controls subsurface. */
+void window_controls_hide(Window *window);
 
 #endif

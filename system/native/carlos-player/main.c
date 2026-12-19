@@ -3,9 +3,9 @@
  *   carlos-player /absolute/path/to/file
  *
  * One command per line on stdin, one JSON event per line on stdout. See README.md for the
- * protocol. Milestone 1 draws a fullscreen Wayland window and plays the file into it; controls
- * are left for a later milestone. */
+ * protocol. */
 
+#include <math.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +17,7 @@
 #include <glib.h>
 #include <gst/gst.h>
 
+#include "controls.h"
 #include "playback.h"
 #include "window.h"
 
@@ -25,26 +26,304 @@ typedef struct {
   struct Window *window;
   Playback *playback;
   guint tick_id;
+  guint ui_id;
+  guint hide_id;
+  guint tap_id;
+  guint jump_id;
+  guint spinner_id;
   int exit_code;
+  const char *title;
 
-  /* Milestone 1 only records taps; controls in a later milestone act on them. */
-  double last_tap_x;
-  double last_tap_y;
-  uint32_t last_tap_time;
-  int have_tap;
+  ControlsView view;
+  int controls_shown;
+  int drawn;
+  ControlsState drawn_state;
+  int drawn_pos;
+  int drawn_dur;
+  int drawn_scrubbing;
+  int drawn_scrub;
+  int drawn_jump;
+
+  int touch_active;
+  double down_x;
+  double down_y;
+  uint32_t down_time;
+
+  int have_last_none;
+  int last_none_third;
+  uint32_t last_none_time;
 } Player;
 
-static void on_tap(void *data, double x, double y, uint32_t time_ms) {
+static void ui_update(Player *p);
+
+static ControlsState map_state(PlaybackState state) {
+  switch (state) {
+  case PLAYBACK_PLAYING: return CONTROLS_PLAYING;
+  case PLAYBACK_PAUSED: return CONTROLS_PAUSED;
+  case PLAYBACK_BUFFERING: return CONTROLS_BUFFERING;
+  case PLAYBACK_ENDED: return CONTROLS_ENDED;
+  case PLAYBACK_FAILED: return CONTROLS_FAILED;
+  }
+  return CONTROLS_PLAYING;
+}
+
+static void sync_view(Player *p) {
+  p->view.width = p->window->width;
+  p->view.height = p->window->height;
+  p->view.title = p->title;
+  p->view.state = map_state(playback_state(p->playback));
+  p->view.position_s = playback_position_s(p->playback);
+  p->view.duration_s = playback_duration_s(p->playback);
+}
+
+static void draw_controls_cb(cairo_t *cr, void *data) {
   Player *p = data;
-  p->last_tap_x = x;
-  p->last_tap_y = y;
-  p->last_tap_time = time_ms;
-  p->have_tap = 1;
+  controls_draw(cr, &p->view);
+}
+
+static void stop_spinner(Player *p) {
+  if (p->spinner_id) {
+    g_source_remove(p->spinner_id);
+    p->spinner_id = 0;
+  }
+}
+
+static void cancel_hide_timeout(Player *p) {
+  if (p->hide_id) {
+    g_source_remove(p->hide_id);
+    p->hide_id = 0;
+  }
+}
+
+static void draw_controls(Player *p) {
+  if (!p->controls_shown) return;
+  window_controls_show(p->window, draw_controls_cb, p);
+  p->drawn = 1;
+  p->drawn_state = p->view.state;
+  p->drawn_pos = (int)floor(p->view.position_s);
+  p->drawn_dur = (int)floor(p->view.duration_s);
+  p->drawn_scrubbing = p->view.scrubbing ? 1 : 0;
+  p->drawn_scrub = (int)floor(p->view.scrub_s);
+  p->drawn_jump = p->view.jump;
+}
+
+static void hide_controls(Player *p) {
+  if (!p->controls_shown) return;
+  if (playback_state(p->playback) != PLAYBACK_PLAYING) return;
+  p->controls_shown = 0;
+  stop_spinner(p);
+  cancel_hide_timeout(p);
+  window_controls_hide(p->window);
+}
+
+static gboolean hide_timeout_cb(gpointer data) {
+  Player *p = data;
+  p->hide_id = 0;
+  hide_controls(p);
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean tap_hide_cb(gpointer data) {
+  Player *p = data;
+  p->tap_id = 0;
+  p->have_last_none = 0;
+  hide_controls(p);
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean jump_timeout_cb(gpointer data) {
+  Player *p = data;
+  p->jump_id = 0;
+  p->view.jump = 0;
+  ui_update(p);
+  return G_SOURCE_REMOVE;
+}
+
+static gboolean spinner_cb(gpointer data) {
+  Player *p = data;
+  if (!p->controls_shown ||
+      map_state(playback_state(p->playback)) != CONTROLS_BUFFERING) {
+    p->spinner_id = 0;
+    return G_SOURCE_REMOVE;
+  }
+  p->view.spinner_phase += 0.05;
+  if (p->view.spinner_phase >= 1.0) p->view.spinner_phase -= 1.0;
+  sync_view(p);
+  draw_controls(p);
+  return G_SOURCE_CONTINUE;
+}
+
+static void touch_activity(Player *p) {
+  if (!p->controls_shown) return;
+  if (playback_state(p->playback) != PLAYBACK_PLAYING) return;
+  cancel_hide_timeout(p);
+  p->hide_id = g_timeout_add(3000, hide_timeout_cb, p);
+}
+
+static void ui_update(Player *p) {
+  PlaybackState ps = playback_state(p->playback);
+  ControlsState cs = map_state(ps);
+
+  if (ps != PLAYBACK_PLAYING) {
+    cancel_hide_timeout(p);
+    if (!p->controls_shown) {
+      p->controls_shown = 1;
+      p->drawn = 0;
+    }
+  } else if (p->controls_shown && !p->hide_id) {
+    p->hide_id = g_timeout_add(3000, hide_timeout_cb, p);
+  }
+
+  sync_view(p);
+
+  if (!p->controls_shown) {
+    stop_spinner(p);
+    return;
+  }
+
+  int pos = (int)floor(p->view.position_s);
+  int dur = (int)floor(p->view.duration_s);
+  int scrub = (int)floor(p->view.scrub_s);
+  if (!p->drawn || p->drawn_state != p->view.state || p->drawn_pos != pos ||
+      p->drawn_dur != dur || p->drawn_scrubbing != (p->view.scrubbing ? 1 : 0) ||
+      p->drawn_scrub != scrub || p->drawn_jump != p->view.jump) {
+    draw_controls(p);
+  }
+
+  if (cs == CONTROLS_BUFFERING) {
+    if (!p->spinner_id) p->spinner_id = g_timeout_add(33, spinner_cb, p);
+  } else {
+    stop_spinner(p);
+  }
+}
+
+static void handle_none_tap(Player *p, double x, uint32_t time_ms) {
+  int third = 0;
+  if (x < p->view.width / 3.0)
+    third = -1;
+  else if (x > p->view.width * 2.0 / 3.0)
+    third = 1;
+
+  if (p->have_last_none && third != 0 && third == p->last_none_third &&
+      (uint32_t)(time_ms - p->last_none_time) <= 300) {
+    p->have_last_none = 0;
+    if (p->tap_id) {
+      g_source_remove(p->tap_id);
+      p->tap_id = 0;
+    }
+    double dur = p->view.duration_s;
+    double target;
+    if (third < 0) {
+      target = p->view.position_s - 10.0;
+      if (target < 0) target = 0;
+      p->view.jump = -10;
+    } else {
+      target = p->view.position_s + 10.0;
+      if (dur > 0 && target > dur) target = dur;
+      p->view.jump = 10;
+    }
+    playback_seek_ms(p->playback, (gint64)(target * 1000.0 + 0.5));
+    if (p->jump_id) g_source_remove(p->jump_id);
+    p->jump_id = g_timeout_add(600, jump_timeout_cb, p);
+    ui_update(p);
+    return;
+  }
+
+  if (p->tap_id) {
+    g_source_remove(p->tap_id);
+    p->tap_id = 0;
+  }
+  p->have_last_none = 1;
+  p->last_none_third = third;
+  p->last_none_time = time_ms;
+  p->tap_id = g_timeout_add(300, tap_hide_cb, p);
+}
+
+static void on_down(void *data, double x, double y, uint32_t time_ms) {
+  Player *p = data;
+  p->touch_active = 1;
+  p->down_x = x;
+  p->down_y = y;
+  p->down_time = time_ms;
+  p->view.scrubbing = false;
+  sync_view(p);
+  if (p->controls_shown && controls_hit(&p->view, x, y) == HIT_SEEK) {
+    p->view.scrubbing = true;
+    p->view.scrub_s = controls_seek_time(&p->view, x);
+    draw_controls(p);
+  }
+  touch_activity(p);
+}
+
+static void on_move(void *data, double x, double y, uint32_t time_ms) {
+  Player *p = data;
+  if (!p->touch_active) return;
+  (void)time_ms;
+  sync_view(p);
+  if (p->controls_shown && p->view.scrubbing) {
+    p->view.scrub_s = controls_seek_time(&p->view, x);
+    draw_controls(p);
+  }
+  touch_activity(p);
+}
+
+static void on_up(void *data, double x, double y, uint32_t time_ms) {
+  Player *p = data;
+  if (!p->touch_active) return;
+  p->touch_active = 0;
+  sync_view(p);
+
+  double dx = x - p->down_x;
+  double dy = y - p->down_y;
+
+  if (p->view.scrubbing) {
+    double t = p->view.scrub_s;
+    p->view.scrubbing = false;
+    playback_seek_ms(p->playback, (gint64)(t * 1000.0 + 0.5));
+    ui_update(p);
+    touch_activity(p);
+    return;
+  }
+
+  if (dx * dx + dy * dy < 12.0 * 12.0) {
+    if (!p->controls_shown) {
+      p->controls_shown = 1;
+      p->drawn = 0;
+      ui_update(p);
+    } else {
+      ControlsHit hit = controls_hit(&p->view, x, y);
+      if (hit == HIT_BACK) {
+        fputs("{\"event\":\"closed\",\"reason\":\"back\"}\n", stdout);
+        fflush(stdout);
+        p->exit_code = 0;
+        g_main_loop_quit(p->loop);
+        return;
+      } else if (hit == HIT_PLAY) {
+        if (playback_state(p->playback) == PLAYBACK_PLAYING)
+          playback_pause(p->playback);
+        else
+          playback_play(p->playback);
+        ui_update(p);
+      } else if (hit == HIT_REPLAY) {
+        playback_seek_ms(p->playback, 0);
+        playback_play(p->playback);
+        ui_update(p);
+      } else {
+        handle_none_tap(p, x, time_ms);
+      }
+    }
+  }
+  touch_activity(p);
 }
 
 static gboolean tick_cb(gpointer data) {
   Player *p = data;
   playback_tick(p->playback);
+  return G_SOURCE_CONTINUE;
+}
+
+static gboolean ui_tick_cb(gpointer data) {
+  ui_update((Player *)data);
   return G_SOURCE_CONTINUE;
 }
 
@@ -128,9 +407,12 @@ int main(int argc, char **argv) {
   p.playback = playback;
   p.loop = g_main_loop_new(NULL, FALSE);
   p.exit_code = 0;
+  p.title = basename;
 
-  window->on_tap_data = &p;
-  window->on_tap = on_tap;
+  window->on_input_data = &p;
+  window->on_down = on_down;
+  window->on_move = on_move;
+  window->on_up = on_up;
   playback_set_loop(playback, p.loop, &p.exit_code);
 
   GIOChannel *channel = g_io_channel_unix_new(STDIN_FILENO);
@@ -140,14 +422,22 @@ int main(int argc, char **argv) {
   g_unix_signal_add(SIGTERM, on_signal, &p);
   g_unix_signal_add(SIGINT, on_signal, &p);
   p.tick_id = g_timeout_add(500, tick_cb, &p);
+  p.ui_id = g_timeout_add(100, ui_tick_cb, &p);
 
   if (!playback_play(playback)) {
     p.exit_code = 1;
   } else {
+    p.controls_shown = 1;
+    ui_update(&p);
     g_main_loop_run(p.loop);
   }
 
   if (p.tick_id) g_source_remove(p.tick_id);
+  if (p.ui_id) g_source_remove(p.ui_id);
+  if (p.hide_id) g_source_remove(p.hide_id);
+  if (p.tap_id) g_source_remove(p.tap_id);
+  if (p.jump_id) g_source_remove(p.jump_id);
+  if (p.spinner_id) g_source_remove(p.spinner_id);
   playback_destroy(playback);
   window_destroy(window);
   g_main_loop_unref(p.loop);

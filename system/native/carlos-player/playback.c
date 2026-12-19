@@ -21,6 +21,7 @@ struct Playback {
   const char *state;
   gboolean have_state;
   gboolean ended;
+  gboolean failed;
   int render_width;
   int render_height;
 };
@@ -87,6 +88,7 @@ static void apply_render_rectangle(Playback *p) {
                                          p->render_width, p->render_height);
   /* waylandsink puts its own synchronized subsurfaces under the surface it is given; they appear
    * and move only when that surface, and the toplevel above it, are committed again. */
+  wl_surface_commit(p->window->video_surface);
   wl_surface_commit(p->window->surface);
   wl_display_flush(p->window->display);
 }
@@ -108,9 +110,9 @@ static GstBusSyncReply bus_sync_handler(GstBus *bus, GstMessage *message, gpoint
     GstElement *overlay = GST_ELEMENT(GST_MESSAGE_SRC(message));
     if (p->overlay) gst_object_unref(p->overlay);
     p->overlay = gst_object_ref(overlay);
-    /* The toplevel's own surface, which has its black buffer: a subsurface shows only once it has
-     * content of its own, so the empty video subsurface hid everything waylandsink put under it. */
-    gst_video_overlay_set_window_handle(GST_VIDEO_OVERLAY(overlay), (guintptr)window->surface);
+    /* The video subsurface, which has a black buffer of its own (a subsurface shows only once it
+     * has content); the controls are placed above it. */
+    gst_video_overlay_set_window_handle(GST_VIDEO_OVERLAY(overlay), (guintptr)window->video_surface);
     apply_render_rectangle(p);
     gst_message_unref(message);
     return GST_BUS_DROP;
@@ -158,6 +160,7 @@ static gboolean bus_call(GstBus *bus, GstMessage *msg, gpointer data) {
   case GST_MESSAGE_ERROR: {
     GError *err = NULL;
     gst_message_parse_error(msg, &err, NULL);
+    p->failed = TRUE;
     playback_emit_error(err && err->message ? err->message : "unknown error");
     g_clear_error(&err);
     if (p->exit_code) *p->exit_code = 1;
@@ -226,7 +229,9 @@ void playback_set_loop(Playback *p, GMainLoop *loop, int *exit_code) {
 gboolean playback_play(Playback *p) {
   if (!p) return FALSE;
   p->ended = FALSE;
+  p->failed = FALSE;
   if (gst_element_set_state(p->play, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
+    p->failed = TRUE;
     playback_emit_error("failed to start playback");
     return FALSE;
   }
@@ -246,6 +251,31 @@ gboolean playback_seek_ms(Playback *p, gint64 ms) {
       p->play, GST_FORMAT_TIME,
       GST_SEEK_FLAG_FLUSH | GST_SEEK_FLAG_KEY_UNIT | GST_SEEK_FLAG_SNAP_NEAREST,
       ms * GST_MSECOND);
+}
+
+PlaybackState playback_state(Playback *p) {
+  if (!p) return PLAYBACK_FAILED;
+  if (p->failed) return PLAYBACK_FAILED;
+  if (p->ended) return PLAYBACK_ENDED;
+  if (!p->have_state || !p->state) return PLAYBACK_PLAYING;
+  if (strcmp(p->state, "playing") == 0) return PLAYBACK_PLAYING;
+  if (strcmp(p->state, "paused") == 0) return PLAYBACK_PAUSED;
+  if (strcmp(p->state, "buffering") == 0) return PLAYBACK_BUFFERING;
+  return PLAYBACK_PLAYING;
+}
+
+double playback_position_s(Playback *p) {
+  if (!p || !p->play) return 0;
+  gint64 pos_ms = 0, dur_ms = 0;
+  query_position(p->play, &pos_ms, &dur_ms);
+  return (double)pos_ms / 1000.0;
+}
+
+double playback_duration_s(Playback *p) {
+  if (!p || !p->play) return 0;
+  gint64 pos_ms = 0, dur_ms = 0;
+  query_position(p->play, &pos_ms, &dur_ms);
+  return (double)dur_ms / 1000.0;
 }
 
 void playback_resize(Playback *p, int width, int height) {
