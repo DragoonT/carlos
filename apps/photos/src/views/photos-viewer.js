@@ -400,15 +400,16 @@ class PhotosViewer extends ViewerBase {
                         : html`<carlos-video-player
                             .src=${photo.url}
                             .poster=${poster}
-                            .title=${""}
-                            .back=${false}
+                            .title=${when}
+                            .back=${true}
                             .host=${this.carlos.value}
+                            @back=${() => this._close()}
                             @fullscreen=${(/** @type {CustomEvent<{ on: boolean }>} */ event) => this._onFullscreen(event)}
                           ></carlos-video-player>`}
                 </div>`
               : html`<div class="pv-slide"><img class="pv-img" alt="" .draggable=${false} src=${src} /></div>`}
         </div>
-        ${photo === null
+        ${photo === null || photo.kind === "video"
           ? nothing
           : html`<div class="pv-top">
               <div class="pv-when">${when}</div>

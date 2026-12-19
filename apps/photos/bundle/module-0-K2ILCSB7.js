@@ -236,14 +236,15 @@ ${t}
                         </div>`:this.carlos.value===void 0?E:x`<carlos-video-player
                             .src=${n.url}
                             .poster=${c}
-                            .title=${""}
-                            .back=${!1}
+                            .title=${o}
+                            .back=${!0}
                             .host=${this.carlos.value}
+                            @back=${()=>this._close()}
                             @fullscreen=${d=>this._onFullscreen(d)}
                           ></carlos-video-player>`}
                 </div>`:x`<div class="pv-slide"><img class="pv-img" alt="" .draggable=${!1} src=${r} /></div>`}
         </div>
-        ${n===null?E:x`<div class="pv-top">
+        ${n===null||n.kind==="video"?E:x`<div class="pv-top">
               <div class="pv-when">${o}</div>
               <div class="pv-caption">${s}</div>
             </div>

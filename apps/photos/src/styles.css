@@ -201,9 +201,10 @@ body {
 
 /* Player controls sit at its foot: on a phone, the video keeps clear of the date above and the
    command band below, which covered its play button and timeline. */
-:root[data-size="compact"] :where(photos-viewer, photos-viewer *).pv-slide:has(> carlos-video-player) {
-  padding-block: 72px 104px;
-  box-sizing: border-box;
+:where(photos-viewer, photos-viewer *).pv-slide:has(> carlos-video-player) {
+  /* A video has the whole screen: the player draws its own back, title and controls, and Photos'
+     date line and command band stay away (the band's Info sat in front of the player's controls). */
+  padding: 0;
 }
 
 :where(photos-viewer, photos-viewer *).pv-top {

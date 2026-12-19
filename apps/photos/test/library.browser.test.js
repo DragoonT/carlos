@@ -122,11 +122,11 @@ describe("Photos over the library", () => {
       const carlos = await photos.host();
       assert.equal(player.src, url);
       assert.equal(player.poster, "data:image/png;base64,POSTER");
-      assert.equal(player.title, "");
-      assert.equal(player.back, false);
+      assert.notEqual(player.title, "", "the player's title is the video's date");
+      assert.equal(player.back, true, "the player's own back closes the viewer");
       assert.equal(player.host, carlos, "the player gets the client object, not its promise");
       assert.equal(carlos instanceof Promise, false);
-      assert.equal(player.querySelector('[part~="carlos-video-player-back"]'), null);
+      assert.notEqual(player.querySelector('[part~="carlos-video-player-back"]'), null);
       assert.equal(document.querySelector("photos-viewer .pv-video"), null, "the old video markup is gone");
       assert.equal(document.querySelector("photos-viewer .pv-video-note"), null, "the waiting pane is gone");
     } finally {
@@ -137,7 +137,7 @@ describe("Photos over the library", () => {
     }
   });
 
-  it("hides Photos' date line and command band while the player is fullscreen, and brings them back", async () => {
+  it("gives a video the whole viewer: no date line or command band, fullscreen or not", async () => {
     const page = await openPage(manifest, { path: "/" });
     const css = document.createElement("link");
     css.rel = "stylesheet";
@@ -164,20 +164,15 @@ describe("Photos over the library", () => {
       (await page.find('.photos-cell[data-name="full.mp4"]')).click();
       const player = await page.find("photos-viewer carlos-video-player");
       const viewer = await page.find(".photos-viewer-view > .photos-viewer");
-      /** @param {string} selector */
-      const styleOf = async (selector) => getComputedStyle(/** @type {HTMLElement} */ (await page.find(selector))).display;
-      assert.notEqual(await styleOf(".photos-viewer-view > .photos-viewer > .pv-top"), "none");
-      assert.notEqual(await styleOf(".photos-viewer-view > .photos-viewer > carlos-command-bar"), "none");
+      const bars = () => [document.querySelector(".photos-viewer-view > .photos-viewer > .pv-top"), document.querySelector(".photos-viewer-view > .photos-viewer > carlos-command-bar")];
+      assert.deepEqual(bars(), [null, null], "no date line, no command band in front of the player");
 
       player.dispatchEvent(new CustomEvent("fullscreen", { detail: { on: true }, bubbles: true }));
       await until(() => viewer.classList.contains("video-fullscreen"));
-      assert.equal(await styleOf(".photos-viewer-view > .photos-viewer > .pv-top"), "none", "the date line goes");
-      assert.equal(await styleOf(".photos-viewer-view > .photos-viewer > carlos-command-bar"), "none", "the command band goes");
-
+      assert.deepEqual(bars(), [null, null]);
       player.dispatchEvent(new CustomEvent("fullscreen", { detail: { on: false }, bubbles: true }));
       await until(() => !viewer.classList.contains("video-fullscreen"));
-      assert.notEqual(await styleOf(".photos-viewer-view > .photos-viewer > .pv-top"), "none", "the date line comes back");
-      assert.notEqual(await styleOf(".photos-viewer-view > .photos-viewer > carlos-command-bar"), "none", "the command band comes back");
+      assert.deepEqual(bars(), [null, null]);
     } finally {
       css.remove();
       photos.libraryItems.value = [];
@@ -202,7 +197,7 @@ describe("Photos over the library", () => {
       await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
       document.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, pointerType: "touch", clientX: 80, clientY: 100, bubbles: true, composed: true }));
       await until(() => /** @type {{ src?: string } | null} */ (/** @type {unknown} */ (document.querySelector("photos-viewer carlos-video-player")))?.src === "data:video/mp4;base64,DDDD");
-      assert.match(/** @type {HTMLElement} */ (await page.find(".pv-caption")).textContent ?? "", /0:05/);
+      assert.equal(document.querySelector("photos-viewer .pv-caption"), null, "a video's viewer has no caption line");
     } finally {
       photos.libraryItems.value = [];
       photos.searchResults.value = null;
