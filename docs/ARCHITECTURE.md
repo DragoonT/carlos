@@ -247,6 +247,16 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   is open, sends ticks and new tasks the same way while the host answers, and keeps the last good
   answer with its time in the page's IndexedDB (`carlos-ai` database, `tasks` store, separated
   from the keys) for when the computer is out of reach; offline ticks and adds are disabled.
+- **Links and the paired computer.** Links shows the links saved on the paired computer
+  (`carlos-app-links`, `controllers/links.js`). The page asks the paired AI host for them over a
+  sealed `POST /v2/links` (Noise KK, through the backend's AI relay on the phone or plain `fetch`
+  in a tab), and sends state changes, tags, lists, new links and note edits the same way while the
+  host answers. Covers come from the computer through the same session, one request per saved
+  link that has one, held in the page's `carlos-ai` IndexedDB beside the cached links and shown
+  from there when the computer is out of reach; the page never requests a cover from the saved
+  site. It fetches when Links opens and every five minutes while it is open, and keeps the last
+  good answer with its time in the `tasks` store; offline the cached links and covers are read
+  only.
 - **The page and the controllers.** `carlos-root` is the one view that binds the document: the size
   class and the zoom, the theme (`applyTheme`), the appearance, the body's classes, the long-press
   menu, and the document's events (activity, the power key, visibility, the fields' focus for the

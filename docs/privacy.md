@@ -43,7 +43,8 @@ own requests as any browser page does.
   Hugging Face when the person asks for one in Settings › Speech. Those requests carry the phone's
   IP address, but no carlOS account or ID.
 - When the phone is paired with a computer, Tasks asks it for lightcode's tasks and sends ticks and
-  new tasks to it, sealed, only while the computer answers and only when paired.
+  new tasks to it, sealed, only while the computer answers and only when paired. Links does the
+  same for the computer's saved links, their notes and their covers.
 - There is no analytics, telemetry or remote logging in carlOS's code.
 
 ## Where carlOS keeps things
@@ -188,6 +189,25 @@ the `carlos-ai` database in the Chromium profile at `~/.local/share/carlos/profi
 removes the whole Chromium profile, so it removes that cached copy and the pairing keys too.
 Forgetting the computer in Settings › AI, or pairing another one, removes the cached copy with the
 pairing record.
+
+### The paired computer's links
+
+When the phone is paired with a computer (Settings › AI › Pair a computer), Links asks that
+computer's AI host for its saved links, their notes and their covers when the Links screen opens
+and every five minutes while it is open. The phone sends state changes, tags, lists, new links
+and note edits the same way, only while the computer answers. Every request is sealed with the
+pairing's Noise KK session before it leaves the phone, and the backend on the phone only relays
+the bytes to the address the person paired with. Nothing is sent when no computer is paired, and
+offline the cached links and covers are read only. The host forwards each request to lightcode's
+hub on the computer's loopback; the computer reads each saved page and its cover.
+
+The phone keeps the last good links answer, with the time it was fetched, and the covers as
+Blobs in the shell page's IndexedDB: the `carlos-ai` database in the Chromium profile at
+`~/.local/share/carlos/profile` (`tasks` store, beside the cached tasks and the keys). The page
+shows covers from those Blobs and never contacts the saved site for a cover. Erase removes the
+whole Chromium profile, so it removes the cached links, covers and pairing keys too. Forgetting
+the computer in Settings › AI, or pairing another one, removes the cached links and covers with
+the pairing record.
 
 ### The weather
 

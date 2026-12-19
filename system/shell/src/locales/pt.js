@@ -8,6 +8,7 @@ import games from "./pt/games.js";
 import browser from "./pt/browser.js";
 import phone from "./pt/phone.js";
 import tasks from "./pt/tasks.js";
+import links from "./pt/links.js";
 import today from "./pt/today.js";
 import onboarding from "./pt/onboarding.js";
 import permissions from "./pt/permissions.js";
@@ -26,4 +27,4 @@ import browserSite from "./pt/browser-site.js";
 import browserShare from "./pt/browser-share.js";
 import browserLibrary from "./pt/browser-library.js";
 
-export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth, mediaPicker, browserFind, browserReader, browserErrors, tools, folders, browserSite, browserLibrary, browserShare };
+export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, links, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth, mediaPicker, browserFind, browserReader, browserErrors, tools, folders, browserSite, browserLibrary, browserShare };

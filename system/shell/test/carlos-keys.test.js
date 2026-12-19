@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cachedComputerTasks, forgetPairing, pairedComputer, phoneKey, savePairing, saveComputerTasks } from "../src/lib/carlos-keys.js";
+import {
+  cachedComputerCovers,
+  cachedComputerLinks,
+  cachedComputerTasks,
+  forgetPairing,
+  pairedComputer,
+  phoneKey,
+  saveComputerCovers,
+  saveComputerLinks,
+  savePairing,
+  saveComputerTasks,
+} from "../src/lib/carlos-keys.js";
 
 const memory = () => {
   const rows = new Map();
@@ -56,16 +67,57 @@ test("the computer's tasks cache is kept and read back", async () => {
   assert.deepEqual(await cachedComputerTasks(storage), value);
 });
 
-test("forgetting the computer or pairing another drops its cached tasks", async () => {
+test("the computer's links and covers caches are kept and read back", async () => {
+  const storage = memory();
+  assert.equal(await cachedComputerLinks(storage), null);
+  assert.equal(await cachedComputerCovers(storage), null);
+  const links = {
+    links: [{
+      id: "l1",
+      url: "https://example.com",
+      title: "Example",
+      description: "",
+      image: "",
+      siteName: "",
+      hasCover: false,
+      fetchedMs: 0,
+      notes: [],
+      tags: [],
+      list: "",
+      state: /** @type {const} */ ("unread"),
+      source: "",
+      createdMs: 0,
+      updatedMs: 0,
+    }],
+    syncedAt: 100,
+  };
+  const covers = { l1: new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" }) };
+  await saveComputerLinks(links, storage);
+  await saveComputerCovers(covers, storage);
+  assert.deepEqual(await cachedComputerLinks(storage), links);
+  assert.deepEqual(await cachedComputerCovers(storage), covers);
+});
+
+test("forgetting the computer or pairing another drops its cached tasks, links and covers", async () => {
   const keys = memory();
   const cache = memory();
   const value = { projects: [], tasks: [], syncedAt: 100 };
+  const links = { links: [], syncedAt: 100 };
+  const covers = { l1: new Blob([new Uint8Array([1])], { type: "image/png" }) };
   const record = { url: "http://192.168.1.20:8765", hostKey: "a2V5", hostName: "laptop", phoneId: "p", pairedAt: "2026-12-17" };
   await saveComputerTasks(value, cache);
+  await saveComputerLinks(links, cache);
+  await saveComputerCovers(covers, cache);
   await forgetPairing(keys, cache);
   assert.equal(await cachedComputerTasks(cache), null);
+  assert.equal(await cachedComputerLinks(cache), null);
+  assert.equal(await cachedComputerCovers(cache), null);
   await saveComputerTasks(value, cache);
+  await saveComputerLinks(links, cache);
+  await saveComputerCovers(covers, cache);
   await savePairing(record, keys, cache);
   assert.equal(await cachedComputerTasks(cache), null);
+  assert.equal(await cachedComputerLinks(cache), null);
+  assert.equal(await cachedComputerCovers(cache), null);
   assert.deepEqual(await pairedComputer(keys), record);
 });
