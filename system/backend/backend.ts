@@ -188,39 +188,29 @@ const activity = new Activity({
   emit: (event, value) => route("activity", event, value),
 });
 // The media library: the images, videos and sounds under Pictures, Videos and Music by content hash.
-const mediaSettings = { onOpen: true, ahead: true, player: "page" as "page" | "native" };
+const mediaSettings = { onOpen: true };
 const library = new Library({
   home,
   dir: stateDir,
-  emit: (event, value) => {
-    route("library", event, value);
-    if (event === "libraryChanged") playable.checkAhead();
-  },
+  emit: (event, value) => route("library", event, value),
 });
 setMediaLibrary(library);
 const readBattery = gauge("/sys/class/power_supply");
-// Playable copies of the media Chromium cannot show (H.264 videos, JPEG pictures), made on demand
-// or ahead while charging.
+// Playable copies of the media Chromium cannot show (H.264 videos, JPEG pictures), made on demand.
 const playable = new Playable({
   dir: stateDir,
   library,
   onOpen: () => mediaSettings.onOpen,
-  ahead: () => mediaSettings.ahead,
-  player: () => mediaSettings.player,
-  charging: () => readBattery().charging === "yes",
 });
 setPlayable(playable);
-/** Read the person's media settings from the setting row and check whether to convert ahead. */
+/** Read the person's media settings from the setting row. */
 const reloadMediaSettings = async (): Promise<void> => {
   try {
     const row = (await settingModel.get("device")) as Record<string, unknown> | null;
     mediaSettings.onOpen = row === null || row["convertOnOpen"] !== false;
-    mediaSettings.ahead = row === null || row["convertAhead"] !== false;
-    mediaSettings.player = row !== null && row["videoPlayer"] === "native" ? "native" : "page";
   } catch {
     // The models are not open yet; the defaults stay on.
   }
-  playable.checkAhead();
 };
 const photos = new Photos(home, { playable });
 // Files tells the library when it changes something, so an edit shows there without a scan.
@@ -412,11 +402,10 @@ const device = new DeviceState({
 });
 void device.start();
 // A charger plugged in or out shows at once, not at the next reading; a machine with no battery
-// has no such event to wait for. The ahead conversions start when charging starts.
+// has no such event to wait for.
 if (readBattery().present) {
   watchPower(() => {
     void device.refresh(["battery"]);
-    playable.checkAhead();
   });
 }
 
@@ -560,7 +549,6 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
     process.stderr.write("carlos-shell: models served from " + join(stateDir, "db") + "\n");
     onChange("setting", undefined, () => void reloadMediaSettings());
     void reloadMediaSettings();
-    playable.start();
     // Each keeper brings its old file into the models once; tasks then reminds.
     const opened = (name: string, opening: Promise<void>): Promise<void> =>
       opening.catch((error: Error) => {
@@ -573,7 +561,7 @@ openServedStore({ app: modelApp, models, adapters: [new JsonlAdapterType(join(st
     void opened("messages", messages.open()).then(() => messages.start());
     void opened("photos", photos.open());
     void opened("music", music.open());
-    void opened("library", library.open()).then(() => playable.checkAhead());
+    void opened("library", library.open());
     void opened("settings", settings.open().then(async () => {
       await settings.restoreLevels(devices);
       await device.refresh(["brightness", "volume"]);

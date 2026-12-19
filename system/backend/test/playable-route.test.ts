@@ -181,8 +181,6 @@ describe("the loopback server's playable video copies", () => {
     assert.equal(nativeBody.state, "native");
     assert.equal(nativeBody.streamable, true);
     assert.equal(nativeBody.onOpen, true);
-    assert.equal(nativeBody.ahead, true);
-    assert.equal(nativeBody.player, "page");
 
     const asked = await answer(server.port, host, "/.carlos/media/" + statusVideo + "?status");
     assert.equal(asked.status, 200);
@@ -213,8 +211,6 @@ describe("the loopback server's playable video copies", () => {
       dir: state,
       library,
       onOpen: () => false,
-      ahead: () => false,
-      charging: () => false,
       run: async (command, args) => {
         if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
         if (command !== "ffmpeg") return new RunResult(1, "", "", false);
@@ -233,14 +229,12 @@ describe("the loopback server's playable video copies", () => {
       assert.equal(idleBody.state, "idle");
       assert.equal(idleBody.streamable, false);
       assert.equal(idleBody.onOpen, false);
-      assert.equal(idleBody.ahead, false);
 
       const status = await answer(server.port, host, "/.carlos/media/" + offHash + "?status");
       assert.equal(status.status, 200);
       const statusBody = JSON.parse(status.body.toString("utf8")) as Record<string, unknown>;
       assert.equal(statusBody.state, "idle");
       assert.equal(statusBody.onOpen, false);
-      assert.equal(statusBody.ahead, false);
       assert.equal(calls.length, 0, "neither the request nor ?status started a conversion");
 
       const started = await answer(server.port, host, "/.carlos/media/" + offHash + "?convert");

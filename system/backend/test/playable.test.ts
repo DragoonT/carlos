@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { RunResult, type Runner } from "../host/run.ts";
 import { Library, hashFile } from "../src/library.ts";
@@ -60,43 +60,6 @@ const withLibrary = async (
   };
   const library = new Library({ home, dir, run: discover });
   await library.scan();
-  await library.probe();
-  try {
-    await run(home, dir, library, hashes);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-};
-
-
-const withOrderedVideos = async (
-  run: (home: string, dir: string, library: Library, hashes: Record<string, string>) => Promise<void>,
-): Promise<void> => {
-  const root = mkdtempSync(join(tmpdir(), "carlos-playable-ahead-"));
-  const home = join(root, "home");
-  const dir = join(root, "state");
-  mkdirSync(join(home, "Videos"), { recursive: true });
-  mkdirSync(dir, { recursive: true });
-  const discover: Runner = async (command) => {
-    if (command !== "gst-discoverer-1.0") return new RunResult(1, "", "", false);
-    return new RunResult(
-      0,
-      "  Duration: 0:00:02.000000000\n  Width: 1920\n  Height: 1080\n  video codec: H.265 / HEVC\n  audio codec: AAC",
-      "",
-      false,
-    );
-  };
-  let clock = 1000;
-  const library = new Library({ home, dir, now: () => clock, run: discover });
-  const hashes: Record<string, string> = {};
-  for (const name of ["oldest", "middle", "newest"]) {
-    const path = join(home, "Videos", name + ".mp4");
-    writeFileSync(path, "video " + name + ", HEVC");
-    await library.noteChanged([path]);
-    hashes[name] = hashFile(path);
-    clock += 1000;
-  }
-  await library.probe();
   await library.probe();
   try {
     await run(home, dir, library, hashes);
@@ -744,18 +707,13 @@ describe("playable status", () => {
     });
   });
 
-  it("reports idle without a job and carries the onOpen and ahead settings", async () => {
+  it("reports idle without a job and carries the onOpen setting", async () => {
     await withLibrary(async (_home, dir, library, hashes) => {
       let onOpen = true;
-      let ahead = true;
-      let player: "page" | "native" = "page";
       const playable = new Playable({
         dir,
         library,
-        charging: () => false,
         onOpen: () => onOpen,
-        ahead: () => ahead,
-        player: () => player,
         run: async (command, args) => {
           if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
           writeFileSync(args[args.length - 1] ?? "", "copy");
@@ -766,16 +724,10 @@ describe("playable status", () => {
       const idle = playable.status(a);
       assert.equal(idle.state, "idle");
       assert.equal(idle.onOpen, true);
-      assert.equal(idle.ahead, true);
-      assert.equal(idle.player, "page");
       onOpen = false;
-      ahead = false;
-      player = "native";
       const off = playable.status(a);
       assert.equal(off.state, "idle");
       assert.equal(off.onOpen, false);
-      assert.equal(off.ahead, false);
-      assert.equal(off.player, "native");
       playable.request(a);
       await playable.whenIdle();
       assert.equal(playable.status(a).state, "ready");
@@ -844,144 +796,6 @@ describe("playable queue", () => {
       await playable.whenIdle();
       assert.equal(calls, 1, "a failed hash is not tried again");
       assert.deepEqual(playable.pending(), []);
-    });
-  });
-});
-
-describe("playable ahead", () => {
-  it("converts newest first while charging, yields to a person's request, and logs once per run", async () => {
-    await withOrderedVideos(async (_home, dir, library, hashes) => {
-      const logs: string[] = [];
-      const started: string[] = [];
-      let release: () => void = () => undefined;
-      const gate = new Promise<void>((settle) => {
-        release = settle;
-      });
-      let noteFirst: () => void = () => undefined;
-      const firstStarted = new Promise<void>((settle) => {
-        noteFirst = settle;
-      });
-      const playable = new Playable({
-        dir,
-        library,
-        charging: () => true,
-        onOpen: () => false,
-        ahead: () => true,
-        log: (text) => logs.push(text),
-        run: async (command, args) => {
-          if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
-          if (command !== "ffmpeg") return new RunResult(1, "", "", false);
-          const source = args[args.indexOf("-i") + 1] ?? "";
-          started.push(basename(source));
-          if (started.length === 1) {
-            noteFirst();
-            await gate;
-          }
-          writeFileSync(args[args.length - 1] ?? "", "copy");
-          return new RunResult(0, "", "", false);
-        },
-      });
-      playable.checkAhead();
-      await firstStarted;
-      assert.deepEqual(started, ["newest.mp4"]);
-      playable.request(hashes["oldest"] ?? "");
-      release();
-      await playable.whenIdle();
-      assert.deepEqual(started, ["newest.mp4", "oldest.mp4", "middle.mp4"]);
-      assert.equal(logs.length, 1);
-      assert.match(logs[0] ?? "", /2 videos ahead/);
-    });
-  });
-
-  it("lets a running ahead job finish when unplugged or turned off and starts no new ones", async () => {
-    await withOrderedVideos(async (_home, _dir, library, hashes) => {
-      let charging = true;
-      let ahead = true;
-      const logs: string[] = [];
-      const started: string[] = [];
-      let release: () => void = () => undefined;
-      const gate = new Promise<void>((settle) => {
-        release = settle;
-      });
-      let noteFirst: () => void = () => undefined;
-      const firstStarted = new Promise<void>((settle) => {
-        noteFirst = settle;
-      });
-      const playable = new Playable({
-        dir: _dir,
-        library,
-        charging: () => charging,
-        onOpen: () => false,
-        ahead: () => ahead,
-        log: (text) => logs.push(text),
-        run: async (command, args) => {
-          if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
-          if (command !== "ffmpeg") return new RunResult(1, "", "", false);
-          started.push(basename(args[args.indexOf("-i") + 1] ?? ""));
-          if (started.length === 1) {
-            noteFirst();
-            await gate;
-          }
-          writeFileSync(args[args.length - 1] ?? "", "copy");
-          return new RunResult(0, "", "", false);
-        },
-      });
-      playable.checkAhead();
-      await firstStarted;
-      charging = false;
-      release();
-      await playable.whenIdle();
-      assert.deepEqual(started, ["newest.mp4"]);
-      assert.ok(playable.ready(hashes["newest"] ?? "") !== null);
-      assert.equal(playable.ready(hashes["middle"] ?? ""), null);
-      assert.equal(logs.length, 1);
-      assert.match(logs[0] ?? "", /1 video ahead/);
-
-      playable.checkAhead();
-      await playable.whenIdle();
-      assert.deepEqual(started, ["newest.mp4"], "still unplugged");
-
-      charging = true;
-      ahead = false;
-      playable.checkAhead();
-      await playable.whenIdle();
-      assert.deepEqual(started, ["newest.mp4"], "ahead turned off");
-
-      ahead = true;
-      playable.checkAhead();
-      await playable.whenIdle();
-      assert.deepEqual(started, ["newest.mp4", "middle.mp4", "oldest.mp4"]);
-      assert.equal(logs.length, 2);
-      assert.match(logs[1] ?? "", /2 videos ahead/);
-    });
-  });
-
-  it("stops starting ahead jobs once the copies folder reaches three quarters of its cap", async () => {
-    await withOrderedVideos(async (_home, dir, library, hashes) => {
-      const logs: string[] = [];
-      const started: string[] = [];
-      const playable = new Playable({
-        dir,
-        library,
-        maxBytes: 400,
-        charging: () => true,
-        onOpen: () => false,
-        ahead: () => true,
-        log: (text) => logs.push(text),
-        run: async (command, args) => {
-          if (command === "gst-inspect-1.0") return new RunResult(1, "", "", false);
-          if (command !== "ffmpeg") return new RunResult(1, "", "", false);
-          started.push(basename(args[args.indexOf("-i") + 1] ?? ""));
-          writeFileSync(args[args.length - 1] ?? "", Buffer.alloc(160, 1));
-          return new RunResult(0, "", "", false);
-        },
-      });
-      playable.checkAhead();
-      await playable.whenIdle();
-      assert.deepEqual(started, ["newest.mp4", "middle.mp4"]);
-      assert.equal(playable.ready(hashes["oldest"] ?? ""), null);
-      assert.equal(logs.length, 1);
-      assert.match(logs[0] ?? "", /2 videos ahead/);
     });
   });
 });

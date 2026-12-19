@@ -7,9 +7,8 @@
  * hash goes to the front of the queue; a video's timeout grows with its duration; a failed
  * hardware job falls back to ffmpeg; a failed hash is not tried again until the next start. The
  * folder is kept under a size cap by dropping the least recently served copies. Opening a video
- * converts it only when the `convertOnOpen` setting is on; `checkAhead` converts the library's
- * newest videos in the background while charging when `convertAhead` is on, one at a time behind
- * people's requests, stopping at three quarters of the folder's cap.
+ * converts it only when the `convertOnOpen` setting is on, and a `?convert` or inline page asks
+ * for its copy on demand.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -19,10 +18,6 @@ import type { Library } from "./library.ts";
 
 /** The default cap on the playable-copies folder: 2 GiB. */
 export const PLAYABLE_MAX_BYTES = 2 * 1024 * 1024 * 1024;
-/** The ahead worker starts no more conversions once the copies folder reaches this part of its cap. */
-const AHEAD_CAP_FRACTION = 0.75;
-/** How often the ahead worker checks again while the device runs, in ms. */
-const AHEAD_INTERVAL_MS = 5 * 60 * 1000;
 /** A job always has this long, whatever the video's length. */
 const TIMEOUT_FLOOR_MS = 60000;
 /** Beyond the floor, each second of video buys this much more time. */
@@ -138,10 +133,6 @@ export interface PlayableStatus {
   streamable: boolean;
   /** Whether opening an unplayable video starts its conversion. */
   onOpen: boolean;
-  /** Whether unplayable videos are converted in the background while charging. */
-  ahead: boolean;
-  /** Which player a video is set to open in: "page" (carlOS's in the app) or "native". */
-  player: "page" | "native";
 }
 
 const speedOf = (value: string): number => {
@@ -420,14 +411,6 @@ export interface PlayableOptions {
   log?: (text: string) => void;
   /** Whether opening a video converts it; on when not named. */
   onOpen?: () => boolean;
-  /** Whether unconverted videos are converted in the background while charging; on when not named. */
-  ahead?: () => boolean;
-  /** Which player a video opens in; the page's when not named. */
-  player?: () => "page" | "native";
-  /** Whether the device is charging; off when not named. */
-  charging?: () => boolean;
-  /** How often the ahead worker checks again, in ms; five minutes when not named. */
-  aheadIntervalMs?: number;
 }
 
 export class Playable {
@@ -437,12 +420,6 @@ export class Playable {
   private maxBytes: number;
   private log: (text: string) => void;
   private onOpenFn: () => boolean;
-  private aheadFn: () => boolean;
-  private playerFn: () => "page" | "native";
-  private chargingFn: () => boolean;
-  private aheadIntervalMs: number;
-  private aheadRunning: boolean;
-  private aheadTimer: ReturnType<typeof setInterval> | null;
   /** Each conversion's own lane, by its id: a picture never waits behind a video's long job. */
   private queues: Map<string, string[]>;
   private failed: Set<string>;
@@ -458,8 +435,6 @@ export class Playable {
   private progressKinds: Map<string, "ffmpeg" | "gst">;
   /** When each running hardware job started, for its speed over the wall time. */
   private jobStartedAt: Map<string, number>;
-  /** Callers waiting for a conversion's lane to have no running or queued job. */
-  private laneWaiters: Map<string, Array<() => void>>;
 
   constructor(options: PlayableOptions) {
     this.library = options.library;
@@ -469,12 +444,6 @@ export class Playable {
     this.log =
       options.log ?? ((text: string) => process.stderr.write("carlos-shell: playable: " + text + "\n"));
     this.onOpenFn = options.onOpen ?? (() => true);
-    this.aheadFn = options.ahead ?? (() => true);
-    this.playerFn = options.player ?? (() => "page");
-    this.chargingFn = options.charging ?? (() => false);
-    this.aheadIntervalMs = options.aheadIntervalMs ?? AHEAD_INTERVAL_MS;
-    this.aheadRunning = false;
-    this.aheadTimer = null;
     this.queues = new Map();
     this.failed = new Set();
     this.running = new Set();
@@ -486,7 +455,6 @@ export class Playable {
     this.hardwareChecks = new Map();
     this.progressKinds = new Map();
     this.jobStartedAt = new Map();
-    this.laneWaiters = new Map();
   }
 
   /** The copy's path when it is there, touched as recently served; null otherwise. */
@@ -519,8 +487,8 @@ export class Playable {
     return join(this.folder, hash + ".tmp." + ext);
   }
 
-  private settingsFields(): { onOpen: boolean; ahead: boolean; player: "page" | "native" } {
-    return { onOpen: this.onOpenFn(), ahead: this.aheadFn(), player: this.playerFn() };
+  private settingsFields(): { onOpen: boolean } {
+    return { onOpen: this.onOpenFn() };
   }
 
   /** Where this hash's copy stands, reading the running job's progress file. */
@@ -649,7 +617,7 @@ export class Playable {
 
   /** Resolves when no job is queued or running; a test awaits it. */
   async whenIdle(): Promise<void> {
-    while (this.running.size > 0 || this.pending().length > 0 || this.aheadRunning) {
+    while (this.running.size > 0 || this.pending().length > 0) {
       await new Promise<void>((resolveNext) => {
         setTimeout(resolveNext, 0);
       });
@@ -663,114 +631,11 @@ export class Playable {
     return copy;
   }
 
-  /** Check now whether an ahead conversion should start or continue; safe to call often. */
-  checkAhead(): void {
-    if (this.aheadRunning) return;
-    this.aheadRunning = true;
-    void this.runAhead().catch((error: Error) => {
-      this.log("could not convert ahead: " + error.message);
-    });
-  }
-
-  /** Check ahead now and again every few minutes; the shell calls this at its start. */
-  start(): void {
-    this.checkAhead();
-    if (this.aheadTimer !== null) return;
-    this.aheadTimer = setInterval(() => this.checkAhead(), this.aheadIntervalMs);
-    this.aheadTimer.unref();
-  }
-
-  /** Stop the periodic ahead check; a running job is left to finish. */
-  stop(): void {
-    if (this.aheadTimer === null) return;
-    clearInterval(this.aheadTimer);
-    this.aheadTimer = null;
-  }
-
   private isQueued(hash: string): boolean {
     for (const queue of this.queues.values()) {
       if (queue.indexOf(hash) >= 0) return true;
     }
     return false;
-  }
-
-  private folderBytes(): number {
-    let total = 0;
-    let names: string[];
-    try {
-      names = readdirSync(this.folder);
-    } catch {
-      return 0;
-    }
-    for (const name of names) {
-      try {
-        const info = statSync(join(this.folder, name));
-        if (info.isFile()) total += info.size;
-      } catch {
-        // It may already be gone.
-      }
-    }
-    return total;
-  }
-
-  private waitLaneIdle(id: string): Promise<void> {
-    const queue = this.queueOf(id);
-    if (!this.running.has(id) && queue.length === 0) return Promise.resolve();
-    return new Promise<void>((resolveWait) => {
-      const list = this.laneWaiters.get(id) ?? [];
-      list.push(resolveWait);
-      this.laneWaiters.set(id, list);
-    });
-  }
-
-  private wakeLane(id: string): void {
-    const list = this.laneWaiters.get(id);
-    if (list === undefined) return;
-    this.laneWaiters.delete(id);
-    for (const resolveWait of list) resolveWait();
-  }
-
-  private async waitJobDone(hash: string): Promise<void> {
-    while (this.active.has(hash) || this.isQueued(hash)) {
-      await this.waitFor(hash);
-    }
-  }
-
-  private async runAhead(): Promise<void> {
-    let converted = 0;
-    try {
-      for (;;) {
-        if (!this.aheadFn() || !this.chargingFn()) break;
-        if (this.folderBytes() >= this.maxBytes * AHEAD_CAP_FRACTION) break;
-        const candidates = this.library.convertibleVideos();
-        let next: { hash: string; source: PlayableSource } | null = null;
-        for (const candidate of candidates) {
-          if (this.ready(candidate.hash) !== null) continue;
-          if (this.failed.has(candidate.hash)) continue;
-          if (this.active.has(candidate.hash) || this.isQueued(candidate.hash)) continue;
-          next = candidate;
-          break;
-        }
-        if (next === null) break;
-        const conversion = conversionFor(next.source);
-        if (conversion === null) break;
-        if (this.running.has(conversion.id) || this.queueOf(conversion.id).length > 0) {
-          await this.waitLaneIdle(conversion.id);
-          if (!this.aheadFn() || !this.chargingFn()) break;
-          if (this.folderBytes() >= this.maxBytes * AHEAD_CAP_FRACTION) break;
-          if (this.ready(next.hash) !== null || this.failed.has(next.hash)) continue;
-          if (this.active.has(next.hash) || this.isQueued(next.hash)) continue;
-        }
-        this.enqueue(next.hash, next.source, false);
-        await this.waitJobDone(next.hash);
-        if (this.ready(next.hash) !== null) converted += 1;
-      }
-    } finally {
-      this.aheadRunning = false;
-      if (converted > 0) {
-        this.log("converted " + String(converted) + " video" + (converted === 1 ? "" : "s") + " ahead");
-      }
-    }
   }
 
   private sourceFor(hash: string): PlayableSource | null {
@@ -892,7 +757,6 @@ export class Playable {
       void this.drain(id);
       return;
     }
-    this.wakeLane(id);
   }
 
   /** heif-dec writes numbered files when a file holds several top-level images; take the first as the primary. */
