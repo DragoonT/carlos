@@ -1,0 +1,33 @@
+# Contributor: carlOS <packages@trycarlos.dev>
+# Maintainer: carlOS <packages@trycarlos.dev>
+#
+# carlos-player: carlOS's native video player (system/native/carlos-player), how a video is watched on
+# carlOS. A fullscreen Wayland window in C where GStreamer draws the original straight to the display,
+# on the machine's hardware decoder when it has one (V4L2 on phones, VA-API on PCs) and in software
+# otherwise, with its own controls drawn by cairo. It plays HEVC and every other format the browser
+# cannot, with no copy, and costs about a third of the browser's CPU on the Redmi Note 9 Pro
+# (docs/measurements.md, 2026-12-19). The backend starts it (system/backend/src/native-player.ts).
+# Built from source here: distribution/scripts/build-packages copies its files beside this APKBUILD.
+pkgname=carlos-player
+pkgver=0.2.0
+pkgrel=0
+pkgdesc="carlOS's native video player: fullscreen, hardware decoding, no copies"
+url="https://trycarlos.dev"
+arch="aarch64 x86_64"
+license="AGPL-3.0-or-later"
+depends="gst-plugins-base gst-plugins-good gst-plugins-bad gst-libav"
+makedepends="wayland-dev wayland-protocols cairo-dev gstreamer-dev gst-plugins-base-dev gst-plugins-bad-dev"
+source="Makefile main.c window.c window.h playback.c playback.h controls.c controls.h"
+builddir="$srcdir"
+options="!check" # its controls' render test (controls-test.c) runs on the laptop; playback needs a display
+
+build() {
+	make CC="${CC:-cc}"
+}
+
+package() {
+	install -Dm755 carlos-player "$pkgdir"/usr/bin/carlos-player
+}
+
+sha512sums="
+"

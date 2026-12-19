@@ -33,6 +33,9 @@ for arch in aarch64 x86_64; do
   echo "$arch: keeping carlOS $previous beside $version"
 done
 cp -R distribution/apk/* "$stage/carlos/"
+# carlos-player builds from its source in system/native, which abuild takes from beside its APKBUILD.
+cp system/native/carlos-player/Makefile system/native/carlos-player/*.c system/native/carlos-player/*.h "$stage/carlos/carlos-player/"
+rm -f "$stage/carlos/carlos-player/controls-test.c"
 cp platforms/phone/session.sh "$stage/carlos/carlos/session.sh"
 cp "$arm" "$stage/src/carlos-$version-aarch64.tar.gz"
 cp "$x86" "$stage/src/carlos-$version-x86_64.tar.gz"
