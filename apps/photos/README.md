@@ -9,7 +9,9 @@ On carlOS API level 6 it is also a view over the media library: the search field
 videos in `~/Videos` (with their duration and a poster from `library.thumbs`), and the viewer edits
 an item's title and tags through `library.update`, found by its hash. A file's one item is asked by
 its path under the home with `library.get`, not found in the list. A level 5 carlOS keeps today's
-app, with no search, tags or videos.
+app, with no search, tags or videos. The viewer plays a video with carlOS's `carlos-video-player`;
+at API level 8 the player's fullscreen uses `window.fullscreen` and it keeps the screen on with
+`window.keepAwake`, while Photos hides its date line and command band in fullscreen.
 
 It asks carlOS for `photos:read` and `photos:write`, and, as a system app, `library:all`.
 `photos.scan` indexes Pictures into the `photo` model, `photos.thumbs` answers up to 60 names per
@@ -47,14 +49,14 @@ the app keeps its rows in the generated worker's memory stores. At level 6 the s
 | `src/controllers/photos.js` | The rows (`liveRows`), the thumbnails and views, the calls |
 | `src/controllers/photos-state.js` | The scroll and the sheet, bound to `resume` |
 | `src/views/photos-grid.js` | The heading, the days, the cells and the empty state |
-| `src/views/photos-viewer.js` | The photo on black, its band, its sheet, swipe and zoom |
+| `src/views/photos-viewer.js` | The photo on black, a video in carlOS's player, its band, its sheet, swipe and zoom |
 | `src/lib/photos.js` | The days, the labels, the route mapping, the library items as grid entries, the durations, the thumbnail batches, the poster map and a Pictures file's path |
 | `src/locales/en.js`, `src/locales/pt.js` | The app's words, English and Portuguese |
 | `check/sleep.json` | Scrolls the grid, opens a photo, for `apps/check --sleep` |
 | `test/photos.test.js` | The days, the route mapping and the batches |
 | `test/empty.browser.test.js` | The app in a tab, with no items in the library |
 | `test/library.browser.test.js` | The search, a tag edited, and a video's poster fallback in a tab, over the stand-in's library |
-| `app.json` | The catalogue record: kind `light`, `system`, `uses: ["photos:read", "photos:write", "library:all"]`, `api: 6`, `version: 1.3.2` |
+| `app.json` | The catalogue record: kind `light`, `system`, `uses: ["photos:read", "photos:write", "library:all"]`, `api: 8`, `version: 1.3.7` |
 | `@carlos/build` | `light build` writes `bundle/` and `files.json` |
 
 ## Build
