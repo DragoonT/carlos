@@ -229,5 +229,43 @@
         { "name": "", "description": "Content under the list" }
       ]
     }
+  },
+  "carlos-video-player": {
+    "module": "video-player/video-player.js",
+    "style": "video-player/video-player.css",
+    "extends": null,
+    "uses": ["lc-icon", "carlos-busy-ring"],
+    "loads": [],
+    "doc": {
+      "description": "carlOS's one video player: the video with carlOS's own controls, states, gestures, fullscreen and keep-awake",
+      "parts": [
+        { "name": "carlos-video-player-stage", "description": "The tap surface over the video" },
+        { "name": "carlos-video-player-video", "description": "The video element" },
+        { "name": "carlos-video-player-controls", "description": "The controls layer" },
+        { "name": "carlos-video-player-top", "description": "The title and Back bar" },
+        { "name": "carlos-video-player-back", "description": "The Back button" },
+        { "name": "carlos-video-player-title", "description": "The title" },
+        { "name": "carlos-video-player-play", "description": "The centre play or pause button" },
+        { "name": "carlos-video-player-bottom", "description": "The seek bar, times and fullscreen button" },
+        { "name": "carlos-video-player-elapsed", "description": "The elapsed time" },
+        { "name": "carlos-video-player-seek-wrap", "description": "The seek bar's wrapper" },
+        { "name": "carlos-video-player-seek", "description": "The seek range" },
+        { "name": "carlos-video-player-seek-time", "description": "The dragged time at the thumb" },
+        { "name": "carlos-video-player-remaining", "description": "The remaining time" },
+        { "name": "carlos-video-player-fullscreen", "description": "The fullscreen button" },
+        { "name": "carlos-video-player-loading", "description": "The loading ring" },
+        { "name": "carlos-video-player-buffering", "description": "The buffering ring" },
+        { "name": "carlos-video-player-preparing", "description": "The preparing a copy overlay" },
+        { "name": "carlos-video-player-prep-ring", "description": "The preparing ring with its progress arc" },
+        { "name": "carlos-video-player-preparing-text", "description": "The preparing percentage, shown after two seconds" },
+        { "name": "carlos-video-player-ended", "description": "The ended overlay" },
+        { "name": "carlos-video-player-replay", "description": "The Replay button" },
+        { "name": "carlos-video-player-failed", "description": "The failed overlay" },
+        { "name": "carlos-video-player-failed-title", "description": "The failed message" },
+        { "name": "carlos-video-player-failed-reason", "description": "The reason line when known" },
+        { "name": "carlos-video-player-jump", "description": "The brief −10/+10 mark" }
+      ],
+      "slots": []
+    }
   }
 }
