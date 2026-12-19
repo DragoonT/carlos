@@ -209,4 +209,56 @@ describe("Photos over the library", () => {
       await page.stop();
     }
   });
+  it("opens a video in the native player when the media route says so, with the header and no query, and says when missing", async () => {
+    const page = await openPage(manifest, { path: "/" });
+    const realFetch = window.fetch;
+    /** @type {Array<{ url: string, method: string, header: string | null }>} */
+    const posts = [];
+    try {
+      await page.find(".photos-search");
+      photos.libraryItems.value = [
+        { hash: "aaaaaaaaaaaaaaaaaaaaaaaa", kind: "video", name: "native.mov", title: "", tags: [], size: 1000, added: Date.now(), duration: 4000, url: "/media/native.mov" },
+        { hash: "bbbbbbbbbbbbbbbbbbbbbbbb", kind: "video", name: "missing.mov", title: "", tags: [], size: 1000, added: Date.now() - 1, duration: 4000, url: "/media/missing.mov" },
+      ];
+      photos.searchResults.value = null;
+      photos.posters.value = new Map([["aaaaaaaaaaaaaaaaaaaaaaaa", "data:image/png;base64,POSTER"]]);
+      window.fetch = async (input, init) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        const method = init?.method ?? "GET";
+        if (method === "POST") {
+          posts.push({ url, method, header: new Headers(init?.headers).get("x-carlos-player") });
+          const mode = url.endsWith("missing.mov") ? "missing" : "starting";
+          return new Response(JSON.stringify({ mode }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ state: "native", progress: 1, streamable: true, codec: "h264", player: "native" }), { status: 200 });
+      };
+      (await page.find('.photos-cell[data-name="native.mov"]')).click();
+      const note = await page.find("photos-viewer .pv-native-note");
+      await until(() => posts.length === 1);
+      assert.equal(posts[0]?.method, "POST");
+      assert.equal(posts[0]?.header, "open");
+      assert.equal(posts[0]?.url, "/media/native.mov", "the POST goes to the media URL without a query");
+      assert.equal(note.textContent, "Playing in the native player");
+      assert.equal(document.querySelector("photos-viewer carlos-video-player"), null, "the page's player is not drawn");
+      const cover = await page.find("photos-viewer .pv-native-cover");
+      assert.match(cover.getAttribute("style") ?? "", /POSTER/);
+
+      globalThis.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      await until(() => document.querySelector(".photos-viewer") === null);
+      (await page.find('.photos-cell[data-name="missing.mov"]')).click();
+      const missing = await page.find("photos-viewer .pv-native-note");
+      await until(() => posts.length === 2);
+      assert.equal(posts[1]?.url, "/media/missing.mov");
+      await until(() => missing.textContent === "carlOS's native player is not installed");
+    } finally {
+      window.fetch = realFetch;
+      photos.libraryItems.value = [];
+      photos.searchResults.value = null;
+      photos.posters.value = new Map();
+      photos.videoPlayers.value = new Map();
+      photos.nativePlayers.value = new Map();
+      await page.stop();
+    }
+  });
+
 });

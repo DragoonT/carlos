@@ -148,6 +148,16 @@ export const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 export const photoRoute = (name) => "/photo/" + encodeURIComponent(name);
 
 /**
+ * A media URL without its query (`?status`, `?convert`): where a player POSTs to open it.
+ * @param {string} url
+ * @returns {string}
+ */
+export const mediaUrlOf = (url) => {
+  const at = url.indexOf("?");
+  return at < 0 ? url : url.slice(0, at);
+};
+
+/**
  * The file name a `/photo/:name` route carries, decoded; the text as it is when it is not
  * well-formed.
  * @param {string} param

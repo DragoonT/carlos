@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { batchNames, dayLabel, durationLabel, gridEntries, groupByDay, nameFromParam, photoRoute, picturePath, posterMap, THUMB_BATCH } from "../src/lib/photos.js";
+import { batchNames, dayLabel, durationLabel, gridEntries, groupByDay, mediaUrlOf, nameFromParam, photoRoute, picturePath, posterMap, THUMB_BATCH } from "../src/lib/photos.js";
 
 /** @param {number} day @param {number} hour @returns {number} */
 const at = (day, hour) => new Date(2026, 11, day, hour, 0, 0).getTime();
@@ -132,5 +132,13 @@ describe("a video's poster", () => {
 
   it("asks the library for a Pictures file by its path under the home", () => {
     assert.equal(picturePath("IMG_1.jpg"), "Pictures/IMG_1.jpg");
+  });
+});
+
+describe("a media URL for the native player", () => {
+  it("drops a status or convert query", () => {
+    assert.equal(mediaUrlOf("/.carlos/media/abc?status"), "/.carlos/media/abc");
+    assert.equal(mediaUrlOf("/.carlos/media/abc?convert"), "/.carlos/media/abc");
+    assert.equal(mediaUrlOf("/.carlos/media/abc"), "/.carlos/media/abc");
   });
 });

@@ -13,7 +13,7 @@ import { computed, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
 import { whenCarlos } from "@carlos/host";
 import photo from "../models/photo.js";
-import { batchNames, gridEntries, picturePath, posterMap, THUMB_BATCH } from "../lib/photos.js";
+import { batchNames, gridEntries, mediaUrlOf, picturePath, posterMap, THUMB_BATCH } from "../lib/photos.js";
 
 /** @import { PhotoEntry } from "../lib/photos.js" */
 /** @typedef {{ request: (method: string, args?: unknown) => Promise<unknown>, ready: Promise<unknown>, can: (name: string) => boolean, on: (name: string, fn: (value: unknown) => void) => () => void }} Carlos */
@@ -44,6 +44,10 @@ class Photos extends Controller {
   query = signal("");
   /** @type {import("@lightstart/light/signals").Signal<boolean>} */
   libraryMode = signal(false);
+  /** The player each video's media route reported: "page" or "native", by name. @type {import("@lightstart/light/signals").Signal<Map<string, "page" | "native">>} */
+  videoPlayers = signal(/** @type {Map<string, "page" | "native">} */ (new Map()));
+  /** The native player's answer for a video opened in it: "opening", "playing" or "missing", by name. @type {import("@lightstart/light/signals").Signal<Map<string, string>>} */
+  nativePlayers = signal(/** @type {Map<string, string>} */ (new Map()));
   ready = signal(false);
   /** @type {import("@lightstart/light/signals").Signal<number>} */
   width = signal(env.width);
@@ -76,6 +80,8 @@ class Photos extends Controller {
   _searchTimer = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _changedTimer = null;
+  /** The last video the viewer asked to open, so a status answer after leaving does nothing. */
+  _videoRequest = 0;
 
 
   constructor() {
@@ -344,6 +350,73 @@ class Photos extends Controller {
     if (entry !== null && "url" in entry && entry.kind === "image" && typeof entry.url === "string" && entry.url.length > 0)
       return entry.url;
     return this.views.value.get(name) ?? this.thumbs.value.get(name) ?? "";
+  }
+
+  /**
+   * Ask carlOS's media route which player a video opens in (`?status`'s `player`), kept by name;
+   * anything else is the page's own player.
+   * @param {string} name
+   * @returns {Promise<"page" | "native">}
+   */
+  async videoPlayerFor(name) {
+    const known = this.videoPlayers.value.get(name);
+    if (known !== undefined) return known;
+    const entry = this.entryFor(name);
+    const url = entry !== null && typeof entry.url === "string" ? entry.url : "";
+    let player = /** @type {"page" | "native"} */ ("page");
+    if (url.length > 0 && typeof fetch === "function") {
+      try {
+        const answer = await fetch(url + (url.includes("?") ? "&" : "?") + "status", { cache: "no-store" });
+        const body = /** @type {unknown} */ (await answer.json());
+        if (body !== null && typeof body === "object" && /** @type {Record<string, unknown>} */ (body).player === "native") player = "native";
+      } catch {
+        // A data URL or something that is not carlOS's route: the page plays it.
+      }
+    }
+    const next = new Map(this.videoPlayers.value);
+    next.set(name, player);
+    this.videoPlayers.value = next;
+    return player;
+  }
+
+  /**
+   * @param {string} name
+   * @param {string} state
+   */
+  _setNativePlayer(name, state) {
+    const next = new Map(this.nativePlayers.value);
+    next.set(name, state);
+    this.nativePlayers.value = next;
+  }
+
+  /**
+   * The viewer opened a video: ask how it plays and, when carlOS's setting chose the native
+   * player, ask its media route to open the original (a POST to its media URL, no query).
+   * @param {string} name
+   * @returns {Promise<void>}
+   */
+  async openVideo(name) {
+    const request = ++this._videoRequest;
+    const entry = this.entryFor(name);
+    if (entry === null || entry.kind !== "video") return;
+    const player = await this.videoPlayerFor(name);
+    if (request !== this._videoRequest || player !== "native") return;
+    this._setNativePlayer(name, "opening");
+    const url = mediaUrlOf(typeof entry.url === "string" ? entry.url : "");
+    if (url.length === 0 || typeof fetch !== "function") {
+      this._setNativePlayer(name, "missing");
+      return;
+    }
+    try {
+      const answer = await fetch(url, { method: "POST", headers: { "x-carlos-player": "open" }, cache: "no-store" });
+      const body = /** @type {unknown} */ (await answer.json());
+      const mode = body !== null && typeof body === "object" ? /** @type {Record<string, unknown>} */ (body).mode : "";
+      if (request !== this._videoRequest) return;
+      this._setNativePlayer(name, mode === "missing" ? "missing" : "playing");
+    } catch {
+      if (request !== this._videoRequest) return;
+      this._setNativePlayer(name, "missing");
+    }
   }
 
   /**
