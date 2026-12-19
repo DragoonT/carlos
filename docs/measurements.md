@@ -823,3 +823,17 @@ copy is larger than its original here: the hardware encoder writes 8 Mbit/s what
 rate. A clip made by joining five HEVC files without re-encoding failed the hardware conversion
 (`not-negotiated` between the V4L2 decoder and encoder) and was converted by ffmpeg in software:
 77% CPU, +1.1 W, 64.5 °C for the same 50 s.
+
+With the native player on the phone's hardware decoder (its restart mode: a pause stops the
+pipeline and shows the frame as a still; playing or seeking starts a fresh one at the position),
+the same runs, two of them (the page's H.264 read 6% CPU in a third and is left out as an outlier):
+
+| | CPU (8 cores) | Above idle | Energy for 50 s | Disk |
+|---|---|---|---|---|
+| Page player, H.264 | 28% | +162 to +217 mW | 2.3 to 3.0 mWh | none |
+| Page player, HEVC, first watch (copy made in hardware) | 24 to 33% | +264 to +345 mW | 3.8 to 5.0 mWh | 80 MB |
+| Native player, H.264, hardware decoder | 8 to 11% | +117 to +167 mW | 1.6 to 2.3 mWh | none |
+| Native player, HEVC, hardware decoder | 10 to 11% | +136 to +167 mW | 1.9 to 2.3 mWh | none |
+
+The native player is now the cheapest way to watch either codec on this phone, about a third of the
+page's CPU, and for HEVC half its energy on a first watch, with no copy on disk.
