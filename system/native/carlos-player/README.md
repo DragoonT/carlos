@@ -3,7 +3,9 @@
 carlOS's native video player, in C11: `carlos-player FILE` opens a fullscreen Wayland window and
 plays `FILE` through GStreamer's `playbin` straight to `waylandsink`, so GStreamer can pick the
 phone's hardware decoder by rank. The controls are drawn with cairo onto a transparent subsurface
-over the video.
+over the video. For a landscape video (including one whose orientation tag swaps its sides), the
+player rotates its picture and controls a quarter turn for the upright phone, and a control lets
+the person turn it back.
 
 ## Usage
 
@@ -31,6 +33,7 @@ Events:
 
 ```
 {"event":"state","state":"playing"|"paused"|"buffering","position":<ms>,"duration":<ms or 0>}
+{"event":"orientation","landscape":true|false}
 {"event":"ended"}
 {"event":"error","message":"<JSON-escaped>"}
 ```
@@ -55,6 +58,8 @@ with elapsed and remaining time at the bottom.
 - Pressing the seek bar starts scrubbing; moving updates the time, and releasing seeks there.
 - Two taps within 300 ms in the same outer third of the screen (left or right) skip back or
   forward 10 seconds, clamped to the video, and show a jump mark for 600 ms.
+- The rotate control turns the picture and controls a quarter turn; `orientation` is emitted when
+  it changes. Touches are mapped into the rotated view.
 - Pointer events behave like touch.
 
 ## Build

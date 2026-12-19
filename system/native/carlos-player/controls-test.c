@@ -64,6 +64,18 @@ int main(void) {
   v.jump = 10;
   render("jump", &v);
 
+  /* Landscape: 1200 x 540. */
+  v.width = 1200;
+  v.height = 540;
+  v.jump = 0;
+  v.state = CONTROLS_PLAYING;
+  render("landscape-playing", &v);
+
+  v.state = CONTROLS_PAUSED;
+  v.scrubbing = true;
+  v.scrub_s = 73.4;
+  render("landscape-scrubbing", &v);
+
   ControlsView hit = {
       .width = W,
       .height = H,
@@ -76,11 +88,21 @@ int main(void) {
       .jump = 0,
       .spinner_phase = 0,
   };
-  assert(controls_hit(&hit, 20, 30) == HIT_BACK);
+  assert(controls_hit(&hit, 24, 30) == HIT_BACK);
+  assert(controls_hit(&hit, W - 30, 30) == HIT_ROTATE);
   assert(controls_hit(&hit, W / 2, H / 2) == HIT_PLAY);
-  assert(controls_hit(&hit, W / 2, H - 40) == HIT_SEEK);
+  assert(controls_hit(&hit, W / 2, H - 56) == HIT_SEEK);
   assert(controls_hit(&hit, W / 2, 300) == HIT_NONE);
 
+  hit.width = 1200;
+  hit.height = 540;
+  assert(controls_hit(&hit, 24, 30) == HIT_BACK);
+  assert(controls_hit(&hit, hit.width - 30, 30) == HIT_ROTATE);
+  assert(controls_hit(&hit, hit.width / 2, hit.height / 2) == HIT_PLAY);
+  assert(controls_hit(&hit, hit.width / 2, hit.height - 56) == HIT_SEEK);
+
+  hit.width = W;
+  hit.height = H;
   hit.state = CONTROLS_ENDED;
   assert(controls_hit(&hit, W / 2, H / 2) == HIT_REPLAY);
 

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include <gst/gst.h>
+#include <gst/video/video.h>
 #include <gst/video/videooverlay.h>
 #include <gst/wayland/wayland.h>
 
@@ -12,6 +13,7 @@
 
 struct Playback {
   GstElement *play;
+  GstElement *sink;
   GstElement *overlay;
   GstBus *bus;
   guint bus_watch_id;
@@ -24,7 +26,50 @@ struct Playback {
   gboolean failed;
   int render_width;
   int render_height;
+  int raw_video_width;
+  int raw_video_height;
+  gboolean have_video_caps;
+  int video_width;
+  int video_height;
+  gboolean have_video_size;
+  int orientation; /* 0 none, 1 rotate-90, 2 rotate-270 */
+  void (*on_video_size)(void *data);
+  void *on_video_size_data;
 };
+
+static void read_video_caps(Playback *p) {
+  if (!p->sink) return;
+  GstPad *pad = gst_element_get_static_pad(p->sink, "sink");
+  if (!pad) return;
+  GstCaps *caps = gst_pad_get_current_caps(pad);
+  gst_object_unref(pad);
+  if (!caps) return;
+  const GstStructure *s = gst_caps_get_structure(caps, 0);
+  int w = 0, h = 0;
+  if (s && gst_structure_get_int(s, "width", &w) &&
+      gst_structure_get_int(s, "height", &h) && w > 0 && h > 0) {
+    p->raw_video_width = w;
+    p->raw_video_height = h;
+    p->have_video_caps = TRUE;
+  }
+  gst_caps_unref(caps);
+}
+
+static void maybe_emit_video_size(Playback *p) {
+  read_video_caps(p);
+  if (p->have_video_size || !p->have_video_caps) return;
+  int w = p->raw_video_width;
+  int h = p->raw_video_height;
+  if (p->orientation == 1 || p->orientation == 2) {
+    int t = w;
+    w = h;
+    h = t;
+  }
+  p->video_width = w;
+  p->video_height = h;
+  p->have_video_size = TRUE;
+  if (p->on_video_size) p->on_video_size(p->on_video_size_data);
+}
 
 static void json_string(FILE *out, const char *s) {
   fputc('"', out);
@@ -151,6 +196,27 @@ static gboolean bus_call(GstBus *bus, GstMessage *msg, gpointer data) {
     }
     break;
   }
+  case GST_MESSAGE_TAG: {
+    GstTagList *tags = NULL;
+    gst_message_parse_tag(msg, &tags);
+    if (tags) {
+      gchar *orientation = NULL;
+      /* GST_TAG_IMAGE_ORIENTATION, without linking gstreamer-tag. */
+      if (gst_tag_list_get_string(tags, "image-orientation", &orientation) && orientation) {
+        if (strstr(orientation, "rotate-90"))
+          p->orientation = 1;
+        else if (strstr(orientation, "rotate-270"))
+          p->orientation = 2;
+        g_free(orientation);
+      }
+      gst_tag_list_unref(tags);
+      maybe_emit_video_size(p);
+    }
+    break;
+  }
+  case GST_MESSAGE_ASYNC_DONE:
+    maybe_emit_video_size(p);
+    break;
   case GST_MESSAGE_EOS:
     /* Milestone 1: emit ended and stay; the window keeps the last frame. */
     p->ended = TRUE;
@@ -207,6 +273,7 @@ Playback *playback_create(struct Window *window, const char *path) {
 
   Playback *p = g_new0(Playback, 1);
   p->play = play;
+  p->sink = gst_object_ref(sink);
   p->window = window;
   p->render_width = window->width;
   p->render_height = window->height;
@@ -278,6 +345,26 @@ double playback_duration_s(Playback *p) {
   return (double)dur_ms / 1000.0;
 }
 
+int playback_video_size(Playback *p, int *width, int *height) {
+  if (!p || !p->have_video_size) return 0;
+  if (width) *width = p->video_width;
+  if (height) *height = p->video_height;
+  return 1;
+}
+
+void playback_set_on_video_size(Playback *p, PlaybackVideoSizeFunc callback, void *data) {
+  if (!p) return;
+  p->on_video_size = callback;
+  p->on_video_size_data = data;
+}
+
+void playback_set_rotation(Playback *p, gboolean landscape) {
+  if (!p || !p->sink) return;
+  GstVideoOrientationMethod method = landscape ? GST_VIDEO_ORIENTATION_90R
+                                               : GST_VIDEO_ORIENTATION_IDENTITY;
+  g_object_set(p->sink, "rotate-method", method, NULL);
+}
+
 void playback_resize(Playback *p, int width, int height) {
   if (!p) return;
   if (width <= 0 || height <= 0) return;
@@ -303,6 +390,10 @@ void playback_destroy(Playback *p) {
   if (p->overlay) {
     gst_object_unref(p->overlay);
     p->overlay = NULL;
+  }
+  if (p->sink) {
+    gst_object_unref(p->sink);
+    p->sink = NULL;
   }
   if (p->play) {
     gst_object_unref(p->play);

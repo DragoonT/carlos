@@ -21,6 +21,10 @@
 #include "playback.h"
 #include "window.h"
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
 typedef struct {
   GMainLoop *loop;
   struct Window *window;
@@ -35,6 +39,8 @@ typedef struct {
   const char *title;
 
   ControlsView view;
+  int landscape;
+  int orientation_known;
   int controls_shown;
   int drawn;
   ControlsState drawn_state;
@@ -68,8 +74,13 @@ static ControlsState map_state(PlaybackState state) {
 }
 
 static void sync_view(Player *p) {
-  p->view.width = p->window->width;
-  p->view.height = p->window->height;
+  if (p->landscape) {
+    p->view.width = p->window->height;
+    p->view.height = p->window->width;
+  } else {
+    p->view.width = p->window->width;
+    p->view.height = p->window->height;
+  }
   p->view.title = p->title;
   p->view.state = map_state(playback_state(p->playback));
   p->view.position_s = playback_position_s(p->playback);
@@ -78,7 +89,28 @@ static void sync_view(Player *p) {
 
 static void draw_controls_cb(cairo_t *cr, void *data) {
   Player *p = data;
+  if (p->landscape) {
+    /* 90 degrees clockwise in screen space: the landscape view's top runs along the screen's
+       right edge, matching waylandsink's 90R rotation of the video. */
+    cairo_translate(cr, p->window->width, 0);
+    cairo_rotate(cr, M_PI / 2);
+  }
   controls_draw(cr, &p->view);
+}
+
+static void map_touch(Player *p, double x, double y, double *vx, double *vy) {
+  if (p->landscape) {
+    *vx = y;
+    *vy = p->window->width - x;
+  } else {
+    *vx = x;
+    *vy = y;
+  }
+}
+
+static void emit_orientation(Player *p) {
+  printf("{\"event\":\"orientation\",\"landscape\":%s}\n", p->landscape ? "true" : "false");
+  fflush(stdout);
 }
 
 static void stop_spinner(Player *p) {
@@ -197,6 +229,28 @@ static void ui_update(Player *p) {
   }
 }
 
+static void on_video_size(void *data) {
+  Player *p = data;
+  int w = 0, h = 0;
+  if (!playback_video_size(p->playback, &w, &h)) return;
+  if (p->orientation_known) return;
+  p->orientation_known = 1;
+  p->landscape = w > h;
+  playback_set_rotation(p->playback, p->landscape);
+  p->drawn = 0;
+  emit_orientation(p);
+  ui_update(p);
+}
+
+static void toggle_orientation(Player *p) {
+  p->landscape = !p->landscape;
+  playback_set_rotation(p->playback, p->landscape);
+  p->drawn = 0;
+  emit_orientation(p);
+  sync_view(p);
+  ui_update(p);
+}
+
 static void handle_none_tap(Player *p, double x, uint32_t time_ms) {
   int third = 0;
   if (x < p->view.width / 3.0)
@@ -241,6 +295,10 @@ static void handle_none_tap(Player *p, double x, uint32_t time_ms) {
 
 static void on_down(void *data, double x, double y, uint32_t time_ms) {
   Player *p = data;
+  double vx, vy;
+  map_touch(p, x, y, &vx, &vy);
+  x = vx;
+  y = vy;
   p->touch_active = 1;
   p->down_x = x;
   p->down_y = y;
@@ -259,6 +317,10 @@ static void on_move(void *data, double x, double y, uint32_t time_ms) {
   Player *p = data;
   if (!p->touch_active) return;
   (void)time_ms;
+  double vx, vy;
+  map_touch(p, x, y, &vx, &vy);
+  x = vx;
+  y = vy;
   sync_view(p);
   if (p->controls_shown && p->view.scrubbing) {
     p->view.scrub_s = controls_seek_time(&p->view, x);
@@ -271,6 +333,10 @@ static void on_up(void *data, double x, double y, uint32_t time_ms) {
   Player *p = data;
   if (!p->touch_active) return;
   p->touch_active = 0;
+  double vx, vy;
+  map_touch(p, x, y, &vx, &vy);
+  x = vx;
+  y = vy;
   sync_view(p);
 
   double dx = x - p->down_x;
@@ -308,6 +374,8 @@ static void on_up(void *data, double x, double y, uint32_t time_ms) {
         playback_seek_ms(p->playback, 0);
         playback_play(p->playback);
         ui_update(p);
+      } else if (hit == HIT_ROTATE) {
+        toggle_orientation(p);
       } else {
         handle_none_tap(p, x, time_ms);
       }
@@ -385,6 +453,17 @@ int main(int argc, char **argv) {
   }
 
   gst_init(NULL, NULL);
+  /* Until the restart mode for pausing and seeking exists, the stateful V4L2 hardware decoders stay
+   * out: on the Redmi Note 9 Pro (Qualcomm venus) they deadlock on a pause or a mid-play seek. */
+  {
+    const char *hardware[] = {"v4l2h264dec", "v4l2h265dec", "v4l2vp9dec", "v4l2vp8dec"};
+    for (size_t i = 0; i < sizeof hardware / sizeof hardware[0]; i++) {
+      GstPluginFeature *feature = gst_registry_lookup_feature(gst_registry_get(), hardware[i]);
+      if (!feature) continue;
+      gst_plugin_feature_set_rank(feature, GST_RANK_NONE);
+      gst_object_unref(feature);
+    }
+  }
 
   const char *basename = strrchr(argv[1], '/');
   basename = basename ? basename + 1 : argv[1];
@@ -414,6 +493,7 @@ int main(int argc, char **argv) {
   window->on_move = on_move;
   window->on_up = on_up;
   playback_set_loop(playback, p.loop, &p.exit_code);
+  playback_set_on_video_size(playback, on_video_size, &p);
 
   GIOChannel *channel = g_io_channel_unix_new(STDIN_FILENO);
   g_io_channel_set_encoding(channel, NULL, NULL);

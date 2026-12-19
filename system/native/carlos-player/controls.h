@@ -15,7 +15,7 @@ typedef struct {
   double spinner_phase;      /* 0..1, the buffering ring's rotation */
 } ControlsView;
 
-typedef enum { HIT_NONE, HIT_BACK, HIT_PLAY, HIT_REPLAY, HIT_SEEK } ControlsHit;
+typedef enum { HIT_NONE, HIT_BACK, HIT_ROTATE, HIT_PLAY, HIT_REPLAY, HIT_SEEK } ControlsHit;
 
 /* Draw the controls over a transparent surface the size of the view (the caller has scaled the
    cairo context for the output's scale and cleared it to transparent). */
