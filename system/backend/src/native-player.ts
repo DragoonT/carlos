@@ -256,7 +256,9 @@ export class NativePlayer {
       this.publish(player, "error", message.length > 0 ? message : "playback failed");
     } else if (event === "closed") {
       player.closing = true;
-      this.publish(player, "closed", "");
+      // The reason goes on as the message: "back" when the person closed it with its back arrow,
+      // which the page answers with a Back in the app below.
+      this.publish(player, "closed", textOf(record, "reason"));
     }
   }
 

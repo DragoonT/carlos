@@ -151,6 +151,7 @@ describe("native player", () => {
     assert.ok(child !== undefined);
     child.line({ event: "closed", reason: "back" });
     assert.equal(events.at(-1)?.state, "closed");
+    assert.equal(events.at(-1)?.message, "back", "the reason travels as the message");
     assert.equal(player.control("play"), false, "a closed player takes no commands");
     const count = events.length;
     child.end(0);
