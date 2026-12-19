@@ -399,6 +399,13 @@ class Photos extends Controller {
     const request = ++this._videoRequest;
     const entry = this.entryFor(name);
     if (entry === null || entry.kind !== "video") return;
+    // Asked afresh at every opening: the person may have changed Settings › Videos › Player since,
+    // and a remembered answer kept a video in the old player.
+    if (this.videoPlayers.value.has(name)) {
+      const forgot = new Map(this.videoPlayers.value);
+      forgot.delete(name);
+      this.videoPlayers.value = forgot;
+    }
     const player = await this.videoPlayerFor(name);
     if (request !== this._videoRequest || player !== "native") return;
     this._setNativePlayer(name, "opening");
