@@ -9,7 +9,7 @@
 # (docs/measurements.md, 2026-12-19). The backend starts it (system/backend/src/native-player.ts).
 # Built from source here: distribution/scripts/build-packages copies its files beside this APKBUILD.
 pkgname=carlos-player
-pkgver=0.2.1
+pkgver=0.2.2
 pkgrel=0
 pkgdesc="carlOS's native video player: fullscreen, hardware decoding, no copies"
 url="https://trycarlos.dev"
