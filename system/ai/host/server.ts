@@ -7,7 +7,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { hostname } from "node:os";
 import { recordOf, str } from "@lightstart/lib/json.ts";
 import type { KeyPair } from "@carlos/pair";
-import { LightcodeHub, answerTaskRequest, type TaskHub } from "./lightcode-hub.ts";
+import { LightcodeHub, answerLinkRequest, answerTaskRequest, type Hub } from "./lightcode-hub.ts";
 import { HostSessions, type StartAgent } from "./sessions.ts";
 import { parseTools, parseTurn } from "./turn.ts";
 import { SecureSessions } from "./secure.ts";
@@ -50,7 +50,7 @@ export interface HostOptions {
   /** Pairing and encrypted sessions, when they are configured. */
   v2?: V2Options;
   /** The client for lightcode's hub (default one that reads `$LIGHTCODE_HOME` or `~/.lightcode`). */
-  lightcodeHub?: TaskHub;
+  lightcodeHub?: Hub;
 }
 
 /** A running host: the address it listens on and a close. */
@@ -181,6 +181,11 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       send(res, reply.status, reply.body);
       return;
     }
+    if (path === "/v2/links") {
+      const reply = await secure.links(record);
+      send(res, reply.status, reply.body);
+      return;
+    }
     fail(res, 404, "not found");
   };
 
@@ -254,6 +259,11 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       }
       if (path === "/v1/tasks") {
         const reply = await answerTaskRequest(hub, record);
+        send(res, reply.status, reply.body);
+        return;
+      }
+      if (path === "/v1/links") {
+        const reply = await answerLinkRequest(hub, record);
         send(res, reply.status, reply.body);
         return;
       }

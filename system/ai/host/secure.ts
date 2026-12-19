@@ -17,7 +17,7 @@ import {
   type Session,
 } from "@carlos/pair";
 import { HttpChannel } from "./channel.ts";
-import { answerTaskRequest, type TaskHub } from "./lightcode-hub.ts";
+import { answerLinkRequest, answerTaskRequest, type Hub } from "./lightcode-hub.ts";
 import { parseTools, parseTurn } from "./turn.ts";
 import type { PhoneStore } from "./pairing.ts";
 import type { HostSessions } from "./sessions.ts";
@@ -30,8 +30,8 @@ export interface SecureOptions {
   phones: PhoneStore;
   /** The v1 turn machinery the v2 turns reuse. */
   sessions: HostSessions;
-  /** lightcode's hub, for the tasks route. */
-  hub: TaskHub;
+  /** lightcode's hub, for the tasks and links routes. */
+  hub: Hub;
   /** How long a v2 session may sit unused before it is forgotten (default ten minutes). */
   idleMs?: number;
 }
@@ -146,7 +146,7 @@ export class SecureSessions {
   private readonly hostKey: KeyPair;
   private readonly phones: PhoneStore;
   private readonly sessions: HostSessions;
-  private readonly hub: TaskHub;
+  private readonly hub: Hub;
   private readonly idleMs: number;
   private readonly active = new Map<string, ActiveSession>();
 
@@ -296,6 +296,26 @@ export class SecureSessions {
     const record = recordOf(parsed);
     if (record === null) return { status: 400, body: { ok: false, message: "the tasks request is not an object" } };
     const answer = await answerTaskRequest(this.hub, record);
+    this.touch(active);
+    if (answer.status !== 200) return { status: answer.status, body: answer.body };
+    return this.sealedReply(active, answer.body);
+  }
+
+  /** Answer `/v2/links`: open a links request and forward it to lightcode's hub. */
+  async links(body: Record<string, unknown>): Promise<SecureReply> {
+    const active = this.active.get(str(body["session"]));
+    if (active === undefined) return { status: 404, body: { ok: false, message: "no such session" } };
+    const plaintext = await this.openMessage(active, body);
+    if (typeof plaintext === "string") return { status: 400, body: { ok: false, message: plaintext } };
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(new TextDecoder().decode(plaintext));
+    } catch {
+      return { status: 400, body: { ok: false, message: "the links request is not JSON" } };
+    }
+    const record = recordOf(parsed);
+    if (record === null) return { status: 400, body: { ok: false, message: "the links request is not an object" } };
+    const answer = await answerLinkRequest(this.hub, record);
     this.touch(active);
     if (answer.status !== 200) return { status: answer.status, body: answer.body };
     return this.sealedReply(active, answer.body);

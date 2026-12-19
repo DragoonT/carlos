@@ -14,6 +14,8 @@ export { PairedSession } from "./session.ts";
 export type { OpenedSession, PairedSessionOptions } from "./session.ts";
 export { hostTasks } from "./host-tasks.ts";
 export type { HostProject, HostTask, HostTaskAdd, HostTaskState, HostTaskUpdate, HostTasks } from "./host-tasks.ts";
+export { hostLinks } from "./host-links.ts";
+export type { HostLink, HostLinkAdd, HostLinkCover, HostLinkNote, HostLinkState, HostLinkUpdate, HostLinks } from "./host-links.ts";
 export { pairWithHost, pairWithLink } from "./pairing.ts";
 export type { PairWithHostOptions, PairWithLinkOptions, PairedHost, Pairing } from "./pairing.ts";
 export { correctionText, createTurnControl, runTurn, stepsToUndoAfter, undoSteps } from "./loop.ts";

@@ -106,6 +106,7 @@ tab) may call the host across origins; it answers their preflight and names them
 | `POST /v1/result` | `{ ok: true }`, or 404 when no such call waits |
 | `POST /v1/tools` | `{ ok: true }`, replaces the session's tool list, or 404 when no such session |
 | `POST /v1/tasks` | `{ ok: true, projects }`, `{ ok: true, tasks }` or `{ ok: true, task }`, or `{ ok: false, message }` |
+| `POST /v1/links` | `{ ok: true, links }`, `{ ok: true, link }` or `{ ok: true, type, data }`, or `{ ok: false, message }` |
 | `POST /v1/cancel` | `{ ok: true }`, cancels the session's current turn |
 | `POST /v1/close` | `{ ok: true }`, closes the session's agent process |
 
@@ -171,7 +172,7 @@ the agent keeps the conversation and is told the list changed. Until Light has i
 updates the session's spec and the next turn starts a new process with the new list; that fallback
 goes when Light has `updateTools`.
 
-## lightcode's tasks
+## lightcode's tasks and links
 
 `POST /v1/tasks` and sealed `POST /v2/tasks` on a paired phone forward task requests to lightcode's
 hub on the same computer. The body is one object whose `op` names the call: `projects` lists the
@@ -182,6 +183,21 @@ update send `by: "carlos"`, and add also sends `source: "carlos"`. The host refu
 a field of the wrong type with 400 and a message. The answer is `{ ok: true, projects }`,
 `{ ok: true, tasks }` or `{ ok: true, task }`, or `{ ok: false, message }` with the hub's own
 message when the hub refuses the request.
+
+`POST /v1/links` and sealed `POST /v2/links` forward link requests the same way. The body's `op` is
+`list`, `add`, `update` or `cover`. `list` answers `{ ok: true, links }` with the latest revision of
+each link, newest first. Each link record carries `id`, `rev`, `url`, `title`, `description`,
+`image`, `siteName`, `cover`, `fetchedMs`, `notes` (each `{ id, text, createdMs, updatedMs }`),
+`tags`, `list`, `state`, `by`, `source`, `createdMs` and `updatedMs`. `add` takes `url` and
+optionally `title`, `note`, `tags` and `list`, and answers `{ ok: true, link }`. `update` takes `id`
+and optionally `url`, `title`, `tags`, `list`, `state`, `addNote`, `editNote` (`{ id, text }`) and
+`removeNote`, where `state` is `unread`, `read` or `archived`, and answers `{ ok: true, link }`.
+Add and update send `by: "carlos"`, and add also sends `source: "carlos"`. Unknown fields are
+dropped. The host refuses an unknown op, an invalid state, tags that are not an array of strings,
+a malformed `editNote` or a field of the wrong type with 400 and a message, and answers 503 when
+the hub is down. `cover` takes a link `id` and answers `{ ok: true, type, data }`, with the cover's
+bytes as base64 and its content type. A link without a cover answers 400 with a clear message, and
+a cover over 2 MB is refused.
 
 The host reads lightcode's hub state from `<root>/hub/hub.json`, where `<root>` is
 `$LIGHTCODE_HOME` when set and `~/.lightcode` otherwise, and probes `/api/state` with the token in
@@ -200,5 +216,7 @@ The protocol tests inject a scripted agent: the token, a turn's stream and its t
 result releasing it, session reuse and replacement, cancel, a closed connection, the 409, and the
 timeout. The pairing and session tests play the phone on `@carlos/pair` over real HTTP: the closed
 window, a right, wrong and expired code, an unknown phone, a sealed turn and its result, a replayed
-result, a tampered body, and the loopback check. The live test starts the real host and runs one
-short Claude turn that calls `set_brightness`, answering it as the phone would.
+result, a tampered body, and the loopback check. The tasks and links tests run the routes against a
+fake hub: every operation, the fields sent and dropped, a sealed request, note changes, cover bytes
+and their refusals, bad requests and a hub that is down. The live test starts the real host and runs
+one short Claude turn that calls `set_brightness`, answering it as the phone would.

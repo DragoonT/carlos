@@ -1,8 +1,9 @@
 /**
  * @file The client for lightcode's hub: it reads the hub's state file under the lightcode store,
  * probes the hub on the loopback, starts `lightcode --hub` on demand when it is not running, and
- * forwards the task calls with the hub's bearer token. It also parses the tasks request body the
- * host's routes share and turns the hub's answer into the host's `{ ok, ... }` shape.
+ * forwards the task and link calls with the hub's bearer token. It also parses the tasks and links
+ * request bodies the host's routes share and turns the hub's answers into the host's `{ ok, ... }`
+ * shape.
  */
 import { spawn } from "node:child_process";
 import { accessSync, constants, readFileSync, statSync } from "node:fs";
@@ -23,6 +24,17 @@ export interface TaskHub {
   add(change: Record<string, unknown>): Promise<unknown>;
   update(change: Record<string, unknown>): Promise<unknown>;
 }
+
+/** What the hub calls need for links: the link operations the host forwards. */
+export interface LinkHub {
+  links(): Promise<unknown>;
+  addLink(change: Record<string, unknown>): Promise<unknown>;
+  updateLink(change: Record<string, unknown>): Promise<unknown>;
+  linkCover(id: string): Promise<unknown>;
+}
+
+/** The task and link operations the host forwards to the hub. */
+export interface Hub extends TaskHub, LinkHub {}
 
 /** Starts the hub: the executable and its arguments, detached from the host. */
 export type SpawnHub = (command: string, args: string[]) => void;
@@ -46,6 +58,7 @@ interface HubState {
 
 const WAIT_MS = 10_000;
 const POLL_MS = 50;
+const MAX_COVER_BYTES = 2 * 1024 * 1024;
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -80,7 +93,7 @@ const stateOf = (text: string): HubState | null => {
 };
 
 /** lightcode's hub on the loopback, started on demand, with its task calls. */
-export class LightcodeHub implements TaskHub {
+export class LightcodeHub implements TaskHub, LinkHub {
   private readonly root: string;
   private readonly fetchImpl: typeof fetch;
   private readonly spawnHub: SpawnHub;
@@ -194,6 +207,86 @@ export class LightcodeHub implements TaskHub {
 
   update(change: Record<string, unknown>): Promise<unknown> {
     return this.request("POST", "/api/tasks/update", change);
+  }
+
+  links(): Promise<unknown> {
+    return this.request("GET", "/api/links");
+  }
+
+  addLink(change: Record<string, unknown>): Promise<unknown> {
+    return this.request("POST", "/api/links/add", change);
+  }
+
+  updateLink(change: Record<string, unknown>): Promise<unknown> {
+    return this.request("POST", "/api/links/update", change);
+  }
+
+  async linkCover(id: string): Promise<unknown> {
+    const state = await this.ensure();
+    if (typeof state === "string") return state;
+    let response: Response;
+    try {
+      response = await this.fetchImpl(
+        "http://127.0.0.1:" + String(state.port) + "/api/links/cover?id=" + encodeURIComponent(id),
+        { headers: { authorization: "Bearer " + state.token } },
+      );
+    } catch {
+      return HUB_DID_NOT_ANSWER;
+    }
+    if (response.status === 404) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // The refusal is the answer.
+      }
+      return "no cover for link " + id;
+    }
+    if (response.status >= 400 && response.status < 500) {
+      let parsed: unknown = null;
+      let text = "";
+      try {
+        text = await response.text();
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = null;
+      }
+      const record = recordOf(parsed);
+      if (record !== null) {
+        const message = str(record["error"]) || str(record["message"]);
+        if (message.length > 0) return message;
+      }
+      const plain = text.trim();
+      return plain.length > 0 ? plain : "lightcode's hub refused the request";
+    }
+    if (response.status < 200 || response.status >= 300) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // The failure is the answer.
+      }
+      return HUB_DID_NOT_ANSWER;
+    }
+    const lengthHeader = response.headers.get("content-length");
+    if (lengthHeader !== null) {
+      const length = Number(lengthHeader);
+      if (Number.isFinite(length) && length > MAX_COVER_BYTES) {
+        try {
+          await response.body?.cancel();
+        } catch {
+          // The refusal is the answer.
+        }
+        return "the cover is larger than 2 MB";
+      }
+    }
+    let bytes: Uint8Array;
+    try {
+      bytes = new Uint8Array(await response.arrayBuffer());
+    } catch {
+      return HUB_DID_NOT_ANSWER;
+    }
+    if (bytes.byteLength > MAX_COVER_BYTES) return "the cover is larger than 2 MB";
+    const header = response.headers.get("content-type");
+    return { type: header !== null && header.length > 0 ? header : "application/octet-stream", data: bytes };
   }
 }
 
@@ -342,4 +435,161 @@ export const answerTaskRequest = async (hub: TaskHub, record: Record<string, unk
   if (request.op === "projects") return { status: 200, body: { ok: true, projects: answer === null ? [] : listOf(answer["projects"]) } };
   if (request.op === "list") return { status: 200, body: { ok: true, tasks: answer === null ? [] : listOf(answer["tasks"]) } };
   return { status: 200, body: { ok: true, task: result } };
+};
+
+/** The link states the hub accepts. */
+export type LinkState = "unread" | "read" | "archived";
+
+/** The fields an add link request forwards to the hub. */
+export interface AddLinkChange {
+  url: string;
+  title?: string;
+  note?: string;
+  tags?: string[];
+  list?: string;
+}
+
+/** The fields an update link request forwards to the hub. */
+export interface UpdateLinkChange {
+  id: string;
+  url?: string;
+  title?: string;
+  tags?: string[];
+  list?: string;
+  state?: LinkState;
+  addNote?: string;
+  editNote?: { id: string; text: string };
+  removeNote?: string;
+}
+
+/** A parsed links request. */
+export type LinkRequest =
+  | { op: "list" }
+  | { op: "add"; change: AddLinkChange }
+  | { op: "update"; change: UpdateLinkChange }
+  | { op: "cover"; id: string };
+
+const LINK_STATES: readonly LinkState[] = ["unread", "read", "archived"];
+
+interface TagsField {
+  value?: string[];
+  error?: string;
+}
+
+const tagsField = (record: Record<string, unknown>): TagsField => {
+  const value = record["tags"];
+  if (value === undefined) return {};
+  if (!Array.isArray(value) || value.some((tag) => typeof tag !== "string")) {
+    return { error: "tags must be an array of strings" };
+  }
+  return { value: value as string[] };
+};
+
+const stateField = (record: Record<string, unknown>): { value?: LinkState; error?: string } => {
+  const value = record["state"];
+  if (value === undefined) return {};
+  if (typeof value !== "string" || !(LINK_STATES as readonly string[]).includes(value)) {
+    return { error: "state must be unread, read or archived" };
+  }
+  return { value: value as LinkState };
+};
+
+/** Parse a links request body, or say in one line why it is not one. */
+export const parseLinkRequest = (record: Record<string, unknown>): LinkRequest | string => {
+  const op = str(record["op"]);
+  if (op === "list") return { op: "list" };
+  if (op === "cover") {
+    const id = record["id"];
+    if (typeof id !== "string" || id.length === 0) return "id must be a non-empty string";
+    return { op: "cover", id };
+  }
+  if (op !== "add" && op !== "update") return "op must be list, add, update or cover";
+
+  if (op === "add") {
+    const url = record["url"];
+    if (typeof url !== "string" || url.length === 0) return "url must be a non-empty string";
+    const title = stringField(record, "title");
+    if (title.error !== undefined) return title.error;
+    const note = stringField(record, "note");
+    if (note.error !== undefined) return note.error;
+    const tags = tagsField(record);
+    if (tags.error !== undefined) return tags.error;
+    const list = stringField(record, "list");
+    if (list.error !== undefined) return list.error;
+    const change: AddLinkChange = { url };
+    if (title.value !== undefined) change.title = title.value;
+    if (note.value !== undefined) change.note = note.value;
+    if (tags.value !== undefined) change.tags = tags.value;
+    if (list.value !== undefined) change.list = list.value;
+    return { op: "add", change };
+  }
+
+  const id = record["id"];
+  if (typeof id !== "string" || id.length === 0) return "id must be a non-empty string";
+  const url = stringField(record, "url");
+  if (url.error !== undefined) return url.error;
+  const title = stringField(record, "title");
+  if (title.error !== undefined) return title.error;
+  const tags = tagsField(record);
+  if (tags.error !== undefined) return tags.error;
+  const list = stringField(record, "list");
+  if (list.error !== undefined) return list.error;
+  const state = stateField(record);
+  if (state.error !== undefined) return state.error;
+  const addNote = stringField(record, "addNote");
+  if (addNote.error !== undefined) return addNote.error;
+  const removeNote = stringField(record, "removeNote");
+  if (removeNote.error !== undefined) return removeNote.error;
+  let editNote: { id: string; text: string } | undefined;
+  const editNoteValue = record["editNote"];
+  if (editNoteValue !== undefined) {
+    const editRecord = recordOf(editNoteValue);
+    if (editRecord === null) return "editNote must be an object with id and text";
+    const noteId = editRecord["id"];
+    if (typeof noteId !== "string" || noteId.length === 0) return "editNote.id must be a non-empty string";
+    const text = editRecord["text"];
+    if (typeof text !== "string") return "editNote.text must be a string";
+    editNote = { id: noteId, text };
+  }
+  const change: UpdateLinkChange = { id };
+  if (url.value !== undefined) change.url = url.value;
+  if (title.value !== undefined) change.title = title.value;
+  if (tags.value !== undefined) change.tags = tags.value;
+  if (list.value !== undefined) change.list = list.value;
+  if (state.value !== undefined) change.state = state.value;
+  if (addNote.value !== undefined) change.addNote = addNote.value;
+  if (editNote !== undefined) change.editNote = editNote;
+  if (removeNote.value !== undefined) change.removeNote = removeNote.value;
+  return { op: "update", change };
+};
+
+/** Run a parsed links request against the hub and shape the host's answer. */
+export const answerLinkRequest = async (hub: LinkHub, record: Record<string, unknown>): Promise<TaskAnswer> => {
+  const request = parseLinkRequest(record);
+  if (typeof request === "string") return { status: 400, body: { ok: false, message: request } };
+  let result: unknown;
+  if (request.op === "list") result = await hub.links();
+  else if (request.op === "add") result = await hub.addLink({ ...request.change, by: "carlos", source: "carlos" });
+  else if (request.op === "update") result = await hub.updateLink({ ...request.change, by: "carlos" });
+  else result = await hub.linkCover(request.id);
+  if (typeof result === "string") {
+    const down = result === HUB_NOT_RUNNING || result === HUB_DID_NOT_ANSWER;
+    return { status: down ? 503 : 400, body: { ok: false, message: result } };
+  }
+  if (request.op === "cover") {
+    const cover = recordOf(result);
+    if (cover === null) return { status: 400, body: { ok: false, message: "the hub sent no cover" } };
+    const data = cover["data"];
+    const type = cover["type"];
+    if (!(data instanceof Uint8Array) || typeof type !== "string") {
+      return { status: 400, body: { ok: false, message: "the hub sent no cover" } };
+    }
+    if (data.byteLength > MAX_COVER_BYTES) {
+      return { status: 400, body: { ok: false, message: "the cover is larger than 2 MB" } };
+    }
+    return { status: 200, body: { ok: true, type, data: Buffer.from(data).toString("base64") } };
+  }
+  const answer = recordOf(result);
+  if (request.op === "list") return { status: 200, body: { ok: true, links: answer === null ? [] : listOf(answer["links"]) } };
+  return { status: 200, body: { ok: true, link: result } };
 };

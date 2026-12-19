@@ -35,6 +35,16 @@ rule, the models and the loop.
   `projects()`, `tasks(project?)`, `add(change)`, `update(change)` and `close()`. It speaks the
   host's sealed `/v2/tasks` operations, parses every row defensively, drops malformed rows and
   throws the host's message when an answer is `{ ok: false }`.
+- `host-links.ts`: `hostLinks(options)` answers a `HostLinks` over one `PairedSession`:
+  `links()`, `add(change)`, `update(change)`, `cover(id)` and `close()`. It speaks the host's
+  sealed `/v2/links` operations. Each `HostLink` carries `id`, `url`, `title`, `description`,
+  `image`, `siteName`, `hasCover`, `fetchedMs`, `notes` (`{ id, text, createdMs, updatedMs }`),
+  `tags`, `list`, `state`, `source`, `createdMs` and `updatedMs`. `add` takes `url` and optionally
+  `title`, `note`, `tags` and `list`; `update` takes `id` and optionally `url`, `title`, `tags`,
+  `list`, `state`, `addNote`, `editNote` (`{ id, text }`) and `removeNote`. Rows and notes are
+  parsed defensively, malformed rows are dropped, and an `{ ok: false }` answer throws the host's
+  message. `cover(id)` answers `{ type, data }` with the cover's bytes, or null when the link has
+  none.
 - `loop.ts`: `runTurn({ text, model, tools, env, locked, confirm })` streams `heard`, `step`,
   `confirm`, `text`, `done` (with the turn's last `undo`) and `error`.
 
