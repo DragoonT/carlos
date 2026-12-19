@@ -2,6 +2,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -467,6 +468,94 @@ static void paint_video_surface(Window *window, int32_t scale, int32_t buffer_wi
   wl_surface_attach(window->video_surface, buffer, 0, 0);
   wl_surface_damage_buffer(window->video_surface, 0, 0, buffer_width, buffer_height);
   wl_surface_commit(window->video_surface);
+}
+
+void window_clear_still(Window *window) {
+  if (!window || !window->video_surface) return;
+  if (window->width <= 0 || window->height <= 0) return;
+  int32_t scale = window->scale > 0 ? window->scale : 1;
+  paint_video_surface(window, scale, window->width * scale, window->height * scale);
+  if (window->display) wl_display_flush(window->display);
+}
+
+void window_show_still(Window *window, const uint8_t *bgrx, int width, int height, int stride,
+                       gboolean landscape) {
+  if (!window || !window->video_surface || !window->shm) return;
+  if (!bgrx || width <= 0 || height <= 0 || stride < width * 4) return;
+  if (window->width <= 0 || window->height <= 0) return;
+
+  int32_t scale = window->scale > 0 ? window->scale : 1;
+  int32_t buffer_width = window->width * scale;
+  int32_t buffer_height = window->height * scale;
+  int32_t out_stride = buffer_width * 4;
+  size_t size = (size_t)out_stride * (size_t)buffer_height;
+  if (size == 0) return;
+
+  int fd = create_shm_fd(size);
+  if (fd < 0) return;
+  void *data = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  if (data == MAP_FAILED) {
+    fprintf(stderr, "carlos-player: mmap failed: %s\n", strerror(errno));
+    close(fd);
+    return;
+  }
+
+  struct wl_shm_pool *pool = wl_shm_create_pool(window->shm, fd, (int32_t)size);
+  struct wl_buffer *buffer = wl_shm_pool_create_buffer(pool, 0, buffer_width, buffer_height,
+                                                       out_stride, WL_SHM_FORMAT_XRGB8888);
+  wl_shm_pool_destroy(pool);
+
+  cairo_surface_t *dst = cairo_image_surface_create_for_data(
+      (unsigned char *)data, CAIRO_FORMAT_RGB24, buffer_width, buffer_height, out_stride);
+  cairo_surface_t *src = cairo_image_surface_create_for_data(
+      (unsigned char *)bgrx, CAIRO_FORMAT_RGB24, width, height, stride);
+  if (cairo_surface_status(dst) == CAIRO_STATUS_SUCCESS &&
+      cairo_surface_status(src) == CAIRO_STATUS_SUCCESS) {
+    cairo_t *cr = cairo_create(dst);
+    if (cairo_status(cr) == CAIRO_STATUS_SUCCESS) {
+      cairo_set_source_rgb(cr, 0, 0, 0);
+      cairo_paint(cr);
+
+      double sw = width, sh = height;
+      double dw = landscape ? sh : sw;
+      double dh = landscape ? sw : sh;
+      double fit = (double)buffer_width / dw;
+      double fit_h = (double)buffer_height / dh;
+      if (fit_h < fit) fit = fit_h;
+      if (fit <= 0) fit = 1;
+
+      cairo_translate(cr, buffer_width / 2.0, buffer_height / 2.0);
+      cairo_scale(cr, fit, fit);
+      if (landscape) {
+        /* 90 degrees clockwise in screen space, matching waylandsink's rotate-90. */
+        cairo_rotate(cr, M_PI / 2);
+        cairo_translate(cr, -sw / 2.0, -sh / 2.0);
+      } else {
+        cairo_translate(cr, -sw / 2.0, -sh / 2.0);
+      }
+
+      cairo_pattern_t *pat = cairo_pattern_create_for_surface(src);
+      cairo_pattern_set_filter(pat, CAIRO_FILTER_GOOD);
+      cairo_set_source(cr, pat);
+      cairo_rectangle(cr, 0, 0, sw, sh);
+      cairo_fill(cr);
+      cairo_pattern_destroy(pat);
+    }
+    cairo_destroy(cr);
+    cairo_surface_flush(dst);
+  }
+  cairo_surface_destroy(src);
+  cairo_surface_destroy(dst);
+  munmap(data, size);
+  close(fd);
+
+  if (!buffer) return;
+  wl_buffer_add_listener(buffer, &black_listener, NULL);
+  wl_surface_set_buffer_scale(window->video_surface, scale);
+  wl_surface_attach(window->video_surface, buffer, 0, 0);
+  wl_surface_damage_buffer(window->video_surface, 0, 0, buffer_width, buffer_height);
+  wl_surface_commit(window->video_surface);
+  if (window->display) wl_display_flush(window->display);
 }
 
 static void paint_toplevel(Window *window) {

@@ -83,4 +83,12 @@ void window_controls_show(Window *window, void (*draw)(cairo_t *cr, void *data),
 /* Detach the controls buffer and commit, hiding the controls subsurface. */
 void window_controls_hide(Window *window);
 
+/* Paint a BGRx still frame (from the video's last sample) onto the video subsurface, scaled to
+   fit the window with its aspect kept, rotated 90 degrees clockwise when landscape (matching
+   waylandsink's rotate-90). The still is only for display while the pipeline restarts. */
+void window_show_still(Window *window, const uint8_t *bgrx, int width, int height, int stride,
+                       gboolean landscape);
+/* Paint the video subsurface black again, clearing any still. */
+void window_clear_still(Window *window);
+
 #endif

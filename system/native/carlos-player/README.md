@@ -62,6 +62,36 @@ with elapsed and remaining time at the bottom.
   it changes. Touches are mapped into the rotated view.
 - Pointer events behave like touch.
 
+## Restart mode (stateful V4L2 decoders)
+
+On the phone the stateful V4L2 hardware decoders (`v4l2h264dec`, `v4l2h265dec`; Qualcomm venus)
+are about 3× cheaper than software decoding, but they deadlock if the pipeline goes to PAUSED
+mid-playback or if a flushing seek happens mid-playback. Starting a pipeline up to PLAYING
+works, a flush seek right after it reaches PAUSED at the start works, and going to NULL from
+PLAYING works.
+
+So after a pipeline's first `ASYNC_DONE`, the player walks playbin's elements and checks each
+element's factory name: if one starts with `v4l2` and ends with `dec`, this playback runs in
+restart mode. Otherwise pause, play and seek stay ordinary (`PAUSED`/`PLAYING`, and flush +
+key-unit seeks).
+
+In restart mode the pipeline is never paused or sought while playing; it is restarted instead:
+
+- **Pause**: the position is queried and waylandsink's `last-sample` (it is created with
+  `enable-last-sample`) is converted to `BGRx` with the video's own size (longer side capped at
+  1920) and painted on the video subsurface as a still. Then the pipeline is set to NULL and the
+  player reports `paused` with the remembered position.
+- **Play while paused**: the pipeline is set to PAUSED; on the next `ASYNC_DONE` it seeks to the
+  remembered position (flush + key-unit + snap-before), and on the `ASYNC_DONE` after that seek
+  it goes to PLAYING, re-applies waylandsink's rotation and clears the still.
+- **Seek while playing**: the same restart, with the still (so the screen keeps the old frame
+  instead of going black) at the new position.
+- **Seek while paused**: only the remembered position changes; the still stays until play.
+
+A small state machine (IDLE, PREROLL, SEEKING) follows the async-done messages so ordinary
+async-dones are not mistaken for restart steps, and a seek arriving during a restart updates the
+target (and is issued again if the restart had already sought).
+
 ## Build
 
 Needs the development files for `wayland-client`, `cairo`, `wayland-protocols` and GStreamer's

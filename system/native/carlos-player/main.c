@@ -453,17 +453,6 @@ int main(int argc, char **argv) {
   }
 
   gst_init(NULL, NULL);
-  /* Until the restart mode for pausing and seeking exists, the stateful V4L2 hardware decoders stay
-   * out: on the Redmi Note 9 Pro (Qualcomm venus) they deadlock on a pause or a mid-play seek. */
-  {
-    const char *hardware[] = {"v4l2h264dec", "v4l2h265dec", "v4l2vp9dec", "v4l2vp8dec"};
-    for (size_t i = 0; i < sizeof hardware / sizeof hardware[0]; i++) {
-      GstPluginFeature *feature = gst_registry_lookup_feature(gst_registry_get(), hardware[i]);
-      if (!feature) continue;
-      gst_plugin_feature_set_rank(feature, GST_RANK_NONE);
-      gst_object_unref(feature);
-    }
-  }
 
   const char *basename = strrchr(argv[1], '/');
   basename = basename ? basename + 1 : argv[1];
