@@ -26,8 +26,11 @@ for formats the browser cannot play.
   starting the player on the original file, or `{ mode: "missing" }` when the player binary is
   not there. The hash must be a video the library holds and the app is granted.
 - **The player**: `carlos-player` (`system/native/carlos-player/`) is a fullscreen Wayland
-  window playing `FILE` through GStreamer's `playbin` to `waylandsink`, so GStreamer picks the
-  phone's hardware decoder. Its cairo controls sit on a transparent subsurface: the file name
+  window playing `FILE` through GStreamer's `playbin`, so GStreamer picks the machine's hardware
+  decoder. A hardware decoder's frames go to `waylandsink` as they are; a software decoder's (a
+  phone or PC without one for the codec, as the Galaxy S21 in mainline Linux) go to `glimagesink`,
+  which converts them on the GPU, unless OpenGL itself runs on the CPU (its README, Drawing). Its
+  cairo controls sit on a transparent subsurface: the file name
   and Back at the top, play/pause or a buffering spinner in the middle, Replay at the end, and
   the seek bar with elapsed and remaining time at the bottom. Controls show at start and hide
   three seconds after the last touch while playing; a tap shows them, a double-tap on the left

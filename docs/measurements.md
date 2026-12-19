@@ -837,3 +837,29 @@ the same runs, two of them (the page's H.264 read 6% CPU in a third and is left 
 
 The native player is now the cheapest way to watch either codec on this phone, about a third of the
 page's CPU, and for HEVC half its energy on a first watch, with no copy on disk.
+
+## The native player on a software decoder (2026-12-19)
+
+A phone or PC without a hardware decoder for the codec (the Galaxy S21's Exynos 2100 has none in
+mainline Linux) decodes in software, and `waylandsink` can only pass such frames as shared memory:
+converted to RGB and copied by the CPU, uploaded by the compositor, every frame. `carlos-player` now
+draws those with `glimagesink`, which uploads the frame and converts it on the GPU. The Redmi Note 9
+Pro with its hardware decoder turned off (`GST_PLUGIN_FEATURE_RANK=v4l2h265dec:NONE`), a 12 s clip
+at 30 fps, frames from the sinks' own counts, CPU from `/proc/stat` over the run:
+
+| Software decoding | `waylandsink` | `glimagesink` |
+|---|---|---|
+| HEVC 1080p | 359 of 360 drawn, 25% CPU | 359 of 360 drawn, 24% CPU |
+| HEVC 4K | 342 of 360 drawn, 61 to 62% CPU | 360 of 360 drawn, 31 to 32% CPU |
+
+On the Galaxy S21 (Mali-G78, Panfrost), a contributor's 15 s 4K HEVC: 149 of 450 frames through
+`waylandsink`, 450 of 450 through `glimagesink`. In a virtual machine whose OpenGL is Mesa's llvmpipe
+(on the CPU), `glimagesink` drew 2 to 3 frames of 360 against `waylandsink`'s 213, so the player keeps
+`waylandsink` there. Choosing costs a probe of the file's decoder before playing: the first frame
+of a 1080p HEVC on the hardware decoder came after 0.62 s with 0.6.10's player and 0.67 s with this
+one (three runs each); on the software decoder with `glimagesink`, 1.0 s.
+
+The same work found the player freezing about one run in twenty on the Redmi (a 541 MB core dump of
+one, read with gdb: the main loop read the Wayland connection on GLib's stale readiness and waited
+for a GStreamer thread's next read). After the fix, none in 72 runs of pause, seek while paused,
+play and seek while playing, across the hardware decoder, `waylandsink` and `glimagesink`.
