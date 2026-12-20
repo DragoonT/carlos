@@ -4,6 +4,7 @@ import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import links from "../src/controllers/links.js";
+import lock from "../src/controllers/lock.js";
 import windows from "../src/controllers/windows.js";
 
 /** @import { HostLink } from "../src/lib/links.js" */
@@ -264,7 +265,9 @@ describe("the paired computer's links", () => {
     assert.deepEqual(labels, ["Open", "Mark read", "Archive", "Remove"]);
     assert.equal(app.querySelector(".links-back"), null);
     assert.equal(app.querySelector(".links-detail .links-actions"), null);
-    assert.equal(links.back(), true);
+    lock.unlock();
+    await until(() => !lock.locked.value);
+    windows.back();
     await until(() => links.selectedId.value === null);
   });
 
