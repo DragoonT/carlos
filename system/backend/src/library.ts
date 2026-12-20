@@ -785,7 +785,7 @@ export class Library {
     data["mimeType"] = entry.mime;
     data["kind"] = entry.kind;
     data["size"] = entry.size;
-    data["title"] = title.trim().length > 0 ? title : stem(name);
+    data["title"] = title.trim().length > 0 ? title : stem(basename(name));
     data["tags"] = tags;
     if (typeof data["createdAt"] !== "string") data["createdAt"] = now;
     data["updatedAt"] = now;
@@ -1622,13 +1622,15 @@ export class Library {
 
   private nameOf(entry: Entry): string {
     const first = entry.paths[0];
-    return first === undefined ? entry.hash : basename(first);
+    if (first === undefined) return entry.hash;
+    if (first.startsWith("Pictures/")) return first.slice("Pictures/".length);
+    return basename(first);
   }
 
   private titleOf(entry: Entry, side: Markdown): string {
     const value = side.frontmatter["title"];
     if (typeof value === "string" && value.trim().length > 0) return value;
-    return stem(this.nameOf(entry));
+    return stem(basename(this.nameOf(entry)));
   }
 
   private toItem(hash: string, entry: Entry, side: Markdown, tags: string[]): LibraryItem {

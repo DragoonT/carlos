@@ -11,10 +11,8 @@ describe("the session's key file", () => {
   it("reads the session's own keys", () => {
     assert.deepEqual(keyLines("volume\n"), [{ kind: "volume" }]);
     assert.deepEqual(keyLines("screen-off\n"), [{ kind: "screen-off" }]);
-    assert.deepEqual(keyLines("screenshot-prepare\n"), [{ kind: "screenshot-prepare" }]);
-    assert.deepEqual(keyLines("screenshot /home/me/Pictures/Screenshot 2026-01-02 03-04-05.png\n"), [
-      { kind: "screenshot", path: "/home/me/Pictures/Screenshot 2026-01-02 03-04-05.png" },
-    ]);
+    assert.deepEqual(keyLines("screenshot-take\n"), [{ kind: "screenshot-take" }]);
+    assert.deepEqual(keyLines("screenshot-take 100,200 300x400\n"), [{ kind: "screenshot-take", region: "100,200 300x400" }]);
   });
 
   it("reads several lines together, keeping their order", () => {

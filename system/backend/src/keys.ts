@@ -6,8 +6,7 @@
 export type KeyEvent =
   | { kind: "volume" }
   | { kind: "screen-off" }
-  | { kind: "screenshot-prepare" }
-  | { kind: "screenshot"; path: string }
+  | { kind: "screenshot-take"; region?: string }
   | { kind: "shortcut"; name: string };
 
 // What the sway bindings in platforms/phone/session.sh name; a line with another name is dropped, so an older
@@ -53,10 +52,10 @@ export const keyLines = (text: string): KeyEvent[] => {
     }
     else if (line === "volume") events.push({ kind: "volume" });
     else if (line === "screen-off") events.push({ kind: "screen-off" });
-    else if (line === "screenshot-prepare") events.push({ kind: "screenshot-prepare" });
-    else if (line.startsWith("screenshot ")) {
-      const path = line.slice("screenshot ".length).trim();
-      if (path !== "") events.push({ kind: "screenshot", path });
+    else if (line === "screenshot-take") events.push({ kind: "screenshot-take" });
+    else if (line.startsWith("screenshot-take ")) {
+      const region = line.slice("screenshot-take ".length).trim();
+      if (region !== "") events.push({ kind: "screenshot-take", region });
     }
   }
   return events;

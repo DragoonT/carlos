@@ -1,8 +1,8 @@
 /**
  * @file The capture service without a screen: a fake runner takes the screenshot, a fake spawn is
- * the recorder, and a fixed clock names the files. It tests the file names, one recording at a
- * time, SIGINT and the wait for the file, a recorder that ends by itself, the suspend hold, the
- * library told, and machines without the tools.
+ * the recorder, and a fixed clock names the files. It tests the file names, the keys' screenshot
+ * and its region, one recording at a time, SIGINT and the wait for the file, a recorder that ends
+ * by itself, the suspend hold, the library told, and machines without the tools.
  */
 import assert from "node:assert/strict";
 import type { ChildProcess } from "node:child_process";
@@ -97,6 +97,63 @@ describe("capture", () => {
         assert.equal(args.length, 1);
         assert.ok(args[0]?.endsWith("Pictures/Screenshots/Screenshot 2026-12-14 10.44.02.png"));
         assert.deepEqual(changed, [shot.path]);
+      },
+    );
+  });
+
+  it("takes the keys' screenshot into Pictures/Screenshots and tells the library", async () => {
+    const calls: Array<{ name: string; args: string[] }> = [];
+    await withCapture(
+      {
+        runner: async (name, argv) => {
+          calls.push({ name, args: argv });
+          return new RunResult(0, "", "", false);
+        },
+      },
+      async (capture, { changed }) => {
+        const shot = await capture.keyScreenshot();
+        assert.equal(shot.path, "Pictures/Screenshots/Screenshot 2026-12-14 10.44.02.png");
+        assert.equal(calls[0]?.name, "grim");
+        assert.equal(calls[0]?.args.length, 1);
+        assert.ok(calls[0]?.args[0]?.endsWith("Pictures/Screenshots/Screenshot 2026-12-14 10.44.02.png"));
+        assert.deepEqual(changed, [shot.path]);
+      },
+    );
+  });
+
+  it("passes a checked region to grim with -g", async () => {
+    let args: string[] = [];
+    await withCapture(
+      {
+        runner: async (_name, argv) => {
+          args = argv;
+          return new RunResult(0, "", "", false);
+        },
+      },
+      async (capture) => {
+        const shot = await capture.keyScreenshot("100,200 300x400");
+        assert.equal(shot.path, "Pictures/Screenshots/Screenshot 2026-12-14 10.44.02.png");
+        assert.deepEqual(args.slice(0, 2), ["-g", "100,200 300x400"]);
+        assert.equal(args.length, 3);
+        assert.ok(args[2]?.endsWith("Screenshots/Screenshot 2026-12-14 10.44.02.png"));
+      },
+    );
+  });
+
+  it("refuses a region that is not X,Y WxH before running grim", async () => {
+    let ran = false;
+    await withCapture(
+      {
+        runner: async () => {
+          ran = true;
+          return new RunResult(0, "", "", false);
+        },
+      },
+      async (capture) => {
+        for (const region of ["", "100,200", "100, 200 30x40", "-1,2 3x4", "1,2 3x4; rm", "1,2 3x", "a,b cxd"]) {
+          await assert.rejects(capture.keyScreenshot(region), /region/, region);
+        }
+        assert.equal(ran, false);
       },
     );
   });

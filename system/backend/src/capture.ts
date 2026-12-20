@@ -210,21 +210,38 @@ export class Capture {
     void this.library.noteChanged([path]).catch(() => undefined);
   }
 
-  /** Take a PNG with grim, into Pictures/Screenshots unless the caller names its file. */
-  async screenshot(input: unknown): Promise<CaptureResult> {
+  /** Take a PNG with grim into a path already checked under the home, with an optional screen region. */
+  private async takeScreenshot(path: string, region?: string): Promise<CaptureResult> {
     const tool = this.screenshotTool;
     if (tool === null) throw new Error("no screenshot tool is installed");
-    const record = recordOf(input) ?? {};
-    const path = this.outputOf(record["output"], "Pictures/Screenshots/Screenshot " + stamp(this.clock()) + ".png");
     const absolute = join(this.home, path);
     mkdirSync(dirname(absolute), { recursive: true });
-    const result = await this.runner(tool, [absolute], { timeoutMs: 15000 });
+    const args = region === undefined ? [absolute] : ["-g", region, absolute];
+    const result = await this.runner(tool, args, { timeoutMs: 15000 });
     if (result.code !== 0) {
       const why = result.stderr.trim();
       throw new Error("the screenshot failed" + (why.length > 0 ? ": " + why : ""));
     }
     this.changed(path);
     return { path };
+  }
+
+  /** Take a PNG with grim, into Pictures/Screenshots unless the caller names its file. */
+  async screenshot(input: unknown): Promise<CaptureResult> {
+    const record = recordOf(input) ?? {};
+    const path = this.outputOf(record["output"], "Pictures/Screenshots/Screenshot " + stamp(this.clock()) + ".png");
+    return this.takeScreenshot(path);
+  }
+
+  /**
+   * Take a screenshot for the session's keys, into Pictures/Screenshots like an app's, with an
+   * optional slurp region "X,Y WxH" passed to grim's -g. The region is refused unless it is only
+   * digits, a comma, a space and an x.
+   */
+  async keyScreenshot(region?: string): Promise<CaptureResult> {
+    if (region !== undefined && !/^\d+,\d+ \d+x\d+$/.test(region)) throw new Error("invalid screenshot region");
+    const path = "Pictures/Screenshots/Screenshot " + stamp(this.clock()) + ".png";
+    return this.takeScreenshot(path, region);
   }
 
   /** Start the one recording; a second fails while one runs. */

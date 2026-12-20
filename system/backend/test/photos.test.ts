@@ -137,6 +137,55 @@ describe("photos", () => {
     });
   });
 
+  it("lists one level of subfolders by the path relative to Pictures, skipping hidden and deeper ones", async () => {
+    await withHome(async (home, photos) => {
+      const folder = join(home, "Pictures");
+      mkdirSync(join(folder, "Screenshots", "deep"), { recursive: true });
+      mkdirSync(join(folder, ".hidden"), { recursive: true });
+      writeFileSync(join(folder, "Screenshots", "Screenshot 2026-12-14 10.44.02.png"), makePng(10, 20));
+      writeFileSync(join(folder, "Screenshots", "deep", "nested.png"), makePng(30, 40));
+      writeFileSync(join(folder, ".hidden", "secret.png"), makePng(50, 60));
+      writeFileSync(join(folder, ".hidden.png"), makePng(70, 80));
+      writeFileSync(join(folder, "top.png"), makePng(90, 100));
+      const list = await photos.index();
+      assert.deepEqual(list.map((photo) => photo.name).sort(), ["Screenshots/Screenshot 2026-12-14 10.44.02.png", "top.png"]);
+      const shot = list.find((photo) => photo.name === "Screenshots/Screenshot 2026-12-14 10.44.02.png");
+      assert.equal(shot?.width, 10);
+      assert.equal(shot?.height, 20);
+    });
+  });
+
+  it("views, thumbnails and deletes a picture in a subfolder by its path relative to Pictures", async () => {
+    let ran = 0;
+    const run: Runner = async (_command, args) => {
+      ran += 1;
+      const output = [...args].reverse().find((arg) => arg.startsWith("location=") && arg.endsWith(".jpg\""));
+      if (output !== undefined) writeFileSync(output.slice("location=\"".length, -1), makeJpeg(8, 8));
+      return new RunResult(0, "", "", false);
+    };
+    await withHome(
+      async (home, photos) => {
+        const folder = join(home, "Pictures", "Screenshots");
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, "shot.png"), makePng(64, 48));
+        const name = "Screenshots/shot.png";
+        assert.deepEqual((await photos.index()).map((photo) => photo.name), [name]);
+        const thumbs = await photos.photoThumbs([name]);
+        assert.equal(thumbs[0]?.name, name);
+        assert.match(thumbs[0]?.data ?? "", /^data:image\/jpeg;base64,/);
+        assert.match(await photos.photoView("Screenshots/shot.png"), /^data:image\/jpeg;base64,/);
+        assert.ok(ran >= 2);
+        const left = await photos.deletePhoto("Screenshots/shot.png");
+        assert.deepEqual(left, []);
+        assert.equal(existsSync(join(folder, "shot.png")), false);
+        assert.equal(existsSync(join(home, ".local/share/Trash/files/shot.png")), true);
+        const info = readFileSync(join(home, ".local/share/Trash/info/shot.png.trashinfo"), "utf8");
+        assert.ok(info.includes("Path=" + encodeURI(join(folder, "shot.png"))));
+      },
+      (home) => new Photos(home, { run }),
+    );
+  });
+
   it("lists a HEIC picture, converts it once through Playable, and makes its thumbnail and view from the JPEG", async () => {
     const calls: string[][] = [];
     let heifCalls = 0;
@@ -222,15 +271,36 @@ describe("photos", () => {
     });
   });
 
-  it("refuses names that are not plain files in Pictures", async () => {
+  it("refuses names that leave Pictures or have an empty or hidden segment", async () => {
     await withHome(async (home, photos) => {
       const folder = join(home, "Pictures");
-      mkdirSync(folder);
+      mkdirSync(join(folder, "Screenshots"), { recursive: true });
       writeFileSync(join(folder, "good.jpg"), makeJpeg(4, 4));
+      writeFileSync(join(folder, "Screenshots", "inside.jpg"), makeJpeg(4, 4));
+      writeFileSync(join(folder, ".hidden.jpg"), makeJpeg(4, 4));
       writeFileSync(join(home, "x.jpg"), makeJpeg(4, 4));
-      for (const name of ["../x.jpg", "a/b.jpg", ".hidden.jpg", "missing.jpg", "x.jpg ! filesink", "x\"y.jpg", "x\\y.jpg", "x\ny.jpg"]) {
-        assert.throws(() => photos.deletePhoto(name), /photo/);
+      for (const name of [
+        "",
+        "../x.jpg",
+        "Screenshots/../../x.jpg",
+        "/home/x.jpg",
+        "/Pictures/good.jpg",
+        "Screenshots//inside.jpg",
+        "Screenshots/",
+        "Screenshots/./inside.jpg",
+        "Screenshots/../good.jpg",
+        ".hidden.jpg",
+        "Screenshots/.hidden.jpg",
+        "x.jpg ! filesink",
+        "x\"y.jpg",
+        "x\\y.jpg",
+        "x\ny.jpg",
+      ]) {
+        assert.throws(() => photos.deletePhoto(name), /invalid photo name/, name);
+        await assert.rejects(photos.photoView(name), /invalid photo name/, name);
+        await assert.rejects(photos.photoThumbs([name]), /invalid photo name/, name);
       }
+      assert.throws(() => photos.deletePhoto("missing.jpg"), /no such photo/);
       await assert.doesNotReject(() => photos.deletePhoto("good.jpg"));
     });
   });

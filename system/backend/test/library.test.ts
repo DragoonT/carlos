@@ -135,6 +135,21 @@ describe("the library's identity", () => {
     });
   });
 
+  it("names a picture under Pictures by its path relative to Pictures", async () => {
+    await withLibrary(async (home, dir) => {
+      put(home, "Pictures/Screenshots/Screenshot 2026-12-14 10.44.02.png", "a screenshot");
+      put(home, "Pictures/beach.jpg", "a beach photo");
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000 });
+      await library.scan();
+      const byName = new Map();
+      for (const item of library.list({}).items) byName.set(item.name, item);
+      assert.ok(byName.has("Screenshots/Screenshot 2026-12-14 10.44.02.png"));
+      assert.ok(byName.has("beach.jpg"));
+      const nested = byName.get("Screenshots/Screenshot 2026-12-14 10.44.02.png");
+      assert.equal(nested?.title, "Screenshot 2026-12-14 10.44.02");
+    });
+  });
+
   it("holds one item for the same content at two paths", async () => {
     await withLibrary(async (home, dir) => {
       put(home, "Pictures/a.jpg", "same bytes");

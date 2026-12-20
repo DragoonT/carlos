@@ -1,23 +1,26 @@
 /**
  * @file The photos the camera takes and the ones already in Pictures: a JPEG becomes a file in
  * the home's Pictures folder, under its own name, and the page gets them back as small JPEG data
- * URLs (an Isolated Web App cannot load a file). An iPhone's HEIC/HEIF picture is decoded to a JPEG
- * by the shared `Playable` copies; its thumbnail and view are made from that JPEG. Nothing here
- * reaches outside the folder, and an existing photo is never overwritten. Deleted photos go to the
- * freedesktop Trash.
+ * URLs (an Isolated Web App cannot load a file). Pictures and one level of its subfolders (where
+ * screenshots live) are indexed, each photo named by its path relative to Pictures; hidden files
+ * and folders are skipped and the walk stops there so a deep tree cannot hold up a scan. An
+ * iPhone's HEIC/HEIF picture is decoded to a JPEG by the shared `Playable` copies; its thumbnail
+ * and view are made from that JPEG. Nothing here reaches outside the folder, and an existing
+ * photo is never overwritten. Deleted photos go to the freedesktop Trash.
  */
 import {
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import type { Stats } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import type { PhotoEntry, PhotoThumb } from "../contract.ts";
 import { recordOf } from "../host/check.ts";
 import photoModel from "@carlos/models/photo.ts";
@@ -28,6 +31,9 @@ import { hashFile } from "./hash.ts";
 import type { Playable } from "./playable.ts";
 
 const MAX_BYTES = 30 * 1024 * 1024;
+
+/** How many folder levels under Pictures are indexed: Pictures itself and its direct subfolders. */
+const MAX_PHOTO_DEPTH = 1;
 
 const pad = (value: number): string => String(value).padStart(2, "0");
 
@@ -305,18 +311,34 @@ export class Photos {
     return "Pictures/" + name;
   }
 
-  /** Pictures as they are on disk, newest first (no camera labels). */
+  /** Pictures and its direct subfolders as they are on disk, newest first (no camera labels). */
   private async read(): Promise<PhotoEntry[]> {
     const folder = join(this.home, "Pictures");
-    let names: string[];
+    let root: string;
     try {
-      names = readdirSync(folder);
+      root = realpathSync(folder);
     } catch {
       return [];
     }
     const entries: PhotoEntry[] = [];
+    await this.readFolder(folder, root, "", 0, entries);
+    entries.sort((a, b) => {
+      if (a.takenAt !== b.takenAt) return b.takenAt - a.takenAt;
+      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+    });
+    return entries;
+  }
+
+  private async readFolder(folder: string, root: string, prefix: string, depth: number, entries: PhotoEntry[]): Promise<void> {
+    let names: string[];
+    try {
+      names = readdirSync(folder);
+    } catch {
+      return;
+    }
+    names.sort();
     for (const name of names) {
-      if (!isPhoto(name)) continue;
+      if (name.startsWith(".")) continue;
       const path = join(folder, name);
       let info: Stats;
       try {
@@ -324,7 +346,27 @@ export class Photos {
       } catch {
         continue;
       }
-      if (!info.isFile()) continue;
+      if (info.isDirectory()) {
+        if (depth >= MAX_PHOTO_DEPTH) continue;
+        let real: string;
+        try {
+          real = realpathSync(path);
+        } catch {
+          continue;
+        }
+        if (!real.startsWith(root + sep)) continue;
+        await this.readFolder(path, root, prefix + name + "/", depth + 1, entries);
+        continue;
+      }
+      if (!info.isFile() || !isPhoto(name)) continue;
+      let real: string;
+      try {
+        real = realpathSync(path);
+      } catch {
+        continue;
+      }
+      if (!real.startsWith(root + sep)) continue;
+      const relative = prefix + name;
       let size: Size | null = null;
       if (isHeic(name)) {
         const copy = await this.copyOf(name, path);
@@ -344,7 +386,7 @@ export class Photos {
         }
       }
       entries.push({
-        name,
+        name: relative,
         takenAt: takenAt(name, info.mtimeMs),
         width: size !== null ? size.width : 0,
         height: size !== null ? size.height : 0,
@@ -352,11 +394,6 @@ export class Photos {
         bytes: info.size,
       });
     }
-    entries.sort((a, b) => {
-      if (a.takenAt !== b.takenAt) return b.takenAt - a.takenAt;
-      return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
-    });
-    return entries;
   }
 
   /** The converted JPEG for a HEIC/HEIF picture through the shared copies, or null when it cannot be made. */
@@ -413,7 +450,7 @@ export class Photos {
     const infoDir = join(this.home, ".local/share/Trash/info");
     mkdirSync(files, { recursive: true });
     mkdirSync(infoDir, { recursive: true });
-    const target = this.freeName(files, name);
+    const target = this.freeName(files, basename(name));
     renameSync(path, join(files, target));
     const entry =
       "[Trash Info]\nPath=" +
@@ -452,18 +489,21 @@ export class Photos {
   }
 
   private dropCache(name: string): void {
+    const parent = dirname(name);
+    const base = basename(name);
     for (const longSide of [256, 1600]) {
       const folder = join(this.home, ".cache/carlos/thumbs", String(longSide));
+      const dir = parent === "." ? folder : join(folder, parent);
       let names: string[];
       try {
-        names = readdirSync(folder);
+        names = readdirSync(dir);
       } catch {
         continue;
       }
       for (const cached of names) {
-        if (!cached.startsWith(name + "-")) continue;
+        if (!cached.startsWith(base + "-")) continue;
         try {
-          rmSync(join(folder, cached), { force: true });
+          rmSync(join(dir, cached), { force: true });
         } catch {
           // Another one may have gone already.
         }
@@ -482,18 +522,32 @@ export class Photos {
   }
 
   private check(name: string): string {
-    // gst-launch reads its arguments as one pipeline description: a name with a quote, a
-    // backslash, a "!" or a control character could change the pipeline, so it is refused.
-    if (name.length === 0 || name.startsWith(".") || /[/\\"!\u0000-\u001f]/.test(name)) {
+    // A name is a path relative to Pictures: no absolute path, no `..`, no empty or hidden
+    // segment. gst-launch reads its arguments as one pipeline description, so a quote, a
+    // backslash, a "!" or a control character in a segment could change the pipeline and is
+    // refused too.
+    if (typeof name !== "string" || name.length === 0 || name.startsWith("/") || name.includes("\\")) {
       throw new Error("invalid photo name");
     }
-    const path = join(this.home, "Pictures", name);
+    const parts = name.split("/");
+    for (const part of parts) {
+      if (part.length === 0 || part === "." || part === ".." || part.startsWith(".") || /["!\u0000-\u001f]/.test(part)) {
+        throw new Error("invalid photo name");
+      }
+    }
+    const folder = resolve(this.home, "Pictures");
+    const path = join(folder, ...parts);
+    if (!path.startsWith(folder + sep)) throw new Error("invalid photo name");
     let info: Stats;
+    let real: string;
     try {
       info = statSync(path);
+      real = realpathSync(path);
     } catch {
       throw new Error("no such photo");
     }
+    // A link inside Pictures may not lead out of it.
+    if (!real.startsWith(realpathSync(folder) + sep)) throw new Error("invalid photo name");
     if (!info.isFile()) throw new Error("no such photo");
     return path;
   }
