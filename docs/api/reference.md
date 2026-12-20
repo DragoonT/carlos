@@ -144,10 +144,10 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
-| `photos.delete` | 2 | `photos:write` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters, with no `/` and no `..`. | `null`: the photo is deleted from Pictures. |
+| `photos.delete` | 2 | `photos:write` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters: a path relative to Pictures, with no leading `/`, no `\` and no empty, `.` or `..` segment. | `null`: the photo is deleted from Pictures. |
 | `photos.scan` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | Takes no arguments. | `null`: Pictures is scanned into the photos' model. |
-| `photos.thumbs` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One array: 1 to 60 photo names, each 1 to 255 characters, with no `/` and no `..`. | An array of `{ id, data }`: each photo's thumbnail as a JPEG data URL (never logged). |
-| `photos.view` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters, with no `/` and no `..`. | A string: the photo at screen size as a JPEG data URL (never logged). |
+| `photos.thumbs` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One array: 1 to 60 photo names, each 1 to 255 characters: a path relative to Pictures (`Screenshots/…` for one in a subfolder), with no leading `/`, no `\` and no empty, `.` or `..` segment. | An array of `{ id, data }`: each photo's thumbnail as a JPEG data URL (never logged). |
+| `photos.view` | 2 | `photos:read` — Your photos (asked; prompted the first time it is needed) | One string: a photo's name, 1 to 255 characters: a path relative to Pictures, with no leading `/`, no `\` and no empty, `.` or `..` segment. | A string: the photo at screen size as a JPEG data URL (never logged). |
 
 ## media.*
 

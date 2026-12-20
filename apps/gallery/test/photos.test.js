@@ -40,6 +40,11 @@ describe("the route of a photo", () => {
   it("keeps a name that is not well-formed", () => {
     assert.equal(nameFromParam("a%ZZ.jpg"), "a%ZZ.jpg");
   });
+
+  it("keeps a subfolder in the route and decodes it again", () => {
+    assert.equal(photoRoute("Screenshots/Screenshot 2026-12-14 10.44.02.png"), "/photo/Screenshots%2FScreenshot%202026-12-14%2010.44.02.png");
+    assert.equal(nameFromParam("Screenshots%2FScreenshot%202026-12-14%2010.44.02.png"), "Screenshots/Screenshot 2026-12-14 10.44.02.png");
+  });
 });
 
 describe("thumbnail batches", () => {
@@ -132,6 +137,7 @@ describe("a video's poster", () => {
 
   it("asks the library for a Pictures file by its path under the home", () => {
     assert.equal(picturePath("IMG_1.jpg"), "Pictures/IMG_1.jpg");
+    assert.equal(picturePath("Screenshots/Screenshot 2026-12-14 10.44.02.png"), "Pictures/Screenshots/Screenshot 2026-12-14 10.44.02.png");
   });
 });
 

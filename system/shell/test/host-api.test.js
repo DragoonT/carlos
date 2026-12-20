@@ -622,25 +622,33 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("camera.select", [7]), "camera.select takes a camera id of 1 to " + String(MAX_CAMERA_ID) + " characters");
     assert.equal(argumentError("camera.select", []), "camera.select takes a camera id of 1 to " + String(MAX_CAMERA_ID) + " characters");
 
-    const nameError = "takes a photo's name of 1 to " + String(MAX_PHOTO_NAME) + " characters, without / or ..";
+    const nameError = "takes a photo's name of 1 to " + String(MAX_PHOTO_NAME) + " characters relative to Pictures, with no leading / and no empty or .. segment";
+    const namesError = "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters relative to Pictures, with no leading / and no empty or .. segment";
     assert.equal(argumentError("photos.scan", []), null);
     assert.equal(argumentError("photos.view", ["IMG_20260101_120000.jpg"]), null);
+    assert.equal(argumentError("photos.view", ["Screenshots/photo.jpg"]), null);
     assert.equal(argumentError("photos.view", [""]), "photos.view " + nameError);
     assert.equal(argumentError("photos.view", ["x".repeat(MAX_PHOTO_NAME + 1)]), "photos.view " + nameError);
     assert.equal(argumentError("photos.view", ["../secret.jpg"]), "photos.view " + nameError);
-    assert.equal(argumentError("photos.view", ["folder/photo.jpg"]), "photos.view " + nameError);
+    assert.equal(argumentError("photos.view", ["/Pictures/photo.jpg"]), "photos.view " + nameError);
+    assert.equal(argumentError("photos.view", ["Screenshots//photo.jpg"]), "photos.view " + nameError);
+    assert.equal(argumentError("photos.view", ["Screenshots/photo.jpg/"]), "photos.view " + nameError);
+    assert.equal(argumentError("photos.view", ["Screenshots/./photo.jpg"]), "photos.view " + nameError);
+    assert.equal(argumentError("photos.view", ["Screenshots\\photo.jpg"]), "photos.view " + nameError);
     assert.equal(argumentError("photos.view", [7]), "photos.view " + nameError);
     assert.equal(argumentError("photos.delete", ["photo.jpg"]), null);
+    assert.equal(argumentError("photos.delete", ["Screenshots/photo.jpg"]), null);
     assert.equal(argumentError("photos.delete", ["a/../b.jpg"]), "photos.delete " + nameError);
     assert.equal(argumentError("photos.delete", [7]), "photos.delete " + nameError);
 
     assert.equal(argumentError("photos.thumbs", [["a.jpg", "b.jpg"]]), null);
+    assert.equal(argumentError("photos.thumbs", [["Screenshots/b.jpg"]]), null);
     assert.equal(argumentError("photos.thumbs", [["x".repeat(MAX_PHOTO_NAME)]]), null);
-    assert.equal(argumentError("photos.thumbs", [[]]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
-    assert.equal(argumentError("photos.thumbs", [["a.jpg", "../b.jpg"]]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
-    assert.equal(argumentError("photos.thumbs", [["folder/b.jpg"]]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
-    assert.equal(argumentError("photos.thumbs", [Array.from({ length: MAX_PHOTO_NAMES + 1 }, (_, i) => i + ".jpg")]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
-    assert.equal(argumentError("photos.thumbs", ["a.jpg"]), "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..");
+    assert.equal(argumentError("photos.thumbs", [[]]), namesError);
+    assert.equal(argumentError("photos.thumbs", [["a.jpg", "../b.jpg"]]), namesError);
+    assert.equal(argumentError("photos.thumbs", [["/folder/b.jpg"]]), namesError);
+    assert.equal(argumentError("photos.thumbs", [Array.from({ length: MAX_PHOTO_NAMES + 1 }, (_, i) => i + ".jpg")]), namesError);
+    assert.equal(argumentError("photos.thumbs", ["a.jpg"]), namesError);
   });
 
   it("checks a game's save, progress and live tile, and the vibration's effect", () => {

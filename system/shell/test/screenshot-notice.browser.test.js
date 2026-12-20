@@ -40,8 +40,9 @@ describe("a screenshot's notice", () => {
     const shown = () => [notifications.banner.value?.title ?? "", ...notifications.toasts.value.map((item) => item.title)].filter((title) => title.length > 0);
     notifications.notify({ app: "files", title: "A quiet one" });
     assert.deepEqual(shown(), [], "an ordinary notice waits in the list (" + system.size.value + ")");
-    screenshot.taken("/home/user/Pictures/Screenshot 2026-12-14 18-02-58.png");
+    screenshot.taken("Pictures/Screenshots/Screenshot 2026-12-14 18-02-58.png");
     await until(() => shown().includes("Screenshot saved"));
+    assert.equal(notifications.items.value.find((item) => item.title === "Screenshot saved")?.text, "Pictures › Screenshots · Screenshot 2026-12-14 18-02-58.png");
     assert.equal(shown().includes("A quiet one"), false);
     assert.equal(notifications.items.value.some((item) => item.title === "A quiet one"), true, "the quiet one is still listed");
   });

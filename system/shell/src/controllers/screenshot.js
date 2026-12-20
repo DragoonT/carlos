@@ -10,6 +10,7 @@ import { backend } from "../lib/backend/index.js";
 import apps from "./apps.js";
 import notifications from "./notifications.js";
 import volumeHud from "./volume-hud.js";
+import { screenshotName, screenshotPlace } from "../lib/screenshot.js";
 
 /** How long the flash lasts, in milliseconds. */
 export const FLASH_MS = 420;
@@ -38,7 +39,7 @@ class Screenshot extends Controller {
     volumeHud.hide();
   }
 
-  /** @param {string} path the screenshot's file */
+  /** @param {string} path the screenshot's file relative to the home */
   taken(path) {
     this.flash.value = true;
     if (this._timer !== null) clearTimeout(this._timer);
@@ -46,13 +47,13 @@ class Screenshot extends Controller {
       this._timer = null;
       this.flash.value = false;
     }, FLASH_MS);
-    const name = path.split("/").pop() ?? "";
+    const name = screenshotName(path);
     // Shown even with Do not disturb, as it answers the keys just pressed; it opens the picture.
     notifications.notify({
       app: "gallery",
       appName: "Gallery",
       title: "Screenshot saved",
-      text: name.length > 0 ? "Pictures · " + name : "In Pictures",
+      text: screenshotPlace(name),
       onOpen: () => void (name.length > 0 ? apps.open("gallery", "/photo/" + encodeURIComponent(name)) : apps.launch("gallery")),
       answer: true,
     });

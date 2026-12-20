@@ -1818,10 +1818,16 @@ const isSize = (value) =>
 /** @param {unknown} value @returns {boolean} */
 const isSessionId = (value) => typeof value === "string" && SESSION_ID.test(value);
 
-/** Whether a value is a photo's name: 1 to `MAX_PHOTO_NAME` characters, with no `/` and no `..`. */
+/** Whether a value is a photo's name: a path relative to Pictures of 1 to `MAX_PHOTO_NAME` characters, with no leading `/`, no `\` and no empty, `.` or `..` segment. */
 /** @param {unknown} value @returns {boolean} */
 const isPhotoName = (value) =>
-  typeof value === "string" && value.length >= 1 && value.length <= MAX_PHOTO_NAME && !value.includes("/") && !value.includes("..");
+  typeof value === "string" &&
+  value.length >= 1 &&
+  value.length <= MAX_PHOTO_NAME &&
+  !value.startsWith("/") &&
+  !value.includes("\\") &&
+  !value.includes("\u0000") &&
+  value.split("/").every((part) => part.length > 0 && part !== "." && part !== "..");
 
 /** Whether a value is a list of 1 to `MAX_PHOTO_NAMES` photo names. */
 /** @param {unknown} value @returns {boolean} */
@@ -2151,9 +2157,9 @@ export const argumentError = (method, args) => {
     return "error" in read ? read.error : null;
   }
   if (method === "photos.thumbs")
-    return args.length === 1 && isPhotoNames(args[0]) ? null : "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters without / or ..";
+    return args.length === 1 && isPhotoNames(args[0]) ? null : "photos.thumbs takes 1 to " + String(MAX_PHOTO_NAMES) + " photo names, each 1 to " + String(MAX_PHOTO_NAME) + " characters relative to Pictures, with no leading / and no empty or .. segment";
   if (method === "photos.view" || method === "photos.delete")
-    return args.length === 1 && isPhotoName(args[0]) ? null : method + " takes a photo's name of 1 to " + String(MAX_PHOTO_NAME) + " characters, without / or ..";
+    return args.length === 1 && isPhotoName(args[0]) ? null : method + " takes a photo's name of 1 to " + String(MAX_PHOTO_NAME) + " characters relative to Pictures, with no leading / and no empty or .. segment";
   if (method === "files.read") {
     if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0])) return "files.read takes one object";
     const record = /** @type {Record<string, unknown>} */ (args[0]);
