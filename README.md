@@ -34,6 +34,22 @@ This repository was **android2linux** until the project was renamed carlOS: its 
 
 carlOS is experimental: try it in your browser or a virtual machine first, and put it only on a phone you can spare.
 
+### What it runs on
+
+carlOS runs on any 64-bit device that runs [postmarketOS](https://postmarketos.org/), and on 64-bit PCs that run Alpine Linux. Its interface is Chromium under sway (Wayland), so a device needs:
+
+- **A 64-bit processor:** x86_64 or ARM64 (aarch64). Not 32-bit (i686, armv7): Chromium is no longer built for it.
+- **A Linux kernel with a DRM/KMS graphics driver.** An old Android (downstream) kernel without one can run X11 desktops but not Wayland, so not carlOS.
+- **Memory:** about 500 MiB at rest, and 550 to 950 MiB with one to six apps open ([measurements](docs/measurements.md)). 2 GB is comfortable.
+
+| | |
+|---|---|
+| **Runs** | The Xiaomi Redmi Note 9 Pro Max, the Samsung Galaxy S21, an Intel laptop (11th-generation Core, Iris Xe graphics), and x86_64 virtual machines (QEMU, virt-manager) |
+| **Should run, not yet tried** | Other 64-bit phones and tablets; other x86_64 laptops and desktops; Chromebooks that boot Linux (an x86_64 one with UEFI firmware such as MrChromebox's, or an ARM64 one); Apple Silicon Macs in UTM, once its images are out |
+| **Won't run** | 32-bit PCs, phones and tablets, and devices with only a downstream kernel |
+
+Tried it on something else? Tell us on [Discord](https://trycarlos.dev/discord), working or not.
+
 **In your browser.** [trycarlos.dev](https://trycarlos.dev) runs carlOS in a phone on the page, and [os.trycarlos.dev](https://os.trycarlos.dev) runs it on its own, on demo data in the tab.
 
 **In a virtual machine (a PC).** carlOS's desktop image runs Alpine Linux, the system a PC installs; the phone image runs the postmarketOS system a phone gets. Both come from the same published packages. Download an image from the [latest release](https://github.com/trycarlos/carlos/releases/latest): `carlos-VERSION-x86_64.qcow2` is the desktop, `carlos-VERSION-x86_64-phone.qcow2` a phone's screen. In virt-manager:
