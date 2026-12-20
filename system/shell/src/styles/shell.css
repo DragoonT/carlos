@@ -84,6 +84,13 @@ body {
   outline-offset: 2px;
 }
 
+/* The taskbar's search field outlines itself whole when focused (packages/carlos-ui/taskbar); its
+   rule for the input inside sits in the components layer, which the ring above beats, so the input
+   would draw a second, smaller ring within the field's. */
+:where(html) carlos-taskbar .search input:focus-visible {
+  outline: none;
+}
+
 :where(html) svg {
   width: 18px;
   height: 18px;
