@@ -24,7 +24,7 @@ export default {
     markUnread: "Mark unread",
     archive: "Archive",
     unarchive: "Unarchive",
-    back: "Back to links",
+    remove: "Remove",
   },
   detail: {
     url: "URL",
@@ -65,5 +65,7 @@ export default {
     noteLabel: "Note",
     cancel: "Cancel",
     add: "Add",
+    removeTitle: "Remove “{title}”?",
+    removeCaption: "Remove takes the link away from every device. Archive keeps it.",
   },
 };

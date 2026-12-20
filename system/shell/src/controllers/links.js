@@ -29,7 +29,7 @@ import windows from "./windows.js";
 
 /** @typedef {{ id: string, url?: string, title?: string, tags?: string[], list?: string, state?: HostLink["state"], addNote?: string, editNote?: { id: string, text: string }, removeNote?: string }} HostLinkUpdate */
 /** @typedef {{ url: string, title?: string, note?: string, tags?: string[], list?: string }} HostLinkAdd */
-/** @typedef {{ links: () => Promise<HostLink[]>, add: (change: HostLinkAdd) => Promise<HostLink>, update: (change: HostLinkUpdate) => Promise<HostLink>, cover: (id: string) => Promise<{ type: string, data: Uint8Array } | null>, close: () => Promise<void> }} LinksClient */
+/** @typedef {{ links: () => Promise<HostLink[]>, add: (change: HostLinkAdd) => Promise<HostLink>, update: (change: HostLinkUpdate) => Promise<HostLink>, remove: (id: string) => Promise<void>, cover: (id: string) => Promise<{ type: string, data: Uint8Array } | null>, close: () => Promise<void> }} LinksClient */
 /** @typedef {(options: PairedSessionOptions) => LinksClient} LinksClientFactory */
 /** @typedef {{ links: HostLink[], syncedAt: number }} LinkCache */
 /** @typedef {Record<string, Blob>} CoverCache */
@@ -105,6 +105,8 @@ class Links extends Controller {
   sheet = signal(/** @type {AddSheet | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   sheetError = signal("");
+  /** The link whose removal is waiting for confirmation. @type {import("@lightstart/light/signals").Signal<string | null>} */
+  removeId = signal(/** @type {string | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   noteDraft = signal("");
   /** @type {import("@lightstart/light/signals").Signal<{ id: string, text: string } | null>} */
@@ -209,6 +211,7 @@ class Links extends Controller {
     this.showArchived.value = false;
     this.sheet.value = null;
     this.sheetError.value = "";
+    this.removeId.value = null;
     this.noteDraft.value = "";
     this.editingNote.value = null;
     this._revokeCovers();
@@ -467,6 +470,61 @@ class Links extends Controller {
     await this.refresh();
   }
 
+  /** @param {string} id */
+  openRemove(id) {
+    const link = this.links.value.find((entry) => entry.id === id);
+    if (link === undefined) return;
+    this.removeId.value = id;
+  }
+
+  closeRemove() {
+    this.removeId.value = null;
+  }
+
+  /** @param {string} id @returns {Promise<void>} */
+  async _forgetLink(id) {
+    const links = this.links.value.filter((link) => link.id !== id);
+    this.links.value = links;
+    const url = this._coverUrls.get(id);
+    if (url !== undefined) URL.revokeObjectURL(url);
+    this._coverUrls.delete(id);
+    this._coverBlobs.delete(id);
+    this._coverRequested.delete(id);
+    this._publishCovers();
+    if (this.selectedId.value === id) this.clearSelection();
+    await this._writeCache({ links, syncedAt: this.syncedAt.value });
+    await this._writeCovers();
+  }
+
+  /** @returns {Promise<void>} */
+  async confirmRemove() {
+    const id = this.removeId.value;
+    if (id === null) return;
+    const link = this.links.value.find((entry) => entry.id === id);
+    if (link === undefined) {
+      this.closeRemove();
+      return;
+    }
+    const client = this._client;
+    if (client === null || !this.online.value) {
+      this.error.value = unreachable();
+      this.closeRemove();
+      return;
+    }
+    try {
+      await client.remove(id);
+    } catch (error) {
+      await this.refresh();
+      this.error.value = messageOf(error);
+      this.closeRemove();
+      return;
+    }
+    this.closeRemove();
+    this.error.value = "";
+    await this._forgetLink(id);
+    await this.refresh();
+  }
+
   /** @param {string} id @param {HostLink["state"]} state */
   async setState(id, state) {
     const link = this.links.value.find((entry) => entry.id === id);
@@ -612,6 +670,7 @@ class Links extends Controller {
 
   home() {
     this.closeSheet();
+    this.closeRemove();
     this.selectedId.value = null;
     this.noteDraft.value = "";
     this.editingNote.value = null;
@@ -622,6 +681,10 @@ class Links extends Controller {
     if (!this._active) return false;
     if (this.sheet.value !== null) {
       this.closeSheet();
+      return true;
+    }
+    if (this.removeId.value !== null) {
+      this.closeRemove();
       return true;
     }
     if (this.selectedId.value !== null) {

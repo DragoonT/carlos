@@ -217,24 +217,6 @@
   gap: 14px;
   max-width: 760px;
 }
-:where(carlos-app-links, carlos-app-links *).links-back,
-:where(carlos-app-links, carlos-app-links *).links-linkbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  background: none;
-  color: var(--color-primary);
-  font: var(--font-caption);
-}
-:where(carlos-app-links, carlos-app-links *).links-back {
-  align-self: flex-start;
-  min-height: 32px;
-}
-:where(carlos-app-links, carlos-app-links *).links-back lc-icon {
-  width: 16px;
-  height: 16px;
-}
 :where(carlos-app-links, carlos-app-links *).links-detail-cover {
   display: block;
   width: 100%;
@@ -327,6 +309,10 @@
 :where(carlos-app-links, carlos-app-links *).links-btn.primary {
   background: var(--color-primary);
   color: var(--color-on-primary);
+}
+:where(carlos-app-links, carlos-app-links *).links-btn.danger {
+  background: var(--color-crimson);
+  color: var(--carlos-on-colour);
 }
 :where(carlos-app-links, carlos-app-links *).links-btn:disabled,
 :where(carlos-app-links, carlos-app-links *).links-toggle:disabled,

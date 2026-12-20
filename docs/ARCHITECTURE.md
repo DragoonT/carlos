@@ -250,8 +250,8 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
 - **Links and the paired computer.** Links shows the links saved on the paired computer
   (`carlos-app-links`, `controllers/links.js`). The page asks the paired AI host for them over a
   sealed `POST /v2/links` (Noise KK, through the backend's AI relay on the phone or plain `fetch`
-  in a tab), and sends state changes, tags, lists, new links and note edits the same way while the
-  host answers. Covers come from the computer through the same session, one request per saved
+  in a tab), and sends state changes, tags, lists, new links, note edits and removed links the
+  same way while the host answers. Covers come from the computer through the same session, one request per saved
   link that has one, held in the page's `carlos-ai` IndexedDB beside the cached links and shown
   from there when the computer is out of reach; the page never requests a cover from the saved
   site. It fetches when Links opens and every five minutes while it is open, and keeps the last

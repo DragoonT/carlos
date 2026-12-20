@@ -77,6 +77,23 @@ const rows = [
     createdMs: 0,
     updatedMs: 0,
   },
+  {
+    id: "l3",
+    url: "https://www.example.com/gamma",
+    title: "Gamma",
+    description: "A third saved link",
+    image: "",
+    siteName: "Example",
+    hasCover: true,
+    fetchedMs: 0,
+    notes: [],
+    tags: ["work"],
+    list: "Work",
+    state: "read",
+    source: "",
+    createdMs: 0,
+    updatedMs: 0,
+  },
 ];
 
 /** @type {Array<{ op: string, change?: unknown, id?: string }>} */
@@ -142,10 +159,17 @@ const client = {
     found.updatedMs = Date.now();
     return copyLink(found);
   },
+  async remove(id) {
+    calls.push({ op: "remove", id });
+    if (offline) throw new Error("The AI host could not be reached: Failed to fetch");
+    const index = rows.findIndex((row) => row.id === id);
+    if (index < 0) throw new Error("no link " + id);
+    rows.splice(index, 1);
+  },
   async cover(id) {
     calls.push({ op: "cover", id });
     if (offline) throw new Error("The AI host could not be reached: Failed to fetch");
-    return id === "l1" ? { type: "image/png", data: png } : null;
+    return id === "l1" || id === "l3" ? { type: "image/png", data: png } : null;
   },
   async close() {},
 };
@@ -228,6 +252,22 @@ describe("the paired computer's links", () => {
     await until(() => links.tag.value === null);
   });
 
+  it("a link's page has its actions in the top bar and no back button of its own", async () => {
+    const app = await opened().find("carlos-app-links");
+    await opened().settle();
+    const card = [...app.querySelectorAll("button.links-card")].find((entry) => entry.textContent?.includes("Alpha"));
+    assert.ok(card instanceof HTMLButtonElement);
+    card.click();
+    await until(() => links.selectedId.value === "l1");
+    await opened().settle();
+    const labels = [...app.querySelectorAll("carlos-command-bar button")].map((entry) => entry.getAttribute("aria-label"));
+    assert.deepEqual(labels, ["Open", "Mark read", "Archive", "Remove"]);
+    assert.equal(app.querySelector(".links-back"), null);
+    assert.equal(app.querySelector(".links-detail .links-actions"), null);
+    assert.equal(links.back(), true);
+    await until(() => links.selectedId.value === null);
+  });
+
   it("opening a link marks it read", async () => {
     const app = await opened().find("carlos-app-links");
     await opened().settle();
@@ -236,7 +276,7 @@ describe("the paired computer's links", () => {
     card.click();
     await until(() => links.selectedId.value === "l1");
     await opened().settle();
-    const open = [...app.querySelectorAll("button.links-btn")].find((entry) => entry.getAttribute("aria-label") === "Open");
+    const open = [...app.querySelectorAll("carlos-command-bar button")].find((entry) => entry.getAttribute("aria-label") === "Open");
     assert.ok(open instanceof HTMLButtonElement);
     open.click();
     await until(() => calls.some((call) => call.op === "update" && /** @type {import("../src/controllers/links.js").HostLinkUpdate} */ (call.change).id === "l1" && /** @type {import("../src/controllers/links.js").HostLinkUpdate} */ (call.change).state === "read"));
@@ -294,7 +334,7 @@ describe("the paired computer's links", () => {
     card.click();
     await until(() => links.selectedId.value === "l2");
     await opened().settle();
-    const archive = [...app.querySelectorAll("button.links-btn")].find((entry) => entry.getAttribute("aria-label") === "Archive");
+    const archive = [...app.querySelectorAll("carlos-command-bar button")].find((entry) => entry.getAttribute("aria-label") === "Archive");
     assert.ok(archive instanceof HTMLButtonElement);
     archive.click();
     await until(() => calls.some((call) => call.op === "update" && /** @type {import("../src/controllers/links.js").HostLinkUpdate} */ (call.change).id === "l2" && /** @type {import("../src/controllers/links.js").HostLinkUpdate} */ (call.change).state === "archived"));
@@ -342,6 +382,73 @@ describe("the paired computer's links", () => {
     await until(() => links.sheet.value === null);
   });
 
+  it("cancelling a link removal leaves the link", async () => {
+    await until(() => links.online.value);
+    const app = await opened().find("carlos-app-links");
+    await opened().settle();
+    await until(() => Object.keys(links.covers.value).includes("l3"));
+    const card = [...app.querySelectorAll("button.links-card")].find((entry) => entry.textContent?.includes("Gamma"));
+    assert.ok(card instanceof HTMLButtonElement);
+    card.click();
+    await until(() => links.selectedId.value === "l3");
+    await opened().settle();
+    const remove = [...app.querySelectorAll("carlos-command-bar button")].find((entry) => entry.getAttribute("aria-label") === "Remove");
+    assert.ok(remove instanceof HTMLButtonElement);
+    remove.click();
+    await until(() => links.removeId.value === "l3");
+    await opened().settle();
+    const sheet = await opened().find("carlos-sheet");
+    await opened().settle();
+    assert.match(sheet.textContent ?? "", /Remove takes the link away from every device/);
+    assert.match(sheet.textContent ?? "", /Archive keeps it/);
+    const cancel = [...sheet.querySelectorAll("button.links-btn")].find((entry) => entry.getAttribute("aria-label") === "Cancel");
+    assert.ok(cancel instanceof HTMLButtonElement);
+    cancel.click();
+    await until(() => links.removeId.value === null);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(calls.some((call) => call.op === "remove"), false);
+    assert.equal(links.links.value.some((row) => row.id === "l3"), true);
+    assert.equal(links.selectedId.value, "l3");
+  });
+
+  it("removing a link asks, then removes it and its cached cover", async () => {
+    await until(() => links.online.value && links.selectedId.value === "l3");
+    const app = await opened().find("carlos-app-links");
+    await opened().settle();
+    const remove = [...app.querySelectorAll("carlos-command-bar button")].find((entry) => entry.getAttribute("aria-label") === "Remove");
+    assert.ok(remove instanceof HTMLButtonElement);
+    remove.click();
+    await until(() => links.removeId.value === "l3");
+    await opened().settle();
+    const sheet = await opened().find("carlos-sheet");
+    await opened().settle();
+    assert.match(sheet.textContent ?? "", /Remove takes the link away from every device/);
+    const confirm = [...sheet.querySelectorAll("button.links-btn")].find((entry) => entry.getAttribute("aria-label") === "Remove");
+    assert.ok(confirm instanceof HTMLButtonElement);
+    confirm.click();
+    await until(() => calls.some((call) => call.op === "remove" && call.id === "l3"));
+    await until(() => !links.links.value.some((row) => row.id === "l3"));
+    await until(() => links.selectedId.value === null && links.removeId.value === null);
+    await opened().settle();
+    const updated = await opened().find("carlos-app-links");
+    await opened().settle();
+    assert.equal([...updated.querySelectorAll("button.links-card")].some((entry) => entry.textContent?.includes("Gamma")), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(links.covers.value, "l3"), false);
+    let saved = await coverCache.read();
+    const deadline = Date.now() + 2000;
+    while (
+      saved !== null &&
+      typeof saved === "object" &&
+      Object.prototype.hasOwnProperty.call(saved, "l3") &&
+      Date.now() < deadline
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      saved = await coverCache.read();
+    }
+    assert.ok(saved !== null && typeof saved === "object");
+    assert.equal(Object.prototype.hasOwnProperty.call(saved, "l3"), false);
+  });
+
   it("shows cached links and covers offline, read only", async () => {
     offline = true;
     windows.close("links");
@@ -362,20 +469,26 @@ describe("the paired computer's links", () => {
     card.click();
     await until(() => links.selectedId.value === "l1");
     await opened().settle();
-    const mark = [...app.querySelectorAll("button.links-btn")].find((entry) => entry.getAttribute("aria-label") === "Mark unread");
+    const mark = [...app.querySelectorAll("carlos-command-bar button")].find((entry) => entry.getAttribute("aria-label") === "Mark unread");
     assert.ok(mark instanceof HTMLButtonElement);
     assert.equal(mark.disabled, true);
-    const archive = [...app.querySelectorAll("button.links-btn")].find((entry) => entry.getAttribute("aria-label") === "Archive");
+    const archive = [...app.querySelectorAll("carlos-command-bar button")].find((entry) => entry.getAttribute("aria-label") === "Archive");
     assert.ok(archive instanceof HTMLButtonElement);
     assert.equal(archive.disabled, true);
+    const remove = [...app.querySelectorAll("carlos-command-bar button")].find((entry) => entry.getAttribute("aria-label") === "Remove");
+    assert.ok(remove instanceof HTMLButtonElement);
+    assert.equal(remove.disabled, true);
     const noteInput = [...app.querySelectorAll("lc-input input")].find((entry) => entry.getAttribute("aria-label") === "Add a note");
     assert.ok(noteInput instanceof HTMLInputElement);
     assert.equal(noteInput.disabled, true);
     const before = calls.filter((call) => call.op === "update").length;
+    const beforeRemove = calls.filter((call) => call.op === "remove").length;
     mark.click();
     archive.click();
+    remove.click();
     await new Promise((resolve) => setTimeout(resolve, 50));
     assert.equal(calls.filter((call) => call.op === "update").length, before);
+    assert.equal(calls.filter((call) => call.op === "remove").length, beforeRemove);
     offline = false;
   });
 

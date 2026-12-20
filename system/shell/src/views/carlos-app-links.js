@@ -150,13 +150,8 @@ class LinksApp extends View {
     const cover = links.covers.value[link.id];
     const title = link.title.trim().length > 0 ? link.title : link.url;
     const online = links.online.value;
-    const reading = link.state === "unread";
-    const archived = link.state === "archived";
     return html`
       <div class="links-detail">
-        <button type="button" class="links-back" aria-label=${t("links.action.back")} @click=${() => links.clearSelection()}>
-          <lc-icon name="os-left"></lc-icon><span>${t("links.action.back")}</span>
-        </button>
         ${cover !== undefined ? html`<img class="links-detail-cover" src=${cover} alt="" />` : nothing}
         <h1 class="links-detail-title">${title}</h1>
         <div class="links-detail-host">${linkHost(link)}</div>
@@ -173,13 +168,6 @@ class LinksApp extends View {
             @change=${(/** @type {Event} */ event) => void links.setTags(link.id, splitTags(inputValue(event)))}></lc-input>
         </div>
         ${link.tags.length > 0 ? html`<div class="links-detail-tags">${link.tags.map((tag) => html`<span class="links-tag">${tag}</span>`)}</div>` : nothing}
-        <div class="links-actions">
-          <button type="button" class="links-btn primary" aria-label=${t("links.action.open")} @click=${() => void links.open(link.id)}>${t("links.action.open")}</button>
-          <button type="button" class="links-btn" aria-label=${reading ? t("links.action.markRead") : t("links.action.markUnread")}
-            ?disabled=${!online} @click=${() => void links.toggleRead(link.id)}>${reading ? t("links.action.markRead") : t("links.action.markUnread")}</button>
-          <button type="button" class="links-btn" aria-label=${archived ? t("links.action.unarchive") : t("links.action.archive")}
-            ?disabled=${!online} @click=${() => void links.archive(link.id)}>${archived ? t("links.action.unarchive") : t("links.action.archive")}</button>
-        </div>
         <h2 class="links-notes-title">${t("links.detail.notes")}</h2>
         ${link.notes.length === 0
           ? html`<div class="links-no-notes">${t("links.detail.noNotes")}</div>`
@@ -238,6 +226,51 @@ class LinksApp extends View {
     `;
   }
 
+  _removeSheet() {
+    const id = links.removeId.value;
+    if (id === null) return nothing;
+    const link = links.links.value.find((entry) => entry.id === id);
+    if (link === undefined) return nothing;
+    const title = link.title.trim().length > 0 ? link.title : link.url;
+    return html`
+      <carlos-sheet ?open=${true} ?grip=${true} title=${t("links.sheet.removeTitle", { title })} caption=${t("links.sheet.removeCaption")}
+        @close=${() => links.closeRemove()}>
+        <div slot="actions" class="links-actions">
+          <button type="button" class="links-btn" aria-label=${t("links.sheet.cancel")} @click=${() => links.closeRemove()}>${t("links.sheet.cancel")}</button>
+          <button type="button" class="links-btn danger" aria-label=${t("links.action.remove")} ?disabled=${!links.online.value}
+            @click=${() => void links.confirmRemove()}>${t("links.action.remove")}</button>
+        </div>
+      </carlos-sheet>
+    `;
+  }
+
+  /** @param {HostLink | null} link */
+  commandItems(link) {
+    if (link === null) return [{ id: "add", icon: "os-plus", short: t("links.action.add").toLowerCase(), long: t("links.action.add"), primary: true }];
+    const offline = !links.online.value;
+    const read = link.state === "unread" ? t("links.action.markRead") : t("links.action.markUnread");
+    const archive = link.state === "archived" ? t("links.action.unarchive") : t("links.action.archive");
+    const remove = t("links.action.remove");
+    return [
+      { id: "open", icon: "os-globe", short: t("links.action.open").toLowerCase(), long: t("links.action.open"), primary: true },
+      { id: "read", icon: link.state === "unread" ? "os-check" : "os-square", short: read.toLowerCase(), long: read, disabled: offline },
+      { id: "archive", icon: link.state === "archived" ? "os-restore" : "os-archive", short: archive.toLowerCase(), long: archive, disabled: offline },
+      { id: "remove", icon: "os-trash", short: remove.toLowerCase(), long: remove, disabled: offline },
+    ];
+  }
+
+  /** @param {string} id @param {HostLink | null} link */
+  command(id, link) {
+    if (link === null) {
+      if (id === "add") links.openAddSheet();
+      return;
+    }
+    if (id === "open") void links.open(link.id);
+    else if (id === "read") void links.toggleRead(link.id);
+    else if (id === "archive") void links.archive(link.id);
+    else if (id === "remove") links.openRemove(link.id);
+  }
+
   render() {
     if (!links.paired.value) {
       return html`
@@ -249,13 +282,14 @@ class LinksApp extends View {
     const selected = links.selected.value;
     return html`
       <div class="links-app" data-view=${selected === null ? "list" : "detail"}>
-        <carlos-command-bar .items=${[{ id: "add", icon: "os-plus", short: t("links.action.add"), long: t("links.action.add"), primary: true }]}
-          @command=${() => links.openAddSheet()}></carlos-command-bar>
+        <carlos-command-bar .items=${this.commandItems(selected)}
+          @command=${(/** @type {CustomEvent<{ id: string }>} */ event) => this.command(event.detail.id, selected)}></carlos-command-bar>
         <div class="links-main">
           ${this._header()}
           ${selected === null ? this._list() : this._detail(selected)}
         </div>
         ${this._sheet()}
+        ${this._removeSheet()}
       </div>
     `;
   }
