@@ -491,6 +491,36 @@ describe("hostLinks", () => {
     }
   });
 
+  it("removes a link over the sealed wire", async () => {
+    const phoneKey = await generateKeyPair();
+    const phonePublic = await exportPublicKey(phoneKey.publicKey);
+    const host = await startFakeHost({
+      phoneId: "phone-1",
+      phoneKey: phonePublic,
+      onLinks(body) {
+        if (body["op"] === "remove") return { body: { ok: true, id: body["id"] } };
+        if (body["op"] === "list") return { body: { ok: false, message: "no link l-1" } };
+        return { status: 400, body: { ok: false, message: "unexpected op" } };
+      },
+    });
+    try {
+      const client = hostLinks({
+        url: host.url,
+        phoneId: host.phoneId,
+        staticKey: phoneKey,
+        hostKey: host.publicKey,
+        fetch: globalThis.fetch,
+      });
+
+      await client.remove("l-1");
+      assert.deepEqual(host.requests[0], { op: "remove", id: "l-1" });
+      await assert.rejects(client.links(), /no link l-1/);
+      await client.close();
+    } finally {
+      await host.close();
+    }
+  });
+
   it("reopens a session the host forgot once", async () => {
     const phoneKey = await generateKeyPair();
     const phonePublic = await exportPublicKey(phoneKey.publicKey);

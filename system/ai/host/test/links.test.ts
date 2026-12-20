@@ -132,6 +132,18 @@ class FakeHub {
       this.reply(res, 200, link);
       return;
     }
+    if (req.method === "POST" && url.pathname === "/api/links/remove") {
+      const id = String(body?.["id"] ?? "");
+      const current = this.links.findIndex((l) => l["id"] === id);
+      if (current < 0) {
+        this.reply(res, 404, { error: "no link " + id });
+        return;
+      }
+      this.links.splice(current, 1);
+      this.covers.delete(id);
+      this.reply(res, 200, { ok: true, id });
+      return;
+    }
     if (req.method === "POST" && url.pathname === "/api/links/update") {
       const id = String(body?.["id"] ?? "");
       const current = this.links.find((l) => l["id"] === id);
@@ -314,6 +326,23 @@ test("every op goes through /v1/links and sends only the listed fields", async (
     const none = await post(state.host, "/v1/links", { op: "cover", id: "missing" });
     assert.equal(none.status, 400);
     assert.deepEqual(await none.json(), { ok: false, message: "no cover for link missing" });
+
+    const removed = await post(state.host, "/v1/links", { op: "remove", id: "l-1", by: "user", extra: "dropped" });
+    assert.equal(removed.status, 200);
+    assert.deepEqual(await removed.json(), { ok: true, id: "l-1" });
+    const removeSent = hub.received.find((r) => r.path === "/api/links/remove");
+    assert.ok(removeSent !== undefined);
+    assert.deepEqual(removeSent.body, { id: "l-1", by: "carlos" });
+    assert.equal(hub.links.some((link) => link["id"] === "l-1"), false);
+    assert.equal(hub.covers.has("l-1"), false);
+
+    const listedAfter = await post(state.host, "/v1/links", { op: "list" });
+    assert.equal(listedAfter.status, 200);
+    assert.deepEqual(await listedAfter.json(), { ok: true, links: [] });
+
+    const again = await post(state.host, "/v1/links", { op: "remove", id: "l-1" });
+    assert.equal(again.status, 404);
+    assert.deepEqual(await again.json(), { ok: false, message: "no link l-1" });
   } finally {
     await state.cleanup();
   }
@@ -374,6 +403,9 @@ test("a bad op, state, tags or editNote is refused with 400", async () => {
 
     const missingCoverId = await post(state.host, "/v1/links", { op: "cover", id: "" });
     assert.equal(missingCoverId.status, 400);
+
+    const missingRemoveId = await post(state.host, "/v1/links", { op: "remove", id: "" });
+    assert.equal(missingRemoveId.status, 400);
 
     const refused = await post(state.host, "/v1/links", { op: "update", id: "missing", state: "read" });
     assert.equal(refused.status, 400);
@@ -464,6 +496,21 @@ test("a paired phone sends a sealed links request through /v2/links", async () =
     assert.equal(sent?.body?.["source"], "carlos");
     assert.equal(sent?.body?.["url"], "https://example.com/sealed");
     assert.deepEqual(sent?.body?.["tags"], ["sealed"]);
+
+    const removedResponse = await fetch(host.url + "/v2/links", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        session: channel.sessionId,
+        m: await sealJson(session, { op: "remove", id: "l-1" }),
+      }),
+    });
+    assert.equal(removedResponse.status, 200);
+    const removedBody = (await removedResponse.json()) as Record<string, unknown>;
+    const removedAnswer = await openJson(session, String(removedBody["m"]));
+    assert.deepEqual(removedAnswer, { ok: true, id: "l-1" });
+    const removeSent = hub.received.find((r) => r.path === "/api/links/remove");
+    assert.deepEqual(removeSent?.body, { id: "l-1", by: "carlos" });
   } finally {
     await host.close();
     await hub.stop();

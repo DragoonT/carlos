@@ -1,8 +1,8 @@
 /**
  * @file The phone's links client over the paired AI host: listing links, adding one, updating
- * one and reading a cover, each sealed inside the same Noise KK session. Answers are checked and
- * every row is parsed defensively; a malformed row is dropped and an `{ ok: false }` answer throws
- * its message.
+ * one, removing one and reading a cover, each sealed inside the same Noise KK session. Answers are
+ * checked and every row is parsed defensively; a malformed row is dropped and an `{ ok: false }`
+ * answer throws its message.
  */
 import { decodeBase64 } from "@carlos/pair";
 import { PairedSession } from "./session.ts";
@@ -71,6 +71,7 @@ export interface HostLinks {
   links(): Promise<HostLink[]>;
   add(change: HostLinkAdd): Promise<HostLink>;
   update(change: HostLinkUpdate): Promise<HostLink>;
+  remove(id: string): Promise<void>;
   cover(id: string): Promise<HostLinkCover | null>;
   close(): Promise<void>;
 }
@@ -194,6 +195,9 @@ export const hostLinks = (options: PairedSessionOptions): HostLinks => {
       const link = parseLink(answer["link"]);
       if (link === null) throw new Error("The AI host sent no link.");
       return link;
+    },
+    async remove(id) {
+      await request({ op: "remove", id });
     },
     async cover(id) {
       let answer: Record<string, unknown>;

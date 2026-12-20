@@ -30,7 +30,19 @@ export interface LinkHub {
   links(): Promise<unknown>;
   addLink(change: Record<string, unknown>): Promise<unknown>;
   updateLink(change: Record<string, unknown>): Promise<unknown>;
+  removeLink(id: string): Promise<unknown>;
   linkCover(id: string): Promise<unknown>;
+}
+
+/** A refusal from the hub that the host answers with the same HTTP status and message. */
+export class HubRefusal {
+  readonly status: number;
+  readonly message: string;
+
+  constructor(status: number, message: string) {
+    this.status = status;
+    this.message = message;
+  }
 }
 
 /** The task and link operations the host forwards to the hub. */
@@ -156,7 +168,7 @@ export class LightcodeHub implements TaskHub, LinkHub {
     }
   }
 
-  private async request(method: string, path: string, body?: unknown): Promise<unknown> {
+  private async request(method: string, path: string, body?: unknown, keepNotFound = false): Promise<unknown> {
     const state = await this.ensure();
     if (typeof state === "string") return state;
     const headers: Record<string, string> = { authorization: "Bearer " + state.token };
@@ -181,12 +193,13 @@ export class LightcodeHub implements TaskHub, LinkHub {
     }
     if (response.status >= 400 && response.status < 500) {
       const record = recordOf(parsed);
-      if (record !== null) {
-        const message = str(record["error"]) || str(record["message"]);
-        if (message.length > 0) return message;
+      let message = record !== null ? str(record["error"]) || str(record["message"]) : "";
+      if (message.length === 0) {
+        const plain = text.trim();
+        message = plain.length > 0 ? plain : "lightcode's hub refused the request";
       }
-      const plain = text.trim();
-      return plain.length > 0 ? plain : "lightcode's hub refused the request";
+      if (keepNotFound && response.status === 404) return new HubRefusal(404, message);
+      return message;
     }
     if (response.status < 200 || response.status >= 300 || parsed === null) return HUB_DID_NOT_ANSWER;
     return parsed;
@@ -219,6 +232,10 @@ export class LightcodeHub implements TaskHub, LinkHub {
 
   updateLink(change: Record<string, unknown>): Promise<unknown> {
     return this.request("POST", "/api/links/update", change);
+  }
+
+  removeLink(id: string): Promise<unknown> {
+    return this.request("POST", "/api/links/remove", { id, by: "carlos" }, true);
   }
 
   async linkCover(id: string): Promise<unknown> {
@@ -467,6 +484,7 @@ export type LinkRequest =
   | { op: "list" }
   | { op: "add"; change: AddLinkChange }
   | { op: "update"; change: UpdateLinkChange }
+  | { op: "remove"; id: string }
   | { op: "cover"; id: string };
 
 const LINK_STATES: readonly LinkState[] = ["unread", "read", "archived"];
@@ -498,12 +516,12 @@ const stateField = (record: Record<string, unknown>): { value?: LinkState; error
 export const parseLinkRequest = (record: Record<string, unknown>): LinkRequest | string => {
   const op = str(record["op"]);
   if (op === "list") return { op: "list" };
-  if (op === "cover") {
+  if (op === "cover" || op === "remove") {
     const id = record["id"];
     if (typeof id !== "string" || id.length === 0) return "id must be a non-empty string";
-    return { op: "cover", id };
+    return op === "cover" ? { op: "cover", id } : { op: "remove", id };
   }
-  if (op !== "add" && op !== "update") return "op must be list, add, update or cover";
+  if (op !== "add" && op !== "update") return "op must be list, add, update, remove or cover";
 
   if (op === "add") {
     const url = record["url"];
@@ -571,7 +589,9 @@ export const answerLinkRequest = async (hub: LinkHub, record: Record<string, unk
   if (request.op === "list") result = await hub.links();
   else if (request.op === "add") result = await hub.addLink({ ...request.change, by: "carlos", source: "carlos" });
   else if (request.op === "update") result = await hub.updateLink({ ...request.change, by: "carlos" });
+  else if (request.op === "remove") result = await hub.removeLink(request.id);
   else result = await hub.linkCover(request.id);
+  if (result instanceof HubRefusal) return { status: result.status, body: { ok: false, message: result.message } };
   if (typeof result === "string") {
     const down = result === HUB_NOT_RUNNING || result === HUB_DID_NOT_ANSWER;
     return { status: down ? 503 : 400, body: { ok: false, message: result } };
@@ -591,5 +611,6 @@ export const answerLinkRequest = async (hub: LinkHub, record: Record<string, unk
   }
   const answer = recordOf(result);
   if (request.op === "list") return { status: 200, body: { ok: true, links: answer === null ? [] : listOf(answer["links"]) } };
+  if (request.op === "remove") return { status: 200, body: { ok: true, id: request.id } };
   return { status: 200, body: { ok: true, link: result } };
 };

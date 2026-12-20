@@ -185,19 +185,20 @@ a field of the wrong type with 400 and a message. The answer is `{ ok: true, pro
 message when the hub refuses the request.
 
 `POST /v1/links` and sealed `POST /v2/links` forward link requests the same way. The body's `op` is
-`list`, `add`, `update` or `cover`. `list` answers `{ ok: true, links }` with the latest revision of
-each link, newest first. Each link record carries `id`, `rev`, `url`, `title`, `description`,
-`image`, `siteName`, `cover`, `fetchedMs`, `notes` (each `{ id, text, createdMs, updatedMs }`),
-`tags`, `list`, `state`, `by`, `source`, `createdMs` and `updatedMs`. `add` takes `url` and
-optionally `title`, `note`, `tags` and `list`, and answers `{ ok: true, link }`. `update` takes `id`
-and optionally `url`, `title`, `tags`, `list`, `state`, `addNote`, `editNote` (`{ id, text }`) and
-`removeNote`, where `state` is `unread`, `read` or `archived`, and answers `{ ok: true, link }`.
-Add and update send `by: "carlos"`, and add also sends `source: "carlos"`. Unknown fields are
-dropped. The host refuses an unknown op, an invalid state, tags that are not an array of strings,
-a malformed `editNote` or a field of the wrong type with 400 and a message, and answers 503 when
-the hub is down. `cover` takes a link `id` and answers `{ ok: true, type, data }`, with the cover's
-bytes as base64 and its content type. A link without a cover answers 400 with a clear message, and
-a cover over 2 MB is refused.
+`list`, `add`, `update`, `remove` or `cover`. `list` answers `{ ok: true, links }` with the latest
+revision of each link, newest first. Each link record carries `id`, `rev`, `url`, `title`,
+`description`, `image`, `siteName`, `cover`, `fetchedMs`, `notes`
+(each `{ id, text, createdMs, updatedMs }`), `tags`, `list`, `state`, `by`, `source`, `createdMs`
+and `updatedMs`. `add` takes `url` and optionally `title`, `note`, `tags` and `list`, and answers
+`{ ok: true, link }`. `update` takes `id` and optionally `url`, `title`, `tags`, `list`, `state`,
+`addNote`, `editNote` (`{ id, text }`) and `removeNote`, where `state` is `unread`, `read` or
+`archived`, and answers `{ ok: true, link }`. `remove` takes `id` and answers `{ ok: true, id }`,
+or 404 with the hub's message when no link has that id. Add, update and remove send `by: "carlos"`,
+and add also sends `source: "carlos"`. Unknown fields are dropped. The host refuses an unknown op,
+an invalid state, tags that are not an array of strings, a malformed `editNote` or a field of the
+wrong type with 400 and a message, and answers 503 when the hub is down. `cover` takes a link `id`
+and answers `{ ok: true, type, data }`, with the cover's bytes as base64 and its content type. A
+link without a cover answers 400 with a clear message, and a cover over 2 MB is refused.
 
 The host reads lightcode's hub state from `<root>/hub/hub.json`, where `<root>` is
 `$LIGHTCODE_HOME` when set and `~/.lightcode` otherwise, and probes `/api/state` with the token in
