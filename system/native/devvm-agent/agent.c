@@ -123,6 +123,7 @@ static void child_exec(const char *shell)
     if (!getenv("PATH"))
         setenv("PATH", DEFAULT_PATH, 1);
     setenv("TERM", "xterm-256color", 1);
+    setenv("COLORTERM", "truecolor", 1);
 
     if (chdir(home) < 0 && chdir("/") < 0)
         _exit(127);

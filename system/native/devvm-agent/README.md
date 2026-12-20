@@ -46,8 +46,9 @@ If the host closes the connection, the agent sends SIGHUP to the shell's
 process group and cleans up.
 
 The shell runs after OPEN via `forkpty` with the given window size. In the
-child: `TERM=xterm-256color`; `HOME`/`USER`/`PATH` are kept if set, else
-`HOME=/root` and `PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
+child: `TERM=xterm-256color` and `COLORTERM=truecolor`; `HOME`/`USER`/`PATH` are
+kept if set, else `HOME=/root` and
+`PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
 `chdir(HOME)`; the shell is exec'd as a login shell.
 
 ## Testing

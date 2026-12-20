@@ -1,7 +1,9 @@
 /**
- * @file The Terminal app's backend: one login shell under a pty in the development VM, reached
- * through cloud-hypervisor's vsock (or the agent's Unix socket directly), one framed session per
- * connection. Frames are a type byte, a big-endian 32-bit payload length and the payload.
+ * @file The Terminal app's backend: one login shell under a pty, given by carlos-devvm-agent, one
+ * framed session per connection. The session starts the agent on the machine itself, as the person,
+ * on a Unix socket (platforms/phone/session.sh), so Terminal is this machine's own shell; a
+ * development VM's agent, reached through cloud-hypervisor's vsock, is used instead when that socket
+ * exists. Frames are a type byte, a big-endian 32-bit payload length and the payload.
  */
 import { existsSync } from "node:fs";
 import { createConnection } from "node:net";
