@@ -227,7 +227,7 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
 - **Data.** Every collection carlOS keeps is a model of `@carlos/models` (`packages/carlos-models`):
   the person's `setting` row (owned by the `preferences` controller) in `main`, and in `device` the
   tasks, projects and duties, contacts, the call log, conversations and messages, photos, the music
-  library and the installed apps. The page is a Light worker app (`worker: true`): on carlOS the
+  library, the installed apps and the Browser's open tabs (`tab`). The page is a Light worker app (`worker: true`): on carlOS the
   backend opens the stores (JSON Lines files in its state folder) and serves them on the page's rpc
   channel over the CDP bridge (`src/connect.js` picks it); in a tab and in the tests the demo's
   worker (`src/worker.js`) keeps them, seeded from the demo's data. A plain add, edit or remove is
@@ -244,6 +244,13 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   controller over the same channel (`@carlos/models/device.ts`); a change is one of the device's
   actions. What else the system reports (the displays, updates, the Wi-Fi networks, …) is a
   `resource()` on the `settings` controller, read again on an event, a timer or a write's answer.
+- **The Browser's tabs.** The Browser's open normal tabs are rows of the `tab` model in the `device`
+  store: each keeps its order, active flag, address, title, page title, icon, zoom and the tab's own
+  back/forward history. The `browser` controller writes through the model when a tab opens, closes,
+  is activated, navigated, retitled, zoomed or moved (opens, closes and the active tab at once;
+  title, icon and history after about a second), and reads the rows at start before the first tab
+  is drawn, rebuilding each with a fresh runtime id and token in `persist:web`; private tabs stay
+  in memory and are never written.
 - **Tasks and the paired computer.** Tasks shows carlOS's own projects from the device store and,
   when the phone is paired with a computer (`src/lib/carlos-keys.js`), that computer's lightcode
   projects and tasks under the computer's name (`carlos-tasks-computer`,

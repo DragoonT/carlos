@@ -26,6 +26,7 @@ export const STORE_FILES = [
   "photo",
   "project",
   "setting",
+  "tab",
   "task",
   "track",
   "visit",

@@ -16,11 +16,14 @@ import { WEB_PARTITION, clampZoom, hostForTab, hostOf, isBlockedHost, parseBlock
 import { compileScriptlets, cosmeticScripts, emptyFilters, networkBlocked, parseFilters } from "../lib/filters.js";
 import { sentLogin } from "../lib/frame.js";
 import { PULL_THRESHOLD, pullBand, pullLine } from "../lib/pull.js";
+import { rowsToTabs, rowSnapshot, tabChanges, tabToRow } from "../lib/browser-tabs.js";
 import library from "./library.js";
+import tab from "../models/tab.js";
 
 /** @import { Signal } from "@lightstart/light/signals" */
 /** @import { SiteNotificationEvent } from "../../../backend/contract.ts" */
 /** @import { SiteState } from "../lib/hub.js" */
+/** @import { TabSnapshot } from "../lib/browser-tabs.js" */
 
 /**
  * One tab: what it shows, where it has been and whether it is loading.
@@ -90,7 +93,7 @@ const untilMidnight = (now) => {
 
 /** @typedef {{ [origin: string]: Kept }} SitePermissions */
 
-class Browser extends Controller {
+export class Browser extends Controller {
   /** @type {import("@lightstart/light/signals").Emitter<string>} */
   focusFrame = event();
   /** Types a key in a tab's frames, as the Browser's view registers it. @type {((id: string, op: import("../lib/keyboard.js").KeyOp) => Promise<unknown>) | null} */
@@ -101,6 +104,8 @@ class Browser extends Controller {
   _navRunner = null;
   /** @type {Signal<BrowserTab[]>} */
   tabs = signal(/** @type {BrowserTab[]} */ ([]));
+  /** Whether the saved tabs were read at this start; the view waits for it before opening a blank tab. */
+  restored = signal(false);
   activeId = signal("");
   addressFocused = signal(false);
   addressText = signal("");
@@ -177,12 +182,20 @@ class Browser extends Controller {
   _blockedSaveTimer = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _blockedMidnightTimer = null;
+  /** @type {Map<string, string>} runtime tab id to the `tab` model row id. */
+  _tabRowIds = new Map();
+  /** @type {Map<string, TabSnapshot>} row id to the fields last written. */
+  _savedTabRows = new Map();
+  /** @type {Promise<void>} */
+  _tabWrites = Promise.resolve();
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _tabSaveTimer = null;
 
   constructor() {
     super("browser");
   }
 
-  connected() {
+  async connected() {
     this.$own(windows.onBack("browser", () => this.back()));
     this.$own(this._listen());
     this._blockedDay = localDay(Date.now());
@@ -192,6 +205,7 @@ class Browser extends Controller {
     this.$own(() => {
       if (this._blockedSaveTimer !== null) clearTimeout(this._blockedSaveTimer);
       if (this._blockedMidnightTimer !== null) clearTimeout(this._blockedMidnightTimer);
+      if (this._tabSaveTimer !== null) clearTimeout(this._tabSaveTimer);
     });
     // The Privacy switch applies to the next request, without a session restart
     // (trycarlos/carlos#14): off drops the list, on reads it again.
@@ -207,7 +221,143 @@ class Browser extends Controller {
       }
     });
     this.$own(() => following.dispose());
-    return null;
+    await this._restoreTabs();
+  }
+
+  /** @returns {Promise<void>} */
+  disconnected() {
+    if (this._tabSaveTimer !== null) {
+      clearTimeout(this._tabSaveTimer);
+      this._tabSaveTimer = null;
+    }
+    this._syncTabs();
+    return this._tabWrites;
+  }
+
+  /**
+   * Read the saved tabs and rebuild them before the Browser draws its first tab: fresh runtime ids
+   * and tokens, the web partition, and the saved active tab; when no saved rows are kept the tabs
+   * stay empty for the view to open a blank one.
+   * @returns {Promise<void>}
+   */
+  async _restoreTabs() {
+    this.restored.value = false;
+    try {
+      await this._tabWrites.catch(() => {});
+      const rows = await tab.getAll({});
+      const restored = rowsToTabs(rows);
+      this._tabRowIds = new Map();
+      this._savedTabRows = new Map();
+      if (restored.tabs.length > 0) {
+        const kept = new Set(restored.tabs.map((row) => row.id));
+        for (const row of rows) {
+          const snapshot = rowSnapshot(row);
+          if (kept.has(snapshot.id)) this._savedTabRows.set(snapshot.id, snapshot);
+        }
+        const built = restored.tabs.map((row) => {
+          const id = "tab-" + String(++this._next);
+          this._tabRowIds.set(id, row.id);
+          return /** @type {BrowserTab} */ ({
+            id,
+            url: row.url,
+            title: row.title.length > 0 ? row.title : hostForTab(row.url),
+            pageTitle: row.pageTitle,
+            loading: row.url.length > 0,
+            blocked: 0,
+            history: [...row.history],
+            historyAt: row.historyAt,
+            iconUrl: row.iconUrl,
+            zoom: row.zoom,
+            token: this._token(),
+            attachable: false,
+            attached: false,
+            partition: WEB_PARTITION,
+          });
+        });
+        this.tabs.value = built;
+        const at = restored.tabs.findIndex((row) => row.id === restored.activeId);
+        this.activeId.value = built[at >= 0 ? at : 0]?.id ?? "";
+      } else {
+        this.tabs.value = [];
+        this.activeId.value = "";
+      }
+    } catch {
+      this.tabs.value = [];
+      this.activeId.value = "";
+    } finally {
+      this.restored.value = true;
+    }
+  }
+
+  /** @returns {string} */
+  _rowId() {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return "tab-" + crypto.randomUUID();
+    return "tab-" + String(Date.now()) + "-" + String(Math.random()).slice(2, 10);
+  }
+
+  /** @returns {import("../lib/browser-tabs.js").TabRecord[]} */
+  _persistedRows() {
+    const activeTab = this.activeTab();
+    const activeNormal = activeTab !== null && activeTab.private !== true ? activeTab.id : "";
+    const rows = [];
+    let order = 0;
+    for (const current of this.tabs.value) {
+      if (current.private === true) continue;
+      let id = this._tabRowIds.get(current.id);
+      if (id === undefined) {
+        id = this._rowId();
+        this._tabRowIds.set(current.id, id);
+      }
+      const saved = this._savedTabRows.get(id);
+      const active = activeNormal.length > 0 ? activeTab?.id === current.id : saved?.active === true;
+      rows.push(tabToRow(current, { id, order, active, now: Date.now() }));
+      order += 1;
+    }
+    return rows;
+  }
+
+  _syncTabs() {
+    const run = async () => {
+      const desired = this._persistedRows();
+      const changes = tabChanges([...this._savedTabRows.values()], desired);
+      for (const id of changes.removed) {
+        try {
+          await tab.remove(id);
+          this._savedTabRows.delete(id);
+        } catch {}
+      }
+      for (const row of changes.added) {
+        try {
+          const { id, ...fields } = row;
+          await tab.add({ id, ...fields });
+          this._savedTabRows.set(id, rowSnapshot(row));
+        } catch {}
+      }
+      for (const row of changes.edited) {
+        try {
+          const { id, ...fields } = row;
+          await tab.edit(id, fields);
+          this._savedTabRows.set(id, rowSnapshot(row));
+        } catch {}
+      }
+    };
+    this._tabWrites = this._tabWrites.then(run, run);
+  }
+
+  _writeTabsNow() {
+    if (this._tabSaveTimer !== null) {
+      clearTimeout(this._tabSaveTimer);
+      this._tabSaveTimer = null;
+    }
+    this._syncTabs();
+  }
+
+  _scheduleTabsSave() {
+    if (this._tabSaveTimer !== null) clearTimeout(this._tabSaveTimer);
+    this._tabSaveTimer = setTimeout(() => {
+      this._tabSaveTimer = null;
+      this._syncTabs();
+    }, 1000);
   }
 
   _scheduleBlockedMidnight() {
@@ -533,6 +683,7 @@ class Browser extends Controller {
     if (tab.title === label && tab.pageTitle === raw && tab.iconUrl === iconUrl) return;
     const changed = raw !== tab.pageTitle;
     this._update(id, { title: label, pageTitle: raw, iconUrl });
+    this._scheduleTabsSave();
     if (changed) {
       this._emitTitle({ url: tab.url, title: raw });
       this._noteSiteTitle(tab.url, raw);
@@ -614,6 +765,7 @@ class Browser extends Controller {
       if (found !== undefined) {
         windows.open("browser");
         this.activeId.value = found.id;
+        this._writeTabsNow();
         return found;
       }
     }
@@ -654,6 +806,10 @@ class Browser extends Controller {
     };
     this.tabs.value = [...this.tabs.value, tab];
     this.activeId.value = tab.id;
+    if (!isPrivate) {
+      this._tabRowIds.set(tab.id, this._rowId());
+      this._writeTabsNow();
+    }
     return tab;
   }
 
@@ -669,6 +825,7 @@ class Browser extends Controller {
     const value = this._resolve(url);
     if (value.length === 0) return;
     this._update(id, { url: value, title: hostForTab(value), pageTitle: "", iconUrl: "", attached: true, loading: true });
+    this._writeTabsNow();
   }
 
   /** @param {string} id */
@@ -677,6 +834,7 @@ class Browser extends Controller {
     if (this._pullTab.length > 0 && this._pullTab !== id) this._pullDone(this._pullTab);
     this.addressFocused.value = false;
     this.activeId.value = id;
+    this._writeTabsNow();
   }
 
   /** @param {string} id */
@@ -688,11 +846,31 @@ class Browser extends Controller {
     const rest = this.tabs.value.filter((tab) => tab.id !== id);
     if (closing?.private === true && !rest.some((tab) => tab.private === true)) this._privateSession += 1;
     this.tabs.value = rest;
+    this._tabRowIds.delete(id);
     if (rest.length === 0) {
       this.createTab("");
       return;
     }
     if (this.activeId.value === id) this.activeId.value = rest[Math.min(index, rest.length - 1)].id;
+    this._writeTabsNow();
+  }
+
+  /**
+   * Move a tab to a position in the strip, and keep the new order.
+   * @param {string} id
+   * @param {number} toIndex
+   */
+  moveTab(id, toIndex) {
+    const from = this.tabs.value.findIndex((tab) => tab.id === id);
+    if (from < 0) return;
+    const to = Math.max(0, Math.min(this.tabs.value.length - 1, Math.trunc(toIndex)));
+    if (to === from) return;
+    const next = [...this.tabs.value];
+    const [moved] = next.splice(from, 1);
+    if (moved === undefined) return;
+    next.splice(to, 0, moved);
+    this.tabs.value = next;
+    this._writeTabsNow();
   }
 
   newTab() {
@@ -712,6 +890,7 @@ class Browser extends Controller {
     const next = this._resolve(input);
     if (next.length === 0) return;
     this._update(id, { url: next, title: hostForTab(next), pageTitle: "", loading: true, iconUrl: "" });
+    this._writeTabsNow();
   }
 
   /** @param {string} input */
@@ -783,6 +962,7 @@ class Browser extends Controller {
     if (tab === null || tab.historyAt <= 0) return;
     const target = tab.history[tab.historyAt - 1];
     this._update(tab.id, { url: target, title: hostForTab(target), pageTitle: "", loading: true, historyAt: tab.historyAt - 1 });
+    this._writeTabsNow();
   }
 
   /** @returns {Promise<boolean>} */
@@ -795,6 +975,7 @@ class Browser extends Controller {
     if (tab === null || tab.historyAt >= tab.history.length - 1) return;
     const target = tab.history[tab.historyAt + 1];
     this._update(tab.id, { url: target, title: hostForTab(target), pageTitle: "", loading: true, historyAt: tab.historyAt + 1 });
+    this._writeTabsNow();
   }
 
   reload() {
@@ -842,6 +1023,7 @@ class Browser extends Controller {
     if (tab === null || !tab.loading) return;
     this.log("info", "tab outside " + hostForTab(tab.url));
     this._update(id, { loading: false, title: hostForTab(tab.url) });
+    this._scheduleTabsSave();
     this._pullDone(id);
   }
 
@@ -947,6 +1129,7 @@ class Browser extends Controller {
       at = history.length - 1;
     }
     this._update(id, { url, title: hostForTab(url), loading: false, history, historyAt: at });
+    this._scheduleTabsSave();
     if (tab.private !== true) void library.recordVisit(tab, url);
     this._pullDone(id);
     this.log("info", "tab loaded " + hostForTab(url));
@@ -987,12 +1170,14 @@ class Browser extends Controller {
   iconFailed(id) {
     if (this.get(id) === null) return;
     this._update(id, { iconUrl: "" });
+    this._scheduleTabsSave();
   }
 
   /** @param {string} id @param {number} value */
   setZoomFor(id, value) {
     if (this.get(id) === null) return;
     this._update(id, { zoom: clampZoom(value) });
+    this._writeTabsNow();
   }
 
   /** @param {number} delta */

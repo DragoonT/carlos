@@ -21,9 +21,10 @@ import project from "./project.ts";
 import record from "./record.ts";
 import route from "./route.ts";
 import setting from "./setting.ts";
+import tab from "./tab.ts";
 import task from "./task.ts";
 import track from "./track.ts";
 import visit from "./visit.ts";
 import workout from "./workout.ts";
 
-export const models = { album, bookmark, call, card, contact, contributed, conversation, count, day, duty, installed, link, message, person, photo, project, pulse, record, route, setting, task, track, visit, workout };
+export const models = { album, bookmark, call, card, contact, contributed, conversation, count, day, duty, installed, link, message, person, photo, project, pulse, record, route, setting, tab, task, track, visit, workout };

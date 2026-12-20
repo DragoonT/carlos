@@ -55,7 +55,12 @@ class BrowserApp extends View {
     this.$own(() => browser.useRunner(null));
     this.$own(() => browser.useNavRunner(null));
     this.$own(() => browser.useFillRunner(null));
-    if (browser.tabs.value.length === 0) browser.createTab("");
+    // A blank tab only once the saved tabs were read, so it never stands in for them.
+    this.$own(
+      browser.restored.subscribe((restored) => {
+        if (restored && browser.tabs.peek().length === 0) browser.createTab("");
+      }),
+    );
     return null;
   }
 
