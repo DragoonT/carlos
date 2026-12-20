@@ -87,6 +87,7 @@ class Root extends View {
         page.dataset.tiles = appearance.tiles.value;
         page.style.setProperty("--carlos-wallpaper", 'url("' + appearance.wallpaperUrl.value + '")');
         page.style.setProperty("--font-family-base", appearance.fontFamily.value);
+        page.style.setProperty("--font-mono", appearance.monoFontFamily.value);
         page.dataset.navbuttons = appearance.navButtons.value;
         if (appearance.devMenu.value) page.dataset.devmenu = "on";
         else delete page.dataset.devmenu;

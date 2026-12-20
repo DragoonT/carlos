@@ -6,6 +6,9 @@
  */
 
 import { t } from "@lightstart/i18n";
+import { DEFAULT_FONT, DEFAULT_MONO_FONT, FONT_FACES, FONTS, MONO_FONTS, monoFontStack as monoStack, textFontStack } from "@carlos/ui/theme/fonts.js";
+
+export { DEFAULT_FONT, DEFAULT_MONO_FONT, FONT_FACES, FONTS, MONO_FONTS };
 
 /**
  * A key's text in the current language, or the English fallback when the page has no dictionary.
@@ -41,7 +44,6 @@ export const TILE_STYLES = Object.freeze([
 
 export const DEFAULT_TILES = "solid";
 export const DEFAULT_BACKGROUND = "dunes-mist";
-export const DEFAULT_FONT = "selawik";
 
 /**
  * A background whose name is read in the current language.
@@ -76,15 +78,6 @@ export const BACKGROUNDS = Object.freeze([
   background("ice-drop", "Ice drop", "ice-drop.jpg", "Maxence Pira, Unsplash"),
 ]);
 
-export const FONTS = Object.freeze([
-  { id: "selawik", name: "Selawik", family: "Selawik" },
-  { id: "geist", name: "Geist", family: "Geist" },
-  { id: "sora", name: "Sora", family: "Sora" },
-  { id: "bricolage", name: "Bricolage Grotesque", family: "Bricolage Grotesque" },
-  { id: "outfit", name: "Outfit", family: "Outfit" },
-]);
-
-const FALLBACK_FONT = '"Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif';
 
 /**
  * @param {ReadonlyArray<{ id: string }>} list
@@ -100,6 +93,8 @@ export const tileStyleOf = (id) => known(TILE_STYLES, id, DEFAULT_TILES);
 export const backgroundOf = (id) => known(BACKGROUNDS, id, DEFAULT_BACKGROUND);
 /** @param {unknown} id */
 export const fontOf = (id) => known(FONTS, id, DEFAULT_FONT);
+/** @param {unknown} id */
+export const monoFontOf = (id) => known(MONO_FONTS, id, DEFAULT_MONO_FONT);
 
 /**
  * The background's file under `/assets/wallpapers/`.
@@ -113,7 +108,34 @@ export const backgroundFile = (id) => (BACKGROUNDS.find((entry) => entry.id === 
  * @param {string} id
  * @returns {string}
  */
-export const fontStack = (id) => '"' + (FONTS.find((entry) => entry.id === fontOf(id)) ?? FONTS[0]).family + '", ' + FALLBACK_FONT;
+export const fontStack = (id) => textFontStack((FONTS.find((entry) => entry.id === fontOf(id)) ?? FONTS[0]).family);
+
+/**
+ * The `--font-mono` stack for a monospace typeface: the chosen family first, then the fallbacks.
+ * @param {string} id
+ * @returns {string}
+ */
+export const monoFontStack = (id) => monoStack((MONO_FONTS.find((entry) => entry.id === monoFontOf(id)) ?? MONO_FONTS[0]).family);
+
+/**
+ * The family and font files for a chosen text typeface, for the app-facing `system.theme`.
+ * @param {unknown} id
+ * @returns {import("@carlos/ui/theme/fonts.js").FontSpec}
+ */
+export const fontFacesOf = (id) => {
+  const entry = FONTS.find((font) => font.id === fontOf(id)) ?? FONTS[0];
+  return { family: entry.family, faces: entry.faces.map((face) => ({ ...face })) };
+};
+
+/**
+ * The family and font files for a chosen monospace typeface, for the app-facing `system.theme`.
+ * @param {unknown} id
+ * @returns {import("@carlos/ui/theme/fonts.js").FontSpec}
+ */
+export const monoFontFacesOf = (id) => {
+  const entry = MONO_FONTS.find((font) => font.id === monoFontOf(id)) ?? MONO_FONTS[0];
+  return { family: entry.family, faces: entry.faces.map((face) => ({ ...face })) };
+};
 
 /**
  * An accent given as six hex digits (with or without the #), or null.

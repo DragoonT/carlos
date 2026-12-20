@@ -66,3 +66,57 @@
   font-display: block;
   src: url("../../public/assets/fonts/outfit.ttf") format("truetype");
 }
+
+/* Ubuntu Sans, the Look page's newer text typeface: one variable file over its weight range. */
+@font-face {
+  font-family: "Ubuntu Sans";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: block;
+  src: url("../../public/assets/fonts/ubuntusans.ttf") format("truetype");
+}
+
+/* The monospace typefaces the Look page offers: Cascadia Code, Annotation Mono and Ubuntu Sans Mono
+   are variable files, DM Mono ships its regular and medium files, and Syne Mono its one regular file. */
+@font-face {
+  font-family: "Cascadia Code";
+  font-style: normal;
+  font-weight: 200 700;
+  font-display: block;
+  src: url("../../public/assets/fonts/cascadiacode.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Annotation Mono";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: block;
+  src: url("../../public/assets/fonts/annotationmono.ttf") format("truetype");
+}
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../../public/assets/fonts/dmmono-regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("../../public/assets/fonts/dmmono-medium.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Syne Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../../public/assets/fonts/synemono.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Ubuntu Sans Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("../../public/assets/fonts/ubuntusansmono.ttf") format("truetype");
+}

@@ -92,7 +92,7 @@ import { capabilityRefusal, eventAllowed, filterRows, fitnessModel, planOf, rest
 import { scopeOf } from "../lib/permissions.js";
 import { hostScripts } from "../lib/host-scripts.js";
 import { sizeIn } from "../lib/size.js";
-import { backgroundFile } from "../lib/appearance.js";
+import { backgroundFile, fontFacesOf, monoFontFacesOf } from "../lib/appearance.js";
 import { appById } from "../lib/apps.js";
 import { systemThemeOf } from "../lib/theme.js";
 import { homeApps, homeLive } from "../lib/home-apps.js";
@@ -331,7 +331,10 @@ class HostApi extends Controller {
     watch("keyboard.info", () => this._keyboardInfoValue());
     watch("keyboard.field", () => keyboard.fieldState.value);
     watch("system.battery", () => device.now("battery"));
-    watch("system.theme", () => systemThemeOf(look.theme.value));
+    watch("system.theme", () => systemThemeOf(look.theme.value, {
+      text: fontFacesOf(appearance.font.value),
+      mono: monoFontFacesOf(appearance.monoFont.value),
+    }));
     watch("media.now", () => this._mediaNowValue(), (last, next) => mediaChanged(/** @type {Record<string, unknown> | null} */ (last), /** @type {Record<string, unknown> | null} */ (next)));
 
     const callRequests = backend().on("callProvider", (value) => this._providerRequest(value, "calls"));

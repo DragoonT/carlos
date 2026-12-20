@@ -18,9 +18,21 @@ import { APP_TILES, DEFAULT_THEME, THEMES } from "./themes.js";
  */
 
 /**
+ * One typeface carlOS mirrors to an app: its CSS family and the files and weights to load from the
+ * shell's fonts folder.
+ * @typedef {{ family: string, faces: Array<{ file: string, weight: string }> }} SystemFont
+ */
+
+/**
+ * The text and monospace typefaces the person chose in Settings › Look.
+ * @typedef {{ text: SystemFont, mono: SystemFont }} SystemFonts
+ */
+
+/**
  * The resolved theme carlOS mirrors to an app's page as `system.theme`: what `themeOf` returns,
- * its roles (the second colour's included) and its app palette, in carlOS's own names.
- * @typedef {{ id: string, name: string, scheme: "dark" | "light", ground: string, ink: string, accent: string, roles: Record<string, string>, apps: Record<string, string> }} SystemTheme
+ * its roles (the second colour's included), its app palette and, from newer shells, the chosen
+ * typefaces, in carlOS's own names.
+ * @typedef {{ id: string, name: string, scheme: "dark" | "light", ground: string, ink: string, accent: string, roles: Record<string, string>, apps: Record<string, string>, fonts?: SystemFonts }} SystemTheme
  */
 
 export { contrast, distance, hexColor, layerRoles, markOn, markTone, mix };
@@ -70,21 +82,27 @@ export const themeOf = (id, overrides = {}) => {
 
 /**
  * The resolved theme as the host mirrors it to an app, `system.theme`: its seed and scheme, every
- * role (so it draws exactly like the shell, the second colour's roles included) and its app
- * palette. A copy, so the app's value is its own.
+ * role (so it draws exactly like the shell, the second colour's roles included), its app palette
+ * and, when given, the text and monospace typefaces. A copy, so the app's value is its own.
  * @param {Theme} theme
+ * @param {SystemFonts} [fonts]
  * @returns {SystemTheme}
  */
-export const systemThemeOf = (theme) => ({
-  id: theme.id,
-  name: theme.name,
-  scheme: theme.scheme,
-  ground: theme.ground,
-  ink: theme.ink,
-  accent: theme.accent,
-  roles: { ...theme.roles },
-  apps: { ...theme.apps },
-});
+export const systemThemeOf = (theme, fonts) => {
+  /** @param {SystemFont} font @returns {SystemFont} */
+  const copyFont = (font) => ({ family: font.family, faces: font.faces.map((face) => ({ file: face.file, weight: face.weight })) });
+  return {
+    id: theme.id,
+    name: theme.name,
+    scheme: theme.scheme,
+    ground: theme.ground,
+    ink: theme.ink,
+    accent: theme.accent,
+    roles: { ...theme.roles },
+    apps: { ...theme.apps },
+    ...(fonts === undefined ? {} : { fonts: { text: copyFont(fonts.text), mono: copyFont(fonts.mono) } }),
+  };
+};
 
 /**
  * A theme as a Light theme object for `applyTheme`: the ground is `canvas.background`, the scrim

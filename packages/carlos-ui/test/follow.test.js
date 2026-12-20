@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { generateThemeVariables } from "@lightstart/light/theme/tokens";
-import { isSystemTheme, lightSystemThemeOf } from "../theme/follow.js";
+import { applySystemFonts, isSystemFonts, isSystemTheme, lightSystemThemeOf, systemFontsCss } from "../theme/follow.js";
 import { systemThemeOf, themeOf } from "../theme/theme.js";
 
 describe("following carlOS's system theme", () => {
@@ -29,5 +29,115 @@ describe("following carlOS's system theme", () => {
     assert.equal(isSystemTheme(null), false);
     assert.equal(isSystemTheme({ scheme: "sepia", roles: {} }), false);
     assert.equal(isSystemTheme({ scheme: "dark", roles: null }), false);
+  });
+
+  it("mirrors the chosen text and monospace typefaces, and leaves fonts out for an old shell", () => {
+    const fonts = {
+      text: { family: "Ubuntu Sans", faces: [{ file: "ubuntusans.ttf", weight: "100 800" }] },
+      mono: { family: "DM Mono", faces: [{ file: "dmmono-regular.ttf", weight: "400" }, { file: "dmmono-medium.ttf", weight: "500" }] },
+    };
+    const value = systemThemeOf(themeOf("night"), fonts);
+    assert.deepEqual(value.fonts, fonts);
+    assert.notEqual(value.fonts.text, fonts.text);
+    assert.equal(isSystemFonts(value.fonts), true);
+    assert.equal("fonts" in systemThemeOf(themeOf("night")), false);
+  });
+});
+
+/**
+ * A small page stand-in with one root's inline styles and a head holding the style elements.
+ */
+const fakeDocument = () => {
+  /** @type {Map<string, string>} */
+  const vars = new Map();
+  /** @type {Array<{ tag: string, id: string, textContent: string }>} */
+  const styles = [];
+  const head = {
+    /** @param {{ tag: string, id: string, textContent: string }} element */
+    appendChild: (element) => {
+      styles.push(element);
+      return element;
+    },
+  };
+  return {
+    documentElement: {
+      style: {
+        /** @param {string} name @param {string} value */
+        setProperty: (name, value) => {
+          vars.set(name, value);
+        },
+        /** @param {string} name */
+        getPropertyValue: (name) => vars.get(name) ?? "",
+      },
+    },
+    head,
+    /** @param {string} id */
+    getElementById: (id) => styles.find((element) => element.id === id) ?? null,
+    /** @param {string} tag */
+    createElement: (tag) => ({ tag, id: "", textContent: "" }),
+    vars,
+    styles,
+  };
+};
+
+const fontsA = {
+  text: { family: "Ubuntu Sans", faces: [{ file: "ubuntusans.ttf", weight: "100 800" }] },
+  mono: { family: "Annotation Mono", faces: [{ file: "annotationmono.ttf", weight: "100 1000" }] },
+};
+
+const fontsB = {
+  text: { family: "Sora", faces: [{ file: "sora.ttf", weight: "100 900" }] },
+  mono: { family: "DM Mono", faces: [{ file: "dmmono-regular.ttf", weight: "400" }, { file: "dmmono-medium.ttf", weight: "500" }] },
+};
+
+describe("applying a system theme's typefaces", () => {
+  it("adds one style with the @font-face rules from the shell's fonts folder and sets both stacks", () => {
+    const doc = fakeDocument();
+    const value = systemThemeOf(themeOf("night"), fontsA);
+    applySystemFonts(value, /** @type {Document} */ (/** @type {unknown} */ (doc)));
+    assert.equal(doc.styles.length, 1);
+    assert.equal(doc.styles[0].id, "carlos-fonts");
+    assert.match(doc.styles[0].textContent, /font-family: "Ubuntu Sans"/);
+    assert.match(doc.styles[0].textContent, /src: url\("\/\.carlos\/fonts\/ubuntusans\.ttf"\) format\("truetype"\)/);
+    assert.match(doc.styles[0].textContent, /font-family: "Annotation Mono"/);
+    assert.match(doc.styles[0].textContent, /font-weight: 100 1000/);
+    assert.equal(doc.vars.get("--font-family-base"), '"Ubuntu Sans", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif');
+    assert.equal(doc.vars.get("--font-mono"), '"Annotation Mono", "DejaVu Sans Mono", "Noto Sans Mono", monospace');
+  });
+
+  it("replaces the same style and stacks when the choices change", () => {
+    const doc = fakeDocument();
+    applySystemFonts(systemThemeOf(themeOf("night"), fontsA), /** @type {Document} */ (/** @type {unknown} */ (doc)));
+    applySystemFonts(systemThemeOf(themeOf("day"), fontsB), /** @type {Document} */ (/** @type {unknown} */ (doc)));
+    assert.equal(doc.styles.length, 1);
+    assert.doesNotMatch(doc.styles[0].textContent, /Ubuntu Sans/);
+    assert.match(doc.styles[0].textContent, /font-family: "Sora"/);
+    assert.match(doc.styles[0].textContent, /src: url\("\/\.carlos\/fonts\/dmmono-medium\.ttf"\)/);
+    assert.equal(doc.vars.get("--font-family-base"), '"Sora", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif');
+    assert.equal(doc.vars.get("--font-mono"), '"DM Mono", "DejaVu Sans Mono", "Noto Sans Mono", monospace');
+  });
+
+  it("names woff2 faces as woff2 rather than truetype", () => {
+    const css = systemFontsCss({
+      text: { family: "Selawik", faces: [{ file: "selawk.ttf", weight: "400" }] },
+      mono: { family: "Cascadia Code", faces: [{ file: "cascadiacode.woff2", weight: "200 700" }] },
+    });
+    assert.match(css, /src: url\("\/\.carlos\/fonts\/cascadiacode\.woff2"\) format\("woff2"\)/);
+    assert.match(css, /src: url\("\/\.carlos\/fonts\/selawk\.ttf"\) format\("truetype"\)/);
+  });
+
+  it("leaves the style and stacks alone when a theme carries no fonts", () => {
+    const doc = fakeDocument();
+    applySystemFonts(systemThemeOf(themeOf("night"), fontsA), /** @type {Document} */ (/** @type {unknown} */ (doc)));
+    const before = doc.styles[0].textContent;
+    applySystemFonts(systemThemeOf(themeOf("day")), /** @type {Document} */ (/** @type {unknown} */ (doc)));
+    assert.equal(doc.styles.length, 1);
+    assert.equal(doc.styles[0].textContent, before);
+    assert.equal(doc.vars.get("--font-family-base"), '"Ubuntu Sans", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif');
+    const fresh = fakeDocument();
+    applySystemFonts(systemThemeOf(themeOf("day")), /** @type {Document} */ (/** @type {unknown} */ (fresh)));
+    assert.equal(fresh.styles.length, 0);
+    assert.equal(fresh.vars.size, 0);
+    assert.equal(systemFontsCss(fontsA).split("@font-face").length, 3);
   });
 });

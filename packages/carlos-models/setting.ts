@@ -10,6 +10,7 @@ const setting = defineModel("setting", {
   tiles: T.string({ defaultValue: "solid" }),
   background: T.string({ defaultValue: "dunes-mist" }),
   font: T.string({ defaultValue: "selawik" }),
+  monoFont: T.string({ defaultValue: "annotation-mono" }),
   lockLook: T.string({ defaultValue: "" }),
   lockFont: T.string({ defaultValue: "" }),
   lockMessages: T.string({ defaultValue: "count" }),

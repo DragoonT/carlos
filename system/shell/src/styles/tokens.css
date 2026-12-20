@@ -1,7 +1,7 @@
 /* Generated from design/system/tokens.mjs; do not edit. The colours come from the theme (lib/theme.js lightThemeOf). */
 :root {
   --font-family-base: "Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
-  --font-mono: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+  --font-mono: "Cascadia Code", "DejaVu Sans Mono", "Noto Sans Mono", monospace;
   --spacing-1: 4px;
   --spacing-2: 8px;
   --spacing-3: 12px;

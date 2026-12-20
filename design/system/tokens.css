@@ -1,7 +1,7 @@
 /* Generated from design/system/tokens.mjs (theme night); do not edit. */
 :root {
   --font: "Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
-  --mono: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+  --mono: "Cascadia Code", "DejaVu Sans Mono", "Noto Sans Mono", monospace;
   --ground: #0c0e15;
   --bar: #121419;
   --pane: #16181f;

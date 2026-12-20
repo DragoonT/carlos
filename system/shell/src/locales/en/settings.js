@@ -221,6 +221,7 @@ export default {
     layersCalm: "Calm",
     layersBold: "Bold",
     typeGroup: "Type",
+    monoGroup: "Monospace",
     backgroundGroup: "Background",
     tiles: "Tiles",
     tilesCaption: "Solid colours, glass over the background, or the theme's",

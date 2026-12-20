@@ -1,13 +1,14 @@
 /**
- * @file The appearance: the tiles' style, the background, the typeface, the text size, the
- * navigation buttons and the developer menu, read from the person's choices (controllers/preferences.js).
+ * @file The appearance: the tiles' style, the background, the typefaces (text and monospace), the
+ * text size, the navigation buttons and the developer menu, read from the person's choices
+ * (controllers/preferences.js).
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { computed } from "@lightstart/light/signals";
 import { appUrl } from "@lightstart/app";
 import app from "../app.js";
 import preferences from "./preferences.js";
-import { TILE_STYLES, backgroundFile, backgroundOf, fontOf, fontStack, tileStyleOf } from "../lib/appearance.js";
+import { TILE_STYLES, backgroundFile, backgroundOf, fontOf, fontStack, monoFontOf, monoFontStack, tileStyleOf } from "../lib/appearance.js";
 import { navButtonsOf } from "../lib/navbar.js";
 
 /**
@@ -22,6 +23,7 @@ class Appearance extends Controller {
   tiles = computed(() => tileStyleOf(app.args.string("tiles") ?? oldTiles(app.args.string("theme")) ?? preferences.saved.value?.tiles));
   background = computed(() => backgroundOf(app.args.string("background") ?? preferences.saved.value?.background));
   font = computed(() => fontOf(preferences.saved.value?.font));
+  monoFont = computed(() => monoFontOf(preferences.saved.value?.monoFont));
   /** Developer: Chromium's long-press menu (Inspect) in the shell, apps and sites on a phone. @type {import("@lightstart/light/signals").Computed<boolean>} */
   devMenu = computed(() => preferences.saved.value?.devMenu === true);
   /** The phone's text size (lib/size.js TEXT_SIZES). @type {import("@lightstart/light/signals").Computed<string>} */
@@ -37,6 +39,8 @@ class Appearance extends Controller {
   wallpaperUrl = computed(() => appUrl("/assets/wallpapers/" + backgroundFile(this.background.value)));
   /** The typeface's CSS stack, for the page's `--font-family-base`. @type {import("@lightstart/light/signals").Computed<string>} */
   fontFamily = computed(() => fontStack(this.font.value));
+  /** The monospace typeface's CSS stack, for the page's `--font-mono`. @type {import("@lightstart/light/signals").Computed<string>} */
+  monoFontFamily = computed(() => monoFontStack(this.monoFont.value));
 
   /** @param {string} id */
   setTiles(id) {
@@ -51,6 +55,11 @@ class Appearance extends Controller {
   /** @param {string} id */
   setFont(id) {
     return preferences.save({ font: fontOf(id) });
+  }
+
+  /** @param {string} id */
+  setMonoFont(id) {
+    return preferences.save({ monoFont: monoFontOf(id) });
   }
 
   /** @param {string} id one of lib/size.js TEXT_SIZES */

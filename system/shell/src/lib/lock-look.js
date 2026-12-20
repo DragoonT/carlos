@@ -6,20 +6,12 @@
 
 /** @import { App } from "../../../backend/contract.ts" */
 
-import { DEFAULT_FONT, FONTS, accentOf, fontOf } from "./appearance.js";
+import { DEFAULT_FONT, FONT_FACES, FONTS, accentOf, fontOf } from "./appearance.js";
 import { luminance } from "./mark.js";
 
 /**
  * @typedef {{ ground?: unknown, ink?: unknown, font?: unknown }} LockOverrides
  */
-
-/** @type {Readonly<Record<string, string>>} */
-const FONT_FILES = Object.freeze({
-  geist: "geist.ttf",
-  sora: "sora.ttf",
-  bricolage: "bricolagegrotesque.ttf",
-  outfit: "outfit.ttf",
-});
 
 /**
  * A colour as "#rrggbb", or null for anything else.
@@ -102,7 +94,7 @@ export const lockFontOf = (savedFont, overrideFont) => {
  */
 export const fontFileOf = (fontId) => {
   const id = fontOf(fontId);
-  return id === DEFAULT_FONT ? "" : (FONT_FILES[id] ?? "");
+  return id === DEFAULT_FONT ? "" : (FONT_FACES[id]?.faces[0]?.file ?? "");
 };
 
 /**

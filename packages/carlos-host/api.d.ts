@@ -187,6 +187,16 @@ export interface WindowMirror {
   input: { touch: boolean; keyboard: boolean; pointer: boolean };
 }
 
+export interface SystemFont {
+  family: string;
+  faces: Array<{ file: string; weight: string }>;
+}
+
+export interface SystemFonts {
+  text: SystemFont;
+  mono: SystemFont;
+}
+
 export interface SystemTheme {
   id: string;
   name: string;
@@ -196,6 +206,7 @@ export interface SystemTheme {
   accent: string;
   roles: Record<string, string>;
   apps: Record<string, string>;
+  fonts?: SystemFonts;
 }
 
 export interface CameraList {

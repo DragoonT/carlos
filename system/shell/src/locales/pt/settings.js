@@ -221,6 +221,7 @@ export default {
     layersCalm: "Suave",
     layersBold: "Forte",
     typeGroup: "Tipo",
+    monoGroup: "Monoespaçada",
     backgroundGroup: "Fundo",
     tiles: "Blocos",
     tilesCaption: "Cores sólidas, vidro sobre o fundo, ou os do tema",

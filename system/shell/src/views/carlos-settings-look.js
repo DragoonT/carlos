@@ -3,7 +3,7 @@
  * each as a preview of its home (Android listed as coming); the theme, the presets as swatches of
  * their ground and ink, and what comes up over them (Calm or Bold); then the layout's own settings
  * (Mustache: its home's choices; Metro: the tiles' style and the background picture); the lock
- * screen and the home picked apart from the layout; the typeface.
+ * screen and the home picked apart from the layout; the text and monospace typefaces.
  */
 import View from "@lightstart/light";
 import { html, key, nothing } from "@lightstart/light/html";
@@ -15,7 +15,7 @@ import homeLook from "../controllers/home-look.js";
 import lockLook from "../controllers/lock-look.js";
 import preferences from "../controllers/preferences.js";
 import look from "../controllers/look.js";
-import { BACKGROUNDS, FONTS, TILE_STYLES } from "../lib/appearance.js";
+import { BACKGROUNDS, FONTS, MONO_FONTS, TILE_STYLES } from "../lib/appearance.js";
 import apps from "../controllers/apps.js";
 import device from "../controllers/device.js";
 import { LAYOUTS, TILES } from "../lib/layouts.js";
@@ -178,6 +178,7 @@ class SettingsLook extends View {
     const layout = look.layout.value;
     const theme = look.theme.value;
     const font = appearance.font.value;
+    const monoFont = appearance.monoFont.value;
     return html`
       ${this.section(t("settings.look.layoutGroup"), [html`<div class="lock-looks">${LAYOUTS.map((entry) => key(entry.id, this.layoutCard(entry, entry.id === layout.id)))}</div>`])}
       ${this.section(t("settings.look.themeGroup"), [html`<div class="look-themes">${THEME_ORDER.map((id) => key(id, this.themeSwatch(id, theme.id)))}</div>`, this.layersRow()])}
@@ -189,6 +190,17 @@ class SettingsLook extends View {
             <button type="button" class=${"look-font" + (entry.id === font ? " on" : "")} aria-label=${entry.name} aria-pressed=${entry.id === font ? "true" : "false"}
               style=${"font-family: \"" + entry.family + "\", sans-serif"} @click=${() => void appearance.setFont(entry.id)}>
               <span class="look-font-aa">Aa</span>
+              <span class="look-font-name">${entry.name}</span>
+            </button>
+          `)}
+        </div>`,
+      ])}
+      ${this.section(t("settings.look.monoGroup"), [
+        html`<div class="look-fonts">
+          ${MONO_FONTS.map((entry) => html`
+            <button type="button" class=${"look-font" + (entry.id === monoFont ? " on" : "")} aria-label=${entry.name} aria-pressed=${entry.id === monoFont ? "true" : "false"}
+              style=${"font-family: \"" + entry.family + "\", monospace"} @click=${() => void appearance.setMonoFont(entry.id)}>
+              <span class="look-font-aa">0O</span>
               <span class="look-font-name">${entry.name}</span>
             </button>
           `)}

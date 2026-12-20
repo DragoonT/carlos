@@ -139,7 +139,7 @@ export const apps = {
 // Sans for every other script.
 export const font = {
   family: '"Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif',
-  mono: '"Noto Sans Mono", "DejaVu Sans Mono", monospace',
+  mono: '"Cascadia Code", "DejaVu Sans Mono", "Noto Sans Mono", monospace',
 };
 
 // [size in px, weight, line height, letter spacing]; compact, then expanded.
