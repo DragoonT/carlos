@@ -1,58 +1,58 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.5",
   "files": [
     {
       "path": "404.html",
       "size": 402,
-      "sha256": "9102d796f147a40e96ac8758e1ebc59bb8c86a14a9f39d6a0dbab874d7633d32"
+      "sha256": "c50f321b8844dd74fe321e5301d4390dd355cabecb3fd46f9740ddb509f599f2"
     },
     {
       "path": "_headers",
       "size": 795,
-      "sha256": "6725573e541425380b9bc08bffd0dcbbbd010070517ceecf3e10dce8c3fdb577"
+      "sha256": "77a34485aa458ccf576c823a5a230ca37cdcf4782ba14856d27e81ea7b542353"
     },
     {
-      "path": "chunk-IBVACNX2.js",
+      "path": "chunk-ASRH4ISF.js",
       "size": 4455,
       "sha256": "b35f24b56bb8bcba4ee90ad6199a1b48613022526c4419f9d8c362f2a684c380"
     },
     {
-      "path": "daisy-WCQ5BJLJ.js",
+      "path": "daisy-TXHTI5SQ.js",
       "size": 2931,
       "sha256": "45338cb6c9c93f9d436bb29e87c2a465bdc447d3bf83c1c8aef89bafc5d57c01"
     },
     {
-      "path": "default-D4XUEZFD.js",
+      "path": "default-LDBT72XO.js",
       "size": 2866,
       "sha256": "9d5a41f6a038b41398cfdba840c5197464b292250de74c08b1bc56c8683a9a81"
     },
     {
-      "path": "gruvbox-dark-FP4DYCVL.js",
+      "path": "gruvbox-dark-KQETGJI4.js",
       "size": 4996,
       "sha256": "c57b2840455536baa320590d751ded29e6ee7b5d457e56370ed08c750dd2943f"
     },
     {
-      "path": "gruvbox-light-YP4WE6O7.js",
+      "path": "gruvbox-light-PZQFSRQ3.js",
       "size": 2203,
       "sha256": "3fe72f3577f9637753aae2671acd0fda18f0ec408e8006c7e3cbe68e83f2cc87"
     },
     {
       "path": "index.html",
       "size": 402,
-      "sha256": "9102d796f147a40e96ac8758e1ebc59bb8c86a14a9f39d6a0dbab874d7633d32"
+      "sha256": "c50f321b8844dd74fe321e5301d4390dd355cabecb3fd46f9740ddb509f599f2"
     },
     {
-      "path": "indexeddb-Y23WQLV4.js",
+      "path": "indexeddb-6FDXDM3I.js",
       "size": 5770,
-      "sha256": "b2e88d07fecd6e99b2c17d9fba0d22042940d804d22cfb01e155d5c20d2f9ded"
+      "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
     },
     {
-      "path": "module-0-S56CP3SJ.js",
-      "size": 194078,
-      "sha256": "95300f0ce9650254f40847dd467f9a94dee0fc26f0c048438ed399be5d8c1a0b"
+      "path": "module-0-3ZOL4I7V.js",
+      "size": 186743,
+      "sha256": "0cfbed569ca541b8e468814ac7d299c3d24ba53ead1b3af522c3a05678de8b57"
     },
     {
-      "path": "neobrutalist-GIURG5AX.js",
+      "path": "neobrutalist-NH7X4JL6.js",
       "size": 2708,
       "sha256": "044a8f064c453ef865dde768b1dd283fad9692e0e64b33ed775c2bf6b30d0427"
     },
@@ -72,6 +72,16 @@
       "sha256": "e256f01188af527e4d06d21d06fbf785ae9c50d4b328bf03cbe0ba7f0aa4228f"
     },
     {
+      "path": "xterm/LICENSE.addon-unicode11",
+      "size": 1103,
+      "sha256": "e256f01188af527e4d06d21d06fbf785ae9c50d4b328bf03cbe0ba7f0aa4228f"
+    },
+    {
+      "path": "xterm/LICENSE.addon-webgl",
+      "size": 1103,
+      "sha256": "21b975c39532001d431dc3b2c29fbff691d83f370833a66b54698bda290fde0e"
+    },
+    {
       "path": "xterm/LICENSE.xterm",
       "size": 1261,
       "sha256": "b569f629d00f2626a8100df2a1798210535621e42164dfd426a6fe5aac7b0ccd"
@@ -80,6 +90,16 @@
       "path": "xterm/addon-fit.mjs",
       "size": 2003,
       "sha256": "4fa03eb144ee2b17517651fce5ff9089408c8536a1576364c14b2dfce0903831"
+    },
+    {
+      "path": "xterm/addon-unicode11.mjs",
+      "size": 31256,
+      "sha256": "85a4ec802a7caf7a87f5ef63b4ae64274ad69ef0609401e55b67c08ce2745a58"
+    },
+    {
+      "path": "xterm/addon-webgl.mjs",
+      "size": 126594,
+      "sha256": "18832ae12e85d504ace857c09038ae439b692553dccc743c0af477f031b9e16a"
     },
     {
       "path": "xterm/xterm.mjs",

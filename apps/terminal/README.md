@@ -4,6 +4,11 @@ Terminal is carlOS's shell as a Light app of its own: xterm fills the window, fi
 the person's keys go to the pty and its output comes back. It replaces, in a later step, the
 Terminal drawn inside the shell's page.
 
+It draws with xterm's WebGL renderer, falling back to the default renderer when WebGL is
+unavailable or its context is lost, with Unicode 11 character widths, custom glyphs that join box
+drawing and block elements, and a full 16-colour ANSI theme on the dark surface. It waits for the
+mono font before measuring the cell, and fits on resize.
+
 It asks carlOS for one thing, the `terminal` capability: `terminal.status` says whether a
 development environment is reachable (a VM's vsock or the agent's own socket), and then
 `terminal.open`, `terminal.attach`, `terminal.write`, `terminal.resize` and `terminal.close` drive
@@ -16,10 +21,10 @@ carlOS and no shell, the page shows "No development environment on this machine.
 |---|---|
 | `src/app.js` | The web host, the theme, the root view, the dev stand-in, and the resume key |
 | `src/controllers/terminal.js` | The backend calls, the session id (kept by `resume`), the events |
-| `src/views/terminal-root.js` | xterm and FitAddon (loaded from `public/xterm/`) filling the window; keys, data, exit and resize |
+| `src/views/terminal-root.js` | xterm, FitAddon, WebGL renderer and Unicode 11 widths (loaded from `public/xterm/`) filling the window; fonts, keys, data, exit and resize |
 | `src/lib/terminal.js` | The exit text, a theme token, and the resume decision, kept for node tests |
 | `src/styles.css` | The vendored xterm styles and the window's fill |
-| `public/xterm/` | The vendored xterm and FitAddon, copied as they are, with their licences |
+| `public/xterm/` | The vendored xterm, FitAddon, WebglAddon and Unicode11Addon, copied as they are, with their licences |
 | `test/terminal.test.js` | The exit text, the token, and reuse-or-open |
 | `test/unavailable.browser.test.js` | The app in a tab, with no `terminal.*` answer |
 | `app.json` | The catalogue record: kind `light`, `system`, `uses: ["terminal"]`, `api: 2` |
