@@ -16,7 +16,9 @@ import { batch, computed, effect, signal } from "@lightstart/light/signals";
 import bluetoothRadio from "./bluetooth.js";
 import browser from "./browser.js";
 import device from "./device.js";
+import locationSwitch from "./location.js";
 import navigation, { LAYER } from "./navigation.js";
+import permissions from "./permissions.js";
 import system from "./system.js";
 import windows from "./windows.js";
 import { act } from "../lib/actions.js";
@@ -154,6 +156,12 @@ class Quick extends Controller {
     };
   });
   blocking = computed(() => device.now("privacy")?.blocking !== false);
+  /** The system's Location switch. @type {import("@lightstart/light/signals").Computed<boolean>} */
+  locationOn = computed(() => locationSwitch.on.value);
+  /** The names of the apps, sites or features using location now. @type {import("@lightstart/light/signals").Computed<string[]>} */
+  locationUsing = computed(() => permissions.inUse.value.filter((entry) => entry.permission === "location").map((entry) => entry.who));
+  /** The fixed place's name when that is the source, else "". @type {import("@lightstart/light/signals").Computed<string>} */
+  locationPlace = computed(() => locationSwitch.source.value === "place" ? locationSwitch.place.value?.name ?? "" : "");
   /** Requests blocked today, from the Browser. @type {import("@lightstart/light/signals").Computed<number>} */
   blockedToday = computed(() => browser.blockedToday.value);
   battery = computed(() => {
@@ -421,6 +429,10 @@ class Quick extends Controller {
 
   async toggleBlocking() {
     await this._attempt(() => act("device.setBlocking", { on: !this.blocking.value }));
+  }
+
+  async toggleLocation() {
+    await this._attempt(() => locationSwitch.setOn(!locationSwitch.on.value));
   }
 
   openSettings() {

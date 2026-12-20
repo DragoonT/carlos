@@ -1,12 +1,18 @@
 /**
  * @file The phone's position, read from the modem's GPS through ModemManager (`mmcli`), and given
- * to controlled frames over CDP. The GPS is turned on only while some frame uses location, and
- * off again a little after the last one stops, for the battery. Without a modem or mmcli there is
- * no source: starting logs once and nothing breaks. Cell-tower location is still to do; nothing
- * here asks a third party.
+ * to controlled frames over CDP. The position may come from the modem's GPS or from a fixed place
+ * the person set (accuracy 5000 m); the GPS is never powered for a set place, and a workout hold
+ * gets nothing from one, since a fixed point is not a track. The system's Location switch is on by
+ * default; while it is off, starts and holds are counted but do not power the GPS or give a place,
+ * one-off readings answer null at once, and turning it off powers the GPS off at once and clears
+ * any frame's position. While it is on, the GPS is turned on only while some frame or hold uses
+ * location, and off again a little after the last one stops, for the battery. At construction the
+ * modem is looked for with `mmcli -L`: without one there is no GPS source, starting logs once and
+ * nothing breaks. Cell-tower location is still to do; nothing here asks a third party.
  */
 import { run as hostRun } from "../host/run.ts";
 import type { Runner as Run } from "../host/run.ts";
+import type { LocationPlace, LocationSource, LocationSourceChoice, LocationStatus } from "../contract.ts";
 
 /** What a reading from the GPS gives, before the clock stamps it. */
 export interface ParsedPosition {
@@ -25,7 +31,12 @@ export interface Position extends ParsedPosition {
 
 /** The GPS raw output has no accuracy of its own; 10 m is a conservative outdoor fix. */
 const GPS_ACCURACY = 10;
+/** A fixed place the person set is a neighbourhood-sized point, not a GPS fix. */
+const PLACE_ACCURACY = 5000;
+/** How long the modem listing may take at start. */
+const PROBE_TIMEOUT_MS = 2000;
 
+const LIST_ARGS = ["-L"];
 const ENABLE_ARGS = ["-m", "any", "--location-enable-gps-nmea", "--location-enable-gps-raw"];
 const DISABLE_ARGS = ["-m", "any", "--location-disable-gps-nmea", "--location-disable-gps-raw"];
 const GET_ARGS = ["-m", "any", "--location-get"];
@@ -107,6 +118,24 @@ export const parseLocation = (text: string): ParsedPosition | null => {
   return position;
 };
 
+/** A place the person set, or null when it has no usable name or coordinates. */
+const normalizePlace = (value: unknown): LocationPlace | null => {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
+  const name = typeof record["name"] === "string" ? record["name"].trim() : "";
+  const latitude = numberFrom(record["latitude"]);
+  const longitude = numberFrom(record["longitude"]);
+  if (name.length === 0 || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  return { name, latitude, longitude };
+};
+
+/** Whether `mmcli -L` lists a modem (anything but an empty answer or "No modems were found"). */
+const hasModem = (text: string): boolean =>
+  text.split(/\r?\n/).some((line) => {
+    const trimmed = line.trim();
+    return trimmed.length > 0 && !/no modems/i.test(trimmed);
+  });
+
 /** The timers the source uses, injected so tests can drive the clock. */
 export interface Timers {
   setTimeout: (fn: () => void, ms: number) => unknown;
@@ -161,7 +190,18 @@ export class Location {
   private frames: LocationFrames | null;
   private users = 0;
   private generation = 0;
-  private enabled = false;
+  /** The system switch: true unless the person turned Location off. */
+  private allowed = true;
+  /** Whether the GPS is powered through mmcli now. */
+  private powered = false;
+  /** Whether the modem is listed by `mmcli -L`; a failed enable clears it too. */
+  private source = false;
+  /** Where position comes from: the modem's GPS or the fixed place the person set. */
+  private mode: LocationSource = "gps";
+  /** The fixed place, when one was chosen. */
+  private place: LocationPlace | null = null;
+  /** The modem listing read at start. */
+  private sourceProbe: Promise<void>;
   private stopped = true;
   private failureLogged = false;
   private pollTimer: unknown = null;
@@ -171,6 +211,8 @@ export class Location {
   private listeners = new Set<(position: Position) => void>();
   /** The interval a workout asked for while it holds the GPS without a frame, or 0 for none. */
   private holdMs = 0;
+  /** How many of `users` are holds (workouts), which get nothing from a set place. */
+  private holds = 0;
 
   constructor(options: LocationOptions = {}) {
     this.run = options.run ?? defaultRun;
@@ -180,6 +222,17 @@ export class Location {
     this.offMs = options.offMs ?? 30000;
     this.log = options.log ?? ((text) => process.stderr.write("carlos-shell: " + text + "\n"));
     this.frames = options.frames ?? null;
+    this.sourceProbe = this.probeSource();
+  }
+
+  /** Look for a modem with `mmcli -L`; no modem listed means no GPS source. */
+  private async probeSource(): Promise<void> {
+    try {
+      const result = await this.run("mmcli", LIST_ARGS, { timeoutMs: PROBE_TIMEOUT_MS });
+      this.source = result.code === 0 && hasModem(result.stdout);
+    } catch {
+      this.source = false;
+    }
   }
 
   /** The last position read, or null when none is known. */
@@ -192,28 +245,175 @@ export class Location {
     return this.users > 0;
   }
 
-  /** One frame (or a user of the GPS) starts; the GPS comes on with the first. */
+  /** Whether the system's Location switch is on. */
+  get enabled(): boolean {
+    return this.allowed;
+  }
+
+  /** The switch, its source mode, whether this machine has a GPS source, and whether the GPS is powered now. */
+  status(): LocationStatus {
+    return { enabled: this.allowed, source: this.source, on: this.powered, mode: this.mode };
+  }
+
+  /**
+   * Keep the fixed place for when the source is "place"; when it already is, frames using
+   * location get the new place at once.
+   * @param place
+   */
+  setPlace(place: LocationPlace | null): void {
+    this.place = normalizePlace(place);
+    if (this.mode === "place") this.applyPlace();
+  }
+
+  /**
+   * Choose the source and its place. "place" stops the GPS at once and feeds the place to frames
+   * using location; "gps" clears the place and powers the GPS again when users are counted. The
+   * Location switch off wins over both.
+   * @param input
+   */
+  async setLocationSource(input: LocationSourceChoice): Promise<void> {
+    const choice = (typeof input === "object" && input !== null ? input : {}) as Partial<LocationSourceChoice>;
+    const nextMode: LocationSource = choice.source === "place" ? "place" : "gps";
+    this.mode = nextMode;
+    this.place = normalizePlace(choice.place ?? null);
+    if (!this.allowed) {
+      this.current = null;
+      this.clearOverrides();
+      return;
+    }
+    if (nextMode === "place") {
+      await this.stopGpsNow();
+      this.applyPlace();
+      return;
+    }
+    this.current = null;
+    this.clearOverrides();
+    if (this.users > 0) await this.powerOn();
+  }
+
+  /**
+   * The person's Location switch. Off stops the GPS and clears any frame's position at once,
+   * keeping the users and holds counted; on powers the GPS again when any are counted.
+   * @param on
+   */
+  async setEnabled(on: boolean): Promise<void> {
+    if (this.allowed === on) return;
+    this.allowed = on;
+    if (!on) {
+      await this.stopGpsNow();
+      for (const waiter of [...this.waiters]) waiter(null);
+      return;
+    }
+    if (this.users > 0) {
+      if (this.mode === "place") this.applyPlace();
+      else await this.powerOn();
+    }
+  }
+
+  /** One frame (or a user of the GPS) starts; the GPS comes on with the first while enabled. */
   async start(): Promise<void> {
     if (this.users > 0) {
       this.users += 1;
+      if (this.allowed && this.mode === "place") this.applyPlace();
       return;
     }
     this.users = 1;
+    if (!this.allowed) {
+      this.stopped = true;
+      this.generation += 1;
+      this.clearPoll();
+      this.current = null;
+      this.clearOverrides();
+      return;
+    }
+    if (this.mode === "place") {
+      this.applyPlace();
+      return;
+    }
+    await this.powerOn();
+  }
+
+  /** Turn the GPS off at once, cancelling any pending off timer and clearing frames' positions. */
+  private async stopGpsNow(): Promise<void> {
+    if (this.offTimer !== null) {
+      this.timers.clearTimeout(this.offTimer);
+      this.offTimer = null;
+    }
+    this.stopped = true;
+    this.generation += 1;
+    this.clearPoll();
+    this.current = null;
+    this.clearOverrides();
+    await this.disable();
+  }
+
+  /** Feed a set place to frames using location; holds (workouts) get nothing from it. */
+  private applyPlace(): void {
+    if (!this.allowed || this.mode !== "place") return;
+    const frameUsers = this.users - this.holds;
+    if (frameUsers <= 0) {
+      this.current = null;
+      this.clearOverrides();
+      return;
+    }
+    const place = this.place;
+    if (place === null) {
+      this.stopped = true;
+      this.current = null;
+      this.clearOverrides();
+      return;
+    }
+    if (this.offTimer !== null) {
+      this.timers.clearTimeout(this.offTimer);
+      this.offTimer = null;
+    }
+    this.generation += 1;
+    this.clearPoll();
+    this.stopped = false;
+    const position: Position = {
+      latitude: place.latitude,
+      longitude: place.longitude,
+      accuracy: PLACE_ACCURACY,
+      at: this.now(),
+    };
+    this.current = position;
+    const frames = this.frames;
+    if (frames === null) return;
+    for (const sessionId of frames.sessions()) this.override(sessionId, position);
+  }
+
+  /** Power the source on for counted users and take the first reading. */
+  private async powerOn(): Promise<void> {
+    await this.sourceProbe;
     const generation = ++this.generation;
     if (this.offTimer !== null) {
       this.timers.clearTimeout(this.offTimer);
       this.offTimer = null;
     }
     this.stopped = false;
-    if (!this.enabled) {
-      const ready = await this.enable();
-      if (generation !== this.generation || this.stopped) return;
-      if (!ready) {
-        this.stopped = true;
-        this.users = 0;
+    if (!this.powered) {
+      if (!this.source) {
+        this.noSource("no modem listed by mmcli");
+        if (generation === this.generation) {
+          this.stopped = true;
+          this.users = 0;
+        }
         return;
       }
-      this.enabled = true;
+      const ready = await this.enable();
+      if (!ready) {
+        this.source = false;
+        if (generation === this.generation) {
+          this.stopped = true;
+          this.users = 0;
+        }
+        return;
+      }
+      this.powered = true;
+      if (generation !== this.generation || this.stopped) {
+        await this.disable();
+        return;
+      }
     }
     await this.pollOnce(generation);
   }
@@ -222,6 +422,11 @@ export class Location {
   stop(): void {
     if (this.users === 0) return;
     this.users -= 1;
+    if (this.mode === "place" && this.users - this.holds <= 0) {
+      this.current = null;
+      this.clearOverrides();
+      if (this.users > 0) return;
+    }
     if (this.users > 0) return;
     this.stopped = true;
     this.generation += 1;
@@ -229,6 +434,7 @@ export class Location {
     this.current = null;
     this.clearOverrides();
     if (this.offTimer !== null) this.timers.clearTimeout(this.offTimer);
+    if (!this.powered) return;
     const generation = this.generation;
     this.offTimer = this.timers.setTimeout(() => {
       this.offTimer = null;
@@ -244,6 +450,11 @@ export class Location {
    * @param timeoutMs
    */
   locateOnce(timeoutMs = 60000): Promise<{ latitude: number; longitude: number } | null> {
+    if (!this.allowed) return Promise.resolve(null);
+    if (this.mode === "place") {
+      const place = this.place;
+      return Promise.resolve(place === null ? null : { latitude: place.latitude, longitude: place.longitude });
+    }
     return new Promise((resolve) => {
       let settled = false;
       let timer: unknown = null;
@@ -266,7 +477,8 @@ export class Location {
 
   /**
    * A caller that is not a frame (a workout) holds the GPS and hears every position read, about
-   * `intervalMs` apart. The returned release stops the hold; a hold and a release are counted like
+   * `intervalMs` apart. A fixed place is a single point, not a workout track, so a hold gets
+   * nothing from one. The returned release stops the hold; a hold and a release are counted like
    * a frame's starts and stops.
    * @param listener called with each new position
    * @param intervalMs how often the reading is taken while the hold lasts
@@ -274,6 +486,7 @@ export class Location {
   async hold(listener: (position: Position) => void, intervalMs = 1000): Promise<void> {
     this.listeners.add(listener);
     if (this.holdMs === 0 || intervalMs < this.holdMs) this.holdMs = intervalMs;
+    this.holds += 1;
     await this.start();
   }
 
@@ -281,6 +494,7 @@ export class Location {
   release(listener: (position: Position) => void): void {
     this.listeners.delete(listener);
     if (this.listeners.size === 0) this.holdMs = 0;
+    if (this.holds > 0) this.holds -= 1;
     this.stop();
   }
 
@@ -294,20 +508,25 @@ export class Location {
     this.override(sessionId, this.current);
   }
 
-  private async enable(): Promise<boolean> {
-    const result = await this.run("mmcli", ENABLE_ARGS);
-    if (result.code === 0) return true;
+  /** Log once that there is no GPS source, with the reason. */
+  private noSource(reason: string): false {
     if (!this.failureLogged) {
       this.failureLogged = true;
-      const reason = result.stderr.trim() || result.stdout.trim() || "mmcli exited " + String(result.code);
       this.log("no modem location source: " + reason);
     }
     return false;
   }
 
+  private async enable(): Promise<boolean> {
+    const result = await this.run("mmcli", ENABLE_ARGS);
+    if (result.code === 0) return true;
+    const reason = result.stderr.trim() || result.stdout.trim() || "mmcli exited " + String(result.code);
+    return this.noSource(reason);
+  }
+
   private async disable(): Promise<void> {
-    if (!this.enabled) return;
-    this.enabled = false;
+    if (!this.powered) return;
+    this.powered = false;
     const result = await this.run("mmcli", DISABLE_ARGS);
     if (result.code !== 0) {
       const reason = result.stderr.trim() || "mmcli exited " + String(result.code);
@@ -342,6 +561,7 @@ export class Location {
   }
 
   private updated(parsed: ParsedPosition): void {
+    if (!this.allowed) return;
     const position: Position = { ...parsed, at: this.now() };
     this.current = position;
     for (const waiter of [...this.waiters]) waiter(position);

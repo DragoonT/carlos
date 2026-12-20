@@ -28,6 +28,12 @@ const setting = defineModel("setting", {
   siteAgents: T.object({ defaultValue: {} }),
   /** carlOS's own features' permissions, by feature id: `{ [feature]: { granted: string[], refused: string[] } }`. */
   systemPermissions: T.object({ defaultValue: {} }),
+  /** The system's Location switch: off refuses apps, sites and weather without asking. */
+  locationOn: T.boolean({ defaultValue: true }),
+  /** Where Location comes from: "gps" (the modem's GPS) or "place" (a fixed place the person set). */
+  locationSource: T.string({ defaultValue: "gps" }),
+  /** The fixed place for Location when the source is "place": `{ name, latitude, longitude }` or null. */
+  locationPlace: T.object({ defaultValue: null, nullable: true }),
   /** The keyboard package chosen; "" for carlOS's own, built into the shell. */
   keyboardLook: T.string({ defaultValue: "" }),
   /** What installed apps put on their live tiles, by app id: `{ [id]: { eyebrow, text, sub } }`. */

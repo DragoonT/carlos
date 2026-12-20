@@ -362,8 +362,47 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
     const title = str(args, 1).replace(/[\u0000-\u001f\u007f\/\\:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80).trim() || "page";
     return Promise.resolve("/home/demo/Documents/" + title + ".pdf");
   });
-  app.handle("locationInUse", () => Promise.resolve(undefined));
-  app.handle("locateOnce", () => Promise.resolve({ latitude: -22.9, longitude: -43.2 }));
+  let locationEnabled = true;
+  let locationUsers = 0;
+  let locationPowered = false;
+  let locationMode: "gps" | "place" = "gps";
+  let locationPlace: { name: string; latitude: number; longitude: number } | null = null;
+  app.handle("locationInUse", (args: unknown[]) => {
+    const on = Array.isArray(args) && args[0] === true;
+    locationUsers = Math.max(0, locationUsers + (on ? 1 : -1));
+    locationPowered = locationEnabled && locationMode === "gps" && locationUsers > 0;
+    return Promise.resolve(undefined);
+  });
+  app.handle("locateOnce", () => {
+    if (!locationEnabled) return Promise.resolve(null);
+    if (locationMode === "place") {
+      return Promise.resolve(locationPlace === null ? null : { latitude: locationPlace.latitude, longitude: locationPlace.longitude });
+    }
+    locationPowered = true;
+    return Promise.resolve({ latitude: -22.9, longitude: -43.2 });
+  });
+  app.handle("setLocation", (args: unknown[]) => {
+    locationEnabled = Array.isArray(args) && args[0] === true;
+    locationPowered = locationEnabled && locationMode === "gps" && locationUsers > 0;
+    return Promise.resolve(undefined);
+  });
+  app.handle("setLocationSource", (args: unknown[]) => {
+    const input = Array.isArray(args) && typeof args[0] === "object" && args[0] !== null ? args[0] as Record<string, unknown> : {};
+    locationMode = input["source"] === "place" ? "place" : "gps";
+    const place = input["place"];
+    if (locationMode === "place" && typeof place === "object" && place !== null) {
+      const p = place as Record<string, unknown>;
+      const name = typeof p["name"] === "string" ? p["name"] : "";
+      const latitude = Number(p["latitude"]);
+      const longitude = Number(p["longitude"]);
+      locationPlace = name.length > 0 && Number.isFinite(latitude) && Number.isFinite(longitude) ? { name, latitude, longitude } : null;
+    } else {
+      locationPlace = null;
+    }
+    locationPowered = locationEnabled && locationMode === "gps" && locationUsers > 0;
+    return Promise.resolve(undefined);
+  });
+  app.handle("locationStatus", () => Promise.resolve({ enabled: locationEnabled, source: true, on: locationPowered, mode: locationMode }));
 
   // A workout that runs along a short loop by the Aterro do Flamengo, its sample every second.
   const workoutLoop: Array<[number, number]> = [

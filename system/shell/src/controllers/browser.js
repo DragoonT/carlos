@@ -121,6 +121,8 @@ export class Browser extends Controller {
   pdfNotice = signal(/** @type {{ kind: "saved", name: string } | { kind: "error", text: string } | null} */ (null));
   siteOpen = signal(false);
   sitePermissionsOpen = signal(false);
+  /** An origin the site permissions sheet shows instead of the active tab's; "" for the tab's own. */
+  sitePermissionsUrl = signal("");
   downloadsOpen = signal(false);
   reloadTick = signal(0);
   /** The pull's distance in px after the rubber band; 0 at rest. */
@@ -566,11 +568,25 @@ export class Browser extends Controller {
   openSitePermissions() {
     this.moreOpen.value = false;
     this.siteOpen.value = false;
+    this.sitePermissionsUrl.value = "";
     this.sitePermissionsOpen.value = true;
+  }
+
+  /**
+   * Open a Browser site's permissions sheet for an origin from elsewhere (Settings › Location).
+   * @param {string} origin
+   */
+  openSitePermissionsFor(origin) {
+    this.moreOpen.value = false;
+    this.siteOpen.value = false;
+    this.sitePermissionsUrl.value = origin;
+    this.sitePermissionsOpen.value = true;
+    windows.open("browser");
   }
 
   closeSitePermissions() {
     this.sitePermissionsOpen.value = false;
+    this.sitePermissionsUrl.value = "";
   }
 
   /**

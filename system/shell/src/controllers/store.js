@@ -415,6 +415,16 @@ class Store extends Controller {
     void apps.launch(id);
   }
 
+  /**
+   * Open Store › Installed with an installed app's permissions menu open.
+   * @param {string} id
+   */
+  openPermissions(id) {
+    windows.open("store");
+    this.setPlace("installed");
+    this.openMenu(id);
+  }
+
   openAddSite() {
     this.addSiteText.value = "";
     this.error.value = "";

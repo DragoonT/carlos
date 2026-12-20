@@ -8,6 +8,7 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { t } from "@lightstart/i18n";
 import { computed, effect, signal } from "@lightstart/light/signals";
+import { backend } from "../lib/backend/index.js";
 import { windowId } from "../lib/installed.js";
 import { SYSTEM_FEATURES, decide, journalLine, keptAfter, permissionOf, scopedAfter } from "../lib/permissions.js";
 import apps from "./apps.js";
@@ -136,6 +137,14 @@ class Permissions extends Controller {
     });
     this.$own(() => locked.dispose());
 
+    let locationOff = preferences.saved.peek()?.locationOn === false;
+    const locationWatch = effect(() => {
+      const off = preferences.saved.value?.locationOn === false;
+      if (off && !locationOff) this._stopLocation();
+      locationOff = off;
+    });
+    this.$own(() => locationWatch.dispose());
+
     this.$own(navigation.layer({
       priority: LAYER.sheet,
       back: () => {
@@ -176,6 +185,7 @@ class Permissions extends Controller {
       front,
       origin: ask.origin,
       appOrigin: ask.appOrigin,
+      locationOn: preferences.saved.value?.locationOn !== false,
     });
     if (decision.verdict === "ask" && lock.locked.value) decision = { verdict: "refuse", reason: "the phone is locked" };
     const label = subject.kind === "site" ? subject.origin : subject.name;
@@ -205,6 +215,7 @@ class Permissions extends Controller {
    * @returns {"allow" | "refuse" | "ask"}
    */
   answerOf(ask, permission) {
+    if (permission === "location" && preferences.saved.value?.locationOn === false) return "refuse";
     const subject = this._subject(ask);
     if (subject === null) return "ask";
     const key = subject.kind === "app" ? "app:" + subject.id : subject.kind === "system" ? "system:" + subject.id : "site:" + subject.origin;
@@ -357,6 +368,25 @@ class Permissions extends Controller {
    */
   taken(key) {
     return this.inUse.value.filter((entry) => entry.key === key).map((entry) => entry.permission);
+  }
+
+  /**
+   * The Location switch was turned off: stop every location use in `inUse`, refuse any location
+   * prompt open or waiting, and tell the backend a frame's use ended. What is kept is left alone.
+   */
+  _stopLocation() {
+    const using = this.inUse.value.filter((entry) => entry.permission === "location");
+    for (const entry of using) {
+      this.stopped(entry.key, "location");
+      if (!entry.key.startsWith("app:") && !entry.key.startsWith("site:")) continue;
+      void Promise.resolve(backend().call.locationInUse(false)).catch((error) => {
+        void backend().log("warn", "location: could not tell the backend: " + String(error));
+      });
+    }
+    const queued = this._queue.filter((entry) => entry.permission === "location");
+    this._queue = this._queue.filter((entry) => entry.permission !== "location");
+    for (const entry of queued) for (const resolve of entry.waiters) resolve(false);
+    if (this._current !== null && this._current.permission === "location") this._finish(this._current, false);
   }
 
   /**

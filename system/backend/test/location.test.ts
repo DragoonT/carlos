@@ -64,10 +64,11 @@ interface FakeRun {
   count: (name: string) => number;
 }
 
-const fakeRun = (output: string, code = 0): FakeRun => {
+const fakeRun = (output: string, code = 0, listed = true): FakeRun => {
   const calls: string[][] = [];
   const run: Run = async (command, args) => {
     calls.push([command, ...args]);
+    if (args.includes("-L")) return result(listed ? "  /org/freedesktop/ModemManager1/Modem/0 [Quectel]\n" : "No modems were found\n", 0);
     if (args.includes("--location-enable-gps-nmea")) return result("", 0);
     if (args.includes("--location-disable-gps-nmea")) return result("", 0);
     if (args.includes("--location-get")) return result(output, code);
@@ -198,6 +199,213 @@ describe("the location source", () => {
     timers.advance(30000);
     await flush();
     assert.equal(fake.count("--location-disable-gps-nmea"), 1, "the GPS goes off after the reading");
+  });
+
+
+  it("reports the switch, the source and whether the GPS is on", async () => {
+    const timers = new FakeTimers();
+    const fake = fakeRun(RAW);
+    const location = new Location({ run: fake.run, timers, now: () => timers.now, pollMs: 2000, offMs: 30000 });
+    await flush();
+    assert.deepEqual(location.status(), { enabled: true, source: true, on: false, mode: "gps" });
+    await location.start();
+    assert.deepEqual(location.status(), { enabled: true, source: true, on: true, mode: "gps" });
+    location.stop();
+    await flush();
+  });
+
+  it("does not power the GPS while switched off, and answers a one-off reading null at once", async () => {
+    const timers = new FakeTimers();
+    const fake = fakeRun(RAW);
+    const location = new Location({ run: fake.run, timers, now: () => timers.now, pollMs: 2000, offMs: 30000 });
+    await location.setEnabled(false);
+    await flush();
+    assert.deepEqual(location.status(), { enabled: false, source: true, on: false, mode: "gps" });
+
+    await location.start();
+    assert.equal(fake.count("--location-enable-gps-nmea"), 0, "no GPS enable while off");
+    assert.equal(fake.count("--location-get"), 0, "no reading while off");
+    assert.equal(location.position, null);
+
+    let settled = false;
+    const reading = location.locateOnce(60000).then((value) => {
+      settled = true;
+      return value;
+    });
+    await flush();
+    assert.equal(settled, true, "the one-off reading answers at once");
+    assert.equal(await reading, null);
+    assert.equal(fake.count("--location-enable-gps-nmea"), 0);
+  });
+
+  it("powers the GPS off at once when switched off, clearing the position, and back on for counted users", async () => {
+    const timers = new FakeTimers();
+    const fake = fakeRun(RAW);
+    const sessions = new Set(["s1"]);
+    const sent: { session: string; method: string; params: Record<string, unknown> | undefined }[] = [];
+    const location = new Location({
+      run: fake.run,
+      timers,
+      now: () => timers.now,
+      pollMs: 2000,
+      offMs: 30000,
+      frames: { sessions: () => sessions, send: (session, method, params) => sent.push({ session, method, params }) },
+    });
+    await location.start();
+    assert.deepEqual(location.status(), { enabled: true, source: true, on: true, mode: "gps" });
+    assert.notEqual(location.position, null);
+
+    await location.setEnabled(false);
+    assert.equal(fake.count("--location-disable-gps-nmea"), 1, "off at once, not after 30 s");
+    assert.deepEqual(location.status(), { enabled: false, source: true, on: false, mode: "gps" });
+    assert.equal(location.position, null, "the position is forgotten");
+    assert.ok(sent.some((entry) => entry.method === "Emulation.clearGeolocationOverride" && entry.session === "s1"));
+
+    await location.setEnabled(true);
+    assert.equal(fake.count("--location-enable-gps-nmea"), 2, "the counted user powers it on again");
+    assert.deepEqual(location.status(), { enabled: true, source: true, on: true, mode: "gps" });
+    assert.notEqual(location.position, null);
+
+    timers.advance(2000);
+    await flush();
+    assert.ok(fake.count("--location-get") >= 2, "it polls again");
+  });
+
+  it("reports no GPS source after enable fails", async () => {
+    const timers = new FakeTimers();
+    const run: Run = async () => result("", 1, "spawn mmcli ENOENT");
+    const location = new Location({ run, timers, now: () => timers.now, log: () => undefined });
+    await location.start();
+    assert.deepEqual(location.status(), { enabled: true, source: false, on: false, mode: "gps" });
+  });
+
+  it("checks mmcli -L at construction for a modem and reports mode", async () => {
+    const timers = new FakeTimers();
+    const listed = fakeRun(RAW);
+    const withModem = new Location({ run: listed.run, timers, now: () => timers.now });
+    const absent = fakeRun(RAW, 0, false);
+    const withoutModem = new Location({ run: absent.run, timers, now: () => timers.now, log: () => undefined });
+    await flush();
+    assert.equal(listed.count("-L"), 1, "the modem is looked for once at construction");
+    assert.equal(withModem.status().source, true);
+    assert.equal(withModem.status().mode, "gps");
+    assert.equal(absent.count("-L"), 1);
+    assert.equal(withoutModem.status().source, false, "no modem listed means no GPS source");
+  });
+
+  it("clears the source when enable fails even after a modem was listed", async () => {
+    const timers = new FakeTimers();
+    const calls: string[][] = [];
+    const run: Run = async (_command, args) => {
+      calls.push(args);
+      if (args.includes("-L")) return result("/org/freedesktop/ModemManager1/Modem/0\n", 0);
+      if (args.includes("--location-enable-gps-nmea")) return result("", 1, "enable failed");
+      return result("", 0);
+    };
+    const location = new Location({ run, timers, now: () => timers.now, log: () => undefined });
+    await flush();
+    assert.equal(location.status().source, true);
+    await location.start();
+    assert.equal(location.status().source, false);
+    assert.equal(location.status().on, false);
+    assert.ok(calls.some((args) => args.includes("--location-enable-gps-nmea")));
+  });
+
+  it("uses a set place without powering the GPS, feeds frames and answers locateOnce at once", async () => {
+    const timers = new FakeTimers();
+    const fake = fakeRun(RAW);
+    const sessions = new Set(["s1"]);
+    const sent: { session: string; method: string; params: Record<string, unknown> | undefined }[] = [];
+    const location = new Location({
+      run: fake.run,
+      timers,
+      now: () => timers.now,
+      pollMs: 2000,
+      offMs: 30000,
+      frames: { sessions: () => sessions, send: (session, method, params) => sent.push({ session, method, params }) },
+    });
+    await location.setLocationSource({ source: "place", place: { name: "Lisbon", latitude: 38.7, longitude: -9.1 } });
+    assert.deepEqual(location.status(), { enabled: true, source: true, on: false, mode: "place" });
+    assert.deepEqual(await location.locateOnce(5000), { latitude: 38.7, longitude: -9.1 });
+    assert.equal(fake.count("--location-enable-gps-nmea"), 0, "the GPS is never enabled for a place");
+
+    timers.now = 1234;
+    await location.start();
+    assert.equal(fake.count("--location-enable-gps-nmea"), 0);
+    assert.equal(fake.count("--location-get"), 0);
+    assert.deepEqual(location.position, { latitude: 38.7, longitude: -9.1, accuracy: 5000, at: 1234 });
+    const override = sent.find((entry) => entry.method === "Emulation.setGeolocationOverride");
+    assert.deepEqual(override?.params, { latitude: 38.7, longitude: -9.1, accuracy: 5000 });
+    assert.equal(override?.session, "s1");
+
+    sessions.add("s2");
+    location.attach("s2");
+    assert.ok(sent.some((entry) => entry.session === "s2" && entry.method === "Emulation.setGeolocationOverride"));
+
+    location.stop();
+    assert.equal(location.position, null);
+    assert.ok(sent.some((entry) => entry.method === "Emulation.clearGeolocationOverride"));
+  });
+
+  it("behaves as having no source when the source is place but no place is set, and holds get nothing from a place", async () => {
+    const timers = new FakeTimers();
+    const fake = fakeRun(RAW);
+    const location = new Location({ run: fake.run, timers, now: () => timers.now, pollMs: 2000, offMs: 30000 });
+    await location.setLocationSource({ source: "place", place: null });
+    assert.deepEqual(location.status(), { enabled: true, source: true, on: false, mode: "place" });
+    assert.equal(await location.locateOnce(5000), null);
+    await location.start();
+    assert.equal(fake.count("--location-enable-gps-nmea"), 0);
+    assert.equal(location.position, null);
+    location.stop();
+
+    await location.setLocationSource({ source: "place", place: { name: "Lisbon", latitude: 38.7, longitude: -9.1 } });
+    const heard: unknown[] = [];
+    const listener = (position: unknown) => heard.push(position);
+    await location.hold(listener, 1000);
+    timers.advance(5000);
+    await flush();
+    assert.deepEqual(heard, [], "a fixed place gives a workout hold no positions");
+    assert.equal(fake.count("--location-enable-gps-nmea"), 0);
+    location.release(listener);
+  });
+
+  it("switches between a place and the GPS while users are counted, and the switch off wins over both", async () => {
+    const timers = new FakeTimers();
+    const fake = fakeRun(RAW);
+    const sessions = new Set(["s1"]);
+    const sent: { session: string; method: string; params: Record<string, unknown> | undefined }[] = [];
+    const location = new Location({
+      run: fake.run,
+      timers,
+      now: () => timers.now,
+      pollMs: 2000,
+      offMs: 30000,
+      frames: { sessions: () => sessions, send: (session, method, params) => sent.push({ session, method, params }) },
+    });
+    await location.start();
+    assert.equal(location.status().on, true);
+
+    await location.setLocationSource({ source: "place", place: { name: "Lisbon", latitude: 38.7, longitude: -9.1 } });
+    assert.equal(fake.count("--location-disable-gps-nmea"), 1, "choosing a place turns the GPS off at once");
+    assert.equal(location.status().on, false);
+    assert.deepEqual(location.position, { latitude: 38.7, longitude: -9.1, accuracy: 5000, at: 0 });
+
+    await location.setLocationSource({ source: "gps", place: null });
+    assert.equal(fake.count("--location-enable-gps-nmea"), 2, "going back to GPS powers it again for the counted user");
+    assert.equal(location.status().on, true);
+    assert.equal(location.status().mode, "gps");
+    assert.equal(location.position?.latitude, 37.7749);
+
+    await location.setLocationSource({ source: "place", place: { name: "Lisbon", latitude: 38.7, longitude: -9.1 } });
+    await location.setEnabled(false);
+    assert.equal(location.position, null, "off clears the place too");
+    assert.equal(await location.locateOnce(5000), null, "off wins over the set place");
+    const before = sent.filter((entry) => entry.method === "Emulation.setGeolocationOverride").length;
+    await location.setEnabled(true);
+    const after = sent.filter((entry) => entry.method === "Emulation.setGeolocationOverride").length;
+    assert.equal(after, before + 1, "on gives the counted frame the place again");
+    assert.deepEqual(location.position, { latitude: 38.7, longitude: -9.1, accuracy: 5000, at: 0 });
   });
 
   it("answers null after the timeout when no fix comes, with the start and stop balanced", async () => {

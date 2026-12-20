@@ -202,10 +202,14 @@ export const askedUses = (uses) => uses.filter((id) => permissionOf(id)?.kind ==
  *   front?: boolean,
  *   origin?: string,
  *   appOrigin?: string,
+ *   locationOn?: boolean,
  * }} Context
  */
 
 /** @typedef {{ verdict: "allow" | "refuse" | "ask", reason: string }} Decision */
+
+/** The journal's reason when the system's Location switch is off. */
+export const LOCATION_OFF_REASON = "the Location switch is off";
 
 /**
  * The subject's name for a sentence: an app's name, or a site's origin.
@@ -224,9 +228,10 @@ const isComponent = (subject) =>
 
 /**
  * Decide one request, in the order of `docs/permissions.md`: an always-allowed permission first,
- * then the table, the component rule, a privileged capability, the frame's origin, the record's
- * `uses`, the site rule, what is kept, whether it is in front, and finally asking. A test may pass
- * another privileged set to prove a privileged capability's refusal. Pure.
+ * then the table, the system's Location switch for a location ask, the component rule, a
+ * privileged capability, the frame's origin, the record's `uses`, the site rule, what is kept,
+ * whether it is in front, and finally asking. A test may pass another privileged set to prove a
+ * privileged capability's refusal. Pure.
  * @param {Subject} subject
  * @param {string} permission
  * @param {Context} [context]
@@ -238,6 +243,8 @@ export const decide = (subject, permission, context = {}, privileged = PRIVILEGE
   if (ALWAYS_ALLOWED.includes(permission)) return { verdict: "allow", reason: "" };
   const entry = permissionOf(permission);
   if (entry === null) return { verdict: "refuse", reason: "carlOS does not offer " + permission };
+  if (permission === "location" && context.locationOn === false)
+    return { verdict: "refuse", reason: LOCATION_OFF_REASON };
   if (isComponent(subject)) return { verdict: "refuse", reason: name + " may use no permission" };
   if (subject.kind === "app" && privileged.has(permission) && subject.system !== true)
     return { verdict: "refuse", reason: name + " may not use " + permission + ": only a system app may" };

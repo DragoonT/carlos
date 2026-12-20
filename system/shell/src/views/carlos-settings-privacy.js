@@ -30,6 +30,12 @@ class SettingsPrivacy extends View {
             toggle(privacy.blocking, t("settings.privacy.blockLabel"), settings.privacyBusy.value, () => void settings.changeBlocking()),
           ),
           actionItem(
+            t("settings.privacy.location"),
+            t("settings.privacy.locationCaption"),
+            endBox(html`<lc-icon name="os-right"></lc-icon>`),
+            () => settings.setPage("location"),
+          ),
+          actionItem(
             t("settings.privacy.permissions"),
             t("settings.privacy.permissionsCaption"),
             endBox(html`<lc-icon name="os-right"></lc-icon>`),

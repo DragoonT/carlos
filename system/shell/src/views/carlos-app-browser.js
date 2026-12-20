@@ -417,7 +417,7 @@ class BrowserApp extends View {
           @carlos-browser-site=${(/** @type {CustomEvent<SiteSheetEvent>} */ event) => {
             if (event.detail.type === "close") browser.closeSite();
           }}></carlos-browser-site>
-        <carlos-browser-site-permissions .open=${browser.sitePermissionsOpen.value} .url=${url}
+        <carlos-browser-site-permissions .open=${browser.sitePermissionsOpen.value} .url=${browser.sitePermissionsUrl.value.length > 0 ? browser.sitePermissionsUrl.value : url}
           @carlos-browser-site-permissions=${(/** @type {CustomEvent<SitePermissionsEvent>} */ event) => this._onSitePermissions(event.detail)}></carlos-browser-site-permissions>
       </div>
     `;

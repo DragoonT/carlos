@@ -13,6 +13,7 @@ declared up front, approved by the person, visible while used, revocable.
 - [The decision](#the-decision)
 - [The prompt](#the-prompt)
 - [Signs while in use](#signs-while-in-use)
+- [The Location switch](#the-location-switch)
 - [Seeing and taking back](#seeing-and-taking-back)
 - [Where each piece lives](#where-each-piece-lives)
 - [How a frame's web permission reaches the broker](#how-a-frames-web-permission-reaches-the-broker)
@@ -167,11 +168,50 @@ the permission's colour (camera and microphone green, location blue, screen red)
 says which app ("WhatsApp is using the microphone"), and a tap there opens the app's permissions.
 The sign stays 3 s after the use ends, so a quick use is still seen.
 
+## The Location switch
+
+Location has a system-wide switch like the permissions' master switch, saved as the setting row's
+`locationOn` (on by default) and owned by the `location` controller. Turning it off tells the
+backend at once: the `Location` service (`system/backend/src/location.ts`) keeps an `enabled` flag,
+turns the modem's GPS off at once, clears every frame's position, refuses to power the GPS for
+starts or holds, and answers a one-off `locateOnce` with null immediately. It reports its state as
+`{ enabled, source, on, mode }` (`locationStatus`), where `source` says whether a GPS source exists
+(listed by `mmcli -L` at construction, and cleared by a failed enable), `on` whether the GPS is
+powered now, and `mode` either `"gps"` or `"place"`. Turning the switch back on while users or
+holds are counted powers the GPS again (or gives the place, in place mode). The shell tells the
+backend the saved choice once at start.
+
+Beside the switch, the setting row has `locationSource` (`"gps"` or `"place"`, default `"gps"`)
+and `locationPlace` (`{ name, latitude, longitude }` or null). The shell's `location` controller
+owns `source`, `place`, `setSource` and `setPlace` and tells the backend `setLocationSource({ source,
+place })` at start and on change. With a place in use the GPS is never powered: frames using
+location get the place through the same CDP override path with 5000 m accuracy and `at` = now,
+`locateOnce` (and so Weather's "here") answers the place at once, and workout holds get nothing
+from a fixed point. A `"place"` source with no place behaves as having no source. The Location
+switch off still wins over either source.
+
+While the switch is off, the broker answers every location ask from an app, a Browser site or
+carlOS's own Weather as not allowed, without a prompt and without changing what is kept; Weather's
+read fails the way it does when refused. Any current location use is stopped the way a frame's
+stop is: `permissions.stopped` for each entry and `locationInUse(false)` for a frame's, and an open
+location prompt is refused. Quick settings has a Location tile in both layouts, off, on, or "In use
+by …" from the broker's `inUse`, and holding it opens Settings › Privacy › Location. That page has
+the switch with a caption that the GPS runs only while something uses it, "Using your location
+now" from `inUse`, "Recent" location entries from `permissions.recent` with when they were used,
+and "Allowed" — the installed apps with `location` granted and Browser sites with `location`
+allowed — each row opening that app's permissions in the Store or that site's site-permissions
+sheet in the Browser. Under the switch, "Where you are" chooses GPS or a place the person set;
+when the backend reports no GPS source only the place option shows, with a note, and the place is
+found through the same Open-Meteo city search Weather uses (only the typed name leaves the phone
+to look it up). The Quick settings tile is unchanged, with its detail shortened to
+`On · <place>` when the off switch is on and nothing is using the place.
+
 ## Seeing and taking back
 
 - **Settings › Privacy › Permissions**: by permission (Microphone: which apps may, which were
   refused, which used it in the last 24 hours), and from there by app. Replaces today's fixed "What
-  sites may ask for" list.
+  sites may ask for" list. **Settings › Privacy › Location** keeps the system switch, what is using
+  location now, recent location uses and the apps and sites allowed to use it.
 - **The installed app's page** (Store › Installed › the app): its permissions, each a switch for
   install permissions and *Allowed / Ask / Not allowed* for asked ones.
 - **The Browser**: a site's permissions from the address bar's menu.
@@ -185,9 +225,10 @@ The sign stays 3 s after the use ends, so a quick use is still seen.
 |---|---|---|
 | The table, `decide()` | `system/shell/src/lib/permissions.js` | pure, node tests |
 | The broker | `system/shell/src/controllers/permissions.js` | runs `decide`, prompts, keeps, in-use state, journal |
+| The Location switch | `system/shell/src/controllers/location.js`; `system/backend/src/location.ts` | the setting row's `locationOn`, the backend's `enabled` flag and status |
 | The prompt | `system/shell/src/views/carlos-permission-prompt.js` | |
 | The sign | `packages/carlos-ui/status-bar` and quick settings' head | |
-| Settings | `carlos-settings-permissions.js`, the Store's installed app page | |
+| Settings | `carlos-settings-permissions.js`, `carlos-settings-location.js`, the Store's installed app page | |
 | What is kept | backend: `Installed.granted` and `Installed.refused` for apps; the settings row's `sitePermissions` for Browser sites and `systemPermissions` for carlOS's own features | `contract.ts` |
 | Enforcement on frames | the page's frame views, through the broker (and the backend over CDP where Chromium needs it) | below |
 | Host API | `controllers/host-api.js` `_call`: `refusal()` keeps the kind rules; the capability check becomes `permissions.request()` | |
@@ -281,3 +322,6 @@ PipeWire's capture streams and the camera device's users would catch what a page
    WhatsApp records a voice note, a refused app is refused, a taken-back permission stops.
 9. Done: carlOS's own features ask the broker through `system:<id>`; Weather is the first, kept in
    the settings row's `systemPermissions`. Its automatic "here" waits for the home and asks once.
+10. Done: the system-wide Location switch (`locationOn`), its Quick settings tile and Settings ›
+    Privacy › Location page; while off, location asks are refused without a prompt and current
+    uses are stopped.

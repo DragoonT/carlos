@@ -48,9 +48,16 @@ export interface Api {
   locationInUse(on: boolean): void;
   /**
    * One position from the modem's GPS for carlOS itself (the weather's "here"), or null when no
-   * fix comes within `timeoutMs`. The source is started and stopped around the reading.
+   * fix comes within `timeoutMs` (or at once while Location is off). The source is started and
+   * stopped around the reading.
    */
   locateOnce(timeoutMs: number): { latitude: number; longitude: number } | null;
+  /** Turn the system's Location switch on or off; off powers the GPS off at once and clears frames' positions. */
+  setLocation(on: boolean): void;
+  /** Choose the position source: the modem's GPS, or a fixed place the person set (null clears it). */
+  setLocationSource(input: LocationSourceChoice): void;
+  /** The Location switch, its source mode, whether this machine has a GPS source, and whether the GPS is powered now. */
+  locationStatus(): LocationStatus;
   /** What Chromium reports about the GPU; `chrome://gpu` cannot open in a controlled frame. */
   gpuInfo(): GpuInfo;
   /** The places Files shows, those that exist under the home. */
@@ -1372,6 +1379,33 @@ export interface PinState {
   message: string;
   /** Milliseconds since the epoch when the helper answered; 0 when it has not. */
   at: number;
+}
+
+/** Where the device's position comes from: the modem's GPS or a fixed place the person set. */
+export type LocationSource = "gps" | "place";
+
+/** A fixed place the person picked: its name and coordinates. */
+export interface LocationPlace {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+/** The source mode and the place it uses when it is "place". */
+export interface LocationSourceChoice {
+  source: LocationSource;
+  place: LocationPlace | null;
+}
+
+/** The system's Location switch, its source mode, its GPS source and whether the GPS is powered now. */
+export interface LocationStatus {
+  enabled: boolean;
+  /** Whether this machine has a GPS source (the modem is listed by mmcli). */
+  source: boolean;
+  /** Whether the GPS is powered now. */
+  on: boolean;
+  /** Where position comes from: "gps" or "place". */
+  mode: LocationSource;
 }
 
 export interface SystemInfo {

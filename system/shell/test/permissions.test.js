@@ -5,6 +5,7 @@ import {
   ALWAYS_ALLOWED,
   FITNESS_KINDS,
   PERMISSIONS,
+  LOCATION_OFF_REASON,
   PRIVILEGED,
   SYSTEM_FEATURES,
   askedUses,
@@ -277,6 +278,23 @@ describe("deciding a request", () => {
   it("asks for an asked permission that nothing decided", () => {
     assert.deepEqual(decide(app({ uses: ["microphone"] }), "microphone"), { verdict: "ask", reason: "" });
     assert.deepEqual(decide(site(), "camera"), { verdict: "ask", reason: "" });
+  });
+
+  it("refuses a location ask while the system switch is off, even when it was granted", () => {
+    for (const subject of [
+      app({ uses: ["location"] }),
+      app({ uses: ["location"], granted: ["location"] }),
+      site({ granted: ["location"] }),
+      site(),
+      system({ granted: ["location"] }),
+    ]) {
+      assert.deepEqual(decide(subject, "location", { locationOn: false }), {
+        verdict: "refuse",
+        reason: LOCATION_OFF_REASON,
+      });
+    }
+    assert.equal(decide(app({ uses: ["location"], granted: ["location"] }), "location", { locationOn: true }).verdict, "allow");
+    assert.equal(decide(app({ uses: ["camera"], granted: ["camera"] }), "camera", { locationOn: false }).verdict, "allow");
   });
 });
 

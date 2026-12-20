@@ -1,13 +1,13 @@
 /**
  * @file Settings' Weather page: off, a city found through Open-Meteo's geocoding, or the phone's
- * own position. The search rests 400 ms between requests and looks a city up from two letters.
+ * own position. Its city search is the shared place-search view and controller.
  */
 import View from "@lightstart/light";
-import { html, key, nothing } from "@lightstart/light/html";
+import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import preferences from "../controllers/preferences.js";
 import weather from "../controllers/weather.js";
-import { actionItem, choices, group, item } from "./carlos-settings-parts.js";
+import { choices, group, item } from "./carlos-settings-parts.js";
 
 class SettingsWeather extends View {
   /** The chosen mode and place, with its defaults. */
@@ -32,27 +32,16 @@ class SettingsWeather extends View {
   /** The city search: the field, its rest, and the places it finds. */
   citySection() {
     const place = this.place();
-    const results = weather.results.value;
-    const search = html`
-      <lc-input class="settings-weather-input" type="text" autocomplete="off" spellcheck="false"
-        placeholder=${t("settings.weather.searchPlaceholder")} aria-label=${t("settings.weather.searchPlaceholder")}
-        .value=${weather.query.value}
-        @input=${(/** @type {CustomEvent<{ value: string }>} */ event) => weather.setQuery(event.detail.value)}></lc-input>
-    `;
     const kept = place.mode === "city" && place.name.length > 0
       ? item(t("settings.weather.cityGroup"), t("settings.weather.chosen", { name: place.name }), null)
       : nothing;
-    const found = weather.searching.value
-      ? html`<p class="settings-note">${t("settings.weather.searching")}</p>`
-      : weather.searchError.value.length > 0
-        ? html`<p class="settings-error">${t("settings.weather.searchFailed")}</p>`
-        : results.length === 0
-          ? (weather.query.value.trim().length >= 2 ? html`<p class="settings-note">${t("settings.weather.noResults")}</p>` : nothing)
-          : group(t("settings.weather.resultsGroup"), results.map((entry) => key(entry.id,
-            actionItem(entry.label, "", null, () => void weather.pickCity(entry)))));
     return html`
-      ${group(t("settings.weather.cityGroup"), [html`<div class="settings-weather-search">${search}</div>`, kept])}
-      ${found}
+      ${group(t("settings.weather.cityGroup"), [
+        html`<carlos-place-search .query=${weather.query.value} .results=${weather.results.value} .searching=${weather.searching.value} .error=${weather.searchError.value}
+          @place-search-query=${(/** @type {CustomEvent<string>} */ event) => weather.setQuery(event.detail)}
+          @place-search-pick=${(/** @type {CustomEvent<import("../lib/weather.js").FoundPlace>} */ event) => void weather.pickCity(event.detail)}></carlos-place-search>`,
+        kept,
+      ])}
     `;
   }
 

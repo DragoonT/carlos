@@ -26,7 +26,7 @@ import { Location } from "./location.ts";
 import { BridgePort, portShim } from "./port.ts";
 import { WebMcp, readFrameTag } from "./webmcp.ts";
 import { defineService, method, type Service } from "../host/service.ts";
-import type { FrameIdentities, FrameIdentity, GpuInfo, PageScript, SystemInfo } from "../contract.ts";
+import type { FrameIdentities, FrameIdentity, GpuInfo, LocationSourceChoice, LocationStatus, PageScript, SystemInfo } from "../contract.ts";
 
 /** One method the page may call. */
 export class Route {
@@ -1260,6 +1260,28 @@ export class ChromiumApp {
   }
 
   /**
+   * The system's Location switch: off stops the GPS at once and clears frames' positions; on
+   * resumes while users or holds are counted.
+   * @param on
+   */
+  setLocation(on: boolean): Promise<void> {
+    return this.location.setEnabled(on);
+  }
+
+  /**
+   * Choose where position comes from: the modem's GPS or a fixed place the person set.
+   * @param input
+   */
+  setLocationSource(input: LocationSourceChoice): Promise<void> {
+    return this.location.setLocationSource(input);
+  }
+
+  /** The Location switch, its source mode, whether a GPS source exists and whether the GPS is powered now. */
+  locationStatus(): LocationStatus {
+    return this.location.status();
+  }
+
+  /**
    * Set a frame origin's permission in every browser context controlled frames live in, and keep it
    * for contexts that appear later. The page decides; this only arranges Chromium's answer. An
    * invalid origin, permission or setting is refused with an error.
@@ -2058,6 +2080,9 @@ export const shellService = (app: ChromiumApp): Service =>
       method("setFrameAgent", ["string", "string"], (args) => app.setFrameAgent(args.str(0), args.str(1))),
       method("locationInUse", ["boolean"], (args) => app.locationInUse(args.bool(0))),
       method("locateOnce", ["number"], (args) => app.locateOnce(args.num(0))),
+      method("setLocation", ["boolean"], (args) => app.setLocation(args.bool(0))),
+      method("setLocationSource", ["value"], (args) => app.setLocationSource(args.value(0) as LocationSourceChoice)),
+      method("locationStatus", [], () => app.locationStatus()),
       method("cameraUrl", [], () => {
         const camera = app.camera;
         return Promise.resolve(camera !== undefined && app.iwaServer !== null && app.serverOrigin.length > 0 ? app.serverOrigin + "/camera/?k=" + camera.token : "");

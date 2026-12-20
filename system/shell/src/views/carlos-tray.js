@@ -73,6 +73,8 @@ class TrayView extends TrayBase {
     else if (detail.type === "airplane") void quick.toggleAirplane();
     else if (detail.type === "blocking") void quick.toggleBlocking();
     else if (detail.type === "quiet") void notifications.setQuiet(!notifications.quiet.value);
+    else if (detail.type === "location") void quick.toggleLocation();
+    else if (detail.type === "location-settings") void quick.openSettingsPage("location");
     else if (detail.type === "power") void quick.power();
     else quick.openSettings();
   }
@@ -115,6 +117,7 @@ class TrayView extends TrayBase {
         @carlos-quick-head-open=${() => this._onUsing()}></carlos-quick-head>
       <carlos-quick-toggles .wifi=${quick.wifi.value} .mobile=${quick.mobile.value} .hotspot=${quick.hotspot.value} .airplane=${quick.airplane.value}
         .blocking=${quick.blocking.value} .quiet=${notifications.quiet.value}
+        .location=${quick.locationOn.value} .locationUsing=${quick.locationUsing.value} .locationPlace=${quick.locationPlace.value}
         @carlos-quick-toggles=${(/** @type {CustomEvent<TogglesEvent>} */ event) => this._onToggles(event.detail)}></carlos-quick-toggles>
       <div class="qs-sliders">
         ${brightness.present ? html`<carlos-quick-slider .kind=${"brightness"} .level=${brightness.level}

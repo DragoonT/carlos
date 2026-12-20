@@ -185,7 +185,7 @@ never reaches it: only the page's own context at the page's origin may post on i
   one workout on the phone for the app that started it: a logind sleep inhibitor from start to end
   (`suspend.ts`, through `elogind-inhibit` or `systemd-inhibit`; the session's auto-suspend loop
   already honours it), the GPS held at about 1 Hz through `location.ts` without a frame using
-  location, the samples appended to `<state>/workouts/<app>/<id>.jsonl` (read back by that app
+  location (and honouring the system Location switch), the samples appended to `<state>/workouts/<app>/<id>.jsonl` (read back by that app
   only), and the workout kept in `<state>/workout.json`, so a restart brings it back paused.
   `activity.ts` reads a hardware step counter where Linux exposes one (IIO's `in_steps_input`)
   every minute and at resume, into hours and days kept two years; a phone without one answers
@@ -387,6 +387,18 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   the backend's `framePermission` turns an origin's location or clipboard on only while allowed.
   The status bar shows a dot while the camera, microphone or location is in use; Settings ›
   Privacy › Permissions and the Store's installed app menu change or take back what was kept.
+  A system-wide Location switch (`location` controller, the setting row's `locationOn`, on by
+  default) tells the backend's `Location` service (`enabled`, reported as `{ enabled, source, on }`
+  by `locationStatus`, with `mode`); off, the GPS stops at once and frames get no position, the
+  broker refuses location asks without a prompt and leaves what is kept alone, Weather falls back
+  as refused, and current location uses stop. The person may also set a fixed place
+  (`locationSource` and `locationPlace` on the setting row): with it, the GPS is never powered,
+  frames and `locateOnce` (Weather's "here") get the place at 5000 m accuracy, and workout holds
+  get nothing from it; `mmcli -L` at construction says whether a GPS source exists. Quick settings
+  has a Location tile whose detail names the place, what is using location now or how many apps
+  are, holding it opens Settings › Privacy › Location, which lists the switch, the "Where you are"
+  choice and Open-Meteo place search, uses now, recent uses and the apps and sites allowed (opening
+  their permissions).
 - **Passwords** (`src/lib/passwords.js`, the `passwords` controller, `src/attach/fill.js`;
   [`docs/passwords.md`](passwords.md)): the backend keeps the person's logins for sites in
   `passwords.json` in the state folder (mode `0600`, on the phone only), and answers every
