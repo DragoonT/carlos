@@ -496,7 +496,7 @@ process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGUSR1", () => emitShell("powerHold", true));
 // A key the session's scripts tell of (platforms/phone/session.sh): they append a line to carlos-key, then
 // SIGUSR2. A line is "volume" after a volume key stepped the sink (the page shows the level),
-// "screenshot" and its file (volume down with the power key), "screenshot-prepare" just before it,
+// "screenshot" and its file (volume down with the power key, or Print), "screenshot-prepare" just before it,
 // "screen-off" (the power key turns the screen off in a moment: the page fades it to black), or
 // "shortcut NAME" from sway's desktop bindings (src/keys.ts). The file is moved aside before it is
 // read, so a line appended meanwhile starts a new file and is never lost; signals that arrive

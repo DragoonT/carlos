@@ -528,10 +528,16 @@ config=$XDG_RUNTIME_DIR/carlos-sway.conf
 # path, so it matches the backend's own command line, which starts with its path.
 # Volume down and the power key together take a screenshot, as on Android, whichever comes first:
 # a screenshot of the screen as it shows, into Pictures (Gallery lists it), only while it is on.
+# On a keyboard Print takes the whole screen, and Shift+Print ("area") first lets the person drag
+# the part to keep with slurp (Escape leaves without one).
 shot=$XDG_RUNTIME_DIR/carlos-screenshot
 cat > "$shot" <<'KEY'
 #!/bin/sh
 swaymsg -r -t get_outputs | grep -q '"power": true' || exit 0
+area=""
+if [ "${1:-}" = area ]; then
+  area=$(slurp -b '#00000066' -c '#ffffffff' -w 2) || exit 0
+fi
 # The shell first takes its own passing things off the screen (a banner, the volume level), so a
 # screenshot shows the screen, not the last screenshot's notice.
 printf 'screenshot-prepare\n' >> "$XDG_RUNTIME_DIR/carlos-key"
@@ -539,7 +545,7 @@ pkill -USR2 -f '^[^ ]*/carlos-shell( |$)'
 sleep 0.15
 mkdir -p "$HOME/Pictures"
 file="$HOME/Pictures/Screenshot $(date '+%Y-%m-%d %H-%M-%S').png"
-grim "$file" || exit 0
+if [ -n "$area" ]; then grim -g "$area" "$file" || exit 0; else grim "$file" || exit 0; fi
 printf 'screenshot %s\n' "$file" >> "$XDG_RUNTIME_DIR/carlos-key"
 pkill -USR2 -f '^[^ ]*/carlos-shell( |$)'
 KEY
@@ -673,6 +679,9 @@ output * bg #2457c5 solid_color
 bindsym --locked XF86AudioRaiseVolume exec $volume up
 bindsym --locked XF86AudioLowerVolume exec $volume down
 bindsym --locked --release XF86AudioLowerVolume exec $volume released
+# A keyboard's Print key: the whole screen, and with Shift a part of it the person drags.
+bindsym --no-repeat Print exec $shot
+bindsym --no-repeat Shift+Print exec $shot area
 # The shell's desktop shortcuts. They are sway's, which runs them before the focused app (an app
 # in a controlled frame would get the key, not the shell page), and each names itself to the
 # backend through carlos-shortcut, which the shell handles. Mod4 is Super, Mod1 is Alt. A release

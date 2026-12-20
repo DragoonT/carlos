@@ -1,5 +1,6 @@
 /**
- * @file A screenshot taken with volume down and the power key (platforms/phone/session.sh): just before, the
+ * @file A screenshot taken with volume down and the power key (platforms/phone/session.sh) or Print
+ * (Shift+Print for a part of the screen): just before, the
  * shell's passing banner and volume level leave the screen; after, it flashes once, and a notice
  * says where it went, even with Do not disturb, and opens the picture in Gallery.
  */

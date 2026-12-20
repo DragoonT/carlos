@@ -46,7 +46,7 @@ The phone already takes a screenshot with volume down + power (`platforms/phone/
 `system/shell/src/controllers/screenshot.js`). Turn that into a real feature on phone and desktop.
 
 - [ ] Decide the surface: a Capture app, a Quick settings tile, a key combo, or all three.
-- [ ] Screenshots: desktop keybind, save to `Pictures/Screenshots`, flash + notice, open in Gallery.
+- [ ] Screenshots: desktop keybind (done: Print, Shift+Print for an area), save to `Pictures/Screenshots`, flash + notice, open in Gallery.
 - [ ] Recording backend: capture the real output (Wayland/ffmpeg or CDP screencast), H.264/VP9,
       to `Videos/Screencasts`; start/stop without dropping frames.
 - [ ] Recorder UI: countdown, timer, mic on/off, stop; Quick settings indicator while recording.
