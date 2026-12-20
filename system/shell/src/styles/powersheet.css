@@ -1,7 +1,7 @@
 /* The power card (system/backend/powersheet.js): a scrim and a square card centred over it, Lock, Sign out,
-   Restart and Power off as four square tiles. Compact only; the desktop keeps its own ways to leave.
-   Centred rather than at the bottom like other Compact dialogs: the person asked for one place to
-   reach with the power key's hold, the same wherever the phone is. */
+   Restart and Power off as four square tiles: the power key's hold on a phone, Start's power and the
+   tray's on a desktop. Centred rather than at the bottom like other Compact dialogs: the person asked
+   for one place to reach with the power key's hold, the same wherever the phone is. */
 :where(carlos-powersheet, carlos-powersheet *).power-host[hidden] {
   display: none;
 }

@@ -285,8 +285,8 @@ class Power extends Controller {
     }
   }
 
+  /** Lock, Sign out, Restart and Power off: the power key's hold on a phone, Start's power on a desktop. */
   openSheet() {
-    if (!this._compact()) return;
     if (this.sheet.value) return;
     this.sheet.value = true;
     this._layer?.();

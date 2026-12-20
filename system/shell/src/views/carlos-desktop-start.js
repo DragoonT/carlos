@@ -8,6 +8,7 @@ import browser from "../controllers/browser.js";
 import clock from "../controllers/clock.js";
 import desktop from "../controllers/desktop.js";
 import hub from "../controllers/hub.js";
+import power from "../controllers/power.js";
 import start from "../controllers/start.js";
 import apps from "../controllers/apps.js";
 import system from "../controllers/system.js";
@@ -223,6 +224,15 @@ class DesktopStartView extends StartBase {
     </div>`;
   }
 
+  /**
+   * A rail button that opens an app, named for it.
+   * @param {string} glyph
+   * @param {string} id
+   */
+  railApp(glyph, id) {
+    return html`<button type="button" aria-label=${appById(id)?.name ?? id} @click=${() => desktop.launch(id)}><lc-icon name=${glyph}></lc-icon></button>`;
+  }
+
   render() {
     const visible = desktop.shown.value && system.size.value !== "compact";
     return html`
@@ -230,10 +240,10 @@ class DesktopStartView extends StartBase {
         <span><lc-icon name="os-list"></lc-icon></span>
         <span class="spacer"></span>
         <div class="me"><lc-icon name="os-user"></lc-icon></div>
-        <span><lc-icon name="os-doc"></lc-icon></span>
-        <span><lc-icon name="os-image"></lc-icon></span>
-        <span><lc-icon name="os-settings"></lc-icon></span>
-        <span><lc-icon name="os-power"></lc-icon></span>
+        ${this.railApp("os-doc", "files")}
+        ${this.railApp("os-image", "gallery")}
+        ${this.railApp("os-settings", "settings")}
+        <button type="button" aria-label=${t("shell.power.title")} @click=${() => { desktop.close(); power.openSheet(); }}><lc-icon name="os-power"></lc-icon></button>
       </div>
       ${this.list()}
       <div class="tilescol"><div class="groups">${this.everyday()}${this.pinned()}</div></div>
