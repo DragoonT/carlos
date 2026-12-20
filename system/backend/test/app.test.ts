@@ -767,7 +767,7 @@ describe("ChromiumApp", () => {
       assert.equal(existsSync(join(downloads, "evil.txt")), true, "the attachment is inside the downloads directory");
       assert.equal(readFileSync(join(downloads, "evil.txt"), "utf8"), body);
       assert.deepEqual(readdirSync(downloads), ["evil.txt"], "nothing else landed in the downloads directory");
-      assert.deepEqual(readdirSync(root).sort(), ["downloads", "profile"], "nothing landed outside the downloads directory");
+      assert.deepEqual(readdirSync(root).sort(), ["downloads", "profile", "shell-origin"], "nothing landed outside the downloads directory but the recorded shell origin");
       const events = (await app.evaluate("window.__downloads")) as { id: string; url: string; file: string; state: string; received: number; total: number }[];
       const finished = events.filter((event) => event.state === "done");
       assert.equal(finished.length, 1);

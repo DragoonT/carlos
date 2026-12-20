@@ -19,6 +19,7 @@ import type { Camera } from "./camera.ts";
 import type { Music } from "./music.ts";
 import { readBlocking } from "./settings.ts";
 import { formMode, readForm } from "../host/form.ts";
+import { readJson, writeJson } from "../host/json-file.ts";
 import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts";
 import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
 import { Location } from "./location.ts";
@@ -293,6 +294,8 @@ export interface ChromiumAppOptions {
   filters?: string;
   /** Where blocking on or off is kept; the blocklist is empty while it is off. */
   settings?: string;
+  /** carlOS's state folder, where the shell's origin is recorded; defaults to the profile's parent. */
+  stateDir?: string;
   /** Install the shell as an Isolated Web App and trust its isolated-app origin. */
   iwa?: boolean;
   /** The IWA server's port; 0 picks one (tests). The image fixes one: see createIwaServer. */
@@ -449,6 +452,50 @@ const keyInfo = (key: string): KeyInfo | null => {
   return { key, code: "", keyCode: 0 };
 };
 
+/** `isolated-app://<base32>` as the canonical `isolated-app://<base32>/` origin, or "" for anything else. */
+export const canonicalShellOrigin = (value: string): string => {
+  const trimmed = value.trim();
+  if (!/^isolated-app:\/\/[a-z2-7]+\/?$/.test(trimmed)) return "";
+  return trimmed.endsWith("/") ? trimmed : trimmed + "/";
+};
+
+/** The shell origin recorded under the state folder, or "" when there is none or it is not an IWA origin. */
+export const readShellOrigin = (stateDir: string): string => {
+  const stored = readJson(join(stateDir, "shell-origin"));
+  if (stored === null || typeof stored !== "object" || Array.isArray(stored)) return "";
+  const value = (stored as Record<string, unknown>)["origin"];
+  return typeof value === "string" ? canonicalShellOrigin(value) : "";
+};
+
+/** Record the shell origin under the state folder, atomically, once its page has connected. */
+export const writeShellOrigin = (stateDir: string, origin: string): void => {
+  const canonical = canonicalShellOrigin(origin);
+  if (canonical.length === 0) return;
+  try {
+    writeJson(join(stateDir, "shell-origin"), { origin: canonical });
+  } catch (error) {
+    process.stderr.write("carlos-shell: could not record the shell's origin: " + String(error) + "\n");
+  }
+};
+
+/**
+ * Which shell origin to reuse at startup. The recorded origin wins whenever the profile still
+ * holds it; without a usable record the first origin the profile holds is reused (and recorded
+ * once it starts). An empty answer means install a fresh copy.
+ * @param recorded the origin in carlOS's state folder
+ * @param origins the isolated-app origins in the profile's Preferences
+ */
+export const chooseShellOrigin = (recorded: string, origins: string[]): string => {
+  const candidates: string[] = [];
+  for (const origin of origins) {
+    const canonical = canonicalShellOrigin(origin);
+    if (canonical.length > 0 && !candidates.includes(canonical)) candidates.push(canonical);
+  }
+  const known = canonicalShellOrigin(recorded);
+  if (known.length > 0 && candidates.includes(known)) return known;
+  return candidates[0] ?? "";
+};
+
 /** The shell IWA origins a profile's Preferences record, each once, in the order they appear. */
 const installedOrigins = (userDataDir: string): string[] => {
   let text = "";
@@ -511,10 +558,15 @@ const startupSend = (cdp: Cdp, method: string, params?: Record<string, unknown>,
   cdp.send(method, params, sessionId, STARTUP_CALL_TIMEOUT);
 
 /**
- * Chromium draws its own title bar ("carlOS - os shell") on an app window that is not fullscreen.
- * With "use the system title bar and borders" on, it asks the compositor to decorate instead, and the
- * phone's sway draws none: no bar, whether or not fullscreen holds. Set in the profile before each
- * launch (Chromium reads Preferences at start); a profile not made yet starts with only this.
+ * The profile preferences carlOS sets before each launch: no Chromium title bar, and the last
+ * session restored. Chromium draws its own title bar ("carlOS - os shell") on an app window that
+ * is not fullscreen; with "use the system title bar and borders" on, it asks the compositor to
+ * decorate instead, and the phone's sway draws none, so no bar shows whether or not fullscreen
+ * holds. session.restore_on_startup = 1 is "continue where you left off": Chromium keeps session
+ * cookies (no expiry) across a restart when that is set. The shell's launch passes
+ * --no-startup-window, so StartupBrowserCreator opens no restored window or tab over it; the
+ * preference stays in carlOS's profile, unlike a managed policy that would apply to every
+ * Chromium launch on the machine. Set before each launch, as Chromium reads Preferences at start.
  */
 export const useSystemFrame = (userDataDir: string): void => {
   const dir = join(userDataDir, "Default");
@@ -524,17 +576,22 @@ export const useSystemFrame = (userDataDir: string): void => {
     const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
     if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) prefs = parsed as Record<string, unknown>;
   } catch {
-    // No profile yet, or one Chromium will rewrite: start from nothing but this preference.
+    // No profile yet, or one Chromium will rewrite: start from nothing but these preferences.
   }
   const browser = prefs["browser"] !== null && typeof prefs["browser"] === "object" && !Array.isArray(prefs["browser"]) ? (prefs["browser"] as Record<string, unknown>) : {};
-  if (browser["custom_chrome_frame"] === false) return;
-  browser["custom_chrome_frame"] = false;
+  const session = prefs["session"] !== null && typeof prefs["session"] === "object" && !Array.isArray(prefs["session"]) ? (prefs["session"] as Record<string, unknown>) : {};
+  const frameChanged = browser["custom_chrome_frame"] !== false;
+  const sessionChanged = session["restore_on_startup"] !== 1;
+  if (!frameChanged && !sessionChanged) return;
+  if (frameChanged) browser["custom_chrome_frame"] = false;
+  if (sessionChanged) session["restore_on_startup"] = 1;
   prefs["browser"] = browser;
+  prefs["session"] = session;
   try {
     mkdirSync(dir, { recursive: true });
     writeFileSync(file, JSON.stringify(prefs));
   } catch (error) {
-    process.stderr.write("carlos-shell: could not set the system frame: " + String(error) + "\n");
+    process.stderr.write("carlos-shell: could not set the shell's preferences: " + String(error) + "\n");
   }
 };
 
@@ -617,6 +674,8 @@ export class ChromiumApp {
   notifyHosts: string[];
   /** The settings file that says whether blocking is on. */
   settingsPath: string;
+  /** carlOS's state folder, where the shell's chosen origin is recorded. */
+  stateDir: string;
   /** Whether sites' ads and trackers are blocked; the backend hands in the person's setting. */
   blocking: () => boolean;
 
@@ -693,6 +752,7 @@ export class ChromiumApp {
     this.frameSessions = new Map();
     this.notifyHosts = [];
     this.settingsPath = options.settings ?? argValue("--settings") ?? "/var/lib/carlos/settings.json";
+    this.stateDir = options.stateDir ?? dirname(this.userDataDir);
     this.blocking = () => readBlocking(this.settingsPath);
   }
 
@@ -922,37 +982,63 @@ export class ChromiumApp {
   /**
    * Install the shell from the dev-mode server, find the isolated-app target Chromium makes,
    * attach the bridge to it at its isolated-app origin, and configure the browser's identity.
-   * A launch that fails or whose page never connects is closed and tried again a few times: a
-   * fresh profile's first install is the one most likely to leave an incomplete app behind.
+   * The origin is the person's site data, so it is kept: the recorded one wins while the profile
+   * still holds it, and a failed attempt retries it rather than forgetting it. Only when there is
+   * no origin to reuse, or every reuse attempt failed, does a fresh copy get installed; the old
+   * origin stays in Preferences untouched. A failed fresh install forgets only the origin this
+   * start itself created before the app became whole.
    * @param installUrl
    */
   async openIwa(installUrl: string): Promise<void> {
-    // A dev-mode install from a URL gets a new random origin each time, and serves the page live
-    // from that URL anyway: a profile that already holds the shell reuses it rather than installing
-    // a second copy, whose origin would replace the first while it is being opened (a phone keeps
-    // its profile across sessions; the VM's is new at each boot). With none, or several from
-    // before, it installs as on a first start.
     const origins = installedOrigins(this.userDataDir);
-    let reuse = origins.length === 1 ? origins[0] : "";
-    for (let attempt = 1; attempt <= STARTUP_ATTEMPTS; attempt += 1) {
+    const recorded = readShellOrigin(this.stateDir);
+    let reuse = chooseShellOrigin(recorded, origins);
+    const preserved = new Set<string>(origins.map(canonicalShellOrigin).filter((origin) => origin.length > 0));
+    if (recorded.length > 0) preserved.add(recorded);
+    let oldOrigin = reuse;
+    const launchWithRetries = async (target: string): Promise<void> => {
+      for (let attempt = 1; attempt <= STARTUP_ATTEMPTS; attempt += 1) {
+        try {
+          await this.launchIwa(installUrl, target);
+          await this.waitReady(STARTUP_READY_TIMEOUT);
+          return;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          process.stderr.write("carlos-shell: startup attempt " + String(attempt) + " of " + String(STARTUP_ATTEMPTS) + " failed: " + message + "\n");
+          await this.stopChromium();
+          if (target.length > 0) {
+            if (attempt < STARTUP_ATTEMPTS) process.stderr.write("carlos-shell: retrying the existing shell origin " + target + "\n");
+          } else {
+            const created = installedOrigins(this.userDataDir).filter((origin) => !preserved.has(canonicalShellOrigin(origin)));
+            for (const origin of created) forgetOrigin(this.userDataDir, origin);
+            if (created.length > 0) process.stderr.write("carlos-shell: forgot " + String(created.length) + " incomplete shell origin(s) from this start\n");
+            if (attempt < STARTUP_ATTEMPTS) process.stderr.write("carlos-shell: starting Chromium again with the install flag\n");
+          }
+          if (attempt >= STARTUP_ATTEMPTS) throw error;
+        }
+      }
+    };
+    const recordSuccess = (target: string): void => {
+      const active = canonicalShellOrigin(this.origin) || canonicalShellOrigin(target);
+      if (active.length === 0) return;
+      writeShellOrigin(this.stateDir, active);
+      if (oldOrigin.length > 0 && oldOrigin !== active && target === "") {
+        process.stderr.write("carlos-shell: WARNING: the shell was reinstalled with origin " + active + "; the person's site data is in the old origin " + oldOrigin + " and was not moved or removed\n");
+      }
+    };
+    if (reuse.length > 0) {
       try {
-        await this.launchIwa(installUrl, reuse);
-        await this.waitReady(STARTUP_READY_TIMEOUT);
+        await launchWithRetries(reuse);
+        recordSuccess(reuse);
         return;
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        process.stderr.write("carlos-shell: startup attempt " + String(attempt) + " of " + String(STARTUP_ATTEMPTS) + " failed: " + message + "\n");
-        await this.stopChromium();
-        if (attempt >= STARTUP_ATTEMPTS) throw error;
-        // A failed install can record an origin before the app is whole. Reusing it would open
-        // nothing and installing would leave two, so forget every origin and install afresh.
-        const stale = installedOrigins(this.userDataDir);
-        for (const origin of stale) forgetOrigin(this.userDataDir, origin);
-        if (stale.length > 0) process.stderr.write("carlos-shell: forgot " + String(stale.length) + " incomplete shell origin(s)\n");
+      } catch {
+        oldOrigin = reuse;
         reuse = "";
-        process.stderr.write("carlos-shell: starting Chromium again with the install flag\n");
+        process.stderr.write("carlos-shell: WARNING: the shell could not start with its existing origin " + oldOrigin + "; reinstalling it without removing the old origin\n");
       }
     }
+    await launchWithRetries("");
+    recordSuccess("");
   }
 
   /**

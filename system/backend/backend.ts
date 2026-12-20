@@ -143,7 +143,7 @@ const iwaPort = Number(valueAfter(args, "--iwa-port") || "8471");
 const camera = new Camera();
 const musicSystemArg = valueAfter(args, "--music-system");
 const music = new Music(home, { system: musicSystemArg.length > 0 ? musicSystemArg : "/usr/share/carlos/music" });
-const app = new ChromiumApp({ web, launcher, chromium, userDataDir, home, downloads: downloadsArg.length > 0 ? downloadsArg : undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, filters: filtersArg.length > 0 ? filtersArg : undefined, settings: settingsArg, flags, iwa, iwaPort, camera, music, windowed });
+const app = new ChromiumApp({ web, launcher, chromium, userDataDir, home, downloads: downloadsArg.length > 0 ? downloadsArg : undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, filters: filtersArg.length > 0 ? filtersArg : undefined, settings: settingsArg, stateDir, flags, iwa, iwaPort, camera, music, windowed });
 
 // The modules are built before the host exists; their emit callbacks look it up when an event
 // actually happens, and the host checks the service declares that event.

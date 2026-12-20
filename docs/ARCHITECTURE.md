@@ -71,7 +71,14 @@ tag `nixos-final`.
 - **Start-up**: greetd starts `carlos-session` (autologin, or carlOS chosen on the login screen),
   which runs `platforms/phone/session.sh`: sway on the seat, then the backend with the person's paths, which
   starts Chromium through `chromium-launch` (no capabilities, the DevTools pipe on its stdio).
-  Chromium installs the page as an Isolated Web App and opens it full screen.
+  Chromium installs the page as an Isolated Web App and opens it full screen. The install is
+  developer mode, whose origin is random, and the Browser's site data (logins, cookies, site
+  storage) lives under that origin: the backend records it in `shell-origin` in the state folder
+  once the page connects, reuses it at every start, retries it when a start fails, and installs a
+  fresh copy only when the profile holds no origin or every retry failed, leaving the old origin
+  and its data in place (`openIwa`, `system/backend/src/app.ts`). The profile restores the last
+  session (`session.restore_on_startup`), so cookies without an expiry outlive a restart; with
+  `--no-startup-window` no old window or tab is reopened.
 - **Init**: OpenRC on Alpine, systemd on postmarketOS. The session finds which (systemd's user
   services and journal, or a D-Bus session of its own, PipeWire, elogind's inhibit and syslog).
 - **State**: everything carlOS keeps is under the person's home, `~/.local/share/carlos`: the
