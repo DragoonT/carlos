@@ -62,6 +62,12 @@ export default part({
           highlight: ["svc-store", "catalogue-host", "state-dir"],
           flow: "install-app",
         },
+        {
+          title: "Where it is heading",
+          text: "Apps never leave Chromium's sandbox. Light draws them, WebAssembly does their heavy work, and what only the OS can do comes from native services behind system interfaces, with the identity service owning who may do what. The DNS filter is the first native service to use it.",
+          focus: "native-services",
+          highlight: ["native-interfaces", "identity-service", "svc-dns-filter", "app-wasm"],
+        },
       ],
     },
   },

@@ -26,10 +26,9 @@ export default part({
     },
     "identity-service": {
       kind: "component",
-      parent: "carlos",
+      parent: "native-services",
       name: "Identity service",
       summary: "A service running as its own account that owns the lock and holds the credentials, once untrusted native code runs on the device.",
-      status: "later",
       milestone: "lock-authority",
     },
   },

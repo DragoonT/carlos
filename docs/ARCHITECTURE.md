@@ -834,6 +834,14 @@ Decided, not built:
   the controller checked in a frame; `games.controls` for touch controls; `games.share` to send a
   replay where a person chooses (Messages, or Files); `games.look` so every card and board game
   shares the person's theme.
+- **The app model: apps never leave Chromium's sandbox** (2026-12-19). Light draws an app,
+  WebAssembly does its computation inside its frame, native services hold the OS's capabilities
+  (identity, networking, media, telephony) behind documented system service interfaces the page
+  answers through the carlOS API, and the identity service owns authorization and session state, so
+  privileged execution stays with the OS and a native service gets the compositor's lock
+  enforcement without its own. The DNS filter service (lists and single entries for the whole
+  system) is the identity service's first consumer; a container is the last resort for code that
+  must run natively. Then an app-building guide an agent follows, and the apps checked against it.
 - **Tablet as a mode**: two apps side by side, the switcher, the taskbar in landscape.
 - **Several monitors**, each with its own windows; a desktop lock screen and setup designed for a
   wide screen; Settings pages for the physical keyboard's layout and the touchpad.
