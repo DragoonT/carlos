@@ -22,3 +22,11 @@ images/
 __pycache__/
 design/renders/
 AGENTS.local.md
+blueprints/renders/
+blueprints/site/*
+!blueprints/site/svg/
+blueprints/site/svg/*
+!blueprints/site/svg/map.light.svg
+!blueprints/site/svg/map.dark.svg
+!blueprints/site/svg/layers.light.svg
+!blueprints/site/svg/layers.dark.svg

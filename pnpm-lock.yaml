@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@lightstart/blueprint':
+        specifier: link:../light/packages/blueprint
+        version: link:../light/packages/blueprint
       '@lightstart/design':
         specifier: link:../light/packages/design
         version: link:../light/packages/design

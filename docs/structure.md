@@ -9,6 +9,7 @@ interface toolkit and the devices; three more repositories live apart.
 ```structure
 AGENTS.md
 apps
+blueprints
 .claude
 CONTRIBUTING.md
 design
@@ -40,6 +41,7 @@ system
 | `distribution/` | Packaging and release distribution: `apk/` recipes and files, `keys/`, `scripts/` (package build, publish, images, release, signing, drift), and `build.sh` (the phone/PC binaries build) | Platform session scripts |
 | `docs/` | Project documentation, including `measurements.md`, `measurements/`, `api/`, `brand/`, `images/` and this file | Code or generated app bundles |
 | `design/` | Design canvases, tokens, guidelines and assets; `design/system/` writes tokens into `system/shell/` | Product code |
+| `blueprints/` | The architecture as one model (`blueprint.ts`, `model/*.ts`, `notes/`), built by `light blueprint` into the explorer (`site/`, ignored but for the README's boards) and `MODEL.md` | Diagrams drawn by hand, or a second model of the same thing |
 | `scripts/` | Repository-wide developer scripts that stay at the root (`check`, `pin-light`, `host-api-reference`, `video`, `instagram-worker`) | Release, package, image or platform scripts (those are in `distribution/scripts/` or `platforms/`) |
 | `skills/` | The carlOS skill, guides and phone helper scripts | Phone device folders or app sources |
 | `.github/` | Issue forms and pull request template | CI workflows that run elsewhere |

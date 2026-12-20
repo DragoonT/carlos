@@ -20,6 +20,7 @@ This repository was **android2linux** until the project was renamed carlOS: its 
 
 - [Install](#install)
 - [What's in this repository](#whats-in-this-repository)
+- [How it fits together](#how-it-fits-together)
 - [Phones](#phones)
 - [Getting started](#getting-started)
 - [Safety](#safety)
@@ -67,6 +68,7 @@ Then restart: `carlos-autologin` starts the device straight in carlOS; without i
 | [`platforms/`](platforms/) | Platform code and tools: [`platforms/phone/`](platforms/phone/) (build checks, session, install, smoke, dev, benches) and [`platforms/desktop/`](platforms/desktop/) (desktop image and disk writer) |
 | [`distribution/`](distribution/) | Packaging and release: APK recipes, keys, `distribution/build.sh` and the release, package, signing and image scripts in [`distribution/scripts/`](distribution/scripts/) |
 | [`design/`](design/) | The guidelines, the design system and the screens' canvases |
+| [`blueprints/`](blueprints/) | The architecture as one model: run `npx light blueprint` for the explorer (map, layers, flows, lifecycles, data, roadmap, a tour) |
 | [`docs/`](docs/) | Architecture, roadmap, measurements, guides to the system and [`docs/structure.md`](docs/structure.md) |
 | [`scripts/`](scripts/) | Repository-wide checks and tools (`scripts/check`, `scripts/pin-light`, `scripts/host-api-reference`, `scripts/video`, ...) |
 | [`skills/carlos/`](skills/carlos/SKILL.md) | An agent skill for putting Linux on a phone: the method, the safety rules, and which guide to read when |
@@ -74,6 +76,17 @@ Then restart: `carlos-autologin` starts the device straight in carlOS; without i
 | [trycarlos/website](https://github.com/trycarlos/website) | [trycarlos.dev](https://trycarlos.dev), with the live demo, in its own repository |
 | [trycarlos/devices](https://github.com/trycarlos/devices) | One folder per phone and the device APK packages, in their own repository |
 | [`docs/AWESOME.md`](docs/AWESOME.md) | The systems, tools, apps and communities this builds on |
+
+## How it fits together
+
+carlOS in rings, from the records every part shares at the core out to the person, the hardware and the services it reaches. Dependencies should point inward; a part marked ↗ has links to an outer ring. The model behind it is in [`blueprints/`](blueprints/), and `npx light blueprint` opens the explorer: drill into any part, follow a flow step by step, or take the five-minute tour.
+
+<!-- light:blueprint-readme start: written by light blueprint:readme -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="blueprints/site/svg/layers.dark.svg">
+  <img alt="carlOS: layers" src="blueprints/site/svg/layers.light.svg">
+</picture>
+<!-- light:blueprint-readme end -->
 
 ## Phones
 

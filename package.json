@@ -1,8 +1,9 @@
 {
   "name": "carlos",
   "private": true,
-  "description": "The os workspace root: only the design canvases' tooling (light design). The shell is its own package in system/backend/.",
+  "description": "The os workspace root: only the design and blueprint tooling (light design, light blueprint). The shell is its own package in system/backend/.",
   "devDependencies": {
+    "@lightstart/blueprint": "link:../light/packages/blueprint",
     "@lightstart/design": "link:../light/packages/design",
     "esbuild": "^0.28.2"
   }
