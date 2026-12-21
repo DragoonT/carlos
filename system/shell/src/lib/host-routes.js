@@ -165,18 +165,29 @@ export const noteAppReturned = (id) => {
 
 /** Forget route state (tests). */
 export const resetRoutes = () => {
+  registeredOrigins.clear();
   states.clear();
   appEpochs.clear();
   networkEpoch = 0;
 };
 
+/** Every internet origin registered so far: the backend's set is replaced on each call, so callers that register one pairing must not drop the others'. */
+const registeredOrigins = new Set();
+
 /**
- * Ask the backend to allow the pairings' learned internet origins.
+ * Ask the backend to allow the pairings' learned internet origins, keeping those registered before
+ * (each controller registers its own pairings; the backend replaces its whole set per call).
  * @param {Array<{ url?: string, endpoints?: Partial<PairingEndpoints> }>} pairings
+ * @param {(origins: string[]) => Promise<unknown>} [send] what tells the backend (a test's stand-in)
  */
-export const registerEndpoints = async (pairings) => {
-  const origins = internetOrigins(pairings);
+export const registerEndpoints = async (pairings, send) => {
+  for (const origin of internetOrigins(pairings)) registeredOrigins.add(origin);
+  const origins = [...registeredOrigins];
   try {
+    if (send !== undefined) {
+      await send(origins);
+      return;
+    }
     const { backend } = await import("./backend/index.js");
     await backend().call.aiEndpoints(origins);
   } catch {

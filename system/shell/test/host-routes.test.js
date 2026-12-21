@@ -8,6 +8,7 @@ import {
   isConnectFailure,
   originOf,
   publicRoutes,
+  registerEndpoints,
   resetRoutes,
   routeFetchFor,
 } from "../src/lib/host-routes.js";
@@ -254,4 +255,20 @@ test("one learn serves every controller routing the same pairing, and they all u
   assert.equal(learns, 1, "the known internet address is not learned again within the hour");
   await sessions("http://192.168.15.57:8765/v2/sessions", { method: "POST", body: "{}" });
   assert.ok(sessionsCalls.includes(`${internet}/v2/sessions`));
+});
+
+test("registering one computer's internet origin keeps the others the backend already allows", async () => {
+  resetRoutes();
+  /** @type {string[][]} */
+  const sent = [];
+  const send = async (/** @type {string[]} */ origins) => {
+    sent.push([...origins].sort());
+  };
+  const pc = pairing({ id: "c-pc", endpoints: { home: "http://192.168.15.57:8765", internet: "http://pc.trycarlos.dev:8765", lastHomeMs: 0, lastInternetMs: 0 } });
+  const mac = pairing({ id: "c-mac", url: "http://192.168.15.51:8765", endpoints: { home: "http://192.168.15.51:8765", internet: "http://mac.trycarlos.dev:8766", lastHomeMs: 0, lastInternetMs: 0 } });
+  await registerEndpoints([pc], send);
+  await registerEndpoints([mac], send);
+  await registerEndpoints([pc], send);
+  assert.deepEqual(sent[sent.length - 1], ["http://mac.trycarlos.dev:8766", "http://pc.trycarlos.dev:8765"]);
+  resetRoutes();
 });
