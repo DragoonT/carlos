@@ -466,6 +466,9 @@ export default {
     sleepAtOnceCaption: "A janela de cada app dorme assim que você sai dela, para você ver se ela volta como estava",
   },
   developer: {
+    sleepGroup: "Memória",
+    sleepAtOnce: "Pôr os apps para dormir na hora",
+    sleepAtOnceCaption: "A janela de cada app dorme assim que você sai dela, para ver se ela volta como estava",
     group: "Instalar de um endereço",
     addressPlaceholder: "http://192.168.1.5:8000/",
     addressAria: "Endereço de uma pasta de app Light",

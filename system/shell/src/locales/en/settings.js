@@ -466,6 +466,9 @@ export default {
     sleepAtOnceCaption: "Every app's window sleeps as soon as you leave it, so you can check it comes back as it was",
   },
   developer: {
+    sleepGroup: "Memory",
+    sleepAtOnce: "Put apps to sleep at once",
+    sleepAtOnceCaption: "Every app's window sleeps as soon as you leave it, so you can check it comes back as it was",
     group: "Install from an address",
     addressPlaceholder: "http://192.168.1.5:8000/",
     addressAria: "Address of a Light app folder",

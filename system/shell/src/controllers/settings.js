@@ -115,6 +115,8 @@ class Settings extends Controller {
   developerAddress = signal("");
   developerBusy = signal(false);
   developerError = signal("");
+  /** Developer: the Developer row and page are on until the switch on the Developer page turns it off. */
+  developerMode = computed(() => preferences.saved.value?.developerMode === true);
   /** Developer: put every app's window to sleep as soon as it leaves the front. */
   sleepAtOnce = computed(() => preferences.saved.value?.sleepAtOnce === true);
 
@@ -187,6 +189,11 @@ class Settings extends Controller {
   /** @param {boolean} on */
   setSleepAtOnce(on) {
     return preferences.save({ sleepAtOnce: on });
+  }
+
+  /** @param {boolean} on */
+  setDeveloperMode(on) {
+    return preferences.save({ developerMode: on });
   }
 
   /**

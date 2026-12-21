@@ -56,7 +56,7 @@ class SettingsAbout extends View {
         item(t("settings.about.stayAwake"), t("settings.about.stayAwakeCaption"), endBox(toggle(power.stayAwake.value, t("settings.about.stayAwake"), false, () => void power.setStayAwake(!power.stayAwake.value)))),
         developerConfirm.value
           ? item(t("settings.about.developerConfirm"), t("settings.about.developerConfirmCaption"),
-              endBox(button(t("settings.about.cancel"), () => { developerConfirm.value = false; }), button(t("settings.about.turnOn"), () => { developerConfirm.value = false; settings.openPage("developer"); }, { primary: true })))
+              endBox(button(t("settings.about.cancel"), () => { developerConfirm.value = false; }), button(t("settings.about.turnOn"), () => { developerConfirm.value = false; void settings.setDeveloperMode(true); settings.openPage("developer"); }, { primary: true })))
           : actionItem(t("settings.about.developer"), t("settings.about.developerCaption"),
               endBox(html`<lc-icon name="os-right"></lc-icon>`), () => { developerConfirm.value = true; }),
       ])}

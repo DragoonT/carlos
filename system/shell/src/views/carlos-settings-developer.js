@@ -10,6 +10,9 @@ class SettingsDeveloper extends View {
     const installed = apps.installed.value.filter((entry) => entry.source === "developer");
     return html`
       ${settings.developerError.value.length > 0 ? html`<p class="settings-error">${settings.developerError.value}</p>` : nothing}
+      ${group(t("settings.pages.developer.name"), [
+        item(t("settings.about.developer"), t("settings.about.developerCaption"), endBox(toggle(settings.developerMode.value, t("settings.about.developer"), false, () => void settings.setDeveloperMode(!settings.developerMode.value)))),
+      ])}
       ${group(t("settings.developer.group"), [
         html`<div class="settings-item">
           <lc-input type="url" class="security-input" inputmode="url" autocomplete="off" spellcheck="false"

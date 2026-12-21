@@ -114,6 +114,8 @@ test("Sound is shown only when a speaker is present, and Look always", () => {
   assert.equal(pageAvailable("bluetooth", null, false), false);
   assert.equal(pageAvailable("bluetooth", null, true), true);
   assert.equal(visiblePages({ present: true, level: 0, muted: false }, undefined, false).some((entry) => entry.id === "bluetooth"), false);
+  assert.equal(visiblePages({ present: true, level: 0, muted: false }).some((entry) => entry.id === "developer"), false);
+  assert.equal(visiblePages({ present: true, level: 0, muted: false }, undefined, true, true, true).some((entry) => entry.id === "developer"), true);
 });
 
 test("the updates line follows the update's state", () => {
