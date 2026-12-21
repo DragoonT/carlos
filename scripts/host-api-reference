@@ -680,6 +680,7 @@ const SYSTEM_APPS = [
   "posts",
   "deals",
   "coach",
+  "lightcode",
 ].sort();
 
 /** The folders the homes gather apps in (system/shell/src/lib/folders.js). */

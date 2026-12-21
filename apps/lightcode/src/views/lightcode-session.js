@@ -2,11 +2,11 @@ import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
 import { signal } from "@lightstart/light/signals";
-import { navigate } from "@lightstart/app/web";
 import sessions from "../controllers/sessions.js";
 import { categoryIcon, verbIcon } from "../lib/icons.js";
 import {
   agentLine,
+  agentName,
   contextPercent,
   diffLines,
   formatAge,
@@ -30,6 +30,7 @@ import {
   rowSummary,
   rowText,
   safeDecode,
+  sessionTitle,
   stringOf,
   subagentOf,
   toolInputText,
@@ -148,11 +149,6 @@ class LightcodeSession extends View.props({
     void sessions.answer(request, { answers });
   }
 
-  _back() {
-    sessions.leaveSession();
-    navigate("/");
-  }
-
   /** @param {SessionSummary} session */
   _stats(session) {
     const percent = contextPercent(session);
@@ -170,15 +166,12 @@ class LightcodeSession extends View.props({
     const where = computer === null ? session.computer : computer.name;
     return html`<header class="lc-shead">
       <div class="lc-shtop">
-        <button type="button" class="lc-iconbtn" aria-label="Back" @click=${() => this._back()}>
-          <lc-icon name="chevron-left" size="20"></lc-icon>
-        </button>
         <div class="lc-shmain">
           <div class="lc-shrow">
             <span class="lc-folder"><lc-icon name="folder" size="13"></lc-icon><span>${projectOf(session)}</span></span>
             <span class="lc-state">${waiting && !offline ? html`<span class="lc-wdot"></span>` : nothing}${stateLabel}</span>
           </div>
-          <div class="lc-shtitle">${session.title || session.task || session.key}</div>
+          <div class="lc-shtitle">${sessionTitle(session)}</div>
         </div>
       </div>
       <div class="lc-shmeta">
@@ -199,7 +192,7 @@ class LightcodeSession extends View.props({
       <div class="lc-dhmain">
         <div class="lc-dhtop">
           <span class="lc-folder"><lc-icon name="folder" size="13"></lc-icon><span>${projectOf(session)}</span></span>
-          <span class="lc-dhtitle">${session.title || session.task || session.key}</span>
+          <span class="lc-dhtitle">${sessionTitle(session)}</span>
         </div>
         <div class="lc-dhmeta">
           <span>${agentLine(session)}</span>
@@ -330,17 +323,17 @@ class LightcodeSession extends View.props({
     if (row.kind === "message") {
       const user = stringOf(row["role"]) === "user";
       const text = rowText(row);
-      const caption = user ? "You" : session.agent || "Agent";
+      const caption = user ? "You" : agentName(session.agent);
       const when = formatAgo(row.at);
       if (user)
         return html`<div class="lc-u">
           <div class="lc-ucap">${caption} · ${when}</div>
-          <div class="lc-ubody">${text}</div>
+          <div class="lc-ubody"><lc-markdown .content=${text} .remoteImages=${false}></lc-markdown></div>
         </div>`;
       const streaming = row["done"] === false;
       return html`<div class="lc-a">
         <div class="lc-acap">${caption} · ${when}</div>
-        <div class="lc-abody">${text}${streaming ? html`<span class="lc-caret"></span>` : nothing}</div>
+        <div class="lc-abody"><lc-markdown .content=${text} .remoteImages=${false}></lc-markdown>${streaming ? html`<span class="lc-caret"></span>` : nothing}</div>
       </div>`;
     }
     if (row.kind === "notice") return html`<div class="lc-note">${rowText(row)}</div>`;
@@ -365,11 +358,11 @@ class LightcodeSession extends View.props({
       const seen = computer === null ? "" : formatClock(computer.lastSeenMs);
       reason = name + " is out of reach." + (seen.length > 0 ? " Last seen " + seen + "." : "");
     } else if (reason.length === 0 && request !== null)
-      reason = "Waiting for you: answer " + (session.agent || "the agent") + "’s " + requestLabel(request) + ".";
+      reason = "Waiting for you: answer " + agentName(session.agent) + "’s " + requestLabel(request) + ".";
     const sending = sessions.sending.value;
     const text = sessions.composerText.value;
     const disabled = offline || sending || text.trim().length === 0;
-    const placeholder = "Message " + (session.agent || "the agent") + "…";
+    const placeholder = "Message " + agentName(session.agent) + "…";
     return html`<div class="lc-composerwrap">
       ${reason.length > 0 ? html`<div class=${"lc-reason" + (error.length > 0 ? " error" : "")}>${reason}</div>` : nothing}
       <div class="lc-composer">
@@ -484,7 +477,7 @@ class LightcodeSession extends View.props({
     const open = sessions.dismissedRequest.value !== request.id;
     const category = request.category;
     const icon = categoryIcon(category);
-    const where = [session.agent || "Agent", projectOf(session), computer === null ? session.computer : computer.name]
+    const where = [agentName(session.agent), projectOf(session), computer === null ? session.computer : computer.name]
       .filter((part) => part.length > 0)
       .join(" · ");
     const questions = parseQuestions(request.questions);
@@ -499,7 +492,7 @@ class LightcodeSession extends View.props({
     if (category === "permission") {
       const command = this._permissionCommand(request);
       title = command.length > 0 ? "Allow running this command?" : "Allow " + (request.name || "this action") + "?";
-      caption = (session.agent || "Agent") + (command.length > 0 ? " wants to run this command on " : " wants to use a tool on ") + whereName + ".";
+      caption = agentName(session.agent) + (command.length > 0 ? " wants to run this command on " : " wants to use a tool on ") + whereName + ".";
       body = html`<p class="lc-scap">${caption}</p>
         ${command.length > 0 ? html`<pre class="lc-cmd">${command}</pre>` : nothing}`;
       actions = permissionChoices(request).map((choice, index) => ({
@@ -511,7 +504,7 @@ class LightcodeSession extends View.props({
       const steps = parsePlanSteps(request.detail);
       const list = steps.length > 0 ? steps : parsePlanSteps(request.summary);
       title = "Approve this plan?";
-      caption = (session.agent || "Agent") + " will make these changes before it continues on " + whereName + ".";
+      caption = agentName(session.agent) + " will make these changes before it continues on " + whereName + ".";
       body = html`<p class="lc-scap">${caption}</p>
         <div class="lc-planlist">
           ${list.map(
@@ -557,7 +550,7 @@ class LightcodeSession extends View.props({
       ];
     } else if (category === "access") {
       title = questions[0]?.question ?? (request.summary || "Allow write access?");
-      caption = (session.agent || "Agent") + " needs write access on " + whereName + " before it continues.";
+      caption = agentName(session.agent) + " needs write access on " + whereName + " before it continues.";
       body = html`<p class="lc-scap">${caption}</p>${this._questionBody(request, questions, busy)}`;
       actions = [
         {
@@ -568,7 +561,7 @@ class LightcodeSession extends View.props({
       ];
     } else {
       title = questions[0]?.question ?? (request.summary || "Question");
-      caption = (session.agent || "Agent") + " is asking on " + whereName + " before it continues.";
+      caption = agentName(session.agent) + " is asking on " + whereName + " before it continues.";
       body = html`<p class="lc-scap">${caption}</p>${this._questionBody(request, questions, busy)}`;
       actions = [
         {
@@ -623,11 +616,10 @@ class LightcodeSession extends View.props({
     const computer = sessions.findComputer(computerId);
     const compact = sessions.compact.value;
     if (session === null) {
-      const back = html`<button type="button" class="lc-iconbtn" aria-label="Back" @click=${() => this._back()}><lc-icon name="chevron-left" size="20"></lc-icon></button>`;
       const waitingList = sessions.status.value === "loading" || sessions.transcriptLoading.value;
       return html`<div class="lc-session">
         ${compact
-          ? html`<header class="lc-shead"><div class="lc-shtop">${back}<div class="lc-shmain"><div class="lc-shtitle">${waitingList ? "Loading session…" : "Session unavailable"}</div></div></div></header>`
+          ? html`<header class="lc-shead"><div class="lc-shtop"><div class="lc-shmain"><div class="lc-shtitle">${waitingList ? "Loading session…" : "Session unavailable"}</div></div></div></header>`
           : html`<header class="lc-dhead"><div class="lc-dhmain"><div class="lc-dhtitle">${waitingList ? "Loading session…" : "Session unavailable"}</div></div></header>`}
         <div class="lc-trwrap"><div class="lc-tr">${waitingList ? html`<div class="lc-trnone">Loading transcript…</div>` : html`<div class="lc-trnone">This session is not on any paired computer now.</div>`}</div></div>
       </div>`;

@@ -14,6 +14,7 @@ import {
   findComputer,
   findSession,
   isEnded,
+  isGrantRefusal,
   listOf,
   numberOf,
   parseAnswer,
@@ -45,8 +46,8 @@ class Sessions extends Controller {
   requests = signal(/** @type {OpenRequest[]} */ ([]));
   /** @type {import("@lightstart/light/signals").Signal<number>} */
   generatedMs = signal(0);
-  /** @type {import("@lightstart/light/signals").Signal<"loading" | "ready" | "empty" | "error">} */
-  status = signal(/** @type {"loading" | "ready" | "empty" | "error"} */ ("loading"));
+  /** @type {import("@lightstart/light/signals").Signal<"loading" | "ready" | "empty" | "error" | "grant">} */
+  status = signal(/** @type {"loading" | "ready" | "empty" | "error" | "grant"} */ ("loading"));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   errorText = signal("");
   /** @type {import("@lightstart/light/signals").Signal<TranscriptWindow | null>} */
@@ -61,6 +62,8 @@ class Sessions extends Controller {
   composerText = signal("");
   /** @type {import("@lightstart/light/signals").Signal<Set<string>>} */
   openRows = signal(/** @type {Set<string>} */ (new Set()));
+  /** @type {import("@lightstart/light/signals").Signal<Set<string>>} */
+  openEarlier = signal(/** @type {Set<string>} */ (new Set()));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   dismissedRequest = signal("");
   /** @type {import("@lightstart/light/signals").Signal<boolean>} */
@@ -110,6 +113,7 @@ class Sessions extends Controller {
     this.transcriptKey.value = "";
     this.composerText.value = "";
     this.openRows.value = new Set();
+    this.openEarlier.value = new Set();
     this.dismissedRequest.value = "";
     this.sending.value = false;
     this.sendError.value = "";
@@ -192,6 +196,11 @@ class Sessions extends Controller {
       try {
         rawComputers = await host.request("computer.computers", []);
       } catch (error) {
+        if (isGrantRefusal(error)) {
+          this.status.value = "grant";
+          this.errorText.value = "";
+          return;
+        }
         this.status.value = "error";
         this.errorText.value = messageOf(error);
         return;
@@ -215,6 +224,11 @@ class Sessions extends Controller {
       try {
         rawSnapshot = await host.request("computer.sessions", [{}]);
       } catch (error) {
+        if (isGrantRefusal(error)) {
+          this.status.value = "grant";
+          this.errorText.value = "";
+          return;
+        }
         this.status.value = "error";
         this.errorText.value = messageOf(error);
         return;
@@ -457,6 +471,19 @@ class Sessions extends Controller {
   /** @param {string} id @returns {boolean} */
   isRowOpen(id) {
     return this.openRows.value.has(id);
+  }
+
+  /** @param {string} computer */
+  toggleEarlier(computer) {
+    const next = new Set(this.openEarlier.value);
+    if (next.has(computer)) next.delete(computer);
+    else next.add(computer);
+    this.openEarlier.value = next;
+  }
+
+  /** @param {string} computer @returns {boolean} */
+  isEarlierOpen(computer) {
+    return this.openEarlier.value.has(computer);
   }
 
   /** @param {string} value */

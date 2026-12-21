@@ -271,15 +271,22 @@ export const parseAnswer = (value) => {
 };
 
 /** @param {string} agent @returns {string} */
-export const agentInitial = (agent) => {
+export const agentName = (agent) => {
   const value = agent.trim();
-  if (value.length === 0) return "?";
+  if (value.length === 0) return "Agent";
   const key = value.toLowerCase();
-  if (key === "codex") return "X";
-  if (key === "claude code" || key === "claude") return "C";
-  if (key === "opencode") return "O";
-  if (key === "light") return "L";
-  return value.charAt(0).toUpperCase();
+  if (key === "claude code" || key === "claude") return "Claude";
+  if (key === "opencode") return "opencode";
+  if (key === "codex") return "Codex";
+  if (key === "light-agent") return "light agent";
+  return value;
+};
+
+/** @param {SessionSummary} session @returns {string} */
+export const sessionTitle = (session) => {
+  const title = session.title.trim() || session.task.trim();
+  if (title.length > 0) return title;
+  return projectOf(session) || "Untitled";
 };
 
 /** @param {SessionSummary} session @returns {string} */
@@ -294,7 +301,7 @@ export const projectOf = (session) => {
 
 /** @param {SessionSummary} session @returns {string} */
 export const agentLine = (session) => {
-  const agent = session.agent.trim() || "Agent";
+  const agent = agentName(session.agent);
   const model = session.model.trim();
   return model.length > 0 ? agent + " · " + model : agent;
 };
@@ -584,6 +591,9 @@ export const groupSessions = (computers, sessions, requests) => {
  * @returns {number}
  */
 export const compareSessions = (left, right, requests) => {
+  const leftEnded = isEnded(left);
+  const rightEnded = isEnded(right);
+  if (leftEnded !== rightEnded) return leftEnded ? 1 : -1;
   const leftWaiting = isWaiting(left, requestFor(left, requests));
   const rightWaiting = isWaiting(right, requestFor(right, requests));
   if (leftWaiting !== rightWaiting) return leftWaiting ? -1 : 1;
@@ -613,18 +623,15 @@ export const findSession = (sessions, computer, key) =>
 /** @param {Computer[]} computers @param {string} id @returns {Computer | null} */
 export const findComputer = (computers, id) => computers.find((computer) => computer.id === id) ?? null;
 
-/** @param {number} count @param {string} one @param {string} [many] @returns {string} */
-const plural = (count, one, many) => (count === 1 ? one : (many ?? one + "s"));
-
 /** @param {number} count @returns {string} */
 const countText = (count) => String(count);
 
 /**
  * The line under "sessions": the loading, error, empty or counts/subtitle the list shows.
- * @param {{ computers: Computer[], sessions: SessionSummary[], requests: OpenRequest[], status: string, now?: number }} state
+ * @param {{ computers: Computer[], sessions: SessionSummary[], requests: OpenRequest[], status: string }} state
  * @returns {string}
  */
-export const listSubtitle = ({ computers, sessions, requests, status, now = Date.now() }) => {
+export const listSubtitle = ({ computers, sessions, requests, status }) => {
   if (status === "loading") return "Asking carlOS’s AI host for your computers…";
   if (status === "error") {
     const names = computers.map((computer) => computer.name);
@@ -633,35 +640,23 @@ export const listSubtitle = ({ computers, sessions, requests, status, now = Date
     return names.slice(0, -1).join(", ") + " and " + names[names.length - 1] + " are not reachable right now.";
   }
   if (status === "empty") return "Nothing to show until one is paired.";
-  const offline = computers.filter((computer) => !computer.online);
-  if (offline.length > 0) {
-    const parts = [];
-    for (const computer of computers)
-      if (computer.online) parts.push(computer.name + " reachable");
-      else parts.push(computer.name + " out of reach · last seen " + (formatClock(computer.lastSeenMs) || "unknown"));
-    const lastSeen = Math.max(...offline.map((computer) => computer.lastSeenMs));
-    if (offline.length > 1 && lastSeen > 0) return parts.join(" · ") + " · last seen " + formatClock(lastSeen);
-    return parts.join(" · ");
-  }
+  if (status === "grant") return "";
   const waiting = sessions.filter((session) => isWaiting(session, requestFor(session, requests))).length;
-  const computerCount = computers.length;
-  const sessionCount = sessions.length;
-  const base = countText(computerCount) + " " + plural(computerCount, "computer") + " · " + countText(sessionCount) + " " + plural(sessionCount, "session");
-  if (waiting > 0) return base + " · " + countText(waiting) + " need you";
-  const ended = sessions.filter((session) => isEnded(session));
-  if (ended.length > 0 && ended.length === sessions.length) {
-    const endedMs = Math.max(...ended.map((session) => session.endedMs || session.updatedMs || 0));
-    if (endedMs > 0) return base + " · ended " + formatAgo(endedMs, now);
-  }
-  return base;
+  if (waiting > 0) return countText(waiting) + " need you";
+  const working = sessions.filter((session) => stateKey(session, requestFor(session, requests)) === "working").length;
+  if (working > 0) return countText(working) + " working";
+  return "";
 };
+
+/** @param {unknown} error @returns {boolean} */
+export const isGrantRefusal = (error) => /may not use computer:sessions/i.test(error instanceof Error ? error.message : String(error));
 
 /** @param {Computer} computer @returns {string} */
 export const computerName = (computer) => computer.name;
 
 /** @param {Computer} computer @returns {string} */
 export const computerMeta = (computer) => {
-  if (computer.online) return "Reachable";
+  if (computer.online) return "";
   const seen = formatClock(computer.lastSeenMs);
   return "Out of reach" + (seen.length > 0 ? " · last seen " + seen : "");
 };

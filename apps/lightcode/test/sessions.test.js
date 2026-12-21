@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { createDevHost, setDevScenario } from "../src/lib/dev.js";
 import {
   activityOf,
-  agentInitial,
+  agentName,
   answerBody,
   choiceLabel,
   compareSessions,
@@ -20,6 +20,7 @@ import {
   formatSync,
   groupSessions,
   headerStateLabel,
+  isGrantRefusal,
   isWaiting,
   listSubtitle,
   parseAnswer,
@@ -41,6 +42,7 @@ import {
   rowStateLabel,
   safeDecode,
   sessionRoute,
+  sessionTitle,
   subagentOf,
   toolInputText,
   toolResultFlags,
@@ -287,17 +289,28 @@ describe("the labels a row and a header show", () => {
     assert.equal(requestLabel(request({ category: "access" })), "access request");
   });
 
-  it("names projects, agents' initials and computers", () => {
+  it("names projects, agents and computers", () => {
     assert.equal(projectOf(session("a", "studio", { project: "website", projectName: "website", folder: "/home/a/website" })), "website");
     assert.equal(projectOf(session("a", "studio", { project: "", projectName: "", folder: "/home/a/lightos" })), "lightos");
-    assert.equal(agentInitial("Codex"), "X");
-    assert.equal(agentInitial("Claude Code"), "C");
-    assert.equal(agentInitial("opencode"), "O");
-    assert.equal(agentInitial("light"), "L");
-    assert.equal(agentInitial("Other"), "O");
+    assert.equal(agentName("Codex"), "Codex");
+    assert.equal(agentName("Claude Code"), "Claude");
+    assert.equal(agentName("claude"), "Claude");
+    assert.equal(agentName("opencode"), "opencode");
+    assert.equal(agentName("light-agent"), "light agent");
+    assert.equal(agentName("light"), "light");
+    assert.equal(agentName("Other"), "Other");
+    assert.equal(agentName(""), "Agent");
     assert.equal(computerName(computer("studio")), "Studio");
-    assert.equal(computerMeta(computer("studio")), "Reachable");
+    assert.equal(computerMeta(computer("studio")), "");
     assert.equal(computerMeta(computer("linux", { online: false, lastSeenMs: at(5 * 60 * MIN) })), "Out of reach · last seen " + formatClock(at(5 * 60 * MIN)));
+  });
+
+  it("falls back to the project name for a title and never the session key", () => {
+    const untitled = session("claude-b99bad22-bab3-494d-94ad-5e9b", "studio", { title: "", task: "", project: "lightcode", projectName: "lightcode", folder: "/home/a/lightcode" });
+    assert.equal(sessionTitle(untitled), "lightcode");
+    assert.equal(sessionTitle(session("web", "studio", { title: "Write the notes" })), "Write the notes");
+    assert.equal(sessionTitle(session("task", "studio", { title: "", task: "A task" })), "A task");
+    assert.equal(sessionTitle(session("none", "studio", { title: "", task: "", project: "", projectName: "", folder: "" })), "Untitled");
   });
 });
 
@@ -310,17 +323,22 @@ describe("the list's grouping, order and subtitle", () => {
     const docs = session("docs", "studio", { state: "idle", updatedMs: at(18 * MIN) });
     const cam = session("cam", "linux", { state: "waiting", updatedMs: at(4 * MIN) });
     const requests = [request({ session: "web", computer: "studio" }), request({ session: "cam", computer: "linux", id: "req-2" })];
-    const groups = groupSessions([studio, linux], [docs, unix, web, cam], requests);
-    assert.deepEqual(groups[0].sessions.map((entry) => entry.key), ["web", "unix", "docs"]);
+    const endedNew = session("ended-new", "studio", { state: "ended", ended: true, updatedMs: at(31 * MIN), endedMs: at(31 * MIN) });
+    const endedOld = session("ended-old", "studio", { state: "ended", ended: true, updatedMs: at(90 * MIN), endedMs: at(90 * MIN) });
+    const groups = groupSessions([studio, linux], [docs, endedOld, unix, web, cam, endedNew], requests);
+    assert.deepEqual(groups[0].sessions.map((entry) => entry.key), ["web", "unix", "docs", "ended-new", "ended-old"]);
     assert.deepEqual(groups[1].sessions.map((entry) => entry.key), ["cam"]);
     assert.equal(requestFor(web, requests)?.id, "req-1");
     assert.equal(requestFor(session("other", "studio"), requests), null);
     assert.ok(compareSessions(web, unix, requests) < 0);
+    assert.ok(compareSessions(endedNew, endedOld, requests) < 0);
+    assert.ok(compareSessions(unix, endedNew, requests) < 0);
   });
 
-  it("writes the subtitle for loading, error, empty, counts, offline and ended", () => {
+  it("writes the subtitle for loading, error, empty, attention and nothing", () => {
     assert.equal(listSubtitle({ computers: [], sessions: [], requests: [], status: "loading" }), "Asking carlOS’s AI host for your computers…");
     assert.equal(listSubtitle({ computers: [], sessions: [], requests: [], status: "empty" }), "Nothing to show until one is paired.");
+    assert.equal(listSubtitle({ computers: [], sessions: [], requests: [], status: "grant" }), "");
     assert.equal(listSubtitle({ computers: [computer("studio")], sessions: [], requests: [], status: "error" }), "Studio is not reachable right now.");
     assert.equal(
       listSubtitle({ computers: [computer("studio"), computer("linux")], sessions: [], requests: [], status: "error" }),
@@ -334,20 +352,21 @@ describe("the list's grouping, order and subtitle", () => {
         sessions: [web, unix],
         requests: [request()],
         status: "ready",
-        now: NOW,
       }),
-      "1 computer · 2 sessions · 1 need you",
+      "1 need you",
     );
-    const offline = computer("linux", { online: false, lastSeenMs: at(4 * 60 * MIN) });
     assert.equal(
-      listSubtitle({ computers: [computer("studio"), offline], sessions: [], requests: [], status: "ready" }),
-      "Studio reachable · alanleal-730QDA out of reach · last seen " + formatClock(at(4 * 60 * MIN)),
+      listSubtitle({ computers: [computer("studio")], sessions: [unix], requests: [], status: "ready" }),
+      "1 working",
     );
+    const idle = session("idle", "studio", { state: "idle" });
     const ended = session("ssh", "linux", { state: "ended", ended: true, endedMs: at(31 * MIN), updatedMs: at(31 * MIN) });
     assert.equal(
-      listSubtitle({ computers: [computer("linux")], sessions: [ended], requests: [], status: "ready", now: NOW }),
-      "1 computer · 1 session · ended 31 min ago",
+      listSubtitle({ computers: [computer("studio"), computer("linux")], sessions: [idle, ended], requests: [], status: "ready" }),
+      "",
     );
+    assert.equal(isGrantRefusal(new Error("Lightcode may not use computer:sessions")), true);
+    assert.equal(isGrantRefusal(new Error("carlOS’s AI host stopped answering.")), false);
   });
 });
 
@@ -485,6 +504,9 @@ describe("the dev stand-in's answers match the host API", () => {
         for (const field of ["session", "computer", "id", "category", "name", "summary", "detail", "questions", "choices", "openedMs"])
           assert.ok(field in request, "request has " + field);
     }
+    const allSessions = groups.flatMap((group) => /** @type {Array<Record<string, unknown>>} */ (group["sessions"]));
+    assert.ok(allSessions.some((session) => session["title"] === "" && session["project"] === "lightcode"));
+    assert.ok(allSessions.filter((session) => session["ended"] === true).length >= 8);
     const window = await host.request("computer.transcript", [{ computer: "studio", target: "unix", limit: 80 }]);
     const transcript = /** @type {Record<string, unknown>} */ (window);
     assert.deepEqual(Object.keys(transcript).sort(), ["hasMore", "lastRowId", "revision", "rows", "seq"]);

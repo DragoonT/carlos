@@ -553,7 +553,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
 | `shell` | A view of the page | `src/extensions/<id>.js`; versioned with carlOS |
 | `site` | A website as an app, with an adapter when it needs a phone layout | the catalogue, or Add a site |
 | `pwa` | A site with a web manifest | the catalogue, or Add a site |
-| `light` | A Light app as a bundle of files, on an origin of its own | the catalogue (Notes, `apps/notes/`); built into carlOS (`--system-apps`): Terminal (`apps/terminal/`), Camera (`apps/camera/`), Gallery (`apps/gallery/`), Files (`apps/files/`) and Music (`apps/music/`) |
+| `light` | A Light app as a bundle of files, on an origin of its own | the catalogue (Notes, `apps/notes/`); built into carlOS (`--system-apps`): Terminal (`apps/terminal/`), Camera (`apps/camera/`), Gallery (`apps/gallery/`), Files (`apps/files/`), Music (`apps/music/`) and Lightcode (`apps/lightcode/`) |
 | `lockscreen` | A lock screen's look, a bundle like a Light app, drawing in the system theme (`lock` in its record: the theme it suggests, its mark, its preview) | built into carlOS (`--system-apps`): Mustache (`apps/lock-mustache`) and Glance (`apps/lock-glance`) |
 | `home` | A home, a bundle like a Light app, drawing in the system theme, with its own settings (`home` in its record: the theme it suggests, options with their choices, such as a layout) | built into carlOS (`--system-apps`): Mustache (`apps/home-mustache`) |
 
@@ -569,20 +569,22 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   person's grants, tile and notifications stay; a use the new version adds stays asked. A site or
   PWA has no bundle, so its adapter is fetched again. A system app updates with carlOS, never from
   the catalogue, and a developer's app updates from its own address.
-- **carlOS's own Light apps** (Terminal, Camera, Gallery, Files, Music) are system packages like the looks: at
+- **carlOS's own Light apps** (Terminal, Camera, Gallery, Files, Music, Lightcode) are system packages like the looks: at
   open the backend lists each as an installed row (`source: "shell"`, `system: true`), grants every
   use it declares since it is the system's, and puts it on Start; it refreshes the row when the
   package's version changes, keeping the person's tile and notifications, and refuses to uninstall
   it; when a system app's id changes (Photos became Gallery, `photos` to `gallery`), the saved
   `photos` row's tile, notifications, shared media and addedAt move to `gallery` and the old row
-  goes. The catalogue never installs over it. Gallery draws the system's `photo` rows over its frame
+  goes. The catalogue never installs over it; a developer record with the same id is replaced by
+  the system row when the system package appears, and installing a developer bundle under a
+  system app's id is refused (`<name> is part of the system`). Gallery draws the system's `photo` rows over its frame
   (`@carlos/host/stores`), so Start's and onboarding's pictures stay the same rows. Music's player
   stays the shell's (`system/shell/src/controllers/player.js`): the app reaches it through `media.*`,
   and the library's covers and a scan through `music.*`.
 - **System apps and trust.** carlOS's own apps are bundles in `apps/<id>/`, built into the release
-  as the looks are (`--system-apps`) and listed in the catalogue with `system: true`; the release
-  carries the version a fresh machine and a reset get, and one an update that fails its check falls
-  back to. They update on their own from the signed catalogue inside the API range carlOS serves,
+  as the looks are (`--system-apps`) and named in `docs/api/current.json`'s `systemApps` (`system: true`
+  in their record); the catalogue does not list them. The release carries the version a fresh
+  machine and a reset get, and one an update that fails its check falls back to. They update on their own from the signed catalogue inside the API range carlOS serves,
   keeping the previous version for a rollback, and the shared rows' shapes are `@carlos/models`'s,
   versioned with the backend (an app reads them through the API's version). A **privileged
   capability** (`terminal`, `files:all`) goes only to a bundle the catalogue marks `system` and

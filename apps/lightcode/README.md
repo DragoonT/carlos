@@ -1,18 +1,24 @@
 # Lightcode
 
 Lightcode is a Light app for the lightcode agent sessions on each computer paired with carlOS's
-AI host: every paired computer is listed with its sessions, grouped by computer, with the sessions
-that need you first and then those most recently updated. Opening a session follows its transcript
+AI host: every paired computer is listed with its sessions, grouped by computer, with waiting
+sessions first and then live sessions most recently updated; ended sessions collapse into one
+"Earlier · N" row per computer. Opening a session follows its transcript
 live — your messages and the agent's, tool calls you can expand into results, diffs, inputs and
 todos, plans, and subagent cards — and lets you message the agent or answer the permission,
 question, plan and access requests it is waiting on.
 
-It runs at its own origin, `http://lightcode.apps.localhost:8471/` in carlOS, and asks for one
-permission, `computer:sessions`, prompted the first time it reads your computers. It talks to
-carlOS through `@carlos/host`'s `computer.computers`, `computer.sessions`, `computer.transcript`,
-`computer.send` and `computer.answer` host API calls, and refreshes when carlOS mirrors a
-`computer.sessions` change; `apps.open` opens Settings › AI from the Pair a computer and Settings
-buttons. It needs carlOS API level 9.
+It runs at its own origin, `http://lightcode.apps.localhost:8471/` in carlOS. carlOS ships it as a
+system app (`"system": true`, built into the page and the phone image beside the other system
+apps), so it updates with carlOS and is not in the Store catalogue. It declares one use,
+`computer:sessions`; like carlOS's other system apps it is granted every use it declares at
+install and on each system update, so it does not prompt the first time. A developer install of
+the same id is refused because the app is part of the system, and an older developer record is
+replaced by the system row when the system app appears. It talks to carlOS through `@carlos/host`'s
+`computer.computers`, `computer.sessions`, `computer.transcript`, `computer.send` and
+`computer.answer` host API calls, and refreshes when carlOS mirrors a `computer.sessions` change;
+`apps.open` opens Settings › AI from the Pair a computer and Settings buttons. It needs carlOS API
+level 9.
 
 The list refreshes every five seconds and the open session's transcript every second; an ended
 session is read-only and a computer that is out of reach keeps its last known sessions and shows
@@ -36,10 +42,11 @@ plans, subagents and todos. `?state=<name>` picks a state:
 
 | `?state=` | Shows |
 |---|---|
-| `default` (or none) | Two computers, five sessions, two open requests, and their transcripts |
+| `default` (or none) | Two computers with live and waiting sessions, an untitled session, eight ended sessions behind "Earlier", two open requests, and their transcripts |
 | `loading` | The loading skeletons, with no answer yet |
 | `empty` | No paired computer, with the Pair a computer button |
 | `error` | The AI host's error state |
+| `grant` | The missing `computer:sessions` grant asked again |
 | `subagent` | A live session whose transcript includes a subagent card |
 | `plan` | A plan approval request |
 | `access` | An access request on a waiting session |

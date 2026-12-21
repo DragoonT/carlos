@@ -410,7 +410,136 @@ const baseSessions = () => {
     contextUsed: 12000,
     contextSize: 200000,
   });
-  return { studio, linux, web, unix, docs, cam, cli, rev, ssh };
+  const untitled = session(studio.id, {
+    key: "claude-b99bad22-bab3-494d-94ad-5e9b",
+    project: "lightcode",
+    folder: "/home/alan/Projects/lightcode",
+    title: "",
+    task: "",
+    agent: "Claude Code",
+    model: "Opus 4.5",
+    state: "idle",
+    lastActivity: "Read apps/lightcode/src/views/lightcode-sessions.js",
+    costUsd: 0.17,
+    contextUsed: 34000,
+    contextSize: 200000,
+    updatedMs: NOW - 8 * MIN,
+  });
+  const earlier = [
+    session(studio.id, {
+      key: "old-notes",
+      project: "website",
+      folder: "/home/alan/Projects/website",
+      title: "Draft the v0.6 release notes",
+      agent: "Codex",
+      model: "GPT-5.2 Codex",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 2 * HOUR,
+      updatedMs: NOW - 2 * HOUR,
+      costUsd: 0.12,
+      contextUsed: 22000,
+      contextSize: 200000,
+    }),
+    session(studio.id, {
+      key: "old-build",
+      project: "website",
+      folder: "/home/alan/Projects/website",
+      title: "Check the website build on staging",
+      agent: "Codex",
+      model: "GPT-5.2 Codex",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 5 * HOUR,
+      updatedMs: NOW - 5 * HOUR,
+      costUsd: 0.08,
+      contextUsed: 18000,
+      contextSize: 200000,
+    }),
+    session(studio.id, {
+      key: "old-links",
+      project: "docs",
+      folder: "/home/alan/Projects/docs",
+      title: "Fix broken links in the docs index",
+      agent: "opencode",
+      model: "Qwen3 Coder",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 26 * HOUR,
+      updatedMs: NOW - 26 * HOUR,
+      costUsd: 0.05,
+      contextUsed: 14000,
+      contextSize: 200000,
+    }),
+    session(studio.id, {
+      key: "old-settings",
+      project: "lightos",
+      folder: "/home/alan/Projects/lightos",
+      title: "",
+      agent: "Claude Code",
+      model: "Sonnet 4.5",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 2 * 24 * HOUR,
+      updatedMs: NOW - 2 * 24 * HOUR,
+      costUsd: 0.06,
+      contextUsed: 16000,
+      contextSize: 200000,
+    }),
+    session(linux.id, {
+      key: "old-camera",
+      project: "devices",
+      folder: "/home/alan/Projects/devices",
+      title: "Add the Redmi camera manifest",
+      agent: "light",
+      model: "light-1",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 3 * HOUR,
+      updatedMs: NOW - 3 * HOUR,
+      costUsd: 0.03,
+      contextUsed: 10000,
+      contextSize: 200000,
+    }),
+    session(linux.id, {
+      key: "old-render",
+      project: "light",
+      folder: "/home/alan/Projects/light",
+      title: "Split the design CLI renderer",
+      agent: "opencode",
+      model: "Qwen3 Coder",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 9 * HOUR,
+      updatedMs: NOW - 9 * HOUR,
+      costUsd: 0.07,
+      contextUsed: 20000,
+      contextSize: 200000,
+    }),
+    session(linux.id, {
+      key: "old-pairing",
+      project: "lightos",
+      folder: "/home/alan/Projects/lightos",
+      title: "Review the AI host pairing change",
+      agent: "Claude Code",
+      model: "Sonnet 4.5",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 28 * HOUR,
+      updatedMs: NOW - 28 * HOUR,
+      costUsd: 0.09,
+      contextUsed: 24000,
+      contextSize: 200000,
+    }),
+  ];
+  return { studio, linux, web, unix, docs, cam, cli, rev, ssh, untitled, earlier };
 };
 
 /** @param {string} computer @returns {OpenRequest} */
@@ -469,12 +598,45 @@ const accessRequest = (computer) => ({
   openedMs: NOW - 2 * MIN,
 });
 
+const markdownRows = () => [
+  userRow(
+    "docs-u1",
+    NOW - 20 * MIN,
+    "Tidy the making guide once the new app steps are in. Use `pnpm test` and check [the guide](https://example.com/guide).",
+  ),
+  toolRow("docs-t1", NOW - 18 * MIN, "Read", "read", "docs/apps/making.md"),
+  agentRow(
+    "docs-a1",
+    NOW - 16 * MIN,
+    [
+      "## What changed",
+      "",
+      "The making guide now covers the steps in order:",
+      "",
+      "- Build the app with `pnpm build`",
+      "- Test it with `pnpm test`",
+      "- Read the [Light docs](https://example.com/light)",
+      "",
+      "| Step | Command |",
+      "| --- | --- |",
+      "| Build | `pnpm build` |",
+      "| Test | `pnpm test` |",
+      "",
+      "```js",
+      "export const answer = 42;",
+      "export const longLine = \"this is a deliberately long line of code that has to wrap inside the message on a phone instead of scrolling sideways\";",
+      "```",
+    ].join("\n"),
+  ),
+];
+
 const baseTranscripts = () => ({
   "studio/web": windowOf(permissionBehindRows()),
   "studio/unix": windowOf(liveRows()),
-  "studio/docs": windowOf([
-    userRow("docs-u1", NOW - 20 * MIN, "Tidy the making guide once the new app steps are in."),
-    toolRow("docs-t1", NOW - 18 * MIN, "Read", "read", "docs/apps/making.md"),
+  "studio/docs": windowOf(markdownRows()),
+  "studio/claude-b99bad22-bab3-494d-94ad-5e9b": windowOf([
+    userRow("untitled-u1", NOW - 9 * MIN, "Show me why the sessions list feels crowded."),
+    agentRow("untitled-a1", NOW - 8 * MIN, "I read the list view and it still shows the age, project and agent on every row."),
   ]),
   "linux/cam": windowOf(questionBehindRows()),
   "linux/cli": windowOf(outOfReachRows()),
@@ -492,6 +654,14 @@ const dataFor = (name) => {
   const base = baseSessions();
   if (name === "loading") return { pending: true, computers: [], sessions: [], requests: [], transcripts: {} };
   if (name === "empty") return { computers: [], sessions: [], requests: [], transcripts: {} };
+  if (name === "grant")
+    return {
+      computersError: "Lightcode may not use computer:sessions",
+      computers: [base.studio, base.linux],
+      sessions: [],
+      requests: [],
+      transcripts: {},
+    };
   if (name === "error")
     return {
       computersError: "",
@@ -647,7 +817,7 @@ const dataFor = (name) => {
   }
   return {
     computers: [base.studio, base.linux],
-    sessions: [base.web, base.unix, base.docs, base.cam, base.cli],
+    sessions: [base.web, base.unix, base.untitled, base.docs, base.cam, base.cli, base.rev, base.ssh, ...base.earlier],
     requests: [permissionRequest(base.studio.id), questionRequest(base.linux.id)],
     transcripts: baseTranscripts(),
   };

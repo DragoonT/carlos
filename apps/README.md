@@ -32,7 +32,6 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [Mustache](home-mustache/) | The lock opened: what waits in a few lines, and the apps as words in blocks you swipe, on the lock's cobalt and cream. | home | phone | not tested yet |
 | [Instagram](instagram/) | Instagram: photos, stories and reels from the people you follow. | site | phone, desktop | not tested yet |
 | [Português (ABNT2)](keyboard-abnt2/) | The Brazilian layout: ç on the home row and Portuguese's accents on a long press, drawn by carlOS's keyboard. | keyboard | phone | not tested yet |
-| [Lightcode](lightcode/) | Follow your lightcode agent sessions on your paired computers and see what each one is doing. | light | phone, desktop | not tested yet |
 | [Lobsters](lobsters/) | Lobsters: a small, focused community's links on computing and technology. | site | phone, desktop | not tested yet |
 | [Glance](lock-glance/) | Start, locked: the person, the time, today, what waits and the projects, as tiles over the wallpaper. | lockscreen | phone | not tested yet |
 | [Mustache](lock-mustache/) | The time stacked large on the boot splash's cobalt, what waits in a few lines, and a mustache to slide into the lock. | lockscreen | phone, desktop | not tested yet |
@@ -47,7 +46,10 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 
 `light carlos:catalogue` writes the table above and [`catalogue.json`](catalogue.json) from
 every `apps/<id>/app.json`. The Store fetches `catalogue.json` from this repository's `main`
-branch and keeps it for an hour.
+branch and keeps it for an hour. carlOS's own apps (`"system": true`, the ids in
+[`docs/api/current.json`](../docs/api/current.json)'s `systemApps`) are not in the catalogue:
+they ship with the system in the page (`system/shell/public/apps/<id>/`) and the phone image's
+system packages, and update with carlOS.
 
 ## Kinds of app
 

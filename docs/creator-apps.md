@@ -152,9 +152,10 @@ WebMCP.
 
 ### Apps (`apps/<id>`, Light apps, open source)
 
-Built in since 2026-12-16: the seven are system apps (`SYSTEM_APPS` in `scripts/host-api-reference`),
-shipped with the phone and updated with carlOS, so the Store does not list them, and Carlos trusts
-them as carlOS's own. The homes gather them in the **Studio folder** (`design/studio`, A): one word
+Built in since 2026-12-16: the Studio seven are system apps (`SYSTEM_APPS` in
+`scripts/host-api-reference`), shipped with the phone and updated with carlOS, as Lightcode is
+since it moved from the Store, so the catalogue and Store do not list them, and Carlos trusts them
+as carlOS's own. The homes gather them in the **Studio folder** (`design/studio`, A): one word
 on the Mustache home whose mark is the editors' colours and whose line is what one of them says,
 opening in place of the blocks; one row in the Tiles home's All apps opening Studio's page, and one
 door on Start. Folders are general: an app's record names one (`"folder": "studio"`, checked
