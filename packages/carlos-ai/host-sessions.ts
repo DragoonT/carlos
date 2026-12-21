@@ -165,6 +165,22 @@ export interface HostSessionAnswerRequest {
   message?: string;
 }
 
+/** What to start: a new or resumed session in a folder, or the user's assistant. */
+export interface HostStartRequest {
+  folder?: string;
+  prompt?: string;
+  agent?: string;
+  resume?: string;
+  assistant?: boolean;
+}
+
+/** What became of a start: whether lightcode was started, its pid and why not when it was not. */
+export interface HostStartAnswer {
+  started: boolean;
+  pid: number;
+  why: string;
+}
+
 /** What became of a message sent to a session. */
 export interface HostSessionSend {
   delivered: boolean;
@@ -184,6 +200,7 @@ export interface HostSessions {
   rows(target: string, options?: HostRowsOptions): Promise<HostRowWindow>;
   send(target: string, text: string): Promise<HostSessionSend>;
   answer(target: string, request: HostSessionAnswerRequest): Promise<HostSessionAnswer>;
+  start(request: HostStartRequest): Promise<HostStartAnswer>;
   close(): Promise<void>;
 }
 
@@ -469,6 +486,20 @@ export const hostSessions = (options: PairedSessionOptions): HostSessions => {
       const answer = await request(body);
       const result = recordOf(answer["answer"]);
       return { ok: result["ok"] === true, why: stringOf(result["why"]) };
+    },
+    async start(input) {
+      const body: Record<string, unknown> = { op: "start" };
+      if (input.folder !== undefined) body["folder"] = input.folder;
+      if (input.prompt !== undefined) body["prompt"] = input.prompt;
+      if (input.agent !== undefined) body["agent"] = input.agent;
+      if (input.resume !== undefined) body["resume"] = input.resume;
+      if (input.assistant !== undefined) body["assistant"] = input.assistant;
+      const answer = await request(body);
+      return {
+        started: answer["started"] === true,
+        pid: numberOf(answer["pid"]),
+        why: stringOf(answer["why"]),
+      };
     },
     close() {
       return session.close();

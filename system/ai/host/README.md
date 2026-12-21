@@ -229,6 +229,13 @@ queries and actions to the hub on the same computer. The body is one object with
   as JSON text to the hub's `/api/answer` and returns `{ ok: true, answer: { ok, why } }`; the hub
   fills its own token and the host never accepts one from the phone.
 
+- `start` (`folder?`, `prompt?`, `agent?`, `resume?`, `assistant?`) starts a lightcode session or
+  the user's assistant on the computer by forwarding a `DispatchRequest` to the hub's `/api/dispatch`
+  and answers `{ ok: true, started, pid, why }`. Unless `assistant` is true, `folder` must be an
+  absolute path to an existing directory inside the computer's home folder (others are refused with
+  a clear message); `agent` is `claude`, `codex`, `opencode`, `light-agent` or empty; `resume` is a
+  session id of at most 300 characters; and `prompt` is at most 16000 characters like `send`'s text.
+
 Unknown ops and fields of the wrong type or out of bounds are refused with 400 and a message; the
 hub's own refusal keeps its status and message (an unknown target 404, for example), and a hub that
 is not running or does not answer is 503. No hub token or address reaches the phone.
@@ -248,7 +255,7 @@ result, a tampered body, and the loopback check. The tasks and links tests run t
 fake hub: every operation, the fields sent and dropped, a sealed request, note changes, cover bytes
 and their refusals, bad requests and a hub that is down. The live test starts the real host and runs
 one short Claude turn that calls `set_brightness`, answering it as the phone would. The sessions
-tests run snapshot, rows, send and answer through `/v1/sessions` and sealed `/v2/sessions` against
+tests run snapshot, rows, send, answer and start through `/v1/sessions` and sealed `/v2/sessions` against
 a fake hub: fields sent and dropped, the limits passed through with malformed entries dropped,
 malformed bodies, hub refusals, a hub down or starting on demand, an unpaired phone, and no hub
 token in an answer.

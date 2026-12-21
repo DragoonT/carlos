@@ -516,6 +516,52 @@ describe("hostSessions", () => {
     }
   });
 
+  it("starts a session or the assistant, forwarding only the given fields", async () => {
+    const phoneKey = await generateKeyPair();
+    const phonePublic = await exportPublicKey(phoneKey.publicKey);
+    const host = await startFakeHost({
+      phoneId: "phone-1",
+      phoneKey: phonePublic,
+      onSessions(body) {
+        if (body["op"] === "start") {
+          if (body["assistant"] === true) return { body: { ok: true, started: true, pid: 900, why: "" } };
+          return { body: { ok: true, started: false, pid: 0, why: "no child command" } };
+        }
+        return { status: 400, body: { ok: false, message: "unexpected op" } };
+      },
+    });
+    try {
+      const client = hostSessions({
+        url: host.url,
+        phoneId: host.phoneId,
+        staticKey: phoneKey,
+        hostKey: host.publicKey,
+        fetch: globalThis.fetch,
+      });
+      const started = await client.start({
+        folder: "/home/me/app",
+        prompt: "Fix it",
+        agent: "codex",
+        resume: "s1",
+      });
+      assert.deepEqual(host.requests[0], {
+        op: "start",
+        folder: "/home/me/app",
+        prompt: "Fix it",
+        agent: "codex",
+        resume: "s1",
+      });
+      assert.deepEqual(started, { started: false, pid: 0, why: "no child command" });
+
+      const assistant = await client.start({ assistant: true });
+      assert.deepEqual(host.requests[1], { op: "start", assistant: true });
+      assert.deepEqual(assistant, { started: true, pid: 900, why: "" });
+      await client.close();
+    } finally {
+      await host.close();
+    }
+  });
+
   it("throws the host's message for a sealed and for a plain refusal", async () => {
     const phoneKey = await generateKeyPair();
     const phonePublic = await exportPublicKey(phoneKey.publicKey);

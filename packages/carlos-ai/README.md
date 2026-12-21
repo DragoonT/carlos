@@ -51,9 +51,10 @@ rule, the models and the loop.
   (an agent's last reported rate-limit windows; `usedPercent` is -1 when unknown, `resetsAt` epoch
   seconds or 0 when unknown, and malformed entries are dropped),
   `rows(target, options?)` returns `{ revision, seq, rows, hasMore, lastRowId }`,
-  `send(target, text)` returns `{ delivered, queued, why }` and `answer(target, request)` (with
-  `id`, optional `state`, `choice`, `answers`, `message`) returns `{ ok, why }`; `close()` closes
-  the session. It speaks the host's sealed `/v2/sessions` operations. Summaries
+  `send(target, text)` returns `{ delivered, queued, why }`, `answer(target, request)` (with
+  `id`, optional `state`, `choice`, `answers`, `message`) returns `{ ok, why }`, and
+  `start({ folder?, prompt?, agent?, resume?, assistant? })` returns `{ started, pid, why }` for a
+  new or resumed session or the assistant; `close()` closes the session. It speaks the host's sealed `/v2/sessions` operations. Summaries
   carry the live/recorded session fields (key, live, folder/project names, agent, harness, state,
   title, model, cost, context, activity, times, ended), requests carry the open request's fields,
   and normalized rows keep message, tool (input, result, patch hunks, todos, subagent/children),

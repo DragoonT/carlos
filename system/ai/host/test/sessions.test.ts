@@ -6,8 +6,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   decodeBase64,
@@ -139,6 +139,9 @@ class FakeHub {
   answerStatus = 200;
   answerError = "";
   answerAnswer: Record<string, unknown> = { ok: true, why: "" };
+  dispatchStatus = 200;
+  dispatchError = "";
+  dispatchAnswer: Record<string, unknown> = { ok: true, pid: 4321, why: "" };
   limits: unknown[] = LIMITS;
   rows = ROWS;
   port = 0;
@@ -209,6 +212,14 @@ class FakeHub {
         return;
       }
       this.reply(res, 200, this.userAnswer);
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/dispatch") {
+      if (this.dispatchStatus !== 200) {
+        this.reply(res, this.dispatchStatus, { error: this.dispatchError });
+        return;
+      }
+      this.reply(res, 200, this.dispatchAnswer);
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/answer") {
@@ -471,6 +482,113 @@ test("hub refusals for send and answer keep their status and message", async () 
   }
 });
 
+test("v1 start forwards folder, prompt, agent, resume and assistant to /api/dispatch", async () => {
+  const state = await setup(new FakeHub());
+  const folder = mkdtempSync(join(homedir(), ".carlos-start-test-"));
+  try {
+    const response = await post(state.host, "/v1/sessions", {
+      op: "start",
+      folder,
+      prompt: "Write the tests",
+      agent: "codex",
+      resume: "abc123",
+      harness: "forged",
+      worker: "any",
+      task: "t1",
+      extra: "dropped",
+    });
+    assert.equal(response.status, 200);
+    const text = await response.text();
+    assert.ok(!text.includes(HUB_TOKEN), "the hub token must not leave the host");
+    assert.deepEqual(JSON.parse(text), { ok: true, started: true, pid: 4321, why: "" });
+    const sent = state.hub.received.find((entry) => entry.path === "/api/dispatch");
+    assert.equal(sent?.method, "POST");
+    assert.deepEqual(sent?.body, {
+      folder: state.hub.received.length > 0 ? requireRealpath(folder) : folder,
+      prompt: "Write the tests",
+      agent: "codex",
+      resume: "abc123",
+      harness: "",
+      task: "",
+      worker: "",
+      cols: 0,
+      rows: 0,
+      assistant: false,
+    });
+  } finally {
+    await state.cleanup();
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+const requireRealpath = (path: string): string => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+};
+
+test("v1 start validates the folder, agent, resume and prompt", async () => {
+  const state = await setup(new FakeHub());
+  const outside = mkdtempSync(join(tmpdir(), "carlos-start-outside-"));
+  const folder = mkdtempSync(join(homedir(), ".carlos-start-test-"));
+  try {
+    for (const body of [
+      { op: "start" },
+      { op: "start", folder: "relative/path" },
+      { op: "start", folder: "/does/not/exist-anywhere" },
+      { op: "start", folder: outside },
+      { op: "start", folder: join(folder, "file") },
+      { op: "start", folder: 5 },
+      { op: "start", folder, assistant: "yes" },
+      { op: "start", folder, assistant: true },
+      { op: "start", folder, agent: "bogus" },
+      { op: "start", folder, agent: 5 },
+      { op: "start", folder, resume: "x".repeat(301) },
+      { op: "start", folder, prompt: "x".repeat(16001) },
+      { op: "start", folder, prompt: 5 },
+    ]) {
+      const response = await post(state.host, "/v1/sessions", body);
+      assert.equal(response.status, 400, JSON.stringify(body));
+      const answer = (await response.json()) as { ok: boolean; message: string };
+      assert.equal(answer.ok, false);
+      assert.ok(answer.message.length > 0);
+    }
+    assert.equal(state.hub.received.some((entry) => entry.path === "/api/dispatch"), false);
+
+    const assistant = await post(state.host, "/v1/sessions", { op: "start", assistant: true });
+    assert.equal(assistant.status, 200);
+    assert.deepEqual(await assistant.json(), { ok: true, started: true, pid: 4321, why: "" });
+    assert.equal(state.hub.received.find((entry) => entry.path === "/api/dispatch")?.body?.["assistant"], true);
+
+    writeFileSync(join(folder, "file"), "x");
+    const notDir = await post(state.host, "/v1/sessions", { op: "start", folder: join(folder, "file") });
+    assert.equal(notDir.status, 400);
+  } finally {
+    await state.cleanup();
+    rmSync(folder, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test("v1 start passes on the hub's dispatch refusal and keeps a hub error's status", async () => {
+  const state = await setup(new FakeHub());
+  try {
+    state.hub.dispatchAnswer = { ok: false, pid: 0, why: "no child command" };
+    const refused = await post(state.host, "/v1/sessions", { op: "start", assistant: true });
+    assert.equal(refused.status, 200);
+    assert.deepEqual(await refused.json(), { ok: true, started: false, pid: 0, why: "no child command" });
+    state.hub.dispatchStatus = 404;
+    state.hub.dispatchError = "no folder";
+    const error = await post(state.host, "/v1/sessions", { op: "start", assistant: true });
+    assert.equal(error.status, 404);
+    assert.deepEqual(await error.json(), { ok: false, message: "no folder" });
+  } finally {
+    await state.cleanup();
+  }
+});
+
 test("send and answer through the sealed route work and no hub token appears", async () => {
   const root = mkdtempSync(join(tmpdir(), "carlos-ai-host-sessions-"));
   const hub = new FakeHub();
@@ -510,6 +628,23 @@ test("send and answer through the sealed route work and no hub token appears", a
     assert.deepEqual(sent.answer, { ok: true, delivered: true, queued: false, why: "" });
     assert.ok(!JSON.stringify(sent.answer).includes(HUB_TOKEN));
     assert.deepEqual(hub.received.find((entry) => entry.path === "/api/user")?.body, { target: "claude-s1", text: "Hello" });
+
+    const started = await sealedCall(host, channel, session, { op: "start", assistant: true, prompt: "Hello assistant" });
+    assert.equal(started.status, 200);
+    assert.deepEqual(started.answer, { ok: true, started: true, pid: 4321, why: "" });
+    assert.ok(!JSON.stringify(started.answer).includes(HUB_TOKEN));
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/dispatch")?.body, {
+      folder: "",
+      prompt: "Hello assistant",
+      agent: "",
+      resume: "",
+      harness: "",
+      task: "",
+      worker: "",
+      cols: 0,
+      rows: 0,
+      assistant: true,
+    });
 
     const answered = await sealedCall(host, channel, session, { op: "answer", target: "claude-s1", id: "r1", choice: "Allow once" });
     assert.equal(answered.status, 200);
@@ -554,6 +689,8 @@ test("no hub file and no lightcode on PATH answers 503", async () => {
     assert.equal(send.status, 503);
     const answer = await post(host, "/v1/sessions", { op: "answer", target: "claude-s1", id: "r1", choice: "Deny" });
     assert.equal(answer.status, 503);
+    const start = await post(host, "/v1/sessions", { op: "start", assistant: true });
+    assert.equal(start.status, 503);
   } finally {
     await host.close();
     process.env["PATH"] = savedPath;
