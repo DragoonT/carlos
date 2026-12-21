@@ -497,6 +497,10 @@ describe("the agents' rate-limit windows", () => {
     assert.deepEqual(limitParts(limit({ fiveHour: { usedPercent: -1, resetsAt: 0 } })).map((part) => part.text), ["week 24%"]);
     assert.deepEqual(limitParts(limit({ sevenDay: { usedPercent: -1, resetsAt: 0 }, fiveHour: { usedPercent: 85, resetsAt: 0 } })).map((part) => part.text), ["5h 85%"]);
     assert.deepEqual(limitParts(limit({ fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 } })), []);
+    // A window whose reset time has passed is left out: its usage since is not known.
+    const past = limit({ fiveHour: { usedPercent: 5, resetsAt: 1_700_000_000 }, sevenDay: { usedPercent: 16, resetsAt: 1_800_000_000 } });
+    assert.deepEqual(limitParts(past, { now: 1_750_000_000_000 }).map((part) => part.text), ["week 16%"]);
+    assert.deepEqual(computerLimits([past], 1_750_000_000_000).map((entry) => entry.parts.map((part) => part.text).join(" ")), ["week 16%"]);
     assert.equal(limitTone(79), "");
     assert.equal(limitTone(80), "warning");
     assert.equal(limitTone(99), "warning");

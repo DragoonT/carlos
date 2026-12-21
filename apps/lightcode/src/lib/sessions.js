@@ -164,17 +164,21 @@ export const formatLimitTime = (seconds) => {
 };
 
 /**
- * The known windows of one agent's limit as display parts; unknown windows are left out.
+ * The known windows of one agent's limit as display parts; unknown windows are left out, and so is
+ * a window whose reset time has passed (its usage since is not known until the agent reports again).
  * @param {AgentLimit} limit
- * @param {{ resets?: boolean }} [options]
+ * @param {{ resets?: boolean, now?: number }} [options]
  * @returns {LimitPart[]}
  */
 export const limitParts = (limit, options = {}) => {
   const resets = options.resets !== false;
+  const now = options.now ?? Date.now();
+  /** @param {LimitWindow} window */
+  const current = (window) => Number.isFinite(window.usedPercent) && window.usedPercent >= 0 && !(window.resetsAt > 0 && window.resetsAt * 1000 <= now);
   /** @type {LimitPart[]} */
   const parts = [];
   const five = limit.fiveHour.usedPercent;
-  if (Number.isFinite(five) && five >= 0) {
+  if (current(limit.fiveHour)) {
     parts.push({ text: "5h " + String(Math.round(five)) + "%", tone: limitTone(five) });
     if (resets) {
       const time = formatLimitTime(limit.fiveHour.resetsAt);
@@ -182,7 +186,7 @@ export const limitParts = (limit, options = {}) => {
     }
   }
   const week = limit.sevenDay.usedPercent;
-  if (Number.isFinite(week) && week >= 0)
+  if (current(limit.sevenDay))
     parts.push({ text: "week " + String(Math.round(week)) + "%", tone: limitTone(week) });
   return parts;
 };
@@ -190,13 +194,14 @@ export const limitParts = (limit, options = {}) => {
 /**
  * Each agent on a computer that has at least one known window, with its compact parts.
  * @param {AgentLimit[]} limits
+ * @param {number} [now]
  * @returns {Array<{ agent: string, parts: LimitPart[] }>}
  */
-export const computerLimits = (limits) => {
+export const computerLimits = (limits, now = Date.now()) => {
   /** @type {Array<{ agent: string, parts: LimitPart[] }>} */
   const entries = [];
   for (const limit of /** @type {AgentLimit[]} */ (listOf(limits))) {
-    const parts = limitParts(limit, { resets: false });
+    const parts = limitParts(limit, { resets: false, now });
     if (parts.length === 0) continue;
     entries.push({ agent: agentName(limit.agent), parts });
   }
