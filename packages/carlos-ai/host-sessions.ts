@@ -114,11 +114,26 @@ export interface HostRowWindow {
   lastRowId: string;
 }
 
-/** A computer's live and recently recorded sessions, and its open requests. */
+/** One rate-limit window an agent last reported: used percentage (-1 unknown) and reset in epoch seconds (0 unknown). */
+export interface HostLimitWindow {
+  usedPercent: number;
+  resetsAt: number;
+}
+
+/** An agent's rate-limit windows as the hub reports them on a computer. */
+export interface HostSessionLimit {
+  agent: string;
+  fiveHour: HostLimitWindow;
+  sevenDay: HostLimitWindow;
+  updatedMs: number;
+}
+
+/** A computer's live and recently recorded sessions, its open requests and its agents' rate-limit windows. */
 export interface HostSessionSnapshot {
   computer: { name: string };
   sessions: HostSessionSummary[];
   requests: HostRequest[];
+  limits: HostSessionLimit[];
   generatedMs: number;
 }
 
@@ -218,6 +233,39 @@ const parseSummary = (value: unknown): HostSessionSummary | null => {
     endedMs: numberOf(record["endedMs"]),
     ended: record["ended"] === true,
   };
+};
+
+const finiteNumberOf = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+const parseLimitWindow = (value: unknown): HostLimitWindow | null => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const record = recordOf(value);
+  const usedPercent = finiteNumberOf(record["usedPercent"]);
+  const resetsAt = finiteNumberOf(record["resetsAt"]);
+  if (usedPercent === null || resetsAt === null) return null;
+  return { usedPercent, resetsAt };
+};
+
+const parseLimit = (value: unknown): HostSessionLimit | null => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const record = recordOf(value);
+  const agent = stringOf(record["agent"]);
+  if (agent.length === 0) return null;
+  const fiveHour = parseLimitWindow(record["fiveHour"]);
+  const sevenDay = parseLimitWindow(record["sevenDay"]);
+  const updatedMs = finiteNumberOf(record["updatedMs"]);
+  if (fiveHour === null || sevenDay === null || updatedMs === null) return null;
+  return { agent, fiveHour, sevenDay, updatedMs };
+};
+
+const parseLimits = (value: unknown): HostSessionLimit[] => {
+  const limits: HostSessionLimit[] = [];
+  for (const entry of rowsOf(value)) {
+    const limit = parseLimit(entry);
+    if (limit !== null) limits.push(limit);
+  }
+  return limits;
 };
 
 const parseRequest = (value: unknown): HostRequest | null => {
@@ -382,6 +430,7 @@ export const hostSessions = (options: PairedSessionOptions): HostSessions => {
         computer: { name: stringOf(computer["name"]) },
         sessions,
         requests,
+        limits: parseLimits(answer["limits"]),
         generatedMs: numberOf(answer["generatedMs"]),
       };
     },

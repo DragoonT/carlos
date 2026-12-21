@@ -64,6 +64,20 @@ export interface AnswerRequest {
   message: string;
 }
 
+/** One rate-limit window an agent last reported: its used percentage (or -1) and reset in epoch seconds (or 0). */
+export interface SessionLimitWindow {
+  usedPercent: number;
+  resetsAt: number;
+}
+
+/** An agent's rate-limit windows as the hub's sessions answer carries them. */
+export interface SessionLimit {
+  agent: string;
+  fiveHour: SessionLimitWindow;
+  sevenDay: SessionLimitWindow;
+  updatedMs: number;
+}
+
 /** A parsed sessions request. */
 export type SessionRequest = SnapshotRequest | RowsRequest | SendRequest | AnswerRequest;
 
@@ -72,6 +86,40 @@ export interface SessionAnswer {
   status: number;
   body: unknown;
 }
+
+const finiteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+const parseLimitWindow = (value: unknown): SessionLimitWindow | null => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const usedPercent = record["usedPercent"];
+  const resetsAt = record["resetsAt"];
+  if (!finiteNumber(usedPercent) || !finiteNumber(resetsAt)) return null;
+  return { usedPercent, resetsAt };
+};
+
+const parseLimit = (value: unknown): SessionLimit | null => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const agent = record["agent"];
+  if (typeof agent !== "string" || agent.length === 0) return null;
+  const fiveHour = parseLimitWindow(record["fiveHour"]);
+  const sevenDay = parseLimitWindow(record["sevenDay"]);
+  const updatedMs = record["updatedMs"];
+  if (fiveHour === null || sevenDay === null || !finiteNumber(updatedMs)) return null;
+  return { agent, fiveHour, sevenDay, updatedMs };
+};
+
+/** Validate the hub's `limits` list, dropping malformed entries and unknown fields. */
+export const parseLimits = (value: unknown): SessionLimit[] => {
+  const limits: SessionLimit[] = [];
+  for (const entry of listOf(value)) {
+    const limit = parseLimit(entry);
+    if (limit !== null) limits.push(limit);
+  }
+  return limits;
+};
 
 const integerIn = (value: unknown, min: number, max: number): boolean =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
@@ -216,6 +264,7 @@ export const answerSessionRequest = async (
         computer: { name: hostName },
         sessions: listOf(sessionsAnswer["sessions"]),
         requests: listOf(requestsAnswer["requests"]),
+        limits: parseLimits(sessionsAnswer["limits"]),
         generatedMs: Date.now(),
       },
     };

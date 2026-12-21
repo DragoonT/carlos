@@ -286,10 +286,12 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   `hostSessions.snapshot()`, `rows()`, `send()` and `answer()` calls are sealed `POST /v2/sessions`
   (`system/ai/host`) forwarded by the AI host to lightcode's hub `/api/sessions`, `/api/requests`,
   `/api/session/rows`, `/api/user` and `/api/answer` on the computer's loopback, so no hub port or
-  token reaches the phone and the hub fills its own token for user messages and answers. `send`
+  token reaches the phone and the hub fills its own token for user messages and answers. The
+  snapshot carries each agent's last reported rate-limit windows (`limits`), cached with each
+  computer's sessions and answered by `computer.sessions`. `send`
   and `answer` refuse an out-of-reach computer with "`<name>` is out of reach", and after an action
   the controller invalidates and refreshes that computer's snapshot and the session's row window. The
-  shell caches each computer's sessions and requests in IndexedDB (`carlos-ai` database, `tasks`
+  shell caches each computer's sessions, requests and rate-limit windows in IndexedDB (`carlos-ai` database, `tasks`
   store), bounded to the last 200 rows of the last 8 viewed sessions (`lib/carlos-keys.js`), and
   emits the relayed `computer.sessions` event (`{ changed: true }`) to sessions of apps that
   declare and hold the permission when the cache changes (`controllers/host-api.js`). While at

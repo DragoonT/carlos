@@ -214,8 +214,11 @@ only, so the phone never reaches it directly; the host makes every hub call on t
 queries and actions to the hub on the same computer. The body is one object with `op`:
 
 - `snapshot` (optional integer `ended` 0 to 100 and `limit` 1 to 500) returns
-  `{ ok: true, computer: { name }, sessions, requests, generatedMs }`, merging the hub's live and
-  recently recorded sessions with its open requests.
+  `{ ok: true, computer: { name }, sessions, requests, limits, generatedMs }`, merging the hub's
+  live and recently recorded sessions with its open requests and each agent's last reported
+  rate-limit windows (`{ agent, fiveHour: { usedPercent, resetsAt }, sevenDay: { usedPercent, resetsAt }, updatedMs }`;
+  `usedPercent` is -1 when unknown and `resetsAt` is epoch seconds, 0 when unknown). Malformed
+  limit entries are dropped.
 - `rows` (`target`, optional `before` cursor and `limit` 1 to 200) returns
   `{ ok: true, revision, seq, rows, hasMore, lastRowId }`, the bounded normalized transcript rows
   for a live session's control endpoint or an ended session's record.
@@ -246,5 +249,6 @@ fake hub: every operation, the fields sent and dropped, a sealed request, note c
 and their refusals, bad requests and a hub that is down. The live test starts the real host and runs
 one short Claude turn that calls `set_brightness`, answering it as the phone would. The sessions
 tests run snapshot, rows, send and answer through `/v1/sessions` and sealed `/v2/sessions` against
-a fake hub: fields sent and dropped, malformed bodies, hub refusals, a hub down or starting on
-demand, an unpaired phone, and no hub token in an answer.
+a fake hub: fields sent and dropped, the limits passed through with malformed entries dropped,
+malformed bodies, hub refusals, a hub down or starting on demand, an unpaired phone, and no hub
+token in an answer.

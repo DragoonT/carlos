@@ -147,6 +147,7 @@ describe("the paired computers' sessions controller", () => {
             computer: { name: id === "c1" ? "Studio" : "Mac" },
             sessions: [summary({ key: "claude-live" })],
             requests: [request({})],
+            limits: [{ agent: "claude", fiveHour: { usedPercent: 44, resetsAt: 1797868800 }, sevenDay: { usedPercent: 24, resetsAt: 1798228800 }, updatedMs: 5 }],
             generatedMs: now,
           };
         },
@@ -228,7 +229,11 @@ describe("the paired computers' sessions controller", () => {
       assert.equal(studio?.lastSeenMs, 1000);
       assert.equal(studio?.sessions[0]?.computer, "c1");
       assert.equal(studio?.requests[0]?.computer, "c1");
+      assert.equal(studio?.limits[0]?.agent, "claude");
+      assert.equal(studio?.limits[0]?.fiveHour.usedPercent, 44);
+      assert.deepEqual(sessionsCached.get("c1")?.limits, studio?.limits);
       assert.equal(mac?.online, false);
+      assert.deepEqual(mac?.limits, []);
       assert.match(mac?.error ?? "", /could not be reached/);
       assert.equal(mac?.sessions.length, 0);
       assert.equal((await computerSessions.sessions("c1")).computers.length, 1);
@@ -302,6 +307,7 @@ describe("the paired computers' sessions controller", () => {
           computer: { name: "Studio" },
           sessions: [summary({ key: "claude-live", state: "waiting" })],
           requests: [request({})],
+          limits: [],
           generatedMs: now,
         };
       },
@@ -418,7 +424,7 @@ describe("the paired computers' sessions controller", () => {
     let nextTimer = 0;
     /** @type {Map<string, import("../src/lib/carlos-keys.js").ComputerSessionsCache>} */
     const sessionsCached = new Map([
-      ["c1", { pairingId: "c1", sessions: [{ ...summary({ key: "claude-live" }), computer: "c1" }], requests: [], lastSeenMs: 4000, syncedAt: 4000 }],
+      ["c1", { pairingId: "c1", sessions: [{ ...summary({ key: "claude-live" }), computer: "c1" }], requests: [], limits: [{ agent: "claude", fiveHour: { usedPercent: 44, resetsAt: 1 }, sevenDay: { usedPercent: 24, resetsAt: 2 }, updatedMs: 3 }], lastSeenMs: 4000, syncedAt: 4000 }],
     ]);
     /** @type {Map<string, import("../src/lib/carlos-keys.js").ComputerRowsCache>} */
     const rowsCached = new Map([
@@ -477,6 +483,7 @@ describe("the paired computers' sessions controller", () => {
       assert.equal(studio?.online, false);
       assert.equal(studio?.lastSeenMs, 4000, "the last good seen time stays");
       assert.equal(studio?.sessions[0]?.key, "claude-live");
+      assert.equal(studio?.limits[0]?.fiveHour.usedPercent, 44, "the cached limits stay for the out-of-reach view");
       const transcript = await computerSessions.transcript({ computer: "c1", target: "claude-live" });
       assert.equal(transcript.rows[0]?.text, "Cached");
       assert.equal(transcript.revision, 2);
@@ -497,7 +504,7 @@ describe("the paired computers' sessions controller", () => {
     /** @type {HostSessions} */
     const client = {
       async snapshot() {
-        return { computer: { name: "Studio" }, sessions: [summary({})], requests: [], generatedMs: 1 };
+        return { computer: { name: "Studio" }, sessions: [summary({})], requests: [], limits: [], generatedMs: 1 };
       },
       async rows() {
         return { revision: 1, seq: 1, rows: [], hasMore: false, lastRowId: "" };

@@ -798,7 +798,13 @@ describe("a Light app's window", () => {
     const client = {
       async snapshot() {
         snapshotCount += 1;
-        return { computer: { name: "Studio" }, sessions: [summary], requests: [], generatedMs: 10 };
+        return {
+          computer: { name: "Studio" },
+          sessions: [summary],
+          requests: [],
+          limits: [{ agent: "claude", fiveHour: { usedPercent: 44, resetsAt: 1797868800 }, sevenDay: { usedPercent: 24, resetsAt: 1798228800 }, updatedMs: 5 }],
+          generatedMs: 10,
+        };
       },
       async rows() {
         rowsCount += 1;
@@ -876,11 +882,13 @@ describe("a Light app's window", () => {
 
       ask("q2", "computer.sessions", [{ computer: "c1" }]);
       await until(() => sent.some((message) => message.id === "q2" && message.kind === "response"));
-      const snapshot = /** @type {{ computers: Array<{ id: string, online: boolean, sessions: Array<{ computer: string, key: string }>, requests: unknown[] }>, generatedMs: number }} */ (sent.find((message) => message.id === "q2")?.value);
+      const snapshot = /** @type {{ computers: Array<{ id: string, online: boolean, sessions: Array<{ computer: string, key: string }>, requests: unknown[], limits: Array<{ agent: string, fiveHour: { usedPercent: number } }> }>, generatedMs: number }} */ (sent.find((message) => message.id === "q2")?.value);
       assert.equal(snapshot.computers.length, 1);
       assert.equal(snapshot.computers[0]?.online, true);
       assert.equal(snapshot.computers[0]?.sessions[0]?.computer, "c1");
       assert.equal(snapshot.computers[0]?.sessions[0]?.key, "claude-live");
+      assert.equal(snapshot.computers[0]?.limits[0]?.agent, "claude");
+      assert.equal(snapshot.computers[0]?.limits[0]?.fiveHour.usedPercent, 44);
 
       ask("q3", "computer.transcript", [{ computer: "c1", target: "claude-live", limit: 20 }]);
       await until(() => sent.some((message) => message.id === "q3" && message.kind === "response"));

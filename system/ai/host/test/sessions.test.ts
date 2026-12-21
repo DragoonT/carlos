@@ -95,6 +95,32 @@ const REQUESTS = [
   },
 ];
 
+const LIMITS = [
+  {
+    agent: "claude",
+    fiveHour: { usedPercent: 44, resetsAt: 1797868800 },
+    sevenDay: { usedPercent: 24, resetsAt: 1798228800 },
+    updatedMs: 1700000000000,
+    extra: "dropped",
+  },
+  { agent: "opencode", fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 }, updatedMs: 5 },
+  { agent: "", fiveHour: { usedPercent: 1, resetsAt: 2 }, sevenDay: { usedPercent: 3, resetsAt: 4 }, updatedMs: 5 },
+  { agent: "broken", fiveHour: { usedPercent: "44", resetsAt: 0 }, sevenDay: { usedPercent: 1, resetsAt: 2 }, updatedMs: 5 },
+  { agent: "broken", fiveHour: { usedPercent: 1, resetsAt: 2 }, sevenDay: { usedPercent: 3 }, updatedMs: 5 },
+  { agent: "broken", fiveHour: { usedPercent: 1, resetsAt: 2 }, sevenDay: { usedPercent: 3, resetsAt: 4 } },
+  null,
+];
+
+const EXPECTED_LIMITS = [
+  {
+    agent: "claude",
+    fiveHour: { usedPercent: 44, resetsAt: 1797868800 },
+    sevenDay: { usedPercent: 24, resetsAt: 1798228800 },
+    updatedMs: 1700000000000,
+  },
+  { agent: "opencode", fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 }, updatedMs: 5 },
+];
+
 const ROWS = [
   { id: "row-1", kind: "message", at: 900, role: "user", text: "Fix it", done: true },
   { id: "row-2", kind: "tool", at: 950, call: "c1", name: "Read", category: "read", summary: "Read a file", status: "done" },
@@ -113,6 +139,7 @@ class FakeHub {
   answerStatus = 200;
   answerError = "";
   answerAnswer: Record<string, unknown> = { ok: true, why: "" };
+  limits: unknown[] = LIMITS;
   rows = ROWS;
   port = 0;
   private server: Server | null = null;
@@ -156,7 +183,7 @@ class FakeHub {
         this.reply(res, this.sessionsStatus, { error: this.sessionsError });
         return;
       }
-      this.reply(res, 200, { sessions: SESSIONS });
+      this.reply(res, 200, { sessions: SESSIONS, limits: this.limits });
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/requests") {
@@ -256,6 +283,7 @@ test("v1 snapshot returns the sessions, requests and computer name without leaki
     assert.deepEqual(answer["computer"], { name: "Studio Mac" });
     assert.deepEqual(answer["sessions"], SESSIONS);
     assert.deepEqual(answer["requests"], REQUESTS);
+    assert.deepEqual(answer["limits"], EXPECTED_LIMITS);
     assert.equal(typeof answer["generatedMs"], "number");
     const sent = state.hub.received.find((entry) => entry.path.startsWith("/api/sessions"));
     assert.equal(sent?.path, "/api/sessions?ended=5&limit=50");
@@ -625,6 +653,7 @@ test("a paired phone's snapshot and rows are sealed, and an unknown session is r
     assert.deepEqual(snapshot.answer?.["computer"], { name: "Studio Mac" });
     assert.deepEqual(snapshot.answer?.["sessions"], SESSIONS);
     assert.deepEqual(snapshot.answer?.["requests"], REQUESTS);
+    assert.deepEqual(snapshot.answer?.["limits"], EXPECTED_LIMITS);
     assert.ok(!JSON.stringify(snapshot.answer).includes(HUB_TOKEN));
 
     const rows = await sealedCall(host, channel, session, { op: "rows", target: "claude-s1", limit: 2 });
@@ -693,7 +722,7 @@ test("LightcodeHub's sessions methods call the hub with its token", async () => 
   const client = new LightcodeHub({ root, waitMs: 1000 });
   try {
     const sessions = await client.sessions(5, 20);
-    assert.deepEqual(sessions, { sessions: SESSIONS });
+    assert.deepEqual(sessions, { sessions: SESSIONS, limits: LIMITS });
     const rows = await client.sessionRows("claude-s1", "row-9", 10);
     assert.deepEqual(rows, { revision: 7, seq: 12, rows: ROWS, hasMore: true, lastRowId: "row-2" });
     const sentUser = await client.sendUser("claude-s1", "hello");

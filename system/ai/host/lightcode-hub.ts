@@ -258,6 +258,7 @@ export class LightcodeHub implements TaskHub, LinkHub, SessionHub {
     return this.request("POST", "/api/links/remove", { id, by: "carlos" }, true);
   }
 
+  /** GET `/api/sessions`: the hub's `{ sessions, limits }` answer. */
   sessions(ended?: number, limit?: number): Promise<unknown> {
     const query = new URLSearchParams();
     if (ended !== undefined) query.set("ended", String(ended));

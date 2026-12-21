@@ -5,11 +5,11 @@
  * touches this module, so it is tested under node.
  */
 
-/** @import { HostRequest, HostRow, HostSessionSummary } from "@carlos/ai" */
+/** @import { HostRequest, HostRow, HostSessionLimit, HostSessionSummary } from "@carlos/ai" */
 
 /** @typedef {HostSessionSummary & { computer?: string }} ComputerSession */
 /** @typedef {HostRequest & { computer?: string }} ComputerRequest */
-/** @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string, sessions: ComputerSession[], requests: ComputerRequest[] }} ComputerView */
+/** @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string, sessions: ComputerSession[], requests: ComputerRequest[], limits: HostSessionLimit[] }} ComputerView */
 /** @typedef {{ project: string, name: string, sessions: ComputerSession[] }} SessionProjectGroup */
 /** @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string, projects: SessionProjectGroup[], sessions: ComputerSession[], waiting: number }} ComputerSessionGroup */
 

@@ -36,13 +36,13 @@ import {
   touchComputer,
 } from "../lib/carlos-keys.js";
 
-/** @import { HostRequest, HostRow, HostSessionSummary, HostSessions } from "@carlos/ai" */
+/** @import { HostRequest, HostRow, HostSessionLimit, HostSessionSummary, HostSessions } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
 /** @import { PairedSessionOptions } from "@carlos/ai" */
 /** @import { ComputerRowsCache, ComputerRowsWindow, ComputerSessionsCache, PairingRecord } from "../lib/carlos-keys.js" */
 
 /** @typedef {(options: PairedSessionOptions) => HostSessions} SessionsClientFactory */
-/** @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string, sessions: (HostSessionSummary & { computer: string })[], requests: (HostRequest & { computer: string })[] }} ComputerView */
+/** @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string, sessions: (HostSessionSummary & { computer: string })[], requests: (HostRequest & { computer: string })[], limits: HostSessionLimit[] }} ComputerView */
 /** @typedef {{ read: (id: string) => Promise<ComputerSessionsCache | null>, save: (value: ComputerSessionsCache) => Promise<void>, touch: (id: string, ms: number) => Promise<void> }} SessionsCache */
 /** @typedef {{ read: (id: string) => Promise<ComputerRowsCache | null>, save: (id: string, rows: ComputerRowsCache) => Promise<void> }} RowsCache */
 /** @typedef {{ sessions: SessionsCache, rows: RowsCache }} SessionStores */
@@ -60,6 +60,7 @@ import {
  *   syncedAt: number,
  *   sessions: (HostSessionSummary & { computer?: string })[],
  *   requests: (HostRequest & { computer?: string })[],
+ *   limits: HostSessionLimit[],
  *   rows: Map<string, ComputerRowsWindow & { syncedAt: number }>,
  *   watchers: Map<string, RowWatcher>,
  *   backoff: number,
@@ -649,6 +650,7 @@ class ComputerSessions extends Controller {
       error: state.error,
       sessions: state.sessions.map((session) => ({ ...session, computer: session.computer ?? state.id })),
       requests: state.requests.map((request) => ({ ...request, computer: request.computer ?? state.id })),
+      limits: state.limits,
     };
   }
 
@@ -726,6 +728,7 @@ class ComputerSessions extends Controller {
         syncedAt: cached?.syncedAt ?? 0,
         sessions: cached?.sessions ?? [],
         requests: cached?.requests ?? [],
+        limits: Array.isArray(cached?.limits) ? cached.limits : [],
         rows: rowMap,
         watchers: new Map(),
         backoff: 0,
@@ -816,14 +819,17 @@ class ComputerSessions extends Controller {
         const previousSessions = state.sessions;
         const sessions = snapshot.sessions.map((session) => ({ ...session, computer: state.id }));
         const requests = snapshot.requests.map((request) => ({ ...request, computer: state.id }));
+        const limits = Array.isArray(snapshot.limits) ? snapshot.limits : [];
         const before = JSON.stringify({
           online: state.online,
           error: state.error,
           sessions: state.sessions,
           requests: state.requests,
+          limits: state.limits,
         });
         state.sessions = sessions;
         state.requests = requests;
+        state.limits = limits;
         state.online = true;
         state.error = "";
         state.lastSeenMs = now;
@@ -835,12 +841,13 @@ class ComputerSessions extends Controller {
             pairingId: state.id,
             sessions,
             requests,
+            limits,
             lastSeenMs: now,
             syncedAt: now,
           });
           await this._stores.sessions.touch(state.id, now);
         } catch {}
-        const after = JSON.stringify({ online: state.online, error: state.error, sessions, requests });
+        const after = JSON.stringify({ online: state.online, error: state.error, sessions, requests, limits });
         if (before !== after) this._notifyChanged();
         else this._publish();
         this._announce(state, previousSessions, sessions, requests);

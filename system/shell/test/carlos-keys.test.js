@@ -115,8 +115,8 @@ test("several computers are kept apart, replaced by id, and forgotten one at a t
   assert.deepEqual((await pairedComputers(keys)).map((pair) => pair.hostName), ["Studio", "Mac"]);
   assert.equal((await pairedComputer(keys))?.hostName, "Studio", "the first stays the active computer");
 
-  const s1 = { pairingId: savedFirst.id, sessions: [], requests: [], lastSeenMs: 100, syncedAt: 100 };
-  const s2 = { pairingId: savedSecond.id, sessions: [], requests: [], lastSeenMs: 200, syncedAt: 200 };
+  const s1 = { pairingId: savedFirst.id, sessions: [], requests: [], limits: [], lastSeenMs: 100, syncedAt: 100 };
+  const s2 = { pairingId: savedSecond.id, sessions: [], requests: [], limits: [], lastSeenMs: 200, syncedAt: 200 };
   await saveComputerSessions(s1, cache);
   await saveComputerSessions(s2, cache);
   await saveComputerTasks({ projects: [], tasks: [], syncedAt: 100 }, cache);
@@ -144,7 +144,7 @@ test("saving another computer through savePairing does not touch the first compu
   const keys = memory();
   const cache = memory();
   const first = await savePairing(makePairing("aG9zdDE=", "Studio"), keys, cache);
-  const cacheValue = { pairingId: first.id, sessions: [], requests: [], lastSeenMs: 10, syncedAt: 10 };
+  const cacheValue = { pairingId: first.id, sessions: [], requests: [], limits: [], lastSeenMs: 10, syncedAt: 10 };
   await saveComputerSessions(cacheValue, cache);
   await savePairing(makePairing("aG9zdDI=", "Mac", "http://192.168.1.21:8765"), keys, cache);
   assert.deepEqual(await cachedComputerSessions(first.id, cache), cacheValue);
@@ -246,9 +246,11 @@ test("a computer's sessions cache is kept by id, touched, and its rows are bound
     endedMs: 0,
     ended: false,
   };
-  const value = { pairingId: "c1", sessions: [summary], requests: [], lastSeenMs: 100, syncedAt: 100 };
+  const limits = [{ agent: "claude", fiveHour: { usedPercent: 44, resetsAt: 1797868800 }, sevenDay: { usedPercent: 24, resetsAt: 1798228800 }, updatedMs: 5 }];
+  const value = { pairingId: "c1", sessions: [summary], requests: [], limits, lastSeenMs: 100, syncedAt: 100 };
   await saveComputerSessions(value, storage);
   assert.deepEqual(await cachedComputerSessions("c1", storage), value);
+  assert.deepEqual((await cachedComputerSessions("c1", storage))?.limits, limits);
   await touchComputer("c1", 250, storage);
   assert.equal((await cachedComputerSessions("c1", storage))?.lastSeenMs, 250);
   assert.deepEqual((await cachedComputerSessions("c1", storage))?.sessions, [summary]);

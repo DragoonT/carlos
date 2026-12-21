@@ -46,7 +46,10 @@ rule, the models and the loop.
   rows are dropped, and an `{ ok: false }` answer throws the host's message. `cover(id)` answers
   `{ type, data }` with the cover's bytes, or null when the link has none.
 - `host-sessions.ts`: `hostSessions(options)` answers a `HostSessions` over one `PairedSession`:
-  `snapshot(options?)` returns `{ computer: { name }, sessions, requests, generatedMs }`,
+  `snapshot(options?)` returns `{ computer: { name }, sessions, requests, limits, generatedMs }`,
+  where each limit is `{ agent, fiveHour: { usedPercent, resetsAt }, sevenDay: { usedPercent, resetsAt }, updatedMs }`
+  (an agent's last reported rate-limit windows; `usedPercent` is -1 when unknown, `resetsAt` epoch
+  seconds or 0 when unknown, and malformed entries are dropped),
   `rows(target, options?)` returns `{ revision, seq, rows, hasMore, lastRowId }`,
   `send(target, text)` returns `{ delivered, queued, why }` and `answer(target, request)` (with
   `id`, optional `state`, `choice`, `answers`, `message`) returns `{ ok, why }`; `close()` closes
