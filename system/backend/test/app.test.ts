@@ -992,6 +992,8 @@ describe("ChromiumApp", () => {
     }
   });
 
+  // Headless Chromium never confirmed the pop-up's opener (e21573b7): to revisit with a real window,
+  // on the phone or a desktop image, as the permission test below.
   it.skip("keeps a pop-up's opener through attach", { timeout: 180000 }, async (t) => {
     const userDataDir = mkdtempSync(join(tmpdir(), "carlos-shell-popup-"));
     const requests: string[] = [];
