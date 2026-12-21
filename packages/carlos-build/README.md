@@ -6,7 +6,9 @@ builds the copies the shell's page carries. `light build` in an app folder does 
 shell's page adds `--apps` (see [The shell's copies](#the-shells-copies)).
 
 The extension acts only when `app.json` is a kind it builds: `light`, `lockscreen` or `home`. Any
-other folder is left to Light's own build.
+other folder is left to Light's own build. It also adds two commands: `light carlos:check` checks
+one app folder, and `light carlos:catalogue` regenerates carlOS's catalogue from the repository
+root.
 
 ## Using it
 
@@ -26,6 +28,32 @@ An app names the package in its own `package.json`:
 Then `pnpm exec light build` writes the app's bundle. `--base <path>` builds a second copy for the
 shell's page in a tab (see [The route script](#the-route-script)); `--out` and `--flat` keep the
 meaning Light gives them.
+
+### Checking an app and the catalogue
+
+```sh
+pnpm exec light carlos:check [folder] [--sleep] [--sizes]
+```
+
+`light carlos:check` checks one app folder and writes nothing, reporting one OK or problem line
+each: the record, its `api` level against carlOS's floor and served level, its `uses` and `needs`,
+a bundle's `files.json` and its total JavaScript against the 600 KB budget, and a Light app's `en`
+and `pt` locale folders. With `--sleep` it opens the bundle in headless Chromium and checks it
+comes back as it was; with `--sizes` it opens it at 360, 800 and 1280 px and fails when the page
+scrolls sideways. A failure exits non-zero; a missing locale only warns.
+
+```sh
+light carlos:catalogue
+```
+
+Run from the carlOS repository's root, `light carlos:catalogue` validates every
+`apps/<id>/app.json`, writes `apps/catalogue.json`, the table in `apps/README.md`, the shell's demo
+copy and every bundle's `files.json`. Outside the carlOS repository it says it is for the carlOS
+catalogue and exits non-zero.
+
+Both commands read the app record tables from `docs/api/current.json` in a carlOS checkout, or
+from the copy packed beside the package outside it: the levels, capabilities, uses, privileged
+capabilities, system apps, folders and needs.
 
 ### The shell's copies
 
@@ -53,7 +81,7 @@ build (the phone's, `system/shell/build.sh`) does not need the app folders besid
 | `relative` | A look's `index.html`: every root-relative `href="/` and `src="/` becomes `./`, so the bundle works at its own origin and under a folder of the shell's page. |
 | `preview` | A look's picture for Settings: serves the build with the shell's fonts, wallpapers and icons, opens it at 390 × 844 with its dev stand-in, waits until it is drawn, and writes the 195 × 422 PNG the record names. |
 | `route` | A `light` app built under a base: a small script at the start of `<head>` that turns a tab's `?__route=` back into a path. |
-| `files` | Last: `files.json`, every output but itself with its path, size and SHA-256, sorted, as `apps/catalogue.py` writes it, after refusing a bundle the catalogue's limits or paths would refuse. |
+| `files` | Last: `files.json`, every output but itself with its path, size and SHA-256, sorted, as `light carlos:catalogue` writes it, after refusing a bundle the catalogue's limits or paths would refuse. |
 
 ### The output folder
 
@@ -78,4 +106,5 @@ changes.
 ## Tests
 
 `pnpm test` runs the tests under `test/`: `files.json` and its limits, the path rewrites, the route
-script, reading the record, and the carried apps' actions and build arguments.
+script, reading the record, the carried apps' actions and build arguments, the record and bundle
+rules the catalogue and check use, and the check's output.

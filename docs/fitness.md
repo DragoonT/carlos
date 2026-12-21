@@ -249,7 +249,7 @@ phone can tell.
    *Verified*: browser tests that rows outside a grant never reach the frame; the reference
    regenerated.
 5. **`activity.ts`**, if the spike found a counter that runs while the phone sleeps.
-6. **The Fitness app** on level 5. *Verified*: its tests, `apps/check --sizes --sleep`, the demo,
+6. **The Fitness app** on level 5. *Verified*: its tests, `light carlos:check --sizes --sleep`, the demo,
    a run and a strength session on the phone.
 
 ## Still open

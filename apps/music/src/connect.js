@@ -2,7 +2,7 @@
  * @file Where the app's stores connect. Inside carlOS the shell serves the `album` and `track` rows
  * over the host API's channel (`connectHost`). A tab opened on its own has the host API's stand-in,
  * which serves no store frames, so the app keeps its rows in the generated worker's memory stores
- * instead; that lets it start, show its empty state and be driven by `apps/check --sleep`.
+ * instead; that lets it start, show its empty state and be driven by `light carlos:check --sleep`.
  */
 import { connectHost } from "@carlos/host/stores";
 

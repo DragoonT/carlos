@@ -391,6 +391,9 @@
       "level": 5
     }
   },
+  "folders": [
+    "studio"
+  ],
   "limits": {
     "MAX_ALBUM_ID": 200,
     "MAX_ALBUM_IDS": 60,
@@ -2054,5 +2057,80 @@
       "read": "fitness:read",
       "write": "fitness:write"
     }
-  }
+  },
+  "needs": [
+    "camera",
+    "keyboard",
+    "modem",
+    "touch"
+  ],
+  "privileged": [
+    "calls:all",
+    "files:all",
+    "library:all",
+    "messages:all",
+    "people:all",
+    "terminal"
+  ],
+  "systemApps": [
+    "audio",
+    "camera",
+    "carousel",
+    "coach",
+    "deals",
+    "files",
+    "gallery",
+    "image",
+    "messages",
+    "music",
+    "people",
+    "phone",
+    "posts",
+    "terminal",
+    "video"
+  ],
+  "uses": [
+    "activity:read",
+    "bluetooth",
+    "calls:all",
+    "calls:provide",
+    "camera",
+    "clipboard-read",
+    "contacts:read",
+    "contacts:write",
+    "files:all",
+    "files:documents",
+    "files:downloads",
+    "files:music",
+    "files:pictures",
+    "files:videos",
+    "fitness:read",
+    "fitness:write",
+    "games:saves",
+    "library:all",
+    "library:read",
+    "library:write",
+    "live",
+    "location",
+    "media",
+    "messages:all",
+    "messages:provide",
+    "microphone",
+    "music:read",
+    "notifications",
+    "people:all",
+    "people:provide",
+    "people:read",
+    "people:write",
+    "photos:read",
+    "photos:write",
+    "screen",
+    "system:battery",
+    "system:network",
+    "tasks:contribute",
+    "terminal",
+    "tile",
+    "vibrate",
+    "workout"
+  ]
 }

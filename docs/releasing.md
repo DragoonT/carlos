@@ -62,6 +62,15 @@ listed and how the previous packages are kept for a rollback.
   them at packages.trycarlos.dev/alpine/v3.24/devices, with the same signing key.
 - The two build tarballs (`carlos-VERSION-aarch64.tar.gz`, `carlos-VERSION-x86_64.tar.gz`) attached
   to the GitHub release `vVERSION`.
+- The three JavaScript packages (`carlos-host-VERSION.tgz`, `carlos-ui-VERSION.tgz`,
+  `carlos-build-VERSION.tgz`) and the app template (`carlos-app-template-VERSION.tar.gz`) attached
+  to the same GitHub release `vVERSION`. [`distribution/scripts/pack-packages`](../distribution/scripts/pack-packages)
+  makes them: each package carries carlOS's version, names the other packages by the same release's
+  URL, and pins `@lightstart/*` to Light's release tarballs at the release tag (`vX`) on the commit
+  Light's checkout points at in carlOS's `LIGHT` file. Light is released first (tag `vX` and its
+  tarballs on GitHub at that commit) before a carlOS release that needs it; `pack-packages` derives
+  the version from that tag and fails if the pinned commit has none. The template's `package.json`
+  names the same release URLs.
 - Release notes made from the commits since the previous tag, grouped by area (`system/shell:`,
   `shell:`, `phone:`, `apps:`, `packaging:`, and so on), written to
   `dist/release-notes-VERSION.md`. `distribution/scripts/publish-packages` copies every
@@ -92,14 +101,21 @@ distribution/scripts/release 0.3.0 --publish
    Light's checkout at the commit pinned in `LIGHT`; `LIGHT_DIR` is honoured as
    `distribution/build.sh` honours it).
 6. **Release notes.** Write `dist/release-notes-VERSION.md` from `git log vPREV..HEAD`.
-7. **Packages.** Print the exact commands and stop, because `distribution/scripts/build-packages` runs **on the
+7. **JavaScript packages.** Run `distribution/scripts/pack-packages VERSION` into `dist/packages/`:
+   the three package tarballs and the app template. It derives the Light version from the release
+   tag `vX` on the commit pinned in `LIGHT` in the Light checkout (`LIGHT_DIR`, or `../light`) and
+   fails if that commit has no tag `vX` (release Light at the pinned commit first, tag `vX` and its
+   tarballs on GitHub; or move the pin with `scripts/pin-light`). Passing `--light X` checks that
+   tag `vX` exists on the pinned commit. A dry run prints the command without `--light`.
+8. **Packages.** Print the exact commands and stop, because `distribution/scripts/build-packages` runs **on the
    Mac** (inside its Alpine VM) and there is no wrapper for that over ssh:
    - on the Mac, in a checkout of this commit: `distribution/scripts/build-packages ~/carlos-packages/alpine/v3.24`;
    - from the laptop: `CARLOS_MAC=user@host distribution/scripts/publish-packages --channel testing` (the
      channel `distribution/scripts/release` was given; `stable` publishes under `carlos/`, `testing` under
      `carlos/testing/`; the notes stay under `carlos/notes/` either way; the other channel is kept
      as it is live, so publishing testing leaves stable's packages in place);
-   - then create the GitHub release `vVERSION` with the notes and both tarballs.
+   - then create the GitHub release `vVERSION` with the notes, both build tarballs, the three
+     package tarballs and the template tarball from `dist/packages/`.
 
 Every step prints what it does. A failure stops and names the step it was in. Dry run is the
 default; nothing is committed, tagged, built or published without `--publish`.
@@ -130,7 +146,7 @@ sh distribution/scripts/release.test.sh              # the version compare and n
 
 `scripts/check` runs, from the repository root: the backend's typecheck and tests, the page's
 typecheck, `light check` and tests, `@carlos/ui`'s tests, the release script's pure tests, and
-`apps/catalogue.py` (failing if it changes a file). `--quick` skips the tests that launch Chromium
+`light carlos:catalogue` (failing if it changes a file). `--quick` skips the tests that launch Chromium
 and the end-to-end tests.
 
 They run on the laptop, before a commit and in `distribution/scripts/release`; carlOS uses no hosted CI.
@@ -146,7 +162,7 @@ the Mac and out of the repository (`distribution/scripts/make-package-key`); the
 ## Signing the catalogue
 
 The Store refuses a catalogue whose signature does not verify, and a bundle whose `files.json` or
-files do not match what the catalogue hashed. `python3 apps/catalogue.py` writes the hashes; the
+files do not match what the catalogue hashed. `light carlos:catalogue` writes the hashes; the
 catalogue is signed with the same package key, on the Mac, and only the signature comes back:
 
 ```sh

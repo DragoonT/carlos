@@ -222,7 +222,7 @@ can tell.
 4. **The carlOS API's level 4** and the system's sheets (picker, composer, dialer confirm), `tel:`,
    `sms:` and `mailto:` links. *Verified*: browser tests per method, the reference regenerated.
 5. **People, Phone and Messages as apps** on level 4, the shell's views of them gone, the call screen
-   kept. *Verified*: each app's tests, `apps/check --sizes --sleep`, the demo, the phone.
+   kept. *Verified*: each app's tests, `light carlos:check --sizes --sleep`, the demo, the phone.
 6. **WhatsApp as a messages provider** through its adapter: reading chats and messages, sending after
    the person confirms, the checks that say when it no longer understands the page. *Verified*: tests
    on saved pages of WhatsApp Web; live with the person's own account.

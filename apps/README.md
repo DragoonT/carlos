@@ -44,7 +44,7 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [WhatsApp](whatsapp/) | WhatsApp Web with a phone layout: one pane at a time, a back button, a bottom bar. | site | phone, desktop | Xiaomi Redmi Note 9 Pro Max (excalibur), postmarketOS v26.06, Phosh (2026-11-21) |
 <!-- CATALOGUE:END -->
 
-`python3 apps/catalogue.py` writes the table above and [`catalogue.json`](catalogue.json) from
+`light carlos:catalogue` writes the table above and [`catalogue.json`](catalogue.json) from
 every `apps/<id>/app.json`. The Store fetches `catalogue.json` from this repository's `main`
 branch and keeps it for an hour.
 
@@ -77,17 +77,17 @@ first: a Light web app made with `light new web notes`, then turned into a notes
   served at the root of its own origin, so the build's base is `/`, and a path with no extension
   answers `index.html`.
 
-The limits are 500 files, 5 MB each and 30 MB in total. `python3 apps/catalogue.py` checks the
+The limits are 500 files, 5 MB each and 30 MB in total. `light carlos:catalogue` checks the
 version, the folder, `files.json` and every size, and refuses the record naming the problem. Raise
 `version` in `app.json` on every change and rebuild, so an install can tell the new bundle from the
 old one.
 
 ## Check an app
 
-`apps/check apps/notes` checks one app folder and writes nothing. It reports one OK or problem
+`light carlos:check apps/notes` checks one app folder and writes nothing. It reports one OK or problem
 line each: the record against the catalogue's own validation, its `api` level against carlOS's
 floor and served level, each `uses` entry (a privileged one only for a system app), a bundle's
-`files.json` and its total JavaScript against the 400 KB budget, and a Light app's `en` and `pt`
+`files.json` and its total JavaScript against the 600 KB budget, and a Light app's `en` and `pt`
 locale folders when it has `src/locales`. A failure exits non-zero; a missing locale only warns.
 
 ## Add a site to the catalogue
@@ -95,7 +95,7 @@ locale folders when it has `src/locales`. A failure exits non-zero; a missing lo
 1. Make `apps/<id>/` with an `app.json` (below) and a `README.md`: what the app is, how it works,
    its limits and risks, the service's terms.
 2. If the site needs a phone layout, write an [adapter](#adapters) beside it.
-3. Run `python3 apps/catalogue.py`. It refuses a record it cannot use and names the field.
+3. Run `light carlos:catalogue`. It refuses a record it cannot use and names the field.
 4. Check the site on a phone and add a `tested` entry: the date, the device and the system.
 5. Open a pull request with the folder and the regenerated `catalogue.json` and `README.md`.
 6. Once merged, the catalogue is signed again with carlOS's package key (phones refuse a catalogue
@@ -138,14 +138,14 @@ locale folders when it has `src/locales`. A failure exits non-zero; a missing lo
 - `adapter`: a site's phone layout, with `css` and `js` paths beside this record and `runAt` (`document-idle` or `document-start`), or `null`.
 - `uses`: the permissions it may ask carlOS for, ids of the one table in
   [`system/shell/src/lib/permissions.js`](../system/shell/src/lib/permissions.js) (`notifications`, `camera`,
-  `microphone`, `location`, `clipboard-read`, `system:battery`, ...); `catalogue.py` refuses any other.
+  `microphone`, `location`, `clipboard-read`, `system:battery`, ...); `light carlos:catalogue` refuses any other.
   An app can never use what it does not declare. The install sheet turns on the low-risk ones
   (notifications, battery, network); the rest (camera, microphone, location, ...) are asked for the
   first time the app needs one ([`docs/permissions.md`](../docs/permissions.md)).
-- `actions`: the WebMCP tools the app's page registers, when it has some: a list of at most 20 `{ "name", "description" }` entries. `name` is 1 to 128 characters of `A-Z a-z 0-9 _ - .`, unique in the block; `description` is a non-empty string of at most 200 characters. The block only declares what the app offers — Carlos reads it in `list_apps` and opens the app for its live tools — since each tool's risk comes from its live WebMCP annotations. `catalogue.py` refuses a malformed block naming `actions`; the backend drops one.
+- `actions`: the WebMCP tools the app's page registers, when it has some: a list of at most 20 `{ "name", "description" }` entries. `name` is 1 to 128 characters of `A-Z a-z 0-9 _ - .`, unique in the block; `description` is a non-empty string of at most 200 characters. The block only declares what the app offers — Carlos reads it in `list_apps` and opens the app for its live tools — since each tool's risk comes from its live WebMCP annotations. `light carlos:catalogue` refuses a malformed block naming `actions`; the backend drops one.
 - `version`: its version, `""` when it has none. Change it whenever the adapter changes: an installed app's adapter is the one fetched at its install; a `light` or `lockscreen` bundle has a version, and it must match its `files.json`.
 - `api`: the lowest level of the carlOS API the app needs, an integer, for `light`, `lockscreen`, `home` and `keyboard`; absent means 1. Sites, PWAs and shell apps have none. carlOS refuses to open or install an app that needs a level it does not serve, and the catalogue refuses one above the served level or below its floor ([`docs/api/levels.md`](../docs/api/levels.md)).
-- `system`: `true` only for carlOS's own apps. The catalogue sets it when the id is on its `SYSTEM_APPS` list (empty for now), and only a `catalogue` or `shell` record may carry it; a developer's, made or site record is forced false. Only a system app may use a privileged capability; anyone else asking is refused without a prompt.
+- `system`: `true` only for carlOS's own apps. The catalogue sets it when the id is on its `systemApps` list in [`docs/api/current.json`](../docs/api/current.json), and only a `catalogue` or `shell` record may carry it; a developer's, made or site record is forced false. Only a system app may use a privileged capability; anyone else asking is refused without a prompt.
 - `lock`: a `lockscreen`'s look, and `null` for every other kind: `{ "themes": [...], "defaultTheme", "mark", "preview" }`. Each theme is `{ "id", "name", "ground", "ink", "inkDim", "accent" }`: the id is `[a-z0-9-]{1,40}`, the name 1 to 40 characters and the four colours `#rrggbb`. `defaultTheme` names one of the themes. `mark` (the shell draws it over the PIN keypad) and `preview` (Settings' picture) are files in the bundle, relative to its folder; either may be `""`.
 - `tested`: at most 10 entries of `date`, `device` and `os`, newest first.
 - `notes`: an extra field for the folder's README; the generator leaves it out of the catalogue.

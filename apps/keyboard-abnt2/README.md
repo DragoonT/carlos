@@ -6,6 +6,6 @@ home row and Portuguese's accents on a long press (á â ã à, é ê, í, ó ô
 `system/shell/src/lib/keyboard-layout.js`) and draws in the shell's page, as fast as carlOS's own.
 Its suggestions are carlOS's Portuguese and English.
 
-Change the layout, raise `version` in `app.json`, and run `python3 apps/catalogue.py`, which
+Change the layout, raise `version` in `app.json`, and run `light carlos:catalogue`, which
 writes `bundle/files.json` for this folder (it has no build); carlOS ships it as a system package.
 Choose it in Settings › Keyboard.

@@ -73,7 +73,7 @@ import type {
 } from "../../../../../backend/contract.ts";
 import { demoHotspotPassword } from "./device.ts";
 
-/** The catalogue file as `apps/catalogue.py` writes it: the apps and a fresh machine's defaults. */
+/** The catalogue file as `light carlos:catalogue` writes it: the apps and a fresh machine's defaults. */
 export interface DemoCatalogue {
   base: string;
   apps: App[];

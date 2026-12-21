@@ -477,7 +477,7 @@ a desktop in a phone-shaped window that does not resize, as Android and ChromeOS
 the Store says so on its page. `window` gains `minWidth`, `minHeight` and `resizable`; `needs` names
 the hardware without which the Store does not offer it (`camera`, `modem`, `touch`, `keyboard`).
 `system.window` mirrors the window's mode, size class, size and input and `window.setTitle` sets its
-title, both at API level 3; `apps/check --sizes` opens an app at 360, 800 and 1280 px and fails on
+title, both at API level 3; `light carlos:check --sizes` opens an app at 360, 800 and 1280 px and fails on
 content wider than the window.
 
 ### Pull to refresh
@@ -525,7 +525,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
 | `lockscreen` | A lock screen's look, a bundle like a Light app, drawing in the system theme (`lock` in its record: the theme it suggests, its mark, its preview) | built into carlOS (`--system-apps`): Mustache (`apps/lock-mustache`) and Glance (`apps/lock-glance`) |
 | `home` | A home, a bundle like a Light app, drawing in the system theme, with its own settings (`home` in its record: the theme it suggests, options with their choices, such as a layout) | built into carlOS (`--system-apps`): Mustache (`apps/home-mustache`) |
 
-- **The catalogue** is `apps/<id>/app.json`, gathered by `apps/catalogue.py` into
+- **The catalogue** is `apps/<id>/app.json`, gathered by `light carlos:catalogue` into
   `apps/catalogue.json`. The backend fetches it from GitHub's `main` and keeps it for an hour;
   `apps/defaults.json` names the apps a fresh machine starts with, installed once the catalogue
   lists them.
@@ -573,7 +573,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   falls, and every one that may sleep at "critical", never the front. Settings › Developer's "Put
   apps to sleep at once" does it as each leaves the front. What outlives an app is the system's:
   music plays on in the shell's player, a call in the call screen, a download in the backend.
-- **The app check.** `apps/check <folder>` checks one app folder and writes nothing: the record
+- **The app check.** `light carlos:check <folder>` checks one app folder and writes nothing: the record
   against the catalogue's validation, its `api` level against carlOS's floor and served level, each
   `uses` entry (a privileged one only for a system app), a bundle's `files.json` true to its bytes
   and its JavaScript under a budget (Light is about 160 KB of it), and, for a Light app, the English
@@ -592,6 +592,14 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   `apps/<id>/<version>/` in the state folder and points `apps/<id>/current` at it, keeping the
   previous version; the backend serves it at `http://<id>.apps.localhost:8471/`, and the page opens
   it in its own window and partition like a site. `apps/README.md` has how to make one.
+- **Building an app outside this repository.** The app template (`carlos-app-template-<VERSION>.tar.gz`)
+  and the packages an app builds with (`@carlos/host`, `@carlos/ui`, `@carlos/build`) are attached as
+  tarballs to every GitHub release `vVERSION`, so no npm publish is needed. Each package carries
+  carlOS's version, names the other `@carlos/*` packages at that release's URL, and pins
+  `@lightstart/*` to Light's release tarballs at the release tag `vX` on the Light commit pinned in
+  `LIGHT` (Light is released at that tag before a carlOS release that needs it). The template's
+  `package.json` names them by URL; an app's `api` in `app.json` names the carlOS API level it needs,
+  and upgrading changes the URLs and reinstalls.
 - **The carlOS API.** In the code it is the host API; its home is [`docs/api/`](api/), with the
   reference, the levels and the frozen snapshots. A Light app or a look speaks `@lightstart/rpc` with carlOS on
   `window.carlos.port`, and `window.carlos` keeps `present`, `ready` (its name, version and granted

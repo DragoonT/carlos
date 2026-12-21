@@ -1,10 +1,10 @@
 /**
  * @file `files.json`: every file of a built bundle with its size and SHA-256, written exactly as
- * `apps/catalogue.py` writes it, after refusing what the catalogue would refuse.
+ * `light carlos:catalogue` writes it, after refusing what the catalogue would refuse.
  */
 import { createHash } from "node:crypto";
 
-/** The bundle limits `apps/catalogue.py` enforces (`LIGHT_MAX_FILES`, `LIGHT_MAX_FILE`, `LIGHT_MAX_TOTAL`, `LIGHT_PATH`). */
+/** The bundle limits the catalogue enforces (`LIGHT_MAX_FILES`, `LIGHT_MAX_FILE`, `LIGHT_MAX_TOTAL`, `LIGHT_PATH`). */
 export const LIMITS = Object.freeze({
   files: 500,
   file: 5 * 1024 * 1024,

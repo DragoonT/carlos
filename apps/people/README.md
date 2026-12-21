@@ -62,7 +62,7 @@ the shell's page copy to the shell, so it touches only this folder. Raise `versi
 
 ## What the shell and catalogue still need
 
-- `apps/catalogue.py`'s `SYSTEM_APPS` must gain `people` (and its `API_LEVEL` must become 4) before
+- `SYSTEM_APPS` in `scripts/host-api-reference` must gain `people` (and `API_LEVEL` in `system/shell/src/lib/host-api.js` must become 4) before
   the catalogue accepts this record; its `people:all` use is privileged and needs the system flag.
 - The shell's icon set has no `app-people`, so the record uses `user`; add the icon and this record's
   `icon.name` can become `app-people`.

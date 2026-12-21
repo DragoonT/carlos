@@ -265,7 +265,7 @@ reads the live rows when it is called. People offers `find_person` and `add_pers
 reuses the controller's existing search, create, place and send paths. Carlos's built-in `find_contact`, `read_messages` and `send_message` stay (step 5, measured).
 
 Step 5, 2026-12-16: an app's record may now declare an `actions` block, each entry a WebMCP
-tool name and a one-line description (`{ "name", "description" }`); `apps/catalogue.py` refuses a
+tool name and a one-line description (`{ "name", "description" }`); `light carlos:catalogue` refuses a
 malformed block naming `actions`, and the backend's store validates and carries it through to the
 shell. Carlos's `list_apps` prints each app's actions after it (with the descriptions shown as
 data), and `open_app` waits for the app's live WebMCP tools to appear after opening it: the shell's

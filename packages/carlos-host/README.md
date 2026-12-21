@@ -16,13 +16,20 @@ The carlOS API as a look package or a Light app reaches it (ARCHITECTURE.md, "Ap
   is opened on its own). Its `app.info` answers the window's id (`window`, "dev-window" by default)
   and whether this is a start after sleep (`resumed`, false by default); set
   `window.__carlosDev = { window, resumed }` before the page loads to change them, as the sleep
-  check does (`apps/check-sleep.mjs`).
+  check does (`light carlos:check --sleep`).
 
-The package's major version is the carlOS API level it covers: `2.x` speaks level 2, whose methods
-are in [`docs/api/reference.md`](../../docs/api/reference.md). Its types are in `api.d.ts`, the
-method and event names with their arguments, answers and values. The look packages
-(`apps/lock-mustache`, `apps/lock-glance`, `apps/home-mustache`) link it
-(`"@carlos/host": "link:../../packages/carlos-host"`). `npm test` runs its tests under node.
+The package carries carlOS's version, not the API level: each carlOS release attaches
+`carlos-host-<VERSION>.tgz` to the GitHub release `v<VERSION>`, beside `@carlos/ui` and
+`@carlos/build`. An app's `api` in `app.json` names the lowest carlOS API level it needs (see
+[`docs/api/README.md`](../../docs/api/README.md)); the methods are in
+[`docs/api/reference.md`](../../docs/api/reference.md). Its types are in `api.d.ts` (the method and
+event names with their arguments, answers and values) and beside `dev.js` and `stores.js`. An app
+outside this repository depends on the
+release tarball by URL, such as
+`"@carlos/host": "https://github.com/trycarlos/carlos/releases/download/v0.6.12/carlos-host-0.6.12.tgz"`.
+The look packages here (`apps/lock-mustache`, `apps/lock-glance`, `apps/home-mustache`) link the
+checkout (`"@carlos/host": "link:../../packages/carlos-host"`). `npm test` runs its tests under
+node.
 
 ## Stores: the person's data as live rows
 

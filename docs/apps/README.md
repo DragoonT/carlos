@@ -56,3 +56,13 @@ edit it. An app's `api` names the lowest level it needs.
 
 [`apps/template/`](../../apps/template/) is a small Light app to copy: one screen that shows what
 carlOS granted it, and a button that sends a notification. Its README has the steps.
+
+From outside this repository, download `carlos-app-template-<VERSION>.tar.gz` from the latest carlOS
+release on GitHub (https://github.com/trycarlos/carlos/releases/latest, the release `v<VERSION>`),
+unpack it and run `pnpm install` in the folder. Its `package.json` names the release tarballs of
+`@carlos/*` and `@lightstart/*` by URL, so an app needs no npm publish, no npm account and no
+checkout of this repository or Light. To upgrade, change those URLs to the new release's version
+(`v<new VERSION>` and the Light release tag `vX` on the commit carlOS pins in `LIGHT`) and run
+`pnpm install` again. The app's `api` in
+`app.json` stays the level it needs. Inside this repository the template links `../light` and
+`packages/` instead.

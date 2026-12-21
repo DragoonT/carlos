@@ -54,7 +54,7 @@ the app keeps its rows in the generated worker's memory stores. At level 6 the s
 | `src/views/photos-viewer.js` | The photo on black, a video's cover and play button (with the browser's `<video>` fallback), its band, its sheet, swipe and zoom |
 | `src/lib/photos.js` | The days, the labels, the route mapping, the library items as grid entries, the durations, the thumbnail batches, the poster map and a Pictures file's path |
 | `src/locales/en.js`, `src/locales/pt.js` | The app's words, English and Portuguese |
-| `check/sleep.json` | Scrolls the grid, opens a photo, for `apps/check --sleep` |
+| `check/sleep.json` | Scrolls the grid, opens a photo, for `light carlos:check --sleep` |
 | `test/photos.test.js` | The days, the route mapping and the batches |
 | `test/empty.browser.test.js` | The app in a tab, with no items in the library |
 | `test/library.browser.test.js` | The search, a tag edited, a video's poster fallback, cover, play button, native player posting and `<video>` fallback, over the stand-in's library |

@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@carlos/build':
+        specifier: link:packages/carlos-build
+        version: link:packages/carlos-build
       '@lightstart/blueprint':
         specifier: link:../light/packages/blueprint
         version: link:../light/packages/blueprint

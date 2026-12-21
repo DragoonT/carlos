@@ -1,5 +1,5 @@
 /**
- * @file Demo places, listings and storage for the sleep check only. `apps/check --sleep` runs the
+ * @file Demo places, listings and storage for the sleep check only. `light carlos:check --sleep` runs the
  * built bundle through the host API's stand-in with `window.__carlosDev` set; a tab opened by hand,
  * the tests and carlOS itself leave it unset, so the app asks carlOS for the home instead.
  */

@@ -11,9 +11,12 @@ carlOS API's name in the code.
 - [The levels](levels.md), generated: one section per level, newest first, with its release, what it
   is for and what it added.
 - [current.json](current.json), the whole surface as data: every method's level, capability and
-  kinds, the events and the mirrored values, the models, the capabilities and the limits.
+  kinds, the events and the mirrored values, the models, the capabilities and the limits. It also
+  carries the app record tables the catalogue reads: `uses` (every permission id), `privileged`,
+  `systemApps`, `folders` and `needs`.
 
-Do not edit the generated files. Run `node scripts/host-api-reference` after changing a table, and
+Do not edit the generated files (`reference.md`, `levels.md`, `current.json` and `levels/*.json`); this
+page, `README.md`, is hand-written. Run `node scripts/host-api-reference` after changing a table, and
 `node scripts/host-api-reference --check` proves they are current.
 
 ## Levels, as on Android
@@ -49,7 +52,8 @@ a keyboard package names both its contract version and its API level.
 
 ## The client
 
-[`@carlos/host`](../../packages/carlos-host/README.md) is the client an app imports. Its major
-version is the carlOS API level it covers: `2.x` speaks level 2. `whenCarlos()` waits for the client,
+[`@carlos/host`](../../packages/carlos-host/README.md) is the client an app imports. The package
+carries carlOS's version (its release tarball is `carlos-host-<VERSION>.tgz`), not the API level: an
+app's `api` in `app.json` names the lowest level it needs. `whenCarlos()` waits for the client,
 `carlos.ready` is `app.info`, `carlos.can(name)` reads the capabilities the app was granted,
 `carlos.request(method, args)` calls a method, and `carlos.on(name, fn)` hears a relayed event.

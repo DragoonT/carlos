@@ -300,7 +300,7 @@ PipeWire's capture streams and the camera device's users would catch what a page
 
 ## What changes for app records
 
-- `uses` lists the permission ids of the table; `apps/catalogue.py` refuses an id it does not know.
+- `uses` lists the permission ids of the table; `light carlos:catalogue` refuses an id it does not know.
 - The catalogue's apps declare what they need: WhatsApp, Telegram and Element `microphone` and
   `camera`; the map-like and the chat apps what they use.
 - `Installed` gains `refused: string[]`; `granted` keeps the allowed ones; neither may hold an id

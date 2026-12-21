@@ -35,7 +35,7 @@ system
 | `system/shell/` | The page: the interface as a Light app (`src/`, `test/`, `icons/`, `public/`) | Backend services |
 | `system/ai/` | The AI host (`host/`) and the task suite (`suite/`) | The shell's AI relay (that is in `system/backend/`) |
 | `system/native/` | Small native C helpers (`chromium-launch`, `devvm-agent`, `carlos-voice`) | APK recipes |
-| `apps/` | App records and sources (`apps/<id>/app.json`, `bundle/`, `catalogue.py`, `catalogue.json`, `.sig`) | The shell's own page, which is `system/shell/` |
+| `apps/` | App records and sources (`apps/<id>/app.json`, `bundle/`, `catalogue.json`, `.sig`) | The shell's own page, which is `system/shell/` |
 | `packages/` | Shared JavaScript/TypeScript packages (`@carlos/*`) used by the page, backend, apps and AI | Standalone installable apps |
 | `platforms/` | Platform-specific code and tools: `platforms/phone/` (session, install, smoke, dev, benches, checks) and `platforms/desktop/` (desktop image and disk writer) | Shared build or packaging scripts |
 | `distribution/` | Packaging and release distribution: `apk/` recipes and files, `keys/`, `scripts/` (package build, publish, images, release, signing, drift), and `build.sh` (the phone/PC binaries build) | Platform session scripts |
@@ -51,7 +51,7 @@ system
 ## Where new things go
 
 - **An app:** `apps/<id>/` with `app.json`, sources, a built bundle if it has one, then
-  `python3 apps/catalogue.py` (updates `apps/README.md`, `apps/catalogue.json` and the demo copy in
+  `light carlos:catalogue` (updates `apps/README.md`, `apps/catalogue.json` and the demo copy in
   `system/shell/public/demo/catalogue.json`).
 - **A package:** a shared JS/TS package goes in `packages/<name>/`; an Alpine/apk recipe goes in
   `distribution/apk/<name>/` (or, if it belongs to one device, in the devices repository).

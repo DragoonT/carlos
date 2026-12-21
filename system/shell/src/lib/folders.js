@@ -1,6 +1,6 @@
 /**
  * @file The folders the homes gather apps in (design/studio, A). An app's record names its folder
- * (`folder`, checked against apps/catalogue.py's FOLDERS); this table gives each folder the order of
+ * (`folder`, checked against the catalogue's `folders` in `docs/api/current.json`); this table gives each folder the order of
  * its apps, and the dictionary its name and a line on what it is (folders.<id>.name, .caption). A
  * folder is drawn only when at least two of its apps are installed; one alone stands as itself.
  * Folders the person makes can be added to the same shape later.

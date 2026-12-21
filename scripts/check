@@ -76,6 +76,9 @@ begin "packages/carlos-ui: tests"
 begin "distribution/scripts/release: pure parts"
 sh distribution/scripts/release.test.sh || fail
 
+begin "distribution/scripts/pack-packages: rewrite tests"
+node --test distribution/scripts/pack-packages.test.mjs || fail
+
 begin "distribution/scripts/pmos-drift: comparison"
 python3 distribution/scripts/pmos-drift.test.py || fail
 
@@ -83,13 +86,13 @@ begin "docs/api: up to date with the host's tables, and every released level fro
 node scripts/host-api-reference --check || fail
 node --test scripts/host-api-reference.test.mjs || fail
 
-# apps/catalogue.py rewrites README.md, catalogue.json and the page's demo catalogue from every
-# app record. Running it must leave the tree as it is; a diff means a record changed without the
-# catalogue being regenerated.
-begin "apps/catalogue.py"
-python3 apps/catalogue.py || fail
+# light carlos:catalogue rewrites README.md, catalogue.json and the page's demo catalogue from
+# every app record. Running it must leave the tree as it is; a diff means a record changed without
+# the catalogue being regenerated.
+begin "catalogue"
+light carlos:catalogue || fail
 if ! git diff --quiet -- apps system/shell/public/demo/catalogue.json; then
-  printf 'check: apps/catalogue.py: the catalogue is out of date (run python3 apps/catalogue.py and commit it)\n' >&2
+  printf 'check: light carlos:catalogue: the catalogue is out of date (run light carlos:catalogue and commit it)\n' >&2
   exit 1
 fi
 

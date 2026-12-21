@@ -625,6 +625,31 @@ const LIMIT_NAMES = [
   "MAX_CONTRIBUTED_NOTE",
 ];
 
+/** carlOS's own apps, the ids that may set `system` in an app record. */
+const SYSTEM_APPS = [
+  "terminal",
+  "camera",
+  "gallery",
+  "files",
+  "music",
+  "people",
+  "phone",
+  "messages",
+  "video",
+  "image",
+  "carousel",
+  "audio",
+  "posts",
+  "deals",
+  "coach",
+].sort();
+
+/** The folders the homes gather apps in (system/shell/src/lib/folders.js). */
+const FOLDERS = ["studio"];
+
+/** The hardware an app record may name in `needs`. */
+const NEEDS = ["camera", "keyboard", "modem", "touch"];
+
 /** The level each limit was added at; a limit absent here was there at level 1. */
 const LIMIT_LEVELS = {
   MAX_MEDIA_TRACKS: 2,
@@ -768,10 +793,15 @@ const buildSurface = (api, permissions, modelCaps) => {
     API_LEVEL,
     capabilities,
     events,
+    folders: FOLDERS,
     limits,
     methods,
     mirrors,
     models,
+    needs: NEEDS,
+    privileged: [...PRIVILEGED].sort(),
+    systemApps: SYSTEM_APPS,
+    uses: Object.keys(PERMISSIONS).sort(),
   };
 };
 

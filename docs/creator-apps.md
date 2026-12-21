@@ -152,13 +152,13 @@ WebMCP.
 
 ### Apps (`apps/<id>`, Light apps, open source)
 
-Built in since 2026-12-16: the seven are system apps (`SYSTEM_APPS` in `apps/catalogue.py`),
+Built in since 2026-12-16: the seven are system apps (`SYSTEM_APPS` in `scripts/host-api-reference`),
 shipped with the phone and updated with carlOS, so the Store does not list them, and Carlos trusts
 them as carlOS's own. The homes gather them in the **Studio folder** (`design/studio`, A): one word
 on the Mustache home whose mark is the editors' colours and whose line is what one of them says,
 opening in place of the blocks; one row in the Tiles home's All apps opening Studio's page, and one
 door on Start. Folders are general: an app's record names one (`"folder": "studio"`, checked
-against the catalogue's `FOLDERS`), `system/shell/src/lib/folders.js` gives its order and the
+against the catalogue's `folders` in `docs/api/current.json`), `system/shell/src/lib/folders.js` gives its order and the
 dictionary its name and caption, and the homes' feed (`home.apps`) carries a folder as one entry
 holding its apps. A folder is drawn only with two of its apps installed. Search still finds each
 app by name. Not built yet: folders the person makes, and pinning a folder by hand.
@@ -257,7 +257,7 @@ What it showed a real port needs:
 - Fonts come from Google Fonts over the network today; carlOS would ship the families the
   templates use and load the rest on demand, said in Privacy.
 - The packages move with their tests (101 files for Studio); each app keeps light's gates
-  (`light test`, `light typecheck`, `light check`) and carlOS's (`apps/check --sizes --sleep`).
+  (`light test`, `light typecheck`, `light check`) and carlOS's (`light carlos:check --sizes --sleep`).
 - An old workspace folder (a `social/` like `alantriesagain`'s) is imported once: projects into
   the folder of their kind, the library into the system library by hash, posts and accounts into Posts,
   deals and contacts into Deals and People.

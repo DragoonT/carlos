@@ -5,6 +5,12 @@
   "devDependencies": {
     "@lightstart/blueprint": "link:../light/packages/blueprint",
     "@lightstart/design": "link:../light/packages/design",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "@carlos/build": "link:packages/carlos-build"
+  },
+  "light": {
+    "packages": [
+      "@carlos/build"
+    ]
   }
 }

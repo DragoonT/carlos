@@ -6,11 +6,25 @@ record and the pieces around it.
 
 ## Contents
 
+- [Starting outside this repository](#starting-outside-this-repository)
 - [The record](#the-record)
 - [What the app may use](#what-the-app-may-use)
 - [The bundle](#the-bundle)
 - [The host client](#the-host-client)
 - [A lock screen, a home or a keyboard](#a-lock-screen-a-home-or-a-keyboard)
+
+## Starting outside this repository
+
+Download `carlos-app-template-<VERSION>.tar.gz` from the latest release on
+[GitHub](https://github.com/trycarlos/carlos/releases/latest) (the release `v<VERSION>`), unpack it,
+rename `app.json.example` to `app.json` and run `pnpm install` in the folder. Its `package.json`
+depends on `@carlos/host`, `@carlos/ui`, `@carlos/build` and `@lightstart/*` by release URL, such as
+`"@carlos/host": "https://github.com/trycarlos/carlos/releases/download/v0.6.12/carlos-host-0.6.12.tgz"`,
+so no npm publish or checkout is needed. The rest of this page is the same either way.
+
+To upgrade, change those URLs to the new carlOS release's version and the Light release tag `vX` on
+the commit carlOS pins in `LIGHT`, then run `pnpm install` again. The app's `api` in `app.json` names
+the lowest carlOS API level it needs.
 
 ## The record
 
@@ -69,7 +83,7 @@ A `lockscreen` adds `lock` (`theme`, `mark`, `preview`), a `home` adds `home` (`
 `preview`), and a `keyboard` adds `keyboard` (`api`, `mode`, `layout`, `preview`). The fields are in
 [apps/README.md](../../apps/README.md) and [ARCHITECTURE.md](../ARCHITECTURE.md#components).
 
-`python3 apps/catalogue.py` checks the record and refuses one it cannot use, naming the field.
+`light carlos:catalogue` checks the record and refuses one it cannot use, naming the field.
 
 ## What the app may use
 
@@ -110,7 +124,7 @@ A `light` app, and every component, is a folder of built files with a `files.jso
 with no `--out` it writes straight into the folder `app.json`'s `entry` names (replacing it) and
 writes `files.json`. Give the app the package in its `package.json` (see
 [`apps/template/package.json`](../../apps/template/package.json)) and keep the version in
-`app.json` current. `python3 apps/catalogue.py` only verifies a built bundle; a folder with no
+`app.json` current. `light carlos:catalogue` only verifies a built bundle; a folder with no
 build (the keyboard) gets its `files.json` written there.
 
 The shell's copy of a `light` app in a tab is built with `light build --base /apps/<id>`: Light puts

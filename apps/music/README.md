@@ -55,7 +55,7 @@ answers demo albums and tracks so the check can scroll the collection and open a
 | `src/views/music-now.js` | The cover, title, scrubber and controls |
 | `src/lib/music.js` | Time and year text, track order, the shown position, cover batches, routes, the library's sounds and their tracks |
 | `src/locales/en.js`, `src/locales/pt.js` | The app's words, English and Portuguese |
-| `check/sleep.json` | Scrolls the collection, opens an album, for `apps/check --sleep` |
+| `check/sleep.json` | Scrolls the collection, opens an album, for `light carlos:check --sleep` |
 | `test/music.test.js` | Time, year, track order, the shown position, covers and routes |
 | `test/empty.browser.test.js` | The app in a tab, with no rows and no `music.*` |
 | `test/search.browser.test.js` | The library search and a result played in a tab |

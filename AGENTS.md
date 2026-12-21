@@ -27,7 +27,7 @@ password, a key, a token or a PIN in a file, a command or a commit.
 | Packaging, releases and images | `distribution/`, `distribution/scripts/` | `distribution/build.sh`, `distribution/scripts/release`, `distribution/scripts/build-packages`, `distribution/scripts/phone-image-mac` |
 | The design | `design/` | `light design:build <canvas>`, `light design:render`, `light design:check`, from the root; never `node build.mjs` (`design/AGENTS.md`, the `design-canvas` skill) |
 | The architecture | `blueprints/` | `light blueprint` (build, explorer, rebuilds as you edit), `light blueprint:check`, `light blueprint:inspect <id>`, from the root; `blueprints/AGENTS.md`, the `software-blueprint` skill |
-| Apps and the catalogue | `apps/` | `python3 apps/catalogue.py`, `scripts/check` |
+| Apps and the catalogue | `apps/` | `light carlos:catalogue`, `light carlos:check <folder>`, `scripts/check` |
 | Shared packages | `packages/` | `node --test` per package, `scripts/check` |
 | Guides, docs and the skill | `skills/carlos/`, `docs/` | `CONTRIBUTING.md` |
 | All laptop checks | root | `scripts/check` (or `scripts/check --quick` for no browser/e2e) |

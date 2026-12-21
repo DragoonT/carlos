@@ -117,11 +117,8 @@ describe("the permissions table", () => {
   });
 
   it("keeps the catalogue's uses in step with the table", () => {
-    const source = readFileSync(new URL("../../../apps/catalogue.py", import.meta.url), "utf8");
-    const block = /KNOWN_USES\s*=\s*\(([\s\S]*?)\)/.exec(source);
-    assert.ok(block !== null, "catalogue.py has a KNOWN_USES tuple");
-    const ids = [...block[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
-    assert.deepEqual(new Set(ids), new Set(Object.keys(PERMISSIONS)));
+    const surface = JSON.parse(readFileSync(new URL("../../../docs/api/current.json", import.meta.url), "utf8"));
+    assert.deepEqual(new Set(surface.uses), new Set(Object.keys(PERMISSIONS)));
   });
 
   it("names carlOS's own features and what each uses", () => {

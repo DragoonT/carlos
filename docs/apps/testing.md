@@ -53,7 +53,7 @@ Run `pnpm verify` before you publish.
 ## Checking the record
 
 ```sh
-python3 apps/catalogue.py
+light carlos:catalogue
 ```
 
 The script reads every `apps/<id>/app.json`, checks the record and the bundle, and writes
@@ -89,7 +89,7 @@ granted as any app's.
 
 `files.json` names each file with its size and, when your build writes one, its `sha256`; the
 backend checks a hash that is there. Change a file, refresh the listing (in this repository the
-catalogue's build does it: `python3 apps/catalogue.py`), then choose **Reinstall** on the Developer
+catalogue's build does it: `light carlos:catalogue`), then choose **Reinstall** on the Developer
 page: it fetches again, which is the edit-reload loop. Raise `version` in `app.json` and
 `files.json` together for a change you keep. The phone speaks plain `http` to your computer, so do
 this only on a network you trust.

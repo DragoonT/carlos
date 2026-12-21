@@ -14,7 +14,7 @@ reads it, and `main` is what the Store fetches.
 
 1. Put the app in `apps/<id>/`: `app.json`, a `README.md`, and for a bundle the built `bundle/`
    with its `files.json`. For a site, its adapter beside the record when it has one.
-2. Run `python3 apps/catalogue.py` and commit the regenerated `apps/catalogue.json` and
+2. Run `light carlos:catalogue` and commit the regenerated `apps/catalogue.json` and
    `apps/README.md`.
 3. Open a pull request with the folder and the regenerated files.
 
@@ -36,7 +36,7 @@ description is one line on what it is, not marketing.
       does not need. A bundle loads no font or script from a third party.
 - [ ] The app's terms are stated, and the app does not break the service's.
 - [ ] The app was tested on a phone, and `tested` says when, on what device and on what system.
-- [ ] `python3 apps/catalogue.py` passes.
+- [ ] `light carlos:catalogue` passes.
 
 A reviewer can ask for a smaller `uses`, a smaller bundle, or an adapter that does less. A record
 that is not true about what the app does is refused.
@@ -54,7 +54,7 @@ that is not true about what the app does is refused.
 ## Signing
 
 The review is what decides what the catalogue lists; the signature is what makes the phone trust
-that the list is carlOS's. `python3 apps/catalogue.py` writes a `sha256` beside every file in each
+that the list is carlOS's. `light carlos:catalogue` writes a `sha256` beside every file in each
 bundle's `files.json`, and puts the SHA-256 of that `files.json` in the catalogue's record as
 `filesHash`. The catalogue itself is signed with carlOS's package key, so one signature covers every
 file of every bundle.
