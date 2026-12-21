@@ -64,6 +64,8 @@ export interface ShellPage {
 export interface Frames {
   /** A frame is held before its first document runs until every listener has resolved. */
   onAttached(listener: (frame: Frame) => Promise<void>): void;
+  /** After the frame's first document may run. */
+  onRunning(listener: (frame: Frame) => Promise<void>): void;
   /** A frame's session went away. */
   onGone(listener: (frame: Frame) => void): void;
   /** Every frame the engine has now. */
@@ -73,9 +75,12 @@ export interface Frames {
 /** One frame the engine controls: its page's identity, scripts, bindings and position. */
 export interface Frame {
   readonly id: string;
+  /** The engine's id for the frame's storage (its browser context), or null for the default one. */
   readonly partition: string | null;
   /** The page's tag for the frame (`dataset.carlosFrame`), read when asked. */
   tag(): Promise<string | null>;
+  /** The main frame's URL, or null when it cannot be read. */
+  url(): Promise<string | null>;
   /** Add a main-world script at document start; answers its identifier. */
   addPageScript(source: string): Promise<string>;
   /** Remove a script added by `addPageScript`. */

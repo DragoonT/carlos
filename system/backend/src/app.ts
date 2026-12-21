@@ -14,6 +14,8 @@ import { initScript } from "../light/packages/light/native/desktop/init.js";
 import { createAssetServer, type AssetServer } from "../light/packages/light/native/desktop/server.js";
 import { Cdp } from "../engine/chromium/cdp.ts";
 import { mergeFeatures } from "../engine/chromium/features.ts";
+import { ChromiumFrames } from "../engine/chromium/frames.ts";
+import type { Frame } from "../engine/engine.ts";
 import { fallbackMetadata, mobileIdentity } from "../engine/chromium/hints.ts";
 import { KEY_CODES, keyInfo } from "../engine/chromium/keys.ts";
 import { launchChromium } from "../engine/chromium/launch.ts";
@@ -28,7 +30,7 @@ import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts"
 import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
 import { Location } from "./location.ts";
 import { BridgePort, portShim } from "./port.ts";
-import { WebMcp, readFrameTag } from "./webmcp.ts";
+import { WebMcp } from "./webmcp.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 import type { FrameIdentities, FrameIdentity, GpuInfo, LocationSourceChoice, LocationStatus, PageScript, SystemInfo } from "../contract.ts";
 
@@ -88,16 +90,6 @@ const pause = (ms: number): Promise<void> =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-
-/** The main frame's URL inside a Page.getFrameTree reply, or null. */
-const frameTreeUrl = (result: Record<string, unknown>): string | null => {
-  const tree = result["frameTree"];
-  if (typeof tree !== "object" || tree === null || Array.isArray(tree)) return null;
-  const frame = (tree as Record<string, unknown>)["frame"];
-  if (typeof frame !== "object" || frame === null || Array.isArray(frame)) return null;
-  const url = (frame as Record<string, unknown>)["url"];
-  return typeof url === "string" ? url : null;
-};
 
 /** The main frame's id inside a Page.getFrameTree reply, or null. */
 const frameTreeId = (result: Record<string, unknown>): string | null => {
@@ -339,6 +331,7 @@ export class ChromiumApp {
   notified: boolean;
   server: AssetServer | null;
   cdp: Cdp | null;
+  frames: ChromiumFrames | null;
   child: ChildProcess | null;
   sessionId: string | null;
   /** The asset server's origin: the only one whose page may call the backend. */
@@ -355,8 +348,6 @@ export class ChromiumApp {
   framePermissions: Map<string, FramePermission>;
   /** The fallback identity was announced once. */
   fallbackLogged: boolean;
-  /** Controlled frame targets: the only ones allowed to download (see watchDownloads). */
-  webviewSessions: Set<string>;
   /** Whether Chromium is launched with the WebMCP feature and the frames' tools are gathered. */
   webmcpEnabled: boolean;
   /** The tools the controlled frames' pages register, and their calls. */
@@ -374,10 +365,6 @@ export class ChromiumApp {
   filtersPath: string;
   /** Main-world scriptlets the page asked for, by page host; installed into each frame before its first document. */
   pageScripts: PageScript[];
-  /** The script identifier installed in each frame session, so an update replaces it. */
-  pageScriptIds: Map<string, string>;
-  /** A shell frame marker to the webview session carrying it, so the page can set that frame's identity. */
-  frameSessions: Map<string, string>;
   /** The hosts of the pinned sites whose notifications are caught; set by the page at startup. */
   notifyHosts: string[];
   /** The settings file that says whether blocking is on. */
@@ -425,6 +412,7 @@ export class ChromiumApp {
     this.notified = false;
     this.server = null;
     this.cdp = null;
+    this.frames = null;
     this.child = null;
     this.sessionId = null;
     this.origin = "";
@@ -434,21 +422,11 @@ export class ChromiumApp {
     this.deniedContexts = new Set();
     this.framePermissions = new Map();
     this.fallbackLogged = false;
-    this.webviewSessions = new Set();
     this.webmcpEnabled = options.webmcp !== false;
     this.webmcp = new WebMcp({ emit: (event) => this.emit("webmcp", event) });
     this.location = new Location({
       log: (text) => process.stderr.write("carlos-shell: " + text + "\n"),
-      frames: {
-        sessions: () => this.webviewSessions,
-        send: (sessionId, method, params) => {
-          const cdp = this.cdp;
-          if (cdp === null) return;
-          cdp.send(method, params, sessionId).catch((error: Error) => {
-            process.stderr.write("carlos-shell: a frame's position could not be set: " + error.message + "\n");
-          });
-        },
-      },
+      frames: { all: () => this.frames?.all() ?? [] },
     });
     this.downloadNames = new Map();
     this.downloads = new Map();
@@ -456,8 +434,6 @@ export class ChromiumApp {
     this.blocklistPath = options.blocklist ?? "";
     this.filtersPath = options.filters ?? "";
     this.pageScripts = [];
-    this.pageScriptIds = new Map();
-    this.frameSessions = new Map();
     this.notifyHosts = [];
     this.settingsPath = options.settings ?? argValue("--settings") ?? "/var/lib/carlos/settings.json";
     this.stateDir = options.stateDir ?? dirname(this.userDataDir);
@@ -603,14 +579,13 @@ export class ChromiumApp {
     const cdp = this.cdp;
     const child = this.child;
     this.cdp = null;
+    this.frames = null;
     this.child = null;
     this.sessionId = null;
     this.mainFrameId = null;
     this.ready = false;
     this.trusted.clear();
-    this.webviewSessions.clear();
-    this.pageScriptIds.clear();
-    this.frameSessions.clear();
+    this.frames = null;
     this.deniedContexts.clear();
     this.hints = null;
     this.userAgentMetadata = null;
@@ -630,6 +605,71 @@ export class ChromiumApp {
       });
       child.kill("SIGTERM");
     });
+  }
+
+  /** The controlled frame sessions: the only ones allowed to download (see watchDownloads). */
+  get webviewSessions(): Set<string> {
+    const sessions = new Set<string>();
+    const frames = this.frames;
+    if (frames !== null) for (const frame of frames.all()) sessions.add(frame.id);
+    return sessions;
+  }
+
+  /** Make the engine's frames for one launch and register carlOS's policy on them. */
+  private createFrames(cdp: Cdp): ChromiumFrames {
+    const frames = new ChromiumFrames(cdp, this.downloadsDir);
+    frames.onAttached((frame) => this.configureFrame(frame));
+    frames.onRunning(async (frame) => {
+      if (this.webmcpEnabled) await this.webmcp.attach(frame.id);
+      await frame.evaluate("console.debug(" + JSON.stringify(FRAME_READY) + ")");
+    });
+    frames.onGone((frame) => this.webmcp.detach(frame.id));
+    this.frames = frames;
+    return frames;
+  }
+
+  /**
+   * A controlled frame is held paused: arrange its browser context's permissions, its
+   * notification and access shims, its page scriptlets and its identity before it runs.
+   * @param frame
+   */
+  private async configureFrame(frame: Frame): Promise<void> {
+    this.location.attach(frame);
+    const cdp = this.cdp;
+    const context = frame.partition;
+    // The frames live in the app's own browser context, where the startup denials (made
+    // without a context: the default one) do not reach: once per context seen.
+    if (cdp !== null && context !== null && !this.deniedContexts.has(context)) {
+      this.deniedContexts.add(context);
+      await this.denyPermissions(cdp, context);
+      // The context-wide denial must not take back the shell's own media grant, which the
+      // frames' media requests need (grantMediaPermissions).
+      await this.grantMediaPermissions(cdp);
+      await this.applyFramePermissions(cdp, context);
+    }
+    // The pinned sites' pages keep their own notifications: a binding and a shim that replaces
+    // Notification in the page's main world, installed before the first document runs.
+    try {
+      await frame.binding(NOTIFY_BINDING, (payload) => this.onSiteBinding(frame, payload));
+      await frame.addPageScript(notificationShim(this.notifyHosts));
+    } catch (error) {
+      process.stderr.write("carlos-shell: a frame's notifications could not be caught: " + (error instanceof Error ? error.message : String(error)) + "\n");
+    }
+    // The access shim asks the shell before the site's own scripts call for a web permission.
+    try {
+      await frame.addPageScript(accessShim());
+    } catch (error) {
+      process.stderr.write("carlos-shell: a frame's permissions could not be watched: " + (error instanceof Error ? error.message : String(error)) + "\n");
+    }
+    // The page's filter scriptlets (YouTube's ad prune and the like) run in the main world at
+    // document start, before the site's own scripts read the player response.
+    try {
+      await this.installPageScript(frame);
+    } catch (error) {
+      process.stderr.write("carlos-shell: a frame's page scripts could not be installed: " + (error instanceof Error ? error.message : String(error)) + "\n");
+    }
+    const identity = await this.identityOf(this.mobile ? "mobile" : "desktop");
+    await frame.setIdentity({ userAgent: identity.userAgent, hints: identity.metadata });
   }
 
   /** Run one expression in the page and answer its value (a Promise's, once settled), for tests and tools. */
@@ -656,10 +696,10 @@ export class ChromiumApp {
     this.child.on("exit", () => {
       if (this.child === launched.child) this.close();
     });
+    this.createFrames(launched.cdp);
     this.watchDownloads(launched.cdp);
     this.cdp.on("Runtime.bindingCalled", (params, sessionId) => {
       if (sessionId === this.sessionId) this.onBinding(params, sessionId);
-      else if (typeof sessionId === "string") this.onSiteBinding(params, sessionId);
     });
     const targetId = await this.pageTarget(launched.cdp);
     const attached = await launched.cdp.send("Target.attachToTarget", { targetId, flatten: true });
@@ -806,10 +846,10 @@ export class ChromiumApp {
     this.child.on("exit", () => {
       if (this.child === launched.child) this.close();
     });
+    this.createFrames(launched.cdp);
     this.watchDownloads(launched.cdp);
     this.cdp.on("Runtime.bindingCalled", (params, sessionId) => {
       if (sessionId === this.sessionId) this.onBinding(params, sessionId);
-      else if (typeof sessionId === "string") this.onSiteBinding(params, sessionId);
     });
     const version = await startupSend(launched.cdp, "Browser.getVersion");
     this.identity(version);
@@ -845,7 +885,9 @@ export class ChromiumApp {
     // Pause each new webview target and replace the identity Chromium adds for controlled
     // frames before letting it run. A frame's first navigation can still carry the old hints,
     // so the page opens each tab on about:blank and only then sets the tab's URL.
-    await this.autoAttach(launched.cdp);
+    const frames = this.frames;
+    if (frames === null) throw new Error("could not attach to the isolated-app target");
+    await frames.autoAttach(sessionId, STARTUP_CALL_TIMEOUT);
     await this.denyPermissions(launched.cdp, undefined, STARTUP_CALL_TIMEOUT);
     await this.grantMediaPermissions(launched.cdp);
     // The first load may have started before the bridge was in; reload with it in place.
@@ -1179,22 +1221,13 @@ export class ChromiumApp {
    */
   async setFrameAgent(tag: string, mode: string): Promise<boolean> {
     const cdp = this.cdp;
-    if (cdp === null || tag.length === 0 || (mode !== "mobile" && mode !== "desktop")) return false;
-    let session = this.frameSessions.get(tag);
-    if (session === undefined || !this.webviewSessions.has(session)) {
-      session = undefined;
-      for (const id of this.webviewSessions) {
-        if ((await readFrameTag(cdp, id)) === tag) {
-          session = id;
-          break;
-        }
-      }
-      if (session === undefined) return false;
-      this.frameSessions.set(tag, session);
-    }
+    const frames = this.frames;
+    if (cdp === null || frames === null || tag.length === 0 || (mode !== "mobile" && mode !== "desktop")) return false;
+    const frame = await frames.frameByTag(tag);
+    if (frame === null) return false;
     try {
       const identity = await this.identityOf(mode);
-      await cdp.send("Emulation.setUserAgentOverride", { userAgent: identity.userAgent, userAgentMetadata: identity.metadata }, session);
+      await frame.setIdentity({ userAgent: identity.userAgent, hints: identity.metadata });
       return true;
     } catch {
       return false;
@@ -1240,18 +1273,17 @@ export class ChromiumApp {
    */
   async printPage(tag: string, title: string): Promise<string> {
     const cdp = this.cdp;
-    if (cdp === null) throw new Error("the browser is not started");
-    let session: string | null = null;
-    for (const id of this.webviewSessions) {
-      if ((await readFrameTag(cdp, id)) === tag) {
-        session = id;
+    const frames = this.frames;
+    if (cdp === null || frames === null) throw new Error("the browser is not started");
+    let frame: Frame | null = null;
+    for (const candidate of frames.all()) {
+      if ((await candidate.tag()) === tag) {
+        frame = candidate;
         break;
       }
     }
-    if (session === null) throw new Error("no frame has that tag");
-    const printed = await cdp.send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true }, session);
-    const data = printed["data"];
-    if (typeof data !== "string" || data.length === 0) throw new Error("the page could not be printed");
+    if (frame === null) throw new Error("no frame has that tag");
+    const bytes = await frame.print();
     const dir = join(this.homeDir, "Documents");
     mkdirSync(dir, { recursive: true });
     const base = pdfBaseName(title);
@@ -1261,7 +1293,7 @@ export class ChromiumApp {
       file = join(dir, base + " (" + String(suffix) + ").pdf");
       suffix += 1;
     }
-    writeFileSync(file, Buffer.from(data, "base64"));
+    writeFileSync(file, bytes);
     return file;
   }
 
@@ -1390,9 +1422,17 @@ export class ChromiumApp {
     return candidate;
   }
 
+  /** Whether a session id belongs to one of the controlled frames. */
+  private isControlledSession(sessionId: string): boolean {
+    const frames = this.frames;
+    if (frames === null) return false;
+    for (const frame of frames.all()) if (frame.id === sessionId) return true;
+    return false;
+  }
+
   /**
    * Downloads come from controlled frames only: the browser context denies them, and each
-   * webview target is allowed its own download path when it attaches (configureAttached). The
+   * webview target is allowed its own download path when it attaches (ChromiumFrames). The
    * backend then names the file itself, so a server's `../../evil.txt` cannot leave the
    * directory. Browser.downloadProgress reports the temporary path; it is renamed once complete.
    */
@@ -1406,7 +1446,7 @@ export class ChromiumApp {
       process.stderr.write("carlos-shell: downloads could not be configured: " + error.message + "\n");
     });
     cdp.on("Network.responseReceived", (params, sessionId) => {
-      if (sessionId === undefined || !this.webviewSessions.has(sessionId)) return;
+      if (sessionId === undefined || !this.isControlledSession(sessionId)) return;
       const response = params["response"];
       if (typeof response !== "object" || response === null || Array.isArray(response)) return;
       const record = response as Record<string, unknown>;
@@ -1477,97 +1517,6 @@ export class ChromiumApp {
     });
   }
 
-  /** @param cdp */
-  async autoAttach(cdp: Cdp): Promise<void> {
-    cdp.on("Target.attachedToTarget", (params, from) => {
-      if (from === this.sessionId || from === undefined) this.configureAttached(cdp, params);
-    });
-    cdp.on("Target.detachedFromTarget", (params) => {
-      const id = params["sessionId"];
-      if (typeof id !== "string") return;
-      this.webviewSessions.delete(id);
-      this.pageScriptIds.delete(id);
-      for (const [tag, session] of this.frameSessions) if (session === id) this.frameSessions.delete(tag);
-      this.webmcp.detach(id);
-    });
-    await startupSend(cdp, "Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
-  }
-
-  /** @param cdp @param params */
-  configureAttached(cdp: Cdp, params: Record<string, unknown>): void {
-    const id = params["sessionId"];
-    if (typeof id !== "string") return;
-    const info = params["targetInfo"];
-    const type = typeof info === "object" && info !== null && !Array.isArray(info) ? (info as Record<string, unknown>)["type"] : undefined;
-    const controlled = type === "webview" || type === "other";
-    const context = typeof info === "object" && info !== null && !Array.isArray(info) ? (info as Record<string, unknown>)["browserContextId"] : undefined;
-    const work = async (): Promise<void> => {
-      if (controlled) {
-        this.webviewSessions.add(id);
-        this.location.attach(id);
-        // The frames live in the app's own browser context, where the startup denials (made
-        // without a context: the default one) do not reach: once per context seen.
-        if (typeof context === "string" && !this.deniedContexts.has(context)) {
-          this.deniedContexts.add(context);
-          await this.denyPermissions(cdp, context);
-          // The context-wide denial must not take back the shell's own media grant, which the
-          // frames' media requests need (grantMediaPermissions).
-          await this.grantMediaPermissions(cdp);
-          await this.applyFramePermissions(cdp, context);
-        }
-        try {
-          await cdp.send("Network.enable", {}, id);
-        } catch (error) {
-          process.stderr.write("carlos-shell: could not read a frame's response headers: " + (error instanceof Error ? error.message : String(error)) + "\n");
-        }
-        try {
-          await cdp.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: this.downloadsDir }, id);
-        } catch (error) {
-          process.stderr.write("carlos-shell: a frame's downloads could not be allowed: " + (error instanceof Error ? error.message : String(error)) + "\n");
-        }
-        // The pinned sites' pages keep their own notifications: a binding and a shim that replaces
-        // Notification in the page's main world, installed before the first document runs.
-        try {
-          await cdp.send("Page.enable", {}, id);
-          await cdp.send("Runtime.enable", {}, id);
-          await cdp.send("Runtime.addBinding", { name: NOTIFY_BINDING }, id);
-          await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: notificationShim(this.notifyHosts) }, id);
-        } catch (error) {
-          process.stderr.write("carlos-shell: a frame's notifications could not be caught: " + (error instanceof Error ? error.message : String(error)) + "\n");
-        }
-        // The access shim asks the shell before the site's own scripts call for a web permission.
-        try {
-          await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: accessShim() }, id);
-        } catch (error) {
-          process.stderr.write("carlos-shell: a frame's permissions could not be watched: " + (error instanceof Error ? error.message : String(error)) + "\n");
-        }
-        // The page's filter scriptlets (YouTube's ad prune and the like) run in the main world at
-        // document start, before the site's own scripts read the player response.
-        try {
-          await this.installPageScript(cdp, id);
-        } catch (error) {
-          process.stderr.write("carlos-shell: a frame's page scripts could not be installed: " + (error instanceof Error ? error.message : String(error)) + "\n");
-        }
-      }
-      try {
-        const identity = await this.identityOf(this.mobile ? "mobile" : "desktop");
-        if (controlled) {
-          await cdp.send("Emulation.setUserAgentOverride", { userAgent: identity.userAgent, userAgentMetadata: identity.metadata }, id);
-        }
-      } finally {
-        await cdp.send("Runtime.runIfWaitingForDebugger", {}, id);
-      }
-      // The frame is running: gather the WebMCP tools its page registers from here on.
-      if (controlled && this.webmcpEnabled) await this.webmcp.attach(id);
-      // Tell the page this frame has its identity: it holds a tab's first address until then. A
-      // frame's blank start page loads without its renderer, so the page cannot tell by loading.
-      if (controlled) await cdp.send("Runtime.evaluate", { expression: "console.debug(" + JSON.stringify(FRAME_READY) + ")" }, id);
-    };
-    work().catch((error: Error) => {
-      process.stderr.write("carlos-shell: a controlled frame could not be configured: " + error.message + "\n");
-    });
-  }
-
   /**
    * The window Chromium opened (with --app, the app window). It may not exist yet when the pipe
    * answers, and creating a target then would open a second, ordinary browser window: so wait
@@ -1619,32 +1568,32 @@ export class ChromiumApp {
       if (!next.includes(lower)) next.push(lower);
     }
     this.notifyHosts = next;
-    const cdp = this.cdp;
-    if (cdp === null) return;
+    const frames = this.frames;
+    if (frames === null) return;
     // A frame that attached before the page named its sites still gets the shim; its future
     // documents keep the one installed at attach time, which is why the page calls this first.
-    for (const id of this.webviewSessions) {
-      cdp.send("Runtime.addBinding", { name: NOTIFY_BINDING }, id).catch(() => undefined);
-      cdp.send("Runtime.evaluate", { expression: notificationShim(next) }, id).catch(() => undefined);
+    for (const frame of frames.all()) {
+      void frame.binding(NOTIFY_BINDING, (payload) => this.onSiteBinding(frame, payload)).catch(() => undefined);
+      void frame.evaluate(notificationShim(next)).catch(() => undefined);
     }
   }
 
-  /** Install the page's scriptlets into one frame session, replacing the previous script if any. */
-  private async installPageScript(cdp: Cdp, id: string): Promise<void> {
-    const previous = this.pageScriptIds.get(id);
+  /** Install the page's scriptlets into one frame, replacing the previous script if any. */
+  private async installPageScript(frame: Frame): Promise<void> {
+    const frames = this.frames;
+    const previous = frames?.pageScriptIds.get(frame.id);
     if (previous !== undefined) {
-      this.pageScriptIds.delete(id);
+      frames?.pageScriptIds.delete(frame.id);
       try {
-        await cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: previous }, id);
+        await frame.removePageScript(previous);
       } catch {
         // The session may have gone; a new one starts with no script.
       }
     }
     const source = pageScriptsSource(this.pageScripts);
     if (source.length === 0) return;
-    const result = await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source }, id);
-    const identifier = result["identifier"];
-    if (typeof identifier === "string") this.pageScriptIds.set(id, identifier);
+    const identifier = await frame.addPageScript(source);
+    if (identifier.length > 0) frames?.pageScriptIds.set(frame.id, identifier);
   }
 
   /** Keep the page's scriptlets; frames attached from now on get them before their first document. */
@@ -1670,13 +1619,13 @@ export class ChromiumApp {
       }
     }
     this.pageScripts = list;
-    const cdp = this.cdp;
-    if (cdp === null) return;
-    for (const id of this.webviewSessions) {
-      void this.installPageScript(cdp, id).then(() => {
+    const frames = this.frames;
+    if (frames === null) return;
+    for (const frame of frames.all()) {
+      void this.installPageScript(frame).then(() => {
         const source = pageScriptsSource(this.pageScripts);
         if (source.length === 0) return;
-        return cdp.send("Runtime.evaluate", { expression: source }, id);
+        return frame.evaluate(source);
       }).catch(() => undefined);
     }
   }
@@ -1684,16 +1633,11 @@ export class ChromiumApp {
   /**
    * A controlled frame's notification: the origin comes from the frame's URL, never the payload,
    * and a frame whose host the page did not name is ignored.
-   * @param params a Runtime.bindingCalled event's
-   * @param sessionId the frame's session
+   * @param frame the frame whose binding fired
+   * @param payload the binding's payload
    */
-  onSiteBinding(params: Record<string, unknown>, sessionId: string): void {
-    if (params["name"] !== NOTIFY_BINDING || !this.webviewSessions.has(sessionId)) return;
-    const cdp = this.cdp;
-    if (cdp === null) return;
-    const payload = params["payload"];
-    cdp.send("Page.getFrameTree", {}, sessionId).then((tree) => {
-      const url = frameTreeUrl(tree);
+  onSiteBinding(frame: Frame, payload: string): void {
+    void frame.url().then((url) => {
       if (url === null) return;
       const event = siteNotification(this.notifyHosts, url, payload, Date.now());
       if (event !== null) this.emit("siteNotification", event);
