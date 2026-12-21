@@ -80,8 +80,9 @@ from either side; Settings › Display › Navigation buttons can gather them in
 240 px wide instead. A finger landing on one gives a short vibration on carlOS. **Apps run edge to edge**: an app fills the
 screen to the bottom and the bar floats over its content, which scrolls on behind the buttons; a
 list ends with the bar's room (`--navbar-clear`, 62 px) so its last row can come up above them,
-and fixed bottom controls (a command bar, a player) sit just above the bar. The buttons read over
-a soft scrim: the theme's ink over a gradient of the app's ground. A site does not run to the
+and fixed bottom controls (a command bar, a player) sit just above the bar. The buttons read on a
+solid band of the app's ground, the bar's own height: the theme's ink on it, nothing fading above the
+bar over what the app draws there. A site does not run to the
 edge: its own bottom bar (tabs, a message field) would sit under the buttons, so it ends above the
 bar, whose buttons are white on a black band, as Android draws apps that are not edge to edge.
 While the keyboard is up, the bar sits under the keyboard and Back shows a triangle pointing down, in the accent: it closes the keyboard. Each
