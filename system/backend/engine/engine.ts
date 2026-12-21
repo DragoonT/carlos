@@ -7,7 +7,7 @@ import type { Position } from "../src/location.ts";
 
 export type { DownloadEvent, GpuInfo, Position };
 
-/** carlOS's frame permission names: the ones `CDP_NAMES` in src/access.ts maps from. */
+/** carlOS's frame permission names. */
 export type Permission = "location" | "clipboard-read" | "notifications";
 
 /** What launching the engine is given: the shell to open and the profile to open it in. */
@@ -22,29 +22,52 @@ export type ClientHints = Record<string, unknown>;
 /** What the engine offers a frame's page for WebMCP, where it has it. */
 export type FrameTools = Record<string, unknown>;
 
-/** The browser and its control: the shell's window, frames, permissions, input and readings. */
-export interface Engine {
-  /** Launch the browser and open the shell in it; resolves once the page's channel is trusted. */
-  start(shell: ShellStart): Promise<ShellPage>;
-  /** Stop the browser and drop what the engine kept for the launch. */
-  stop(): Promise<void>;
-  readonly frames: Frames;
+/** What the engine uses to name, reserve and report a download, as carlOS decides it. */
+export interface DownloadPolicy {
+  /** The directory downloads are saved into. */
+  readonly into: string;
+  /** A safe file name from a Content-Disposition header's value, or "" for none. */
+  headerName(value: string): string;
+  /** Answer the path for a download named `suggested`, reserved until `release`. */
+  path(suggested: string): string;
+  /** Release a path `path` answered. */
+  release(file: string): void;
+  /** Report one download's state change. */
+  on(event: DownloadEvent): void;
+}
+
+/** The engine's calls apart from starting and stopping it: frames, permissions, data, input and readings. */
+export interface EngineCalls {
+  /** The frames of the current launch, or null before a launch and after a stop. */
+  readonly frames: Frames | null;
+  /** Deny the web permissions by default in one partition, or everywhere without one. */
+  denyWebPermissions(partition?: string, timeoutMs?: number): Promise<void>;
+  /** Grant the shell's origin camera and microphone in the browser context it lives in. */
+  grantMediaPermissions(origin: string): Promise<void>;
   /** Set one origin's permission in the contexts frames live in, and keep it for later ones. */
   setPermission(origin: string, permission: Permission, state: "granted" | "denied" | "prompt", partition?: string): Promise<void>;
   /** Forget everything one origin stored. */
   clearOrigin(origin: string): Promise<void>;
-  /** Clear everything in one partition. */
-  clearPartition(partition: string): Promise<void>;
-  /** Typing and keys from carlOS's own keyboard, into whatever has focus. */
-  insertText(text: string): Promise<void>;
-  /** Press one key by carlOS's keyboard's name for it, into whatever has focus. */
-  pressKey(key: string): Promise<void>;
-  /** Follow downloads, saving each into `into` and reporting every state change. */
-  downloads(into: string, on: (event: DownloadEvent) => void): void;
+  /** Clear everything in one partition, with `url` a frame the engine may load in it to clear it. */
+  clearPartition(partition: string, url: string): Promise<void>;
+  /** Typing from carlOS's own keyboard, into whatever has focus. */
+  insertText(text: string): Promise<boolean>;
+  /** Press one key by carlOS's keyboard's name for it, into whatever has focus; `modifiers` as the contract's `pressKey` gives them (Alt 1, Ctrl 2, Meta 4, Shift 8). */
+  pressKey(key: string, modifiers: number): Promise<boolean>;
+  /** Follow downloads, saving each into the policy's directory and reporting every state change. */
+  downloads(policy: DownloadPolicy): void;
   /** The browser's product and user agent. */
   version(): Promise<{ product: string; userAgent: string }>;
   /** What the browser reports about the GPU. */
   gpu(): Promise<GpuInfo>;
+}
+
+/** The browser and its control: the shell's window, frames, permissions, input and readings. */
+export interface Engine extends EngineCalls {
+  /** Launch the browser and open the shell in it; resolves once the page's channel is trusted. */
+  start(shell: ShellStart): Promise<ShellPage>;
+  /** Stop the browser and drop what the engine kept for the launch. */
+  stop(): Promise<void>;
   /** What each open app's site holds in memory. */
   memory(): Promise<SiteMemory[]>;
 }

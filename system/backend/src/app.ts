@@ -6,18 +6,18 @@
  * the registered methods between the page and the backend. The public surface mirrors
  * `DesktopApp` where it applies.
  */
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { hostname, release, uptime } from "node:os";
-import { dirname, extname, join, resolve } from "node:path";
+import { dirname, extname, join } from "node:path";
 import type { ChildProcess } from "node:child_process";
 import { initScript } from "../light/packages/light/native/desktop/init.js";
 import { createAssetServer, type AssetServer } from "../light/packages/light/native/desktop/server.js";
 import { Cdp } from "../engine/chromium/cdp.ts";
 import { mergeFeatures } from "../engine/chromium/features.ts";
+import { ChromiumEngine } from "../engine/chromium/engine.ts";
 import { ChromiumFrames } from "../engine/chromium/frames.ts";
 import type { Frame } from "../engine/engine.ts";
 import { fallbackMetadata, mobileIdentity } from "../engine/chromium/hints.ts";
-import { KEY_CODES, keyInfo } from "../engine/chromium/keys.ts";
 import { launchChromium } from "../engine/chromium/launch.ts";
 import { forgetOrigin, installedOrigins, useSystemFrame } from "../engine/chromium/profile.ts";
 import { canonicalShellOrigin, chooseShellOrigin, readShellOrigin, writeShellOrigin } from "../engine/chromium/shell-origin.ts";
@@ -235,14 +235,6 @@ export const pageScriptsSource = (scripts: readonly PageScript[]): string => {
   return "(() => {\n  const host = (location.hostname || \"\").toLowerCase();\n" + blocks.join("\n") + "\n})();";
 };
 
-/** One download the backend is tracking, keyed by DevTools' guid. */
-interface DownloadRecord {
-  url: string;
-  file: string;
-  received: number;
-  total: number;
-}
-
 export interface ChromiumAppOptions {
   web?: string;
   light?: string;
@@ -330,8 +322,8 @@ export class ChromiumApp {
   ready: boolean;
   notified: boolean;
   server: AssetServer | null;
-  cdp: Cdp | null;
-  frames: ChromiumFrames | null;
+  /** The engine's mechanism behind carlOS's policy. */
+  engine: ChromiumEngine;
   child: ChildProcess | null;
   sessionId: string | null;
   /** The asset server's origin: the only one whose page may call the backend. */
@@ -342,9 +334,7 @@ export class ChromiumApp {
   mainFrameId: string | null;
   /** The JavaScript contexts allowed to call: the main frame's default one, at `origin`. */
   trusted: Set<number>;
-  /** Browser contexts whose site permissions were denied already. */
-  deniedContexts: Set<string>;
-  /** The frame permissions the page set, by origin and Chromium name; kept for contexts yet to come. */
+  /** The frame permissions the page set, by origin and name; kept for contexts yet to come. */
   framePermissions: Map<string, FramePermission>;
   /** The fallback identity was announced once. */
   fallbackLogged: boolean;
@@ -354,9 +344,6 @@ export class ChromiumApp {
   webmcp: WebMcp;
   /** The modem's GPS, fed to controlled frames while any of them uses location. */
   location: Location;
-  /** File names seen in Content-Disposition headers, by response URL. */
-  downloadNames: Map<string, string>;
-  downloads: Map<string, DownloadRecord>;
   /** Names already handed out but not yet on disk, so two downloads never pick the same file. */
   downloadReserved: Set<string>;
   /** The hosts-format blocklist the page blocks from; "" for none. */
@@ -375,6 +362,7 @@ export class ChromiumApp {
   blocking: () => boolean;
 
   constructor(options: ChromiumAppOptions) {
+    this.engine = new ChromiumEngine();
     this.webDir = options.web ?? argValue("--web") ?? join(dirname(process.execPath), "web");
     this.lightDir = options.light ?? argValue("--light") ?? join(dirname(process.execPath), "..", "light", "packages", "light");
     this.launcher = options.launcher;
@@ -411,15 +399,12 @@ export class ChromiumApp {
     this.ready = false;
     this.notified = false;
     this.server = null;
-    this.cdp = null;
-    this.frames = null;
     this.child = null;
     this.sessionId = null;
     this.origin = "";
     this.serverOrigin = "";
     this.mainFrameId = null;
     this.trusted = new Set();
-    this.deniedContexts = new Set();
     this.framePermissions = new Map();
     this.fallbackLogged = false;
     this.webmcpEnabled = options.webmcp !== false;
@@ -428,8 +413,6 @@ export class ChromiumApp {
       log: (text) => process.stderr.write("carlos-shell: " + text + "\n"),
       frames: { all: () => this.frames?.all() ?? [] },
     });
-    this.downloadNames = new Map();
-    this.downloads = new Map();
     this.downloadReserved = new Set();
     this.blocklistPath = options.blocklist ?? "";
     this.filtersPath = options.filters ?? "";
@@ -438,6 +421,29 @@ export class ChromiumApp {
     this.settingsPath = options.settings ?? argValue("--settings") ?? "/var/lib/carlos/settings.json";
     this.stateDir = options.stateDir ?? dirname(this.userDataDir);
     this.blocking = () => readBlocking(this.settingsPath);
+  }
+
+  /** The browser's DevTools connection of the current launch. */
+  get cdp(): Cdp | null {
+    return this.engine.cdp;
+  }
+
+  set cdp(value: Cdp | null) {
+    this.engine.cdp = value;
+  }
+
+  /** The controlled frames of the current launch. */
+  get frames(): ChromiumFrames | null {
+    return this.engine.frames;
+  }
+
+  set frames(value: ChromiumFrames | null) {
+    this.engine.frames = value;
+  }
+
+  /** Browser contexts whose site permissions were denied already. */
+  get deniedContexts(): Set<string> {
+    return this.engine.deniedContexts;
   }
 
   /** @param name @param invoke */
@@ -578,15 +584,12 @@ export class ChromiumApp {
   async stopChromium(): Promise<void> {
     const cdp = this.cdp;
     const child = this.child;
-    this.cdp = null;
-    this.frames = null;
+    this.engine.detach();
     this.child = null;
     this.sessionId = null;
     this.mainFrameId = null;
     this.ready = false;
     this.trusted.clear();
-    this.frames = null;
-    this.deniedContexts.clear();
     this.hints = null;
     this.userAgentMetadata = null;
     if (cdp !== null && !cdp.closed) {
@@ -624,7 +627,10 @@ export class ChromiumApp {
       await frame.evaluate("console.debug(" + JSON.stringify(FRAME_READY) + ")");
     });
     frames.onGone((frame) => this.webmcp.detach(frame.id));
-    this.frames = frames;
+    this.engine.attach(cdp, frames, {
+      sessionId: () => this.sessionId,
+      evaluate: (expression) => this.evaluate(expression),
+    });
     return frames;
   }
 
@@ -641,11 +647,11 @@ export class ChromiumApp {
     // without a context: the default one) do not reach: once per context seen.
     if (cdp !== null && context !== null && !this.deniedContexts.has(context)) {
       this.deniedContexts.add(context);
-      await this.denyPermissions(cdp, context);
+      await this.engine.denyWebPermissions(context);
       // The context-wide denial must not take back the shell's own media grant, which the
       // frames' media requests need (grantMediaPermissions).
-      await this.grantMediaPermissions(cdp);
-      await this.applyFramePermissions(cdp, context);
+      await this.engine.grantMediaPermissions(this.origin);
+      for (const entry of this.framePermissions.values()) await this.engine.setPermission(entry.origin, entry.name, entry.setting, context);
     }
     // The pinned sites' pages keep their own notifications: a binding and a shim that replaces
     // Notification in the page's main world, installed before the first document runs.
@@ -697,7 +703,7 @@ export class ChromiumApp {
       if (this.child === launched.child) this.close();
     });
     this.createFrames(launched.cdp);
-    this.watchDownloads(launched.cdp);
+    this.watchDownloads();
     this.cdp.on("Runtime.bindingCalled", (params, sessionId) => {
       if (sessionId === this.sessionId) this.onBinding(params, sessionId);
     });
@@ -847,7 +853,7 @@ export class ChromiumApp {
       if (this.child === launched.child) this.close();
     });
     this.createFrames(launched.cdp);
-    this.watchDownloads(launched.cdp);
+    this.watchDownloads();
     this.cdp.on("Runtime.bindingCalled", (params, sessionId) => {
       if (sessionId === this.sessionId) this.onBinding(params, sessionId);
     });
@@ -888,8 +894,8 @@ export class ChromiumApp {
     const frames = this.frames;
     if (frames === null) throw new Error("could not attach to the isolated-app target");
     await frames.autoAttach(sessionId, STARTUP_CALL_TIMEOUT);
-    await this.denyPermissions(launched.cdp, undefined, STARTUP_CALL_TIMEOUT);
-    await this.grantMediaPermissions(launched.cdp);
+    await this.engine.denyWebPermissions(undefined, STARTUP_CALL_TIMEOUT);
+    await this.engine.grantMediaPermissions(this.origin);
     // The first load may have started before the bridge was in; reload with it in place.
     await startupSend(launched.cdp, "Page.reload", {}, sessionId);
     // The shell is the screen: its window goes fullscreen (the compositor grants it; headless
@@ -923,71 +929,6 @@ export class ChromiumApp {
     });
     await startupSend(cdp, "Runtime.addBinding", { name: "__desktopSend" }, sessionId);
     await startupSend(cdp, "Page.addScriptToEvaluateOnNewDocument", { source: initScript + "\n" + callShim + "\n" + portShim }, sessionId);
-  }
-
-  /**
-   * Every permission a site could ask for is denied up front, for every origin: in the real
-   * window a request otherwise waits for a prompt the app window does not have (the page's
-   * permissionrequest never fires there), and the site hangs on "asking". A prompt of the
-   * shell's own will later allow one site at a time over the same call.
-   * @param cdp
-   * @param browserContextId
-   * @param timeoutMs how long each call may take; 0 waits forever
-   */
-  async denyPermissions(cdp: Cdp, browserContextId?: string, timeoutMs = 0): Promise<void> {
-    const names = [
-      "geolocation", "notifications", "microphone", "camera", "midi", "clipboard-read",
-      "payment-handler", "idle-detection", "display-capture", "window-management", "background-sync",
-      "persistent-storage", "accelerometer", "gyroscope", "magnetometer", "local-fonts",
-    ];
-    for (const name of names) {
-      try {
-        const params: Record<string, unknown> = { permission: { name }, setting: "denied" };
-        if (browserContextId !== undefined) params["browserContextId"] = browserContextId;
-        await cdp.send("Browser.setPermission", params, undefined, timeoutMs);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        process.stderr.write("carlos-shell: could not deny " + name + ": " + message + "\n");
-      }
-    }
-  }
-
-  /**
-   * Grant the IWA's own origin the camera and microphone in the browser context it lives in.
-   * Chromium needs the embedder to hold a media permission before a controlled frame may ask for
-   * it; the page still decides each frame's request itself, by answering its permissionrequest.
-   * Not only under a test flag: the frames' own origins stay denied context-wide.
-   * @param cdp
-   */
-  async grantMediaPermissions(cdp: Cdp): Promise<void> {
-    const origin = this.origin;
-    if (!origin.startsWith("isolated-app://")) return;
-    const contexts = new Set<string>();
-    try {
-      const listed = await cdp.send("Target.getTargets");
-      const infos = Array.isArray(listed["targetInfos"]) ? (listed["targetInfos"] as unknown[]) : [];
-      for (const entry of infos) {
-        if (typeof entry !== "object" || entry === null || Array.isArray(entry)) continue;
-        const record = entry as Record<string, unknown>;
-        const url = record["url"];
-        const context = record["browserContextId"];
-        if (typeof url === "string" && url.startsWith("isolated-app://") && typeof context === "string") contexts.add(context);
-      }
-    } catch (error) {
-      process.stderr.write("carlos-shell: could not find the shell's browser context: " + (error instanceof Error ? error.message : String(error)) + "\n");
-    }
-    const known: (string | undefined)[] = contexts.size > 0 ? [...contexts] : [undefined];
-    for (const context of known) {
-      for (const name of ["camera", "microphone"]) {
-        try {
-          const params: Record<string, unknown> = { permission: { name }, setting: "granted", origin };
-          if (context !== undefined) params["browserContextId"] = context;
-          await cdp.send("Browser.setPermission", params);
-        } catch (error) {
-          process.stderr.write("carlos-shell: could not grant " + name + " to the shell: " + (error instanceof Error ? error.message : String(error)) + "\n");
-        }
-      }
-    }
   }
 
   /**
@@ -1033,7 +974,7 @@ export class ChromiumApp {
 
   /**
    * Set a frame origin's permission in every browser context controlled frames live in, and keep it
-   * for contexts that appear later. The page decides; this only arranges Chromium's answer. An
+   * for contexts that appear later. The page decides; this only arranges the engine's answer. An
    * invalid origin, permission or setting is refused with an error.
    * @param origin a bare http(s) origin
    * @param permission carlOS's "location", "clipboard-read" or "notifications"
@@ -1043,48 +984,17 @@ export class ChromiumApp {
     const parsed = parseFramePermission(origin, permission, setting);
     if (parsed === null) throw new Error("framePermission: invalid origin, permission or setting");
     this.framePermissions.set(parsed.origin + " " + parsed.name, parsed);
-    process.stderr.write("carlos-shell: permission " + parsed.origin + " " + parsed.name + " " + parsed.setting + "\n");
-    const cdp = this.cdp;
-    if (cdp === null) return;
-    for (const context of this.deniedContexts) await this.applyFramePermission(cdp, context, parsed);
-  }
-
-  /**
-   * Apply one kept frame permission in one browser context.
-   * @param cdp
-   * @param browserContextId
-   * @param entry
-   */
-  async applyFramePermission(cdp: Cdp, browserContextId: string, entry: FramePermission): Promise<void> {
-    try {
-      await cdp.send("Browser.setPermission", {
-        permission: { name: entry.name },
-        setting: entry.setting,
-        origin: entry.origin,
-        browserContextId,
-      });
-    } catch (error) {
-      process.stderr.write("carlos-shell: could not set " + entry.name + " for " + entry.origin + ": " + (error instanceof Error ? error.message : String(error)) + "\n");
-    }
-  }
-
-  /**
-   * Apply every kept frame permission in a context that just appeared.
-   * @param cdp
-   * @param browserContextId
-   */
-  async applyFramePermissions(cdp: Cdp, browserContextId: string): Promise<void> {
-    for (const entry of this.framePermissions.values()) await this.applyFramePermission(cdp, browserContextId, entry);
+    process.stderr.write("carlos-shell: permission " + parsed.origin + " " + this.engine.permissionName(parsed.name) + " " + parsed.setting + "\n");
+    if (this.cdp === null) return;
+    for (const context of this.deniedContexts) await this.engine.setPermission(parsed.origin, parsed.name, parsed.setting, context);
   }
 
   /**
    * Forget everything a site stored: cache, cookies, storage, service workers. The uninstall does
    * this before the site can be added again, so it starts clean.
    */
-  async clearSiteData(origin: string): Promise<void> {
-    const cdp = this.cdp;
-    if (cdp === null) throw new Error("the browser is not attached");
-    await cdp.send("Storage.clearDataForOrigin", { origin, storageTypes: "all" });
+  clearSiteData(origin: string): Promise<void> {
+    return this.engine.clearOrigin(origin);
   }
 
   /**
@@ -1094,32 +1004,8 @@ export class ChromiumApp {
    * @param partition
    * @param url
    */
-  async clearPartition(partition: string, url: string): Promise<void> {
-    const script = `(async () => {
-      const partition = ${JSON.stringify(partition)};
-      const url = ${JSON.stringify(url)};
-      const frame = document.createElement("controlledframe");
-      frame.setAttribute("partition", partition);
-      frame.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;";
-      document.body.appendChild(frame);
-      const loaded = new Promise((resolve) => {
-        frame.addEventListener("loadstop", resolve, { once: true });
-        frame.addEventListener("loadabort", resolve, { once: true });
-      });
-      if (url.length > 0) frame.setAttribute("src", url);
-      await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, 500))]);
-      const types = { appcache: true, cache: true, cookies: true, fileSystems: true, indexedDB: true, localStorage: true, webSQL: true };
-      try {
-        await Promise.race([
-          frame.clearData({ since: 0 }, types),
-          new Promise((_, reject) => setTimeout(() => reject(new Error("clearData timed out")), 10000)),
-        ]);
-      } finally {
-        frame.remove();
-      }
-      return true;
-    })()`;
-    await this.evaluate(script);
+  clearPartition(partition: string, url: string): Promise<void> {
+    return this.engine.clearPartition(partition, url);
   }
 
   /** @param cdp @param targetId */
@@ -1235,35 +1121,13 @@ export class ChromiumApp {
   }
 
   /** @param text */
-  async insertText(text: string): Promise<boolean> {
-    const cdp = this.cdp;
-    const sessionId = this.sessionId;
-    if (cdp === null || sessionId === null || text.length === 0) return false;
-    await cdp.send("Input.insertText", { text }, sessionId);
-    return true;
+  insertText(text: string): Promise<boolean> {
+    return this.engine.insertText(text);
   }
 
   /** @param key @param modifiers the CDP bitmask: Alt 1, Ctrl 2, Meta 4, Shift 8 */
-  async pressKey(key: string, modifiers: number): Promise<boolean> {
-    const cdp = this.cdp;
-    const sessionId = this.sessionId;
-    const info = keyInfo(key);
-    if (cdp === null || sessionId === null || info === null) return false;
-    const mods = Math.trunc(modifiers) & 15;
-    const isName = Object.prototype.hasOwnProperty.call(KEY_CODES, key);
-    const printable = !isName && Array.from(key).length === 1;
-    const text = key === "Enter" && mods === 0 ? "\r" : key === "Tab" && mods === 0 ? "\t" : printable && (mods & (1 | 2 | 4)) === 0 ? key : "";
-    const down: Record<string, unknown> = {
-      type: text.length > 0 ? "keyDown" : "rawKeyDown",
-      key: info.key,
-      code: info.code,
-      windowsVirtualKeyCode: info.keyCode,
-      modifiers: mods,
-    };
-    if (text.length > 0) down["text"] = text;
-    await cdp.send("Input.dispatchKeyEvent", down, sessionId);
-    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: info.key, code: info.code, windowsVirtualKeyCode: info.keyCode, modifiers: mods }, sessionId);
-    return true;
+  pressKey(key: string, modifiers: number): Promise<boolean> {
+    return this.engine.pressKey(key, modifiers);
   }
 
   /**
@@ -1297,37 +1161,9 @@ export class ChromiumApp {
     return file;
   }
 
-  /**
-   * What Chromium reports about the GPU, from SystemInfo.getInfo on the browser session (no
-   * sessionId). The aux attributes name the actual GL implementation; the device strings are
-   * the fallback when ANGLE has no value, and the driver fields when even those are empty.
-   */
-  async gpuInfo(): Promise<GpuInfo> {
-    const cdp = this.cdp;
-    if (cdp === null) throw new Error("the browser is not started");
-    const info = await cdp.send("SystemInfo.getInfo");
-    const recordOf = (value: unknown): Record<string, unknown> =>
-      typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-    const text = (value: unknown): string => (typeof value === "string" ? value : "");
-    const gpu = recordOf(info["gpu"]);
-    const devices = Array.isArray(gpu["devices"]) ? (gpu["devices"] as unknown[]) : [];
-    const device = recordOf(devices[0]);
-    const deviceVendor = text(device["vendorString"]) || text(device["driverVendor"]);
-    const deviceRenderer = text(device["deviceString"]) || text(device["driverVersion"]);
-    const aux = recordOf(gpu["auxAttributes"]);
-    const features: Record<string, string> = {};
-    for (const [key, value] of Object.entries(recordOf(gpu["featureStatus"]))) {
-      if (typeof value === "string") features[key] = value;
-    }
-    // Compositing on the GPU is what "hardware" means here; software and unavailable statuses
-    // may still permit WebGL readback, so they do not count.
-    const compositing = features["gpu_compositing"] ?? "";
-    return {
-      renderer: text(aux["glRenderer"]) || deviceRenderer,
-      vendor: text(aux["glVendor"]) || deviceVendor,
-      hardware: compositing.startsWith("enabled"),
-      features,
-    };
+  /** What the engine reports about the GPU. */
+  gpuInfo(): Promise<GpuInfo> {
+    return this.engine.gpu();
   }
 
   /**
@@ -1422,98 +1258,21 @@ export class ChromiumApp {
     return candidate;
   }
 
-  /** Whether a session id belongs to one of the controlled frames. */
-  private isControlledSession(sessionId: string): boolean {
-    const frames = this.frames;
-    if (frames === null) return false;
-    for (const frame of frames.all()) if (frame.id === sessionId) return true;
-    return false;
-  }
-
   /**
    * Downloads come from controlled frames only: the browser context denies them, and each
    * webview target is allowed its own download path when it attaches (ChromiumFrames). The
    * backend then names the file itself, so a server's `../../evil.txt` cannot leave the
    * directory. Browser.downloadProgress reports the temporary path; it is renamed once complete.
    */
-  watchDownloads(cdp: Cdp): void {
-    try {
-      mkdirSync(this.downloadsDir, { recursive: true });
-    } catch (error) {
-      process.stderr.write("carlos-shell: could not make the downloads directory: " + (error instanceof Error ? error.message : String(error)) + "\n");
-    }
-    cdp.send("Browser.setDownloadBehavior", { behavior: "deny", downloadPath: this.downloadsDir, eventsEnabled: true }).then(undefined, (error: Error) => {
-      process.stderr.write("carlos-shell: downloads could not be configured: " + error.message + "\n");
-    });
-    cdp.on("Network.responseReceived", (params, sessionId) => {
-      if (sessionId === undefined || !this.isControlledSession(sessionId)) return;
-      const response = params["response"];
-      if (typeof response !== "object" || response === null || Array.isArray(response)) return;
-      const record = response as Record<string, unknown>;
-      const url = record["url"];
-      const headers = record["headers"];
-      if (typeof url !== "string" || typeof headers !== "object" || headers === null || Array.isArray(headers)) return;
-      let name = "";
-      for (const [key, value] of Object.entries(headers as Record<string, unknown>)) {
-        if (key.toLowerCase() !== "content-disposition" || typeof value !== "string") continue;
-        name = safeFileName(dispositionName(value));
-        break;
-      }
-      if (name.length === 0) return;
-      this.downloadNames.set(url, name);
-      if (this.downloadNames.size > 200) {
-        const oldest = this.downloadNames.keys().next();
-        if (oldest.done !== true) this.downloadNames.delete(oldest.value);
-      }
-    });
-    cdp.on("Browser.downloadWillBegin", (params) => {
-      const guid = params["guid"];
-      if (typeof guid !== "string" || guid.length === 0) return;
-      const url = typeof params["url"] === "string" ? params["url"] : "";
-      const suggested = typeof params["suggestedFilename"] === "string" ? params["suggestedFilename"] : "download";
-      const named = this.downloadNames.get(url);
-      if (named !== undefined) this.downloadNames.delete(url);
-      const file = this.downloadPath(named ?? suggested);
-      this.downloads.set(guid, { url, file, received: 0, total: 0 });
-      this.emit("download", { id: guid, url, file, state: "started", received: 0, total: 0 });
-    });
-    cdp.on("Browser.downloadProgress", (params) => {
-      const guid = params["guid"];
-      if (typeof guid !== "string") return;
-      const record = this.downloads.get(guid);
-      if (record === undefined) return;
-      const received = typeof params["receivedBytes"] === "number" ? params["receivedBytes"] : 0;
-      const total = typeof params["totalBytes"] === "number" ? params["totalBytes"] : 0;
-      record.received = received;
-      record.total = total;
-      const state = params["state"];
-      if (state === "canceled") {
-        this.downloadReserved.delete(record.file);
-        this.downloads.delete(guid);
-        this.emit("download", { id: guid, url: record.url, file: record.file, state: "failed", received, total });
-        return;
-      }
-      if (state !== "completed") {
-        this.emit("download", { id: guid, url: record.url, file: record.file, state: "progress", received, total });
-        return;
-      }
-      const temporary = typeof params["filePath"] === "string" ? params["filePath"] : record.file;
-      let file = record.file;
-      try {
-        if (resolve(temporary) !== resolve(file)) {
-          if (resolve(dirname(temporary)) !== resolve(this.downloadsDir)) throw new Error("a download landed outside the downloads directory");
-          renameSync(temporary, file);
-        }
-      } catch (error) {
-        this.downloadReserved.delete(record.file);
-        this.downloads.delete(guid);
-        process.stderr.write("carlos-shell: a download could not be saved: " + (error instanceof Error ? error.message : String(error)) + "\n");
-        this.emit("download", { id: guid, url: record.url, file: record.file, state: "failed", received, total });
-        return;
-      }
-      this.downloadReserved.delete(record.file);
-      this.downloads.delete(guid);
-      this.emit("download", { id: guid, url: record.url, file, state: "done", received, total });
+  watchDownloads(): void {
+    this.engine.downloads({
+      into: this.downloadsDir,
+      headerName: (value) => safeFileName(dispositionName(value)),
+      path: (suggested) => this.downloadPath(suggested),
+      release: (file) => {
+        this.downloadReserved.delete(file);
+      },
+      on: (event) => this.emit("download", event),
     });
   }
 

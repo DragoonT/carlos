@@ -393,7 +393,7 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   the hosts list and the filter list of `src/lib/filters.js`: network rules in the request
   interceptor, cosmetic CSS as content scripts, and scriptlets installed in the frame's main world
   by the backend before its first document); uninstalling an app clears its own partition
-  (`persist:app-<id>`, through a frame briefly made in it, `clearPartition` in `src/app.ts`). The
+  (`persist:app-<id>`, through a frame briefly made in it, `clearPartition`, the engine's, in `engine/chromium/engine.ts`). The
   backend pauses every controlled frame as it starts and gives it Chrome's identity (user agent
   and client hints) before its first request; on a phone the frames present Android Chrome's
   mobile identity, so sites such as YouTube serve their phone layout instead of a desktop one

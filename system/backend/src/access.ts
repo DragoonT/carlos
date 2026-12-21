@@ -1,10 +1,11 @@
 /**
  * @file The access shim installed in a controlled frame's main world, and the pure parts of the
- * page's frame permissions: the validation of what the page asks the backend to set, the mapping
- * to Chromium's permission names, and what the page may relay back from a frame. The shim only
- * asks; it decides nothing (docs/permissions.md, "How a frame's web permission reaches the broker").
+ * page's frame permissions: the validation of what the page asks the backend to set and what the
+ * page may relay back from a frame, in carlOS's permission names. The shim only asks; it decides
+ * nothing (docs/permissions.md, "How a frame's web permission reaches the broker").
  */
 import { defineService, method, type Service } from "../host/service.ts";
+import type { Permission } from "../engine/engine.ts";
 import type { ChromiumApp } from "./app.ts";
 
 /** The event a frame's shim sends to ask for permissions, and to report a use ended. */
@@ -20,20 +21,16 @@ export type AccessStop = "camera" | "microphone" | "location";
 /** What a `carlos-access` event carries: an ask (`want`) or a use that ended (`stopped`). */
 export type AccessDetail = { id: string; want: AccessPermission[] } | { id: string; stopped: AccessStop };
 
-/** carlOS's frame permission names, and what Chromium calls each. */
-const CDP_NAMES: Record<string, string> = {
-  location: "geolocation",
-  "clipboard-read": "clipboard-read",
-  notifications: "notifications",
-};
+/** carlOS's frame permission names. */
+const PERMISSIONS: readonly Permission[] = ["location", "clipboard-read", "notifications"];
 
 const WANTED: string[] = ["camera", "microphone", "location", "clipboard-read"];
 const STOPPED: string[] = ["camera", "microphone", "location"];
 
-/** A permission of a frame's origin to set over CDP, already mapped to Chromium's name. */
+/** A permission of a frame's origin to set, by carlOS's name. */
 export interface FramePermission {
   origin: string;
-  name: string;
+  name: Permission;
   setting: "granted" | "denied";
 }
 
@@ -45,10 +42,9 @@ export interface FramePermission {
 export const parseFramePermission = (origin: unknown, permission: unknown, setting: unknown): FramePermission | null => {
   if (typeof origin !== "string" || !/^https?:\/\/[^/\s]+$/.test(origin)) return null;
   if (typeof permission !== "string") return null;
-  const name = CDP_NAMES[permission];
-  if (name === undefined) return null;
+  if (!(PERMISSIONS as readonly string[]).includes(permission)) return null;
   if (setting !== "granted" && setting !== "denied") return null;
-  return { origin, name, setting };
+  return { origin, name: permission as Permission, setting };
 };
 
 /** The JSON text a page-side relay may accept, or null: an ask or a stop report, nothing else. */
@@ -289,8 +285,8 @@ export const accessShim = (timeoutMs = 120000): string => `(() => {
 })();`;
 
 /**
- * The page's `framePermission`: set a frame origin's web permission over CDP. The decision is the
- * page's; this only tells Chromium (docs/permissions.md).
+ * The page's `framePermission`: set a frame origin's web permission through the engine. The
+ * decision is the page's; this only arranges the engine's answer (docs/permissions.md).
  */
 export const accessService = (app: ChromiumApp): Service =>
   defineService({

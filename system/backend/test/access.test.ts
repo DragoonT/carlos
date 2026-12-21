@@ -229,7 +229,7 @@ describe("frame permissions", () => {
   it("accepts only a bare http(s) origin, a known permission and granted or denied", () => {
     assert.deepEqual(parseFramePermission("https://web.whatsapp.com", "location", "granted"), {
       origin: "https://web.whatsapp.com",
-      name: "geolocation",
+      name: "location",
       setting: "granted",
     });
     assert.deepEqual(parseFramePermission("http://127.0.0.1:8080", "clipboard-read", "denied"), {
