@@ -155,7 +155,7 @@ export const LEVELS = Object.freeze({
   }),
   9: Object.freeze({
     released: null,
-    summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message and answering an open request, behind the asked `computer:sessions` permission.",
+    summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message and answering an open request, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
   }),
 });
 
@@ -321,6 +321,7 @@ export const CAPABILITIES = Object.freeze({
   "computer.transcript": "computer:sessions",
   "computer.send": "computer:sessions",
   "computer.answer": "computer:sessions",
+  "computer.start": "computer:start",
 });
 
 /**
@@ -461,6 +462,7 @@ export const METHOD_LEVELS = Object.freeze({
   "computer.transcript": 9,
   "computer.send": 9,
   "computer.answer": 9,
+  "computer.start": 9,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -1981,6 +1983,62 @@ export const readComputerSend = (args) => {
   return { value: { computer, target, text } };
 };
 
+/** The agents a `computer.start` call may name (empty for the folder's default). */
+export const COMPUTER_START_AGENTS = Object.freeze(["claude", "codex", "opencode", "light-agent"]);
+
+/**
+ * A `computer.start` call's one argument: the paired computer, and the folder, prompt, agent,
+ * resume and assistant fields that start a session or the assistant.
+ * @param {unknown[]} args
+ * @returns {{ value: { computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean } } | { error: string }}
+ */
+export const readComputerStart = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "computer.start takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const computer = record.computer;
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.start's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  let assistant = false;
+  if (record.assistant !== undefined) {
+    if (typeof record.assistant !== "boolean") return { error: "computer.start's assistant is true or false" };
+    assistant = record.assistant;
+  }
+  /** @type {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }} */
+  const value = { computer };
+  if (record.folder !== undefined) {
+    const folder = record.folder;
+    if (typeof folder !== "string" || folder.length < 1 || folder.length > MAX_PATH || folder.includes("\u0000"))
+      return { error: "computer.start's folder is 1 to " + String(MAX_PATH) + " characters, with no NUL" };
+    if (!folder.startsWith("/")) return { error: "computer.start's folder must be an absolute path" };
+    if (assistant) return { error: "computer.start takes no folder for the assistant" };
+    value.folder = folder;
+  } else if (!assistant) {
+    return { error: "computer.start's folder is 1 to " + String(MAX_PATH) + " characters, with no NUL" };
+  }
+  if (assistant) value.assistant = true;
+  if (record.prompt !== undefined) {
+    const prompt = record.prompt;
+    if (typeof prompt !== "string" || prompt.length > MAX_SESSION_TEXT)
+      return { error: "computer.start's prompt is text of at most " + String(MAX_SESSION_TEXT) + " characters" };
+    value.prompt = prompt;
+  }
+  if (record.agent !== undefined) {
+    const agent = record.agent;
+    if (typeof agent !== "string") return { error: "computer.start's agent must be a string" };
+    if (agent.length > 0 && !COMPUTER_START_AGENTS.includes(agent))
+      return { error: "computer.start's agent is claude, codex, opencode, light-agent or empty" };
+    value.agent = agent;
+  }
+  if (record.resume !== undefined) {
+    const resume = record.resume;
+    if (typeof resume !== "string" || resume.length > MAX_SESSION_TARGET)
+      return { error: "computer.start's resume is at most " + String(MAX_SESSION_TARGET) + " characters" };
+    value.resume = resume;
+  }
+  return { value };
+};
+
 /**
  * A `computer.answer` call's one argument: the paired computer, session target, request id, and
  * the optional state, choice, question answers and message.
@@ -2301,6 +2359,10 @@ export const argumentError = (method, args) => {
   }
   if (method === "computer.answer") {
     const read = readComputerAnswer(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "computer.start") {
+    const read = readComputerStart(args);
     return "error" in read ? read.error : null;
   }
   if (method === "notify") {

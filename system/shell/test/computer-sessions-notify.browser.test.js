@@ -177,6 +177,9 @@ describe("background sessions polling and shell notices", () => {
         return { ok: true, why: "" };
       },
       async close() {},
+      async start() {
+        return { started: true, pid: 1, why: "" };
+      },
     };
     computerSessions.deactivate();
     computerSessions.use({
@@ -264,6 +267,9 @@ describe("background sessions polling and shell notices", () => {
         return { ok: true, why: "" };
       },
       async close() {},
+      async start() {
+        return { started: true, pid: 1, why: "" };
+      },
     };
     const options = () => ({
       app: () => appRecord,
@@ -360,6 +366,9 @@ describe("background sessions polling and shell notices", () => {
         return { ok: true, why: "" };
       },
       async close() {},
+      async start() {
+        return { started: true, pid: 1, why: "" };
+      },
     };
     const options = () => ({
       app: () => appRecord,

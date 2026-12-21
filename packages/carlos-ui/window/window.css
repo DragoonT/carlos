@@ -180,13 +180,17 @@
 /* Edge to edge (design/GUIDELINES.md): a shell app runs to the bottom edge and the floating bar
    sits over its content; its lists end with the bar's room (--layout-navbar-clear) and its fixed bottom
    controls sit above the bar. A site ends above the bar on a dark band: its own bottom bar (tabs,
-   a message field) would sit under the buttons (lib/bars.js). */
+   a message field) would sit under the buttons (lib/bars.js). A Light app in its frame ends above it
+   too, its band in its own ground rather than black: its frame cannot read the shell's insets. */
 [data-size="compact"] :where(carlos-window).fwin .win-content {
   background: var(--canvas-background);
 }
 [data-size="compact"] :where(carlos-window).fwin[data-app^="app:"] .win-content {
   padding-bottom: var(--layout-navbar-clear);
   background: var(--carlos-shell-app-ground);
+}
+[data-size="compact"] :where(carlos-window).fwin[data-app^="app:"][data-kind="light"] .win-content {
+  background: var(--carlos-app-ground, var(--canvas-background));
 }
 [data-size="compact"] :where(carlos-window).fwin {
   left: 0 !important; /* important: a phone's windows fill the screen over their inline geometry */

@@ -114,11 +114,14 @@ ways it can be asked for.
 | `system:network` | host API `system.network` | install | no |
 | `files:pictures`, `files:downloads`, `files:videos`, `files:music` | host API, a folder and everything under it | asked | no |
 | `contacts:read`, `contacts:write` | host API, later | asked | no |
-| `computer:sessions` | host API `computer.*`: the paired computers' agent sessions, their transcript rows, sending messages and answering requests | asked | no |
+| `computer:sessions` | host API `computer.computers`, `computer.sessions`, `computer.transcript`, `computer.send` and `computer.answer`: the paired computers' agent sessions, their transcript rows, sending messages and answering requests | asked | no |
+| `computer:start` | host API `computer.start`: starting agent sessions or the assistant on your paired computers | asked | no |
 
 The shell may raise notices about those sessions on a lightcode app's behalf under
 `computer:sessions`; the app itself does not declare `notifications`, so it has no separate app
-notification switch (the finished-turn notice is the switch in Settings › AI).
+notification switch (the finished-turn notice is the switch in Settings › AI). Lightcode declares
+`computer:sessions` and `computer:start`; as a system app it is granted every declared use at
+install and on each system update.
 
 - **install**: low risk; shown on the install sheet as a switch, on by default, changeable after.
   Never prompted.

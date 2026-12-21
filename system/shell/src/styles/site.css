@@ -29,7 +29,7 @@ carlos-app-site > .view {
 
 /* On a phone the status bar takes the app's colour too, unless the switcher, quick settings or
    Start are over it. */
-body:not(.home):not(:has(#quicksettings.open)):not(:has(#switcher:not([hidden]))):has(#windows .fwin[data-app^="app:"].focused) .statusbar {
+body:not(.home):not(:has(#quicksettings.open)):not(:has(#switcher:not([hidden]))):has(#windows .fwin[data-app^="app:"]:not([data-kind="light"]).focused) .statusbar {
   background: var(--carlos-app-color, var(--color-bar));
   color: var(--carlos-app-fg, var(--text-color));
 }

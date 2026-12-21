@@ -173,6 +173,9 @@ describe("the paired computers' sessions controller", () => {
         async answer() {
           return { ok: true, why: "" };
         },
+        async start() {
+          return { started: true, pid: 1, why: "" };
+        },
         async close() {
           closed.push(id);
         },
@@ -332,6 +335,11 @@ describe("the paired computers' sessions controller", () => {
         if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
         return { ok: false, why: "no open request r1" };
       },
+      async start(input) {
+        calls.push({ method: "start", args: [input] });
+        if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
+        return { started: true, pid: 77, why: "" };
+      },
       async close() {},
     };
     computerSessions.use({
@@ -396,6 +404,23 @@ describe("the paired computers' sessions controller", () => {
       });
       assert.equal(withAnswers.ok, false);
 
+      const beforeStart = snapshotCount;
+      const started = await computerSessions.startOn({
+        computer: "c1",
+        folder: "/home/me/app",
+        prompt: "Fix the tests",
+        agent: "codex",
+      });
+      assert.deepEqual(started, { started: true, pid: 77, why: "" });
+      assert.deepEqual(calls.at(-1), {
+        method: "start",
+        args: [{ folder: "/home/me/app", prompt: "Fix the tests", agent: "codex" }],
+      });
+      assert.ok(snapshotCount > beforeStart, "the snapshot is refreshed right after a start");
+      const assistant = await computerSessions.startOn({ computer: "c1", assistant: true });
+      assert.equal(assistant.started, true);
+      assert.deepEqual(calls.at(-1), { method: "start", args: [{ assistant: true }] });
+
       online = false;
       await computerSessions.sessions("c1");
       const callsBefore = calls.length;
@@ -410,6 +435,14 @@ describe("the paired computers' sessions controller", () => {
       assert.equal(calls.length, callsBefore, "an out-of-reach computer is not called");
       await assert.rejects(
         computerSessions.send({ computer: "missing", target: "claude-live", text: "Hi" }),
+        /no paired computer missing/,
+      );
+      await assert.rejects(
+        computerSessions.startOn({ computer: "c1", assistant: true }),
+        /Studio is out of reach/,
+      );
+      await assert.rejects(
+        computerSessions.startOn({ computer: "missing", assistant: true }),
         /no paired computer missing/,
       );
     } finally {
@@ -443,6 +476,9 @@ describe("the paired computers' sessions controller", () => {
       },
       async answer() {
         throw new Error("The AI host could not be reached: Failed to fetch");
+      },
+      async start() {
+        return { started: true, pid: 1, why: "" };
       },
       async close() {},
     };
@@ -514,6 +550,9 @@ describe("the paired computers' sessions controller", () => {
       },
       async answer() {
         return { ok: true, why: "" };
+      },
+      async start() {
+        return { started: true, pid: 1, why: "" };
       },
       async close() {
         closed += 1;

@@ -819,6 +819,9 @@ describe("a Light app's window", () => {
         return { ok: true, why: "" };
       },
       async close() {},
+      async start() {
+        return { started: true, pid: 1, why: "" };
+      },
     };
     const timers = new Map();
     let nextTimer = 0;

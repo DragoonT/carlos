@@ -3,6 +3,7 @@ import { element, html, key } from "@lightstart/light/html";
 import system from "../controllers/system.js";
 import windows from "../controllers/windows.js";
 import apps from "../controllers/apps.js";
+import host from "../controllers/host-api.js";
 import shortcuts from "../controllers/shortcuts.js";
 import { attachBars } from "../attach/bars.js";
 import { attachLaunchMotion } from "../attach/launch-motion.js";
@@ -174,10 +175,14 @@ class WindowsView extends View {
     const area = windows.area.value;
     const box = full || win.maximized ? { x: 0, y: 0, width: area.width, height: area.height } : win;
     const colour = record === null ? "" : record.color.length > 0 ? record.color : "var(--color-surface)";
+    const bars = record !== null && record.kind === "light" ? host.appBars.value[record.id] : undefined;
+    const ground = bars?.end || colour;
+    const top = bars?.top || colour;
+    const light = record !== null && record.kind === "light" ? `;--carlos-app-ground:${ground};--carlos-app-top:${top};--carlos-app-end:${ground}` : "";
     const away = system.mode.value === "desktop" && win.workspace !== windows.workspace.value;
-    const style = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px;z-index:${win.z};${win.minimized || away ? "display:none;" : ""}${record === null ? "" : `--carlos-app-color:${colour};--carlos-app-fg:${textOn(record.color)}`}`;
+    const style = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px;z-index:${win.z};${win.minimized || away ? "display:none;" : ""}${record === null ? "" : `--carlos-app-color:${colour};--carlos-app-fg:${textOn(record.color)}`}${light}`;
     return html`
-      <carlos-window data-app=${win.id} .title=${win.title} .app=${record ?? app ?? win.id} .titleClass=${app?.titleClass ?? ""} ?focused=${focused} ?maximized=${win.maximized} ?fullscreen=${full} ?resizable=${win.resizable !== false}
+      <carlos-window data-app=${win.id} data-kind=${record === null ? "shell" : record.kind} .title=${win.title} .app=${record ?? app ?? win.id} .titleClass=${app?.titleClass ?? ""} ?focused=${focused} ?maximized=${win.maximized} ?fullscreen=${full} ?resizable=${win.resizable !== false}
         style=${style}
         @focus=${() => windows.focus(win.id)}
         @minimize=${() => windows.minimize(win.id)}

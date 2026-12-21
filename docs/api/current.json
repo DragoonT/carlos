@@ -32,6 +32,11 @@
       "level": 9,
       "privileged": false
     },
+    "computer:start": {
+      "kind": "asked",
+      "level": 9,
+      "privileged": false
+    },
     "files:all": {
       "kind": "install",
       "level": 2,
@@ -742,6 +747,16 @@
     },
     "computer.sessions": {
       "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
+    },
+    "computer.start": {
+      "capability": "computer:start",
       "kinds": [
         "shell",
         "site",
@@ -2172,6 +2187,7 @@
     "camera",
     "clipboard-read",
     "computer:sessions",
+    "computer:start",
     "contacts:read",
     "contacts:write",
     "files:all",

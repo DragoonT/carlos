@@ -232,11 +232,14 @@ After that, inside the session, `seal`/`open` are the session's Channels (phone'
   or `{ op: "send", target, text }` → `{ m: seal(JSON { ok: true, delivered, queued, why }) }`, or
   `{ op: "answer", target, id, state?, choice?, answers?, message? }` →
   `{ m: seal(JSON { ok: true, answer: { ok, why } }) }`, where `answers` is the array of
-  `{ question, labels, text }` and the host serializes it to JSON text for the hub.
+  `{ question, labels, text }` and the host serializes it to JSON text for the hub; or
+  `{ op: "start", folder?, prompt?, agent?, resume?, assistant? }` →
+  `{ m: seal(JSON { ok: true, started, pid, why }) }`, forwarding to lightcode's hub
+  `/api/dispatch` (folder an existing directory inside the computer's home unless `assistant`).
   The host forwards snapshot to lightcode's hub `/api/sessions` and `/api/requests` (passing
   each agent's rate-limit `limits` windows through, malformed entries dropped), rows to
-  `/api/session/rows` (live) or its recorded transcript (ended), send to `/api/user` and answer to
-  `/api/answer` on the computer's loopback, never sending the hub token to the phone or accepting
+  `/api/session/rows` (live) or its recorded transcript (ended), send to `/api/user`, answer to
+  `/api/answer` and start to `/api/dispatch` on the computer's loopback, never sending the hub token to the phone or accepting
   one from it; a hub refusal keeps its status and message. `POST /v1/sessions` on loopback with
   the token takes the same bodies and answers the same JSON, unsealed.
   On the phone, the shell's `computer-sessions` controller polls each paired computer's snapshot

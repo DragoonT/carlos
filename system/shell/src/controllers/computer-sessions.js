@@ -452,6 +452,43 @@ class ComputerSessions extends Controller {
   }
 
   /**
+   * Start a new or resumed session, or the assistant, on a computer, then refresh that computer's
+   * snapshot so the new session appears in the list.
+   * @param {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }} request
+   * @returns {Promise<{ started: boolean, pid: number, why: string }>}
+   */
+  async startOn(request) {
+    const { computer, folder, prompt, agent, resume, assistant } = request;
+    await this._sync();
+    const state = this._states.get(computer);
+    if (state === undefined) throw new Error("no paired computer " + computer);
+    if (!state.online) {
+      const name = state.pairing.hostName.length > 0 ? state.pairing.hostName : computer;
+      throw new Error(name + " is out of reach");
+    }
+    if (!this._active) this._active = true;
+    const client = await this._clientFor(state);
+    /** @type {import("@carlos/ai").HostStartRequest} */
+    const input = {};
+    if (assistant === true) input.assistant = true;
+    else if (folder !== undefined) input.folder = folder;
+    if (prompt !== undefined) input.prompt = prompt;
+    if (agent !== undefined) input.agent = agent;
+    if (resume !== undefined) input.resume = resume;
+    let result;
+    try {
+      result = await client.start(input);
+    } catch (error) {
+      try {
+        await this._refreshSnapshotFresh(state);
+      } catch {}
+      throw error;
+    }
+    await this._refreshSnapshotFresh(state);
+    return { started: result.started === true, pid: result.pid, why: result.why };
+  }
+
+  /**
    * Run one action against a reachable computer's client, then refresh its snapshot and the
    * session's rows. A failure refreshes the snapshot so the computer is marked out of reach, then
    * rethrows the action's error.

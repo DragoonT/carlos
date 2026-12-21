@@ -26,10 +26,11 @@
   },
   "adapter": null,
   "uses": [
-    "computer:sessions"
+    "computer:sessions",
+    "computer:start"
   ],
   "api": 9,
-  "version": "0.1.7",
+  "version": "0.1.8",
   "tested": [],
   "system": true
 }

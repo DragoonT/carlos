@@ -94,12 +94,15 @@ magnifier.
 
 The status bar belongs to the app in front, so the screen reads as the app from edge to edge. Its
 colour is **declared, never read from the screen**: a shell app's `--app-top` (its ground by
-default, the background its styles give its root), an installed site's colour (its `theme-color`),
-else the theme's bar colour. Over a shell app the text and icons are the theme's ink; over a site
-they turn dark (#14161c) on a light colour and white on a dark one, by the colour's luminance, so
-the time and the battery stay readable on any site. On Start, the lock screen, quick settings and
-the switcher it stays transparent, in the theme's ink. At the bottom there is nothing to colour:
-the app runs on under the navigation bar, whose scrim is its `--app-end` (its ground by default).
+default, the background its styles give its root), an installed Light app's canvas ground (the
+system's canvas when it follows the theme, its own when not, else its record's colour), an
+installed site's colour (its `theme-color`), else the theme's bar colour. Over a shell app the
+text and icons are the theme's ink; over a site they turn dark (#14161c) on a light colour and
+white on a dark one, by the colour's luminance, so the time and the battery stay readable on any
+site. On Start, the lock screen, quick settings and the switcher it stays transparent, in the
+theme's ink. At the bottom there is nothing to colour: the app runs on under the navigation bar,
+whose scrim is its `--app-end` (its ground by default). A Light app in its frame ends above the
+bar as a site does, but the band under the buttons is its own ground, not black.
 
 ## Scrolling (Compact)
 

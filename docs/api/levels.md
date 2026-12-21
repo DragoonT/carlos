@@ -8,15 +8,15 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 9 — not released yet
 
-Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message and answering an open request, behind the asked `computer:sessions` permission.
+Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message and answering an open request, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.
 
 Added:
 
-- Methods: `computer.answer`, `computer.computers`, `computer.send`, `computer.sessions`, `computer.transcript`.
+- Methods: `computer.answer`, `computer.computers`, `computer.send`, `computer.sessions`, `computer.start`, `computer.transcript`.
 - Events: `computer.sessions`.
 - Mirrored values: none.
 - Models: none.
-- Capabilities: `computer:sessions` (asked).
+- Capabilities: `computer:sessions` (asked), `computer:start` (asked).
 
 ## Level 8 — carlOS 0.6.10
 

@@ -30,6 +30,7 @@ import {
   readChannelFrame,
   readCompose,
   readComputerAnswer,
+  readComputerStart,
   readComputerSessions,
   readComputerSend,
   readComputerTranscript,
@@ -240,6 +241,8 @@ const mediaChanged = (sent, next) => {
 class HostApi extends Controller {
   /** The heights a home keeps clear at the top and the bottom: the status bar's and the navigation bar's, which float over it (carlos-root reads them from the page). @type {Signal<{ top: number, bottom: number }>} */
   insets = signal({ top: 44, bottom: 62 });
+  /** The bars colours Light apps report from their frames (their canvas ground or declared top and end), by app id. @type {Signal<Record<string, { top: string, end: string }>>} */
+  appBars = signal(/** @type {Record<string, { top: string, end: string }>} */ ({}));
   /** The persons and records `people.rows` serves, kept live for the apps that read them. */
   personRows = liveRows(this, personModel, () => ({}));
   recordRows = liveRows(this, recordModel, () => ({}));
@@ -652,6 +655,13 @@ class HostApi extends Controller {
     this._releaseKeepAwake(id);
     if (windows.fullscreen.peek() === windowId(id)) windows.exitFullscreen("app");
     this._sessions.delete(id);
+    if (session.record.kind === "light") {
+      const bars = { ...this.appBars.peek() };
+      if (session.record.id in bars) {
+        delete bars[session.record.id];
+        this.appBars.value = bars;
+      }
+    }
     if (session.events?.computerSessions !== undefined) computerSessions.frameClosed();
     for (const stop of session.stops) try {
       stop.dispose();
@@ -1884,6 +1894,13 @@ class HostApi extends Controller {
         throw new Error(read.error);
       }
       value = await computerSessions.answer(read.value);
+    } else if (method === "computer.start") {
+      const read = readComputerStart(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.startOn(read.value);
     } else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     else if (method === "window.setTitle") {
@@ -1979,6 +1996,27 @@ class HostApi extends Controller {
   }
 
   /**
+   * A Light app frame's report of its own ground and any bars colours it declares. Kept on
+   * `appBars` for the window to put on its frame; other frames' reports are ignored.
+   * @param {HostSession} session
+   * @param {Record<string, unknown>} frame
+   * @returns {boolean} whether the frame was a bars report
+   */
+  _bars(session, frame) {
+    if (frame.kind !== "bars") return false;
+    if (session.record.kind === "light") {
+      const clean = (/** @type {unknown} */ value) => (typeof value === "string" && value.length <= 128 && !/[;{}<>]/.test(value) ? value.trim() : "");
+      const top = clean(frame.top);
+      const end = clean(frame.end);
+      const next = { ...this.appBars.peek() };
+      if (top.length === 0 && end.length === 0) delete next[session.record.id];
+      else next[session.record.id] = { top, end };
+      this.appBars.value = next;
+    }
+    return true;
+  }
+
+  /**
    * Reads one console line; anything but this frame's token-prefixed frame is ignored.
    * @param {string} id
    * @param {string} message
@@ -1988,6 +2026,7 @@ class HostApi extends Controller {
     if (session === undefined) return;
     const frame = readChannelFrame(session.token, message);
     if (frame === null) return;
+    if (this._bars(session, frame)) return;
     session.deliver(frame);
   }
 
@@ -2001,6 +2040,7 @@ class HostApi extends Controller {
     if (session === undefined) return;
     const frame = readRpcFrame(value);
     if (frame === null) return;
+    if (this._bars(session, /** @type {Record<string, unknown>} */ (frame))) return;
     session.deliver(frame);
   }
 

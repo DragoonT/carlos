@@ -274,7 +274,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   only.
 - **Sessions and the paired computers.** An app declaring the asked `computer:sessions`
   permission may call `computer.computers`, `computer.sessions`, `computer.transcript`,
-  `computer.send` and `computer.answer` at API level 9 (`src/lib/host-api.js`, `docs/api/`). Each paired computer is known by a stable id
+  `computer.send` and `computer.answer`, and one declaring the asked `computer:start` permission
+  may call `computer.start` (starting a session or the assistant in a folder inside the
+  computer's home, forwarding to the hub's `/api/dispatch`), at API level 9 (`src/lib/host-api.js`, `docs/api/`). Each paired computer is known by a stable id
   derived from its host key and name, never its address or keys; Settings › AI lists every pairing
   with a Forget button and a Pair another computer row (`controllers/carlos-ai.js`,
   `views/carlos-settings-ai.js`). The shell's `controllers/computer-sessions.js` keeps one sealed
@@ -283,13 +285,14 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   the list, with a single flight per computer and 5/15/30 s backoff on failure) and polls an open
   session's transcript rows (1 s while running or waiting, 3 s while idle, reading ended sessions
   once); a failure keeps the last cached sessions and rows for the out-of-reach view. The
-  `hostSessions.snapshot()`, `rows()`, `send()` and `answer()` calls are sealed `POST /v2/sessions`
+  `hostSessions.snapshot()`, `rows()`, `send()`, `answer()` and `start()` calls are sealed `POST /v2/sessions`
   (`system/ai/host`) forwarded by the AI host to lightcode's hub `/api/sessions`, `/api/requests`,
-  `/api/session/rows`, `/api/user` and `/api/answer` on the computer's loopback, so no hub port or
+  `/api/session/rows`, `/api/user`, `/api/answer` and `/api/dispatch` on the computer's loopback, so no hub port or
   token reaches the phone and the hub fills its own token for user messages and answers. The
   snapshot carries each agent's last reported rate-limit windows (`limits`), cached with each
   computer's sessions and answered by `computer.sessions`. `send`
-  and `answer` refuse an out-of-reach computer with "`<name>` is out of reach", and after an action
+  and `answer` refuse an out-of-reach computer with "`<name>` is out of reach", `start` refreshes
+  the computer's snapshot after starting a session or the assistant, and after an action
   the controller invalidates and refreshes that computer's snapshot and the session's row window. The
   shell caches each computer's sessions, requests and rate-limit windows in IndexedDB (`carlos-ai` database, `tasks`
   store), bounded to the last 200 rows of the last 8 viewed sessions (`lib/carlos-keys.js`), and
@@ -303,8 +306,11 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   "Finished turns" switch is on (`carlos.notifyFinished`); deduplication keys per request id and
   turn persist in a bounded shell storage list (`carlos.computerSessions.notified`), so a
   restart stays quiet. Each notice's Open action and tap call `apps.open("lightcode",
-  "/session/<computer>/<key>")`; the lightcode app's `uses` stays `["computer:sessions"]`
-  because the shell raises these notices on its behalf, not the app.
+  "/session/<computer>/<key>")`; the lightcode app's `uses` stays `["computer:sessions",
+  "computer:start"]` because the shell raises these notices on its behalf, not the app. The app pins
+  the assistant first under each computer, opens a New session sheet or dialog to pick a saved or
+  recent folder, agent and first message, keeps saved folders per computer in its own local storage,
+  and offers a composer to continue an ended session (resuming its agent session).
 - **The page and the controllers.** `carlos-root` is the one view that binds the document: the size
   class and the zoom, the theme (`applyTheme`), the appearance, the body's classes, the long-press
   menu, and the document's events (activity, the power key, visibility, the fields' focus for the
@@ -328,11 +334,15 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   `memoryApps` for each open app's share (a short memory-infra trace maps Chromium's processes to
   their sites, and /proc gives their PSS). On a phone every window
   is the whole screen and the bars
-  follow what the app declares, never what is on the screen (`src/lib/bars.js`): a shell app runs
+  follow what the app declares, never what is on the screen (`src/attach/bars.js`): a shell app runs
   edge to edge, its lists ending with the navigation bar's room (`--layout-navbar-clear`) and its
   command bars above it, the buttons on a scrim of its ground (`--carlos-app-end`), the status bar
   its top (`--carlos-app-top`), both by default its root's background; a site ends above the bar on a black band,
-  its status bar in its colour. Settings › Display's Text size sets the phone's zoom
+  its status bar in its colour. A Light app in a frame reports its ground through the host client
+  (its canvas background: the system canvas when it follows the theme, its own when not, plus any
+  `--carlos-app-top` or `--carlos-app-end` it sets); its window takes those, ends above the bar with
+  its band in that ground rather than black, and its bars and scrim follow it as a shell app's do.
+  Settings › Display's Text size sets the phone's zoom
   (`src/lib/size.js`); every frame is held at zoom 1. On a phone a long press opens no desktop menu
   in the page, and in every controlled frame it selects text carlOS's way, unless Settings ›
   About's developer switch keeps Chromium's menu, with Inspect. A frame's content script
