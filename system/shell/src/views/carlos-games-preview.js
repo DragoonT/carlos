@@ -5,6 +5,7 @@ import { element, html, nothing } from "@lightstart/light/html";
 import apps from "../controllers/apps.js";
 import journal from "../controllers/journal.js";
 import { attachFrame, hasControlledFrame } from "../attach/frame.js";
+import { frameHandle } from "../attach/frame-handle.js";
 
 /** @import { App, Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
@@ -16,6 +17,8 @@ class GamesPreview extends View.props({
   /** @type {string | null} */
   _origin = null;
   _attached = new WeakSet();
+  /** @type {WeakSet<Element>} */
+  _wired = new WeakSet();
 
   connected() {
     this._load();
@@ -26,6 +29,11 @@ class GamesPreview extends View.props({
     this._load();
     const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe"));
     if (frame !== null && this._origin !== null) this._attach(frame);
+    const tab = /** @type {FrameElement | null} */ (this.querySelector("iframe"));
+    if (tab !== null && !this._wired.has(tab)) {
+      this._wired.add(tab);
+      frameHandle(tab).on("load", () => this._attach(tab));
+    }
   }
 
   _load() {
@@ -62,12 +70,8 @@ class GamesPreview extends View.props({
     if (this._origin === null) return html`<div class="games-preview-view"></div>`;
     if (this._origin.length === 0) return nothing;
     if (!hasControlledFrame())
-      return html`<iframe class="games-preview-view" src=${this._address} title=${this.app.name} tabindex="-1"
-        @load=${(/** @type {Event} */ event) => {
-          const frame = /** @type {FrameElement | null} */ (event.currentTarget);
-          if (frame !== null) this._attach(frame);
-        }}></iframe>`;
-    return element("controlledframe", { class: "games-preview-view", partition: "persist:preview-" + this.app.id, style: "display:block;" }, nothing);
+      return html`<iframe class="games-preview-view" src=${this._address} title=${this.app.name} tabindex="-1"></iframe>`;
+    return element("controlledframe", { class: "games-preview-view carlos-frame", partition: "persist:preview-" + this.app.id, style: "display:block;" }, nothing);
   }
 }
 

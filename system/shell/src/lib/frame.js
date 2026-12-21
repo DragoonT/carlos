@@ -5,23 +5,7 @@
  */
 /** @import { AdapterCode } from "../../../backend/contract.ts" */
 
-/**
- * A frame element as the controlled-frame APIs see it.
- * @typedef {Element & {
- *   setZoom?: (zoom: number) => unknown,
- *   reload?: () => void,
- *   addContentScripts?: (scripts: unknown[]) => unknown,
- *   executeScript?: (details: { code: string, allFrames?: boolean }) => unknown,
- *   setUserAgentOverride?: (userAgent: string, metadata?: Record<string, unknown>) => unknown,
- *   getUserAgent?: () => string,
- *   canGoBack?: () => boolean | Promise<boolean>,
- *   canGoForward?: () => boolean | Promise<boolean>,
- *   forward?: () => unknown,
- *   back?: () => unknown,
- *   goBack?: () => unknown,
- *   request?: { createWebRequestInterceptor?: (options: unknown) => { addEventListener: (name: string, fn: (event: unknown) => void) => void } },
- * }} FrameElement
- */
+/** @typedef {import("../attach/frame-handle.js").FrameElement} FrameElement */
 
 export const FRAME_READY = "__carlos_frame_ready__";
 
@@ -129,7 +113,7 @@ export const newWindowRequest = (event) => {
 };
 
 /**
- * An installed app's adapter as the scripts `addContentScripts` takes, matching its entry's origin.
+ * An installed app's adapter as the content scripts a frame takes, matching its entry's origin.
  * @param {string} entry
  * @param {AdapterCode | null} adapter
  * @returns {unknown[]}
@@ -160,18 +144,6 @@ export const adapterScripts = (entry, adapter) => {
 export const unnavigated = (frame) => {
   const src = frame.getAttribute("src");
   return src === null || src.length === 0 || src === "about:blank";
-};
-
-/**
- * Keeps a frame at its own size (zoom 1) inside the shell's zoomed page: Chromium remembers a zoom
- * per site, so a frame once given another keeps it across restarts unless told otherwise.
- * @param {FrameElement} frame
- */
-export const resetZoom = (frame) => {
-  if (typeof frame.setZoom !== "function") return;
-  try {
-    Promise.resolve(frame.setZoom(1)).catch(() => undefined);
-  } catch {}
 };
 
 /**
@@ -264,7 +236,7 @@ export const fieldScript = (token) => `(() => {
 })();`;
 
 /**
- * Whether a frame's `executeScript` answer says a field took what was typed (one answer a frame).
+ * Whether a frame's script answer says a field took what was typed (one answer a frame).
  * @param {unknown} answer
  * @returns {boolean}
  */
@@ -371,7 +343,7 @@ export const accessLine = (token, message) => {
 };
 
 /**
- * The `executeScript` code that answers a frame's access ask with `carlos-access-answer`.
+ * The code that answers a frame's access ask with `carlos-access-answer`.
  * @param {string} id
  * @param {boolean} allowed
  * @returns {string}

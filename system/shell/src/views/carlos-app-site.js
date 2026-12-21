@@ -9,13 +9,14 @@ import journal from "../controllers/journal.js";
 import keyboard from "../controllers/keyboard.js";
 import passwords from "../controllers/passwords.js";
 import { hostOf, opensInFrame } from "../lib/browser.js";
-import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, resetZoom, sentLogin, unnavigated } from "../lib/frame.js";
+import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, sentLogin, unnavigated } from "../lib/frame.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { attachFrame, frameGo, frameTarget, hasControlledFrame, markFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
 import { commitRoute, followRoute, hasAddress, homeWindow, wakeAddress } from "../attach/app-route.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
 import { applyFrameIdentity } from "../attach/identity.js";
+import { frameHandle } from "../attach/frame-handle.js";
 import tools from "../controllers/tools.js";
 import { tagOf } from "../lib/frame-tag.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
@@ -35,6 +36,8 @@ class AppSite extends View {
   _accessed = /** The frames wired to the broker. @type {WeakSet<Element>} */ (new WeakSet());
   /** The token each frame's field script signs its lines with. @type {WeakMap<Element, string>} */
   _fieldTokens = new WeakMap();
+  /** @type {WeakSet<Element>} */
+  _wired = new WeakSet();
 
   connected() {
     const frame = this.closest(".fwin");
@@ -114,7 +117,28 @@ class AppSite extends View {
   _newWindow(event) {
     const { url } = newWindowRequest(event);
     if (url.length > 0) browser.openUrl(url);
-    else this._log("warn", "newwindow without a URL");
+    else this._log("warn", "new window without a URL");
+  }
+
+  /** @param {FrameElement} frame @param {Installed} record */
+  _events(frame, record) {
+    if (this._wired.has(frame)) return;
+    this._wired.add(frame);
+    const handle = frameHandle(frame);
+    if (frame instanceof HTMLIFrameElement) {
+      if (record.kind === "light") handle.on("load", () => this._mountTab(this.record() ?? record));
+      else handle.on("load", () => this._log("info", "loaded " + (this.record() ?? record).entry));
+      return;
+    }
+    // Bound once per element, so each reads the record when it fires, as the template's did.
+    const current = () => this.record() ?? record;
+    const light = () => current().kind === "light";
+    const label = () => (light() ? this._origin ?? "" : current().entry);
+    handle.on("start", () => this._log("info", "loading " + label()));
+    handle.on("load", () => this._loaded("loaded " + label()));
+    handle.on("abort", (event) => this._log("info", "load aborted " + String(event)));
+    handle.on("commit", (event) => commitRoute(this, event, current(), light() ? this._origin : null));
+    handle.on("newWindow", (event) => this._newWindow(event));
   }
 
   /** @param {FrameElement} frame @param {Installed} record @param {string} origin */
@@ -137,14 +161,15 @@ class AppSite extends View {
     if (this._mounted.has(frame)) return;
     this._mounted.add(frame);
     attachFrameBlocking(frame, (host, url, type) => browser.isBlocked(host, url, type, hostOf(record.entry)), (host) => { this._log("info", "blocked " + host); browser.blockRequest("", host); });
+    const handle = frameHandle(frame);
     try {
       const adapter = await apps.adapterOf(record.id);
       this._access(frame, record, originOfUrl(record.entry));
-      if (typeof frame.addContentScripts === "function") {
+      if (handle.canAddScripts()) {
         const scripts = [...adapterScripts(record.entry, adapter), ...fieldScripts(this._fieldToken(frame)), ...accessScripts(this._fieldToken(frame)), ...noMenuScripts(), ...browser.cosmeticScripts()];
-        if (scripts.length > 0) await Promise.resolve(frame.addContentScripts(scripts)).catch((error) => this._log("warn", "could not install the adapter: " + String(error)));
+        if (scripts.length > 0) await Promise.resolve(handle.addScripts(scripts)).catch((error) => this._log("warn", "could not install the adapter: " + String(error)));
       }
-      resetZoom(/** @type {import("../lib/frame.js").FrameElement} */ (frame));
+      handle.resetZoom();
     } catch (error) {
       this._log("warn", "could not read the adapter: " + String(error));
     }
@@ -221,34 +246,23 @@ class AppSite extends View {
       if (this._origin.length === 0) return html`<div class="views"><carlos-app-site-fallback .record=${record} .mode=${"carlos"}></carlos-app-site-fallback></div>`;
       const origin = this._origin;
       if (!hasControlledFrame())
-        return html`<div class="views"><iframe class="view" src=${wakeAddress(origin, windows.list.value.find((entry) => entry.id === windowId(record.id))?.route ?? null)} title=${record.name} @load=${() => this._mountTab(record)}></iframe></div>`;
+        return html`<div class="views"><iframe class="view" src=${wakeAddress(origin, windows.list.value.find((entry) => entry.id === windowId(record.id))?.route ?? null)} title=${record.name}></iframe></div>`;
       return element("controlledframe", {
-        class: "view",
+        class: "view carlos-frame",
         partition: "persist:app-" + record.id,
         style: "display:block;",
-        "@loadstart": () => this._log("info", "loading " + origin),
-        "@loadstop": () => this._loaded("loaded " + origin),
-        "@loadabort": (/** @type {Event} */ event) => this._log("info", "load aborted " + String(event)),
-        "@loadcommit": (/** @type {Event} */ event) => commitRoute(this, event, record, this._origin),
-        "@newwindow": (/** @type {Event} */ event) => this._newWindow(event),
       }, nothing);
     }
     if (hasControlledFrame())
       return element("controlledframe", {
-        class: "view",
+        class: "view carlos-frame",
         partition: "persist:app-" + record.id,
         style: "display:block;",
-        "@loadstart": () => this._log("info", "loading " + record.entry),
-        "@loadstop": () => this._loaded("loaded " + record.entry),
-        "@loadabort": (/** @type {Event} */ event) => this._log("info", "load aborted " + String(event)),
-        "@loadcommit": (/** @type {Event} */ event) => commitRoute(this, event, record, null),
-        "@newwindow": (/** @type {Event} */ event) => this._newWindow(event),
       }, nothing);
     if (opensInFrame(record.entry, FRAMEABLE_HOSTS))
       return element("iframe", {
         class: "view",
         src: record.entry,
-        "@load": () => this._log("info", "loaded " + record.entry),
       }, nothing);
     return html`<div class="views"><carlos-app-site-fallback .record=${record} .mode=${"outside"}></carlos-app-site-fallback></div>`;
   }
@@ -258,15 +272,21 @@ class AppSite extends View {
     if (record === null) return;
     const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe"));
     if (frame === null) {
+      const tab = /** @type {FrameElement | null} */ (this.querySelector("iframe"));
+      if (tab !== null) this._events(tab, record);
       if (this._window !== null) tools.unregister("window", this._window);
       return;
     }
     if (this._window !== null) tools.register("window", this._window, tagOf(frame));
     if (record.kind === "light") {
       const origin = this._origin;
-      if (origin !== null && origin.length > 0) void this._mountLight(frame, record, origin);
+      if (origin !== null && origin.length > 0) {
+        this._events(frame, record);
+        void this._mountLight(frame, record, origin);
+      }
       return;
     }
+    this._events(frame, record);
     void this._mount(frame, record);
   }
 }

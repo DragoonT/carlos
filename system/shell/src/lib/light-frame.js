@@ -3,8 +3,8 @@
  * content script before it navigates, then its origin as `src`. The app's window and the lock
  * screen's host both use this one path.
  */
-import { noMenuScripts } from "../attach/frame.js";
-import { resetZoom } from "./frame.js";
+import { frameSender, noMenuScripts } from "../attach/frame.js";
+import { frameHandle } from "../attach/frame-handle.js";
 import host from "../controllers/host-api.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
@@ -24,14 +24,15 @@ import host from "../controllers/host-api.js";
 export const attachLightFrame = async (frame, record, origin, attached, log, extra = [], resumed = false, preview = false) => {
   if (attached.has(frame)) return;
   attached.add(frame);
-  const session = host.open(record, frame, origin, undefined, resumed, preview);
+  const handle = frameHandle(frame);
+  const session = host.open(record, frame, origin, frameSender(frame), resumed, preview);
   const scripts = [...session.scripts, ...extra, ...noMenuScripts()];
-  if (typeof frame.addContentScripts === "function" && scripts.length > 0)
+  if (handle.canAddScripts() && scripts.length > 0)
     try {
-      await Promise.resolve(frame.addContentScripts(scripts));
+      await Promise.resolve(handle.addScripts(scripts));
     } catch (error) {
       log("warn", "could not install the host API: " + String(error));
     }
   if (frame.isConnected && !frame.hasAttribute("src")) frame.setAttribute("src", origin);
-  resetZoom(frame);
+  handle.resetZoom();
 };

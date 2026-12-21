@@ -6,12 +6,13 @@
  * are in lib/frame.js.
  */
 import host from "../controllers/host-api.js";
-import { MESSAGE_EVENT, REQUEST_EVENT } from "../lib/host-api.js";
+import { MESSAGE_EVENT, REQUEST_EVENT, messageCode } from "../lib/host-api.js";
 import { CLIENT_CODE } from "../lib/host-scripts.js";
 import { addressOf } from "../lib/installed.js";
 import { attachLightFrame } from "../lib/light-frame.js";
 import { typeCode } from "./type.js";
 import { TAG_CODE, tagOf } from "../lib/frame-tag.js";
+import { frameHandle } from "./frame-handle.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
@@ -43,6 +44,22 @@ export const noMenuScripts = () =>
     : [];
 
 
+
+/**
+ * A controlled frame's host-channel sender: code run in its main document, answering nothing.
+ * @param {FrameElement} frame
+ * @returns {(message: unknown) => void}
+ */
+export const frameSender = (frame) => {
+  const handle = frameHandle(frame);
+  return (message) => {
+    if (!handle.canRun()) return;
+    try {
+      Promise.resolve(handle.run(messageCode(message))).catch(() => {});
+    } catch {}
+  };
+};
+
 /** @type {WeakSet<Element>} */
 const marked = new WeakSet();
 
@@ -52,10 +69,10 @@ const marked = new WeakSet();
  * @returns {void}
  */
 export const markFrame = (frame) => {
-  const run = frame.executeScript;
-  if (typeof run !== "function") return;
+  const handle = frameHandle(frame);
+  if (!handle.canRun()) return;
   try {
-    Promise.resolve(run.call(frame, { code: TAG_CODE(tagOf(frame)) })).catch(() => undefined);
+    Promise.resolve(handle.run(TAG_CODE(tagOf(frame)))).catch(() => undefined);
   } catch {}
 };
 
@@ -63,7 +80,7 @@ export const markFrame = (frame) => {
 const markOnLoad = (frame) => {
   if (marked.has(frame)) return;
   marked.add(frame);
-  frame.addEventListener("loadstop", () => markFrame(frame));
+  frameHandle(frame).on("load", () => markFrame(frame));
 };
 
 /**
@@ -101,8 +118,9 @@ export const frameRoute = (frame, origin, route, last) => {
  */
 export const attachFrame = async (frame, record, options) => {
   const log = options.log ?? (() => undefined);
+  const handle = frameHandle(frame);
   markOnLoad(frame);
-  if (typeof frame.executeScript === "function") {
+  if (handle.canRun()) {
     await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, options.extra ?? [], options.resumed ?? false, options.preview ?? false);
     return;
   }
@@ -110,14 +128,13 @@ export const attachFrame = async (frame, record, options) => {
   if (!options.attached.has(frame)) {
     options.attached.add(frame);
     host.open(record, frame, "", (message) => {
-      const win = /** @type {HTMLIFrameElement} */ (frame).contentWindow;
+      const win = handle.window();
       if (win === null) return;
       win.dispatchEvent(new CustomEvent(MESSAGE_EVENT, { detail: JSON.stringify(message) }));
     }, false, options.preview ?? false);
   }
-  const tab = /** @type {HTMLIFrameElement} */ (frame);
-  const doc = tab.contentDocument;
-  const win = tab.contentWindow;
+  const doc = handle.document();
+  const win = handle.window();
   if (doc === null || win === null || tabs.has(doc)) return;
   tabs.add(doc);
   win.addEventListener(REQUEST_EVENT, (event) => {
@@ -145,8 +162,8 @@ export const attachFrame = async (frame, record, options) => {
  * @returns {Promise<unknown>}
  */
 export const runInFrames = async (frame, code) => {
-  const run = frame.executeScript;
-  return typeof run === "function" ? run.call(frame, { code, allFrames: true }) : false;
+  const handle = frameHandle(frame);
+  return handle.canRun() ? handle.run(code, { allFrames: true }) : false;
 };
 
 /**
@@ -158,22 +175,10 @@ export const runInFrames = async (frame, code) => {
  * @returns {Promise<boolean>}
  */
 export const frameGo = async (frame, direction) => {
-  const can = direction === "back" ? frame.canGoBack : frame.canGoForward;
-  let able = false;
-  try {
-    able = typeof can === "function" ? (await can.call(frame)) === true : false;
-  } catch {
-    able = false;
-  }
+  const handle = frameHandle(frame);
+  const able = direction === "back" ? await handle.canGoBack() : await handle.canGoForward();
   if (!able) return false;
-  const go = direction === "back" ? frame.back ?? frame.goBack : frame.forward;
-  if (typeof go !== "function") return false;
-  try {
-    await go.call(frame);
-  } catch {
-    return false;
-  }
-  return true;
+  return direction === "back" ? handle.back() : handle.forward();
 };
 
 /**
@@ -195,14 +200,13 @@ export const frameTarget = (frame) => ({ focus: () => frame.focus(), type: (op) 
  * @returns {boolean}
  */
 export const confineToOrigin = (frame, origin, refused) => {
-  const request = frame.request;
-  if (request === undefined || typeof request.createWebRequestInterceptor !== "function") return false;
+  const handle = frameHandle(frame);
+  if (!handle.canIntercept()) return false;
   const own = origin.endsWith("/") ? origin : origin + "/";
   /** @type {Set<string>} */
   const told = new Set();
   try {
-    const interceptor = request.createWebRequestInterceptor({ urlPatterns: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"], blocking: true });
-    interceptor.addEventListener("beforerequest", (event) => {
+    handle.intercept({ urlPatterns: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"], blocking: true }, (event) => {
       const ev = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (event));
       const value = ev.request;
       if (typeof value !== "object" || value === null) return;

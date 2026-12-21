@@ -10,26 +10,16 @@ import { accessScripts, fieldScripts, linkScript } from "../lib/frame.js";
 import { pullScripts } from "../lib/pull-script.js";
 import { hostOf } from "../lib/browser.js";
 import { applyFrameIdentity } from "../attach/identity.js";
+import { frameHandle } from "../attach/frame-handle.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
 /** @import { Installed } from "../../../backend/contract.ts" */
-
-/**
- * A frame element as the browser's APIs see it.
- * @typedef {Element & {
- *   setZoom?: (zoom: number) => unknown,
- *   reload?: () => void,
- *   addContentScripts?: (scripts: unknown[]) => unknown,
- *   executeScript?: (details: { code: string, allFrames?: boolean }) => unknown,
- *   setUserAgentOverride?: (userAgent: string, metadata?: Record<string, unknown>) => unknown,
- *   request?: { createWebRequestInterceptor?: (options: unknown) => { addEventListener: (name: string, fn: (event: unknown) => void) => void } },
- * }} FrameElement
- */
+/** @import { FrameElement } from "../lib/frame.js" */
 
 /**
  * A frame event the host performs.
  * @typedef {{
- *   type: "loadstart" | "load" | "loadabort" | "error" | "console" | "newwindow" | "permission" | "blocked" | "log",
+ *   type: "start" | "load" | "abort" | "error" | "console" | "newWindow" | "permission" | "blocked" | "log",
  *   id: string,
  *   event?: Event,
  *   host?: string,
@@ -102,7 +92,8 @@ export const hrefOf = (target) => {
   const src = Reflect.get(target, "src");
   if (typeof src === "string") href = src;
   try {
-    const location = target instanceof HTMLIFrameElement ? target.contentWindow?.location?.href : undefined;
+    const win = frameHandle(/** @type {FrameElement} */ (/** @type {unknown} */ (target))).window();
+    const location = win?.location?.href;
     if (typeof location === "string" && location !== "about:blank") href = location;
   } catch {}
   return href;
@@ -119,6 +110,8 @@ class BrowserFrame extends View.props({
   _installed = null;
   /** @type {WeakSet<Element>} */
   _accessed = new WeakSet();
+  /** @type {WeakSet<Element>} */
+  _wired = new WeakSet();
   /** The tab URL last given to the frame's src, so a load's own URL update does not navigate again. */
   _lastNav = "";
   _syncSeq = 0;
@@ -128,9 +121,31 @@ class BrowserFrame extends View.props({
     if (tab === null) return;
     const frame = /** @type {FrameElement | null} */ (this.$("controlledframe"));
     if (frame !== null) {
+      this._events(tab, frame);
       this._install(tab, frame);
       void this._sync(tab, frame);
+      return;
     }
+    const tabFrame = /** @type {FrameElement | null} */ (this.$("iframe"));
+    if (tabFrame !== null) this._events(tab, tabFrame);
+  }
+
+  /** @param {BrowserTab} tab @param {FrameElement} frame */
+  _events(tab, frame) {
+    if (this._wired.has(frame)) return;
+    this._wired.add(frame);
+    const handle = frameHandle(frame);
+    /** @param {FrameEvent["type"]} type @returns {(event: Event) => void} */
+    // Bound once per element, so each reads the tab when it fires, as the template's did.
+    const emit = (type) => (event) => this.$emit("carlos-browser-frame", { type, id: (this.tab ?? tab).id, event });
+    handle.on("start", emit("start"));
+    handle.on("load", emit("load"));
+    if (frame instanceof HTMLIFrameElement) {
+      handle.on("error", emit("error"));
+      return;
+    }
+    handle.on("abort", emit("abort"));
+    handle.on("newWindow", emit("newWindow"));
   }
 
   /**
@@ -182,11 +197,9 @@ class BrowserFrame extends View.props({
 
   /** @param {BrowserTab} tab @param {FrameElement} frame */
   _intercept(tab, frame) {
-    const request = frame.request;
-    if (request === undefined || typeof request.createWebRequestInterceptor !== "function") return;
+    const handle = frameHandle(frame);
     try {
-      const interceptor = request.createWebRequestInterceptor({ urlPatterns: ["http://*/*", "https://*/*"], blocking: true });
-      interceptor.addEventListener("beforerequest", (event) => {
+      handle.intercept({ urlPatterns: ["http://*/*", "https://*/*"], blocking: true }, (event) => {
         const ev = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (event));
         const value = ev.request;
         if (typeof value !== "object" || value === null) return;
@@ -206,9 +219,10 @@ class BrowserFrame extends View.props({
 
   /** @param {BrowserTab} tab @param {FrameElement} frame */
   _contentScripts(tab, frame) {
-    if (typeof frame.addContentScripts !== "function") return;
+    const handle = frameHandle(frame);
+    if (!handle.canAddScripts()) return;
     try {
-      const added = frame.addContentScripts([{
+      const added = handle.addScripts([{
         name: "carlos-shortcuts",
         js: { code: shortcutScript(tab.token) },
         urlPatterns: ["http://*/*", "https://*/*"],
@@ -237,23 +251,16 @@ class BrowserFrame extends View.props({
     const src = !tab.attached && tab.url.length > 0 ? { src: tab.url } : {};
     if (hasControlledFrame())
       return element("controlledframe", {
-        class: "view",
+        class: "view carlos-frame",
         "data-tab": tab.id,
         partition: tab.partition,
         style,
-        "@loadstart": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadstart", id: tab.id, event }),
-        "@loadstop": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "load", id: tab.id, event }),
-        "@loadabort": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadabort", id: tab.id, event }),
-        "@newwindow": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "newwindow", id: tab.id, event }),
       }, nothing);
     return element("iframe", {
       class: "view",
       "data-tab": tab.id,
       style,
       ...src,
-      "@load": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "load", id: tab.id, event }),
-      "@loadstart": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "loadstart", id: tab.id, event }),
-      "@error": (/** @type {Event} */ event) => this.$emit("carlos-browser-frame", { type: "error", id: tab.id, event }),
     }, nothing);
   }
 }

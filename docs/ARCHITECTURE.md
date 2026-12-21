@@ -380,8 +380,11 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   (Solid, Glass, Tinted, Dark glass, Themed: the theme's ink on its ground).
 - **The tiles** are data (`src/lib/home.js`): tiles by kind and size, with places the apps pinned to
   Start fill in order.
-- **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): web
-  permissions through the broker (below), new windows opened in the Browser, trackers blocked in
+- **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): the page
+  reaches the element only through its handle (`src/attach/frame-handle.js`: scripts, the request
+  interceptor, history, zoom and the frame's events in carlOS's names, the `<iframe>` of a tab
+  beside it; `test/frame-boundary.test.js` holds every other file to it, [docs/engine.md](engine.md));
+  web permissions through the broker (below), new windows opened in the Browser, trackers blocked in
   installed sites as in Browser tabs (`src/attach/frame-blocking.js`, the same list and switch;
   the hosts list and the filter list of `src/lib/filters.js`: network rules in the request
   interceptor, cosmetic CSS as content scripts, and scriptlets installed in the frame's main world

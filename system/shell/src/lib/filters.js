@@ -274,7 +274,7 @@ export const cosmeticSelectors = (filters, host) => {
 };
 
 /**
- * Content scripts (`addContentScripts`) for the cosmetic rules, grouped by the domains they match.
+ * Content scripts for the cosmetic rules, grouped by the domains they match.
  * Each script's CSS hides its selectors; unknown selectors are skipped while parsing.
  * @param {Filters} filters
  * @returns {unknown[]}

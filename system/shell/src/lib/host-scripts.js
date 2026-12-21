@@ -134,7 +134,7 @@ export const contentScript = (token, layers = []) => {
 };
 
 /**
- * The scripts `addContentScripts` takes for a Light app's frame, on its origin, with the layers for
+ * The content scripts a Light app's frame takes, on its origin, with the layers for
  * the uses the app declared.
  * @param {string} origin
  * @param {string} token
