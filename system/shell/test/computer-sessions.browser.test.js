@@ -49,6 +49,7 @@ const summary = (patch) => ({
   updatedMs: 20,
   endedMs: 0,
   ended: false,
+  approval: "ask",
   ...patch,
 });
 
@@ -171,6 +172,9 @@ describe("the paired computers' sessions controller", () => {
           return { delivered: true, queued: false, why: "" };
         },
         async answer() {
+          return { ok: true, why: "" };
+        },
+        async approval() {
           return { ok: true, why: "" };
         },
         async start() {
@@ -335,6 +339,11 @@ describe("the paired computers' sessions controller", () => {
         if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
         return { ok: false, why: "no open request r1" };
       },
+      async approval(target, mode) {
+        calls.push({ method: "approval", args: [target, mode] });
+        if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
+        return mode === "full" ? { ok: true, why: "" } : { ok: false, why: "refused " + mode };
+      },
       async start(input) {
         calls.push({ method: "start", args: [input] });
         if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
@@ -403,6 +412,14 @@ describe("the paired computers' sessions controller", () => {
         args: ["claude-live", { id: "r2", answers: [{ question: "Which?", labels: ["A"], text: "more" }], message: "go" }],
       });
       assert.equal(withAnswers.ok, false);
+
+      const beforeApproval = snapshotCount;
+      const approved = await computerSessions.approval({ computer: "c1", target: "claude-live", mode: "full" });
+      assert.deepEqual(calls.at(-1), { method: "approval", args: ["claude-live", "full"] });
+      assert.deepEqual(approved, { ok: true, why: "" });
+      assert.ok(snapshotCount > beforeApproval, "the snapshot is refreshed right after an approval change");
+      const refusedMode = await computerSessions.approval({ computer: "c1", target: "claude-live", mode: "plan" });
+      assert.deepEqual(refusedMode, { ok: false, why: "refused plan" });
 
       const beforeStart = snapshotCount;
       const started = await computerSessions.startOn({
@@ -477,6 +494,9 @@ describe("the paired computers' sessions controller", () => {
       async answer() {
         throw new Error("The AI host could not be reached: Failed to fetch");
       },
+      async approval() {
+        throw new Error("The AI host could not be reached: Failed to fetch");
+      },
       async start() {
         return { started: true, pid: 1, why: "" };
       },
@@ -549,6 +569,9 @@ describe("the paired computers' sessions controller", () => {
         return { delivered: true, queued: false, why: "" };
       },
       async answer() {
+        return { ok: true, why: "" };
+      },
+      async approval() {
         return { ok: true, why: "" };
       },
       async start() {

@@ -245,6 +245,7 @@ test("a computer's sessions cache is kept by id, touched, and its rows are bound
     updatedMs: 0,
     endedMs: 0,
     ended: false,
+    approval: "ask",
   };
   const limits = [{ agent: "claude", fiveHour: { usedPercent: 44, resetsAt: 1797868800 }, sevenDay: { usedPercent: 24, resetsAt: 1798228800 }, updatedMs: 5 }];
   const value = { pairingId: "c1", sessions: [summary], requests: [], limits, lastSeenMs: 100, syncedAt: 100 };

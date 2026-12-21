@@ -61,6 +61,7 @@ const session = (patch) => ({
   updatedMs: 0,
   endedMs: 0,
   ended: false,
+  approval: "ask",
   ...patch,
 });
 

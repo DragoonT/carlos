@@ -452,6 +452,20 @@ class ComputerSessions extends Controller {
   }
 
   /**
+   * Change a session's approval mode on a computer, then refresh that computer's snapshot and the
+   * session's rows. A computer that is out of reach refuses with its name and "is out of reach".
+   * @param {{ computer: string, target: string, mode: string }} request
+   * @returns {Promise<{ ok: boolean, why: string }>}
+   */
+  async approval(request) {
+    const { computer, target, mode } = request;
+    return this._act(computer, target, async (client) => {
+      const answer = await client.approval(target, mode);
+      return { ok: answer.ok === true, why: answer.why };
+    });
+  }
+
+  /**
    * Start a new or resumed session, or the assistant, on a computer, then refresh that computer's
    * snapshot so the new session appears in the list.
    * @param {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }} request

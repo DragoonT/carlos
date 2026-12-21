@@ -12,7 +12,7 @@ Your paired computers' agent sessions: the computers, their sessions, a live ses
 
 Added:
 
-- Methods: `computer.answer`, `computer.computers`, `computer.send`, `computer.sessions`, `computer.start`, `computer.transcript`.
+- Methods: `computer.answer`, `computer.approval`, `computer.computers`, `computer.send`, `computer.sessions`, `computer.start`, `computer.transcript`.
 - Events: `computer.sessions`.
 - Mirrored values: none.
 - Models: none.

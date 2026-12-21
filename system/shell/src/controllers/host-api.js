@@ -30,6 +30,7 @@ import {
   readChannelFrame,
   readCompose,
   readComputerAnswer,
+  readComputerApproval,
   readComputerStart,
   readComputerSessions,
   readComputerSend,
@@ -1894,6 +1895,13 @@ class HostApi extends Controller {
         throw new Error(read.error);
       }
       value = await computerSessions.answer(read.value);
+    } else if (method === "computer.approval") {
+      const read = readComputerApproval(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.approval(read.value);
     } else if (method === "computer.start") {
       const read = readComputerStart(args);
       if ("error" in read) {

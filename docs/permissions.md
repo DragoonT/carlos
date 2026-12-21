@@ -114,7 +114,7 @@ ways it can be asked for.
 | `system:network` | host API `system.network` | install | no |
 | `files:pictures`, `files:downloads`, `files:videos`, `files:music` | host API, a folder and everything under it | asked | no |
 | `contacts:read`, `contacts:write` | host API, later | asked | no |
-| `computer:sessions` | host API `computer.computers`, `computer.sessions`, `computer.transcript`, `computer.send` and `computer.answer`: the paired computers' agent sessions, their transcript rows, sending messages and answering requests | asked | no |
+| `computer:sessions` | host API `computer.computers`, `computer.sessions`, `computer.transcript`, `computer.send`, `computer.answer` and `computer.approval`: the paired computers' agent sessions, their transcript rows, sending messages, answering requests and changing a session's approval mode | asked | no |
 | `computer:start` | host API `computer.start`: starting agent sessions or the assistant on your paired computers | asked | no |
 
 The shell may raise notices about those sessions on a lightcode app's behalf under

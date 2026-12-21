@@ -789,8 +789,9 @@ describe("a Light app's window", () => {
       updatedMs: 2,
       endedMs: 0,
       ended: false,
+      approval: "ask",
     };
-    /** @type {Array<{ method: string, target: string, text?: string, request?: unknown }>} */
+    /** @type {Array<{ method: string, target: string, text?: string, request?: unknown, mode?: string }>} */
     const actionCalls = [];
     let snapshotCount = 0;
     let rowsCount = 0;
@@ -816,6 +817,10 @@ describe("a Light app's window", () => {
       },
       async answer(target, request) {
         actionCalls.push({ method: "answer", target, request });
+        return { ok: true, why: "" };
+      },
+      async approval(target, mode) {
+        actionCalls.push({ method: "approval", target, mode });
         return { ok: true, why: "" };
       },
       async close() {},

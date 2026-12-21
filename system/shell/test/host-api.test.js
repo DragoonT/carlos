@@ -86,6 +86,7 @@ import {
   readLibraryTranscript,
   readContribute,
   readComputerAnswer,
+  readComputerApproval,
   readComputerSessions,
   readComputerSend,
   readComputerTranscript,
@@ -309,7 +310,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("library.transcript"), "library:read");
     for (const method of ["library.transcribe", "library.transcribeState"]) assert.equal(capabilityOf(method), "library:write", method);
     for (const method of ["tasks.contribute", "tasks.contributed"]) assert.equal(capabilityOf(method), "tasks:contribute", method);
-    for (const method of ["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer"])
+    for (const method of ["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval"])
       assert.equal(capabilityOf(method), "computer:sessions", method);
     assert.equal(capabilityOf("computer.start"), "computer:start");
     assert.equal(capabilityOf("window.fullscreen"), null);
@@ -427,7 +428,7 @@ describe("the host API's methods and capabilities", () => {
     ]);
     const level6 = new Set(["media.pick", "media.transcode", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
     const level8 = new Set(["window.fullscreen", "window.keepAwake"]);
-    const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.start"]);
+    const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval", "computer.start"]);
     assert.equal(API_LEVEL, 9);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
@@ -1154,6 +1155,18 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("computer.answer", [{ computer: "c1", target: "t", id: "r1", answers: [{ question: "q", labels: Array.from({ length: MAX_SESSION_LABELS + 1 }, () => "a") }] }]), "computer.answer's answer labels are at most " + String(MAX_SESSION_LABELS) + " strings");
     assert.equal(argumentError("computer.answer", [{ computer: "c1", target: "t", id: "r1", answers: [{ question: "q", labels: ["x".repeat(MAX_SESSION_ID + 1)] }] }]), "computer.answer's answer labels are strings of at most " + String(MAX_SESSION_ID) + " characters");
     assert.equal(argumentError("computer.answer", [{ computer: "c1", target: "t", id: "r1", answers: [{ question: "q", text: "x".repeat(MAX_SESSION_TEXT + 1) }] }]), "computer.answer's answer text is text of at most " + String(MAX_SESSION_TEXT) + " characters");
+    assert.equal(argumentError("computer.approval", [{ computer: "c1", target: "t", mode: "full" }]), null);
+    assert.equal(argumentError("computer.approval", [{ computer: "c1", target: "t", mode: "ask" }]), null);
+    assert.equal(argumentError("computer.approval", [{ computer: "c1", target: "t", mode: "auto" }]), null);
+    assert.equal(argumentError("computer.approval", [{ computer: "c1", target: "t", mode: "plan" }]), null);
+    assert.equal(argumentError("computer.approval", []), "computer.approval takes one object");
+    assert.equal(argumentError("computer.approval", [{ target: "t", mode: "full" }]), "computer.approval's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters");
+    assert.equal(argumentError("computer.approval", [{ computer: "c1", mode: "full" }]), "computer.approval's target is 1 to " + String(MAX_SESSION_TARGET) + " characters");
+    assert.equal(argumentError("computer.approval", [{ computer: "c1", target: "x".repeat(MAX_SESSION_TARGET + 1), mode: "full" }]), "computer.approval's target is 1 to " + String(MAX_SESSION_TARGET) + " characters");
+    assert.equal(argumentError("computer.approval", [{ computer: "c1", target: "t", mode: "always" }]), "computer.approval's mode is ask, auto, plan or full");
+    assert.equal(argumentError("computer.approval", [{ computer: "c1", target: "t" }]), "computer.approval's mode is ask, auto, plan or full");
+    assert.equal(argumentError("computer.approval", [{ computer: "c1", target: "t", mode: 5 }]), "computer.approval's mode is ask, auto, plan or full");
+    assert.deepEqual(readComputerApproval([{ computer: "c1", target: "claude-live", mode: "full", extra: "dropped" }]), { value: { computer: "c1", target: "claude-live", mode: "full" } });
     assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "/home/me/app" }]), null);
     assert.equal(argumentError("computer.start", [{ computer: "c1", assistant: true }]), null);
     assert.equal(argumentError("computer.start", [{ computer: "c1", assistant: true, prompt: "hi" }]), null);

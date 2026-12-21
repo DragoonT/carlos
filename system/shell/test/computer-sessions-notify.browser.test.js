@@ -53,6 +53,7 @@ const summary = (patch) => ({
   updatedMs: 2,
   endedMs: 0,
   ended: false,
+  approval: "ask",
   ...patch,
 });
 
@@ -176,6 +177,9 @@ describe("background sessions polling and shell notices", () => {
       async answer() {
         return { ok: true, why: "" };
       },
+      async approval() {
+        return { ok: true, why: "" };
+      },
       async close() {},
       async start() {
         return { started: true, pid: 1, why: "" };
@@ -264,6 +268,9 @@ describe("background sessions polling and shell notices", () => {
         return { delivered: true, queued: false, why: "" };
       },
       async answer() {
+        return { ok: true, why: "" };
+      },
+      async approval() {
         return { ok: true, why: "" };
       },
       async close() {},
@@ -363,6 +370,9 @@ describe("background sessions polling and shell notices", () => {
         return { delivered: true, queued: false, why: "" };
       },
       async answer() {
+        return { ok: true, why: "" };
+      },
+      async approval() {
         return { ok: true, why: "" };
       },
       async close() {},
