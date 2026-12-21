@@ -76,7 +76,7 @@ tag `nixos-final`.
   storage) lives under that origin: the backend records it in `shell-origin` in the state folder
   once the page connects, reuses it at every start, retries it when a start fails, and installs a
   fresh copy only when the profile holds no origin or every retry failed, leaving the old origin
-  and its data in place (`openIwa`, `system/backend/src/app.ts`). The profile restores the last
+  and its data in place (`openIwa`, `system/backend/engine/chromium/engine.ts`). The profile restores the last
   session (`session.restore_on_startup`), so cookies without an expiry outlive a restart; with
   `--no-startup-window` no old window or tab is reopened.
 - **Init**: OpenRC on Alpine, systemd on postmarketOS. The session finds which (systemd's user

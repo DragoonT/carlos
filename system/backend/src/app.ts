@@ -1,26 +1,20 @@
 /**
- * @file ChromiumApp: light's desktop bridge on top of a Chromium driven over the DevTools
- * protocol. It serves the page over loopback with light's asset server, starts Chromium through
- * chromium-launch with --remote-debugging-pipe, attaches to the page target, installs light's
- * init script and a call shim at document start, and then carries `$ready`, `$log`, `$emit` and
- * the registered methods between the page and the backend. The public surface mirrors
- * `DesktopApp` where it applies.
+ * @file ChromiumApp: light's desktop bridge on the engine. It serves the page over loopback with
+ * light's asset server, asks the engine to launch Chromium and open the shell, and then keeps
+ * carlOS's policy over the page and its frames: the rpc table, the services, the frame's
+ * identity and permissions, and the bridge's `$ready`, `$log`, `$emit` and registered methods.
+ * The public surface mirrors `DesktopApp` where it applies.
  */
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { hostname, release, uptime } from "node:os";
 import { dirname, extname, join } from "node:path";
 import type { ChildProcess } from "node:child_process";
-import { initScript } from "../light/packages/light/native/desktop/init.js";
 import { createAssetServer, type AssetServer } from "../light/packages/light/native/desktop/server.js";
-import { Cdp } from "../engine/chromium/cdp.ts";
-import { mergeFeatures } from "../engine/chromium/features.ts";
+import type { Cdp } from "../engine/chromium/cdp.ts";
 import { ChromiumEngine } from "../engine/chromium/engine.ts";
-import { ChromiumFrames } from "../engine/chromium/frames.ts";
-import type { Frame } from "../engine/engine.ts";
+import type { ChromiumFrames } from "../engine/chromium/frames.ts";
+import type { DownloadPolicy, Frame, ShellPage, ShellStart } from "../engine/engine.ts";
 import { fallbackMetadata, mobileIdentity } from "../engine/chromium/hints.ts";
-import { launchChromium } from "../engine/chromium/launch.ts";
-import { forgetOrigin, installedOrigins, useSystemFrame } from "../engine/chromium/profile.ts";
-import { canonicalShellOrigin, chooseShellOrigin, readShellOrigin, writeShellOrigin } from "../engine/chromium/shell-origin.ts";
 import { createIwaServer, type IwaServer } from "./iwa.ts";
 import type { Camera } from "./camera.ts";
 import type { Music } from "./music.ts";
@@ -29,7 +23,7 @@ import { formMode, readForm } from "../host/form.ts";
 import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts";
 import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
 import { Location } from "./location.ts";
-import { BridgePort, portShim } from "./port.ts";
+import { BridgePort } from "./port.ts";
 import { WebMcp } from "./webmcp.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 import type { FrameIdentities, FrameIdentity, GpuInfo, LocationSourceChoice, LocationStatus, PageScript, SystemInfo } from "../contract.ts";
@@ -90,46 +84,6 @@ const pause = (ms: number): Promise<void> =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-
-/** The main frame's id inside a Page.getFrameTree reply, or null. */
-const frameTreeId = (result: Record<string, unknown>): string | null => {
-  const tree = result["frameTree"];
-  if (typeof tree !== "object" || tree === null || Array.isArray(tree)) return null;
-  const frame = (tree as Record<string, unknown>)["frame"];
-  if (typeof frame !== "object" || frame === null || Array.isArray(frame)) return null;
-  const id = (frame as Record<string, unknown>)["id"];
-  return typeof id === "string" ? id : null;
-};
-
-/** `isolated-app://<id>/` to `isolated-app://<id>`; anything else unchanged. */
-const appOrigin = (url: string): string => {
-  const prefix = "isolated-app://";
-  if (!url.startsWith(prefix)) return url;
-  const rest = url.slice(prefix.length);
-  const slash = rest.indexOf("/");
-  const host = slash >= 0 ? rest.slice(0, slash) : rest;
-  return prefix + host;
-};
-
-/** The call side the page sees at document start; replies come back as `__desktopReply`. */
-export const callShim = `(() => {
-  if (typeof window.__desktop === "function") return;
-  const send = window.__desktopSend;
-  if (typeof send !== "function") return;
-  const pending = new Map();
-  let next = 0;
-  window.__desktop = (method, args) => new Promise((resolve) => {
-    const id = ++next;
-    pending.set(id, resolve);
-    send(JSON.stringify([id, method, args]));
-  });
-  window.__desktopReply = (id, reply) => {
-    const resolve = pending.get(id);
-    if (!resolve) return;
-    pending.delete(id);
-    resolve(reply);
-  };
-})();`;
 
 /** The file name in a Content-Disposition header, if it names one, still unsanitized. */
 const dispositionName = (value: string): string => {
@@ -273,20 +227,6 @@ export interface ChromiumAppOptions {
 /** What the backend prints in a controlled frame once it has given the frame its identity. */
 export const FRAME_READY = "__carlos_frame_ready__";
 
-/** The longest a DevTools call on the startup path may take before it counts as failed. */
-const STARTUP_CALL_TIMEOUT = 10000;
-
-/** The longest the shell page may take to connect after its target was attached: generous, as a
- * phone's first boot compiles the page for a fresh profile and a slow VM is slower still. */
-const STARTUP_READY_TIMEOUT = 60000;
-
-/** The number of Chromium launches a startup gets before it gives up. */
-const STARTUP_ATTEMPTS = 3;
-
-/** A DevTools call on the startup path: one that never answers fails instead of hanging. */
-const startupSend = (cdp: Cdp, method: string, params?: Record<string, unknown>, sessionId?: string): Promise<Record<string, unknown>> =>
-  cdp.send(method, params, sessionId, STARTUP_CALL_TIMEOUT);
-
 export class ChromiumApp {
   webDir: string;
   lightDir: string;
@@ -304,11 +244,6 @@ export class ChromiumApp {
   iwaServer: IwaServer | null;
   /** Whether sites get a phone's mobile Chrome identity. */
   mobile: boolean;
-  /** The browser's own user agent and the shell page's client hints, without the ControlledFrame brand. */
-  userAgent: string;
-  userAgentMetadata: Record<string, unknown> | null;
-  /** The shell page's client hints, once read; a frame attached meanwhile waits on it. */
-  hints: Promise<void> | null;
   routes: Map<string, Route>;
   listeners: Listener[];
   onConnect: (() => void) | null;
@@ -324,16 +259,10 @@ export class ChromiumApp {
   server: AssetServer | null;
   /** The engine's mechanism behind carlOS's policy. */
   engine: ChromiumEngine;
-  child: ChildProcess | null;
-  sessionId: string | null;
-  /** The asset server's origin: the only one whose page may call the backend. */
-  origin: string;
+  /** The shell's page in the engine: its origin, channel and identity source. */
+  page: ShellPage;
   /** The shell's loopback server (the present web directory), where the Camera page lives. */
   serverOrigin: string;
-  /** The page's main frame; its id is the target's. */
-  mainFrameId: string | null;
-  /** The JavaScript contexts allowed to call: the main frame's default one, at `origin`. */
-  trusted: Set<number>;
   /** The frame permissions the page set, by origin and name; kept for contexts yet to come. */
   framePermissions: Map<string, FramePermission>;
   /** The fallback identity was announced once. */
@@ -363,6 +292,7 @@ export class ChromiumApp {
 
   constructor(options: ChromiumAppOptions) {
     this.engine = new ChromiumEngine();
+    this.page = this.engine;
     this.webDir = options.web ?? argValue("--web") ?? join(dirname(process.execPath), "web");
     this.lightDir = options.light ?? argValue("--light") ?? join(dirname(process.execPath), "..", "light", "packages", "light");
     this.launcher = options.launcher;
@@ -384,9 +314,6 @@ export class ChromiumApp {
       }
     })) === "phone");
     this.iwaServer = null;
-    this.userAgent = "";
-    this.userAgentMetadata = null;
-    this.hints = null;
     this.routes = new Map();
     this.listeners = [];
     this.onConnect = null;
@@ -399,12 +326,7 @@ export class ChromiumApp {
     this.ready = false;
     this.notified = false;
     this.server = null;
-    this.child = null;
-    this.sessionId = null;
-    this.origin = "";
     this.serverOrigin = "";
-    this.mainFrameId = null;
-    this.trusted = new Set();
     this.framePermissions = new Map();
     this.fallbackLogged = false;
     this.webmcpEnabled = options.webmcp !== false;
@@ -421,6 +343,24 @@ export class ChromiumApp {
     this.settingsPath = options.settings ?? argValue("--settings") ?? "/var/lib/carlos/settings.json";
     this.stateDir = options.stateDir ?? dirname(this.userDataDir);
     this.blocking = () => readBlocking(this.settingsPath);
+    this.page.onMessage((data) => {
+      let frame: unknown = null;
+      try {
+        frame = JSON.parse(data) as unknown;
+      } catch {
+        return;
+      }
+      this.port.deliver(frame);
+    });
+    this.page.onClose(() => this.close());
+    this.page.onReady(() => {
+      this.ready = true;
+      const waiters = this.readyWaiters;
+      this.readyWaiters = [];
+      for (const waiter of waiters) waiter();
+      const onConnect = this.onConnect;
+      if (onConnect !== null) onConnect();
+    });
   }
 
   /** The browser's DevTools connection of the current launch. */
@@ -444,6 +384,21 @@ export class ChromiumApp {
   /** Browser contexts whose site permissions were denied already. */
   get deniedContexts(): Set<string> {
     return this.engine.deniedContexts;
+  }
+
+  /** The browser process of the current launch. */
+  get child(): ChildProcess | null {
+    return this.engine.child;
+  }
+
+  /** The page's session on the engine. */
+  get sessionId(): string | null {
+    return this.engine.sessionId;
+  }
+
+  /** The shell page's origin. */
+  get origin(): string {
+    return this.engine.origin;
   }
 
   /** @param name @param invoke */
@@ -515,10 +470,7 @@ export class ChromiumApp {
         (server) => {
           if (!this.running) return;
           this.serverOrigin = new URL(server.url()).origin;
-          this.openIwa(server.url()).then(undefined, (error: Error) => {
-            process.stderr.write("carlos-shell: " + error.message + "\n");
-            this.close();
-          });
+          this.launchShell(server.url());
         },
         this.camera,
         this.music,
@@ -528,21 +480,53 @@ export class ChromiumApp {
     this.server = createAssetServer(this.webDir, this.lightDir, (server) => {
       if (this.running) {
         const url = server.url("index.html");
-        this.origin = new URL(url).origin;
-        this.serverOrigin = this.origin;
-        this.open(url).then(undefined, (error: Error) => {
-          process.stderr.write("carlos-shell: " + error.message + "\n");
-          this.close();
-        });
+        this.serverOrigin = new URL(url).origin;
+        this.launchShell(url);
       }
     });
+  }
+
+  /** Open the shell through the engine and report a failure as the app closing. */
+  private launchShell(link: string): void {
+    this.engine.start(this.shellStart(link)).then(undefined, (error: Error) => {
+      process.stderr.write("carlos-shell: " + error.message + "\n");
+      this.close();
+    });
+  }
+
+  /** What the engine is given for one launch: where to open the shell and carlOS's policy on its frames and downloads. */
+  private shellStart(link: string): ShellStart {
+    const shell: ShellStart = {
+      userDataDir: this.userDataDir,
+      stateDir: this.stateDir,
+      downloadsDir: this.downloadsDir,
+      launcher: this.launcher,
+      chromium: this.chromium,
+      flags: this.flags,
+      windowed: this.windowed,
+      webmcp: this.webmcpEnabled,
+      frameAttached: (frame) => this.configureFrame(frame),
+      frameRunning: async (frame) => {
+        if (this.webmcpEnabled) await this.webmcp.attach(frame.id);
+        await frame.evaluate("console.debug(" + JSON.stringify(FRAME_READY) + ")");
+      },
+      frameGone: (frame) => this.webmcp.detach(frame.id),
+      downloads: this.downloadsPolicy(),
+      browserReady: () => {
+        if (!this.webmcpEnabled) return;
+        const cdp = this.cdp;
+        if (cdp !== null) this.webmcp.bind(cdp);
+      },
+    };
+    if (this.iwa) shell.installUrl = link;
+    else shell.url = link;
+    return shell;
   }
 
   /** Close the browser and stop the asset server. */
   quit(): void {
     if (!this.running) return;
-    const cdp = this.cdp;
-    if (cdp !== null && !cdp.closed) cdp.send("Browser.close").then(undefined, () => undefined);
+    this.engine.stop().catch(() => undefined);
     this.close();
   }
 
@@ -580,58 +564,12 @@ export class ChromiumApp {
     });
   }
 
-  /** Close a startup attempt's Chromium and forget its per-launch state before another tries. */
-  async stopChromium(): Promise<void> {
-    const cdp = this.cdp;
-    const child = this.child;
-    this.engine.detach();
-    this.child = null;
-    this.sessionId = null;
-    this.mainFrameId = null;
-    this.ready = false;
-    this.trusted.clear();
-    this.hints = null;
-    this.userAgentMetadata = null;
-    if (cdp !== null && !cdp.closed) {
-      try {
-        await cdp.send("Browser.close", {}, undefined, 2000);
-      } catch {
-        // The pipe may already be gone; the process is made to exit below.
-      }
-    }
-    if (child === null || child.exitCode !== null) return;
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(() => child.kill("SIGKILL"), 5000);
-      child.once("exit", () => {
-        clearTimeout(timer);
-        resolve();
-      });
-      child.kill("SIGTERM");
-    });
-  }
-
-  /** The controlled frame sessions: the only ones allowed to download (see watchDownloads). */
+  /** The controlled frame sessions: the only ones allowed to download (see downloadsPolicy). */
   get webviewSessions(): Set<string> {
     const sessions = new Set<string>();
     const frames = this.frames;
     if (frames !== null) for (const frame of frames.all()) sessions.add(frame.id);
     return sessions;
-  }
-
-  /** Make the engine's frames for one launch and register carlOS's policy on them. */
-  private createFrames(cdp: Cdp): ChromiumFrames {
-    const frames = new ChromiumFrames(cdp, this.downloadsDir);
-    frames.onAttached((frame) => this.configureFrame(frame));
-    frames.onRunning(async (frame) => {
-      if (this.webmcpEnabled) await this.webmcp.attach(frame.id);
-      await frame.evaluate("console.debug(" + JSON.stringify(FRAME_READY) + ")");
-    });
-    frames.onGone((frame) => this.webmcp.detach(frame.id));
-    this.engine.attach(cdp, frames, {
-      sessionId: () => this.sessionId,
-      evaluate: (expression) => this.evaluate(expression),
-    });
-    return frames;
   }
 
   /**
@@ -680,255 +618,7 @@ export class ChromiumApp {
 
   /** Run one expression in the page and answer its value (a Promise's, once settled), for tests and tools. */
   evaluate(expression: string): Promise<unknown> {
-    const cdp = this.cdp;
-    const sessionId = this.sessionId;
-    if (cdp === null || sessionId === null) return Promise.reject(new Error("the page is not attached"));
-    return cdp.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, sessionId).then((result) => {
-      const inner = result["result"];
-      if (typeof inner === "object" && inner !== null && !Array.isArray(inner)) return (inner as Record<string, unknown>)["value"];
-      return undefined;
-    });
-  }
-
-  /** @param url */
-  async open(url: string): Promise<void> {
-    const launched = launchChromium({
-      launcher: this.launcher,
-      chromium: this.chromium,
-      args: ["--remote-debugging-pipe", "--user-data-dir=" + this.userDataDir, "--no-first-run", "--no-default-browser-check", ...this.flags],
-    });
-    this.cdp = launched.cdp;
-    this.child = launched.child;
-    this.child.on("exit", () => {
-      if (this.child === launched.child) this.close();
-    });
-    this.createFrames(launched.cdp);
-    this.watchDownloads();
-    this.cdp.on("Runtime.bindingCalled", (params, sessionId) => {
-      if (sessionId === this.sessionId) this.onBinding(params, sessionId);
-    });
-    const targetId = await this.pageTarget(launched.cdp);
-    const attached = await launched.cdp.send("Target.attachToTarget", { targetId, flatten: true });
-    const sessionId = attached["sessionId"];
-    if (typeof sessionId !== "string") throw new Error("could not attach to the page target");
-    this.sessionId = sessionId;
-    this.mainFrameId = targetId;
-    // The binding reaches every frame of the page, an iframe's too: a call counts only from a
-    // context Chromium reported as the main frame's default one at our origin. Listen before
-    // Runtime.enable, which reports the contexts that already exist.
-    launched.cdp.on("Runtime.executionContextCreated", (params, from) => {
-      if (from === this.sessionId) this.onContextCreated(params);
-    });
-    launched.cdp.on("Runtime.executionContextDestroyed", (params, from) => {
-      const id = params["executionContextId"];
-      if (from === this.sessionId && typeof id === "number") this.trusted.delete(id);
-    });
-    launched.cdp.on("Runtime.executionContextsCleared", (_params, from) => {
-      if (from === this.sessionId) this.trusted.clear();
-    });
-    await launched.cdp.send("Page.enable", {}, sessionId);
-    await launched.cdp.send("Runtime.enable", {}, sessionId);
-    await launched.cdp.send("Runtime.addBinding", { name: "__desktopSend" }, sessionId);
-    await launched.cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: initScript + "\n" + callShim + "\n" + portShim }, sessionId);
-    await launched.cdp.send("Page.navigate", { url }, sessionId);
-  }
-
-  /**
-   * Install the shell from the dev-mode server, find the isolated-app target Chromium makes,
-   * attach the bridge to it at its isolated-app origin, and configure the browser's identity.
-   * The origin is the person's site data, so it is kept: the recorded one wins while the profile
-   * still holds it, and a failed attempt retries it rather than forgetting it. Only when there is
-   * no origin to reuse, or every reuse attempt failed, does a fresh copy get installed; the old
-   * origin stays in Preferences untouched. A failed fresh install forgets only the origin this
-   * start itself created before the app became whole.
-   * @param installUrl
-   */
-  async openIwa(installUrl: string): Promise<void> {
-    const origins = installedOrigins(this.userDataDir);
-    const recorded = readShellOrigin(this.stateDir);
-    let reuse = chooseShellOrigin(recorded, origins);
-    const preserved = new Set<string>(origins.map(canonicalShellOrigin).filter((origin) => origin.length > 0));
-    if (recorded.length > 0) preserved.add(recorded);
-    let oldOrigin = reuse;
-    const launchWithRetries = async (target: string): Promise<void> => {
-      for (let attempt = 1; attempt <= STARTUP_ATTEMPTS; attempt += 1) {
-        try {
-          await this.launchIwa(installUrl, target);
-          await this.waitReady(STARTUP_READY_TIMEOUT);
-          return;
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          process.stderr.write("carlos-shell: startup attempt " + String(attempt) + " of " + String(STARTUP_ATTEMPTS) + " failed: " + message + "\n");
-          await this.stopChromium();
-          if (target.length > 0) {
-            if (attempt < STARTUP_ATTEMPTS) process.stderr.write("carlos-shell: retrying the existing shell origin " + target + "\n");
-          } else {
-            const created = installedOrigins(this.userDataDir).filter((origin) => !preserved.has(canonicalShellOrigin(origin)));
-            for (const origin of created) forgetOrigin(this.userDataDir, origin);
-            if (created.length > 0) process.stderr.write("carlos-shell: forgot " + String(created.length) + " incomplete shell origin(s) from this start\n");
-            if (attempt < STARTUP_ATTEMPTS) process.stderr.write("carlos-shell: starting Chromium again with the install flag\n");
-          }
-          if (attempt >= STARTUP_ATTEMPTS) throw error;
-        }
-      }
-    };
-    const recordSuccess = (target: string): void => {
-      const active = canonicalShellOrigin(this.origin) || canonicalShellOrigin(target);
-      if (active.length === 0) return;
-      writeShellOrigin(this.stateDir, active);
-      if (oldOrigin.length > 0 && oldOrigin !== active && target === "") {
-        process.stderr.write("carlos-shell: WARNING: the shell was reinstalled with origin " + active + "; the person's site data is in the old origin " + oldOrigin + " and was not moved or removed\n");
-      }
-    };
-    if (reuse.length > 0) {
-      try {
-        await launchWithRetries(reuse);
-        recordSuccess(reuse);
-        return;
-      } catch {
-        oldOrigin = reuse;
-        reuse = "";
-        process.stderr.write("carlos-shell: WARNING: the shell could not start with its existing origin " + oldOrigin + "; reinstalling it without removing the old origin\n");
-      }
-    }
-    await launchWithRetries("");
-    recordSuccess("");
-  }
-
-  /**
-   * One Chromium launch of the IWA startup path, which may be retried by `openIwa`.
-   * @param installUrl
-   * @param reuse an origin the profile already holds, opened without installing another
-   */
-  async launchIwa(installUrl: string, reuse: string): Promise<void> {
-    useSystemFrame(this.userDataDir);
-    // SkipListAccountsWithoutGaiaCookies: Chromium asks accounts.google.com which Google accounts
-    // are signed in, at start and after, even with no Google sign-in anywhere; with it, it asks
-    // only once the person has signed in to Google in a site. AimEnabled: Google's AI Mode, whose
-    // eligibility Chromium fetches from www.google.com at start. PreconnectToSearch: a connection
-    // to the default search engine opened ahead (carlOS's own search setting is what the Browser
-    // uses). Measured in a carlOS VM (docs/privacy.md).
-    const merged = mergeFeatures(
-      ["IsolatedWebApps", "IsolatedWebAppDevMode", "SkipListAccountsWithoutGaiaCookies", ...(this.webmcpEnabled ? ["WebMCP"] : [])],
-      this.flags,
-      ["AimEnabled", "PreconnectToSearch"],
-    );
-    const launched = launchChromium({
-      launcher: this.launcher,
-      chromium: this.chromium,
-      args: [
-        "--remote-debugging-pipe",
-        "--user-data-dir=" + this.userDataDir,
-        "--no-first-run",
-        "--no-default-browser-check",
-        "--disable-background-networking",
-        // Chromium's built-in extensions with a background worker (the Hangouts helper and its
-        // kin) serve Google's services, which the image has none of: two processes, ~36 MiB.
-        "--disable-component-extensions-with-background-pages",
-        // Driven over the pipe, Chromium would tell pages navigator.webdriver is true.
-        "--disable-blink-features=AutomationControlled",
-        // Chromium's component updater (update.googleapis.com and its downloads): carlOS's packages
-        // bring Chromium and what it needs.
-        "--disable-component-update",
-        // The optimization guide's model list (optimizationguide-pa.googleapis.com/v1:GetModels),
-        // which no switch above stops.
-        "--disable-optimization-guide-model-downloads-for-benchmarking",
-        // What still reaches Google with every switch above: since Chromium 156 the optimization
-        // guide's model manifest is fetched through the component updater regardless of
-        // --disable-component-update, and clients2.google.com is still contacted (extension and
-        // crash-report endpoints, though this Chromium never uploads a report). These hosts serve
-        // only Chromium itself, never a page, so Chromium's own resolver answers them not found.
-        "--host-resolver-rules=MAP update.googleapis.com ~NOTFOUND, MAP optimizationguide-pa.googleapis.com ~NOTFOUND, MAP clients2.google.com ~NOTFOUND",
-        merged.features,
-        ...(merged.disabled.length > 0 ? [merged.disabled] : []),
-        "--enable-blink-features=ControlledFrame",
-        ...(reuse.length > 0 ? [] : ["--install-isolated-web-app-from-url=" + installUrl]),
-        ...merged.rest,
-      ],
-    });
-    this.cdp = launched.cdp;
-    this.child = launched.child;
-    if (this.webmcpEnabled) this.webmcp.bind(launched.cdp);
-    this.child.on("exit", () => {
-      if (this.child === launched.child) this.close();
-    });
-    this.createFrames(launched.cdp);
-    this.watchDownloads();
-    this.cdp.on("Runtime.bindingCalled", (params, sessionId) => {
-      if (sessionId === this.sessionId) this.onBinding(params, sessionId);
-    });
-    const version = await startupSend(launched.cdp, "Browser.getVersion");
-    this.identity(version);
-    launched.cdp.on("Runtime.executionContextCreated", (params, from) => {
-      if (from === this.sessionId) this.onContextCreated(params);
-    });
-    launched.cdp.on("Runtime.executionContextDestroyed", (params, from) => {
-      const id = params["executionContextId"];
-      if (from === this.sessionId && typeof id === "number") this.trusted.delete(id);
-    });
-    launched.cdp.on("Runtime.executionContextsCleared", (_params, from) => {
-      if (from === this.sessionId) this.trusted.clear();
-    });
-    // A fresh profile's install opens the shell in a window Chromium then replaces: attaching to
-    // that first one fails with its session gone. The shell's window is looked for again in the
-    // same Chromium, which costs a moment rather than a whole new launch.
-    const gone = new Set<string>();
-    let target: { targetId: string; url: string } | null = null;
-    for (let tries = 1; target === null; tries += 1) {
-      const found = await this.isolatedAppTarget(launched.cdp, this.userDataDir, reuse, gone);
-      try {
-        await this.attachShell(launched.cdp, found);
-        target = found;
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (tries >= 3 || !/session with given id not found|no target with given id|target closed/i.test(message)) throw error;
-        gone.add(found.targetId);
-        process.stderr.write("carlos-shell: the shell's window closed as it was attached (" + message + "): looking for the new one\n");
-      }
-    }
-    const sessionId = this.sessionId;
-    if (sessionId === null) throw new Error("could not attach to the isolated-app target");
-    // Pause each new webview target and replace the identity Chromium adds for controlled
-    // frames before letting it run. A frame's first navigation can still carry the old hints,
-    // so the page opens each tab on about:blank and only then sets the tab's URL.
-    const frames = this.frames;
-    if (frames === null) throw new Error("could not attach to the isolated-app target");
-    await frames.autoAttach(sessionId, STARTUP_CALL_TIMEOUT);
-    await this.engine.denyWebPermissions(undefined, STARTUP_CALL_TIMEOUT);
-    await this.engine.grantMediaPermissions(this.origin);
-    // The first load may have started before the bridge was in; reload with it in place.
-    await startupSend(launched.cdp, "Page.reload", {}, sessionId);
-    // The shell is the screen: its window goes fullscreen (the compositor grants it; headless
-    // has no window to speak of, so a refusal is only logged).
-    if (!this.windowed) await this.fullscreen(launched.cdp, target.targetId);
-  }
-
-  /**
-   * Attach the bridge to the shell's window: its session, its page and runtime, the client hints
-   * it reports, the binding and the bridge's script for each new document.
-   * @param cdp
-   * @param target
-   */
-  async attachShell(cdp: Cdp, target: { targetId: string; url: string }): Promise<void> {
-    this.origin = appOrigin(target.url);
-    const attached = await startupSend(cdp, "Target.attachToTarget", { targetId: target.targetId, flatten: true });
-    const sessionId = attached["sessionId"];
-    if (typeof sessionId !== "string") throw new Error("could not attach to the isolated-app target");
-    this.sessionId = sessionId;
-    this.mainFrameId = target.targetId;
-    await startupSend(cdp, "Page.enable", {}, sessionId);
-    const tree = await startupSend(cdp, "Page.getFrameTree", {}, sessionId);
-    const frameId = frameTreeId(tree);
-    if (frameId !== null) this.mainFrameId = frameId;
-    await startupSend(cdp, "Runtime.enable", {}, sessionId);
-    // Copy the hints a real top-level page reports, while the shell's page is still the target
-    // in front: its hints have no ControlledFrame brand. Frames get the identity at attach and the
-    // page may change it per site before navigating.
-    this.hints = this.readClientHints(cdp, sessionId).then((metadata) => {
-      if (metadata !== null) this.userAgentMetadata = metadata;
-    });
-    await startupSend(cdp, "Runtime.addBinding", { name: "__desktopSend" }, sessionId);
-    await startupSend(cdp, "Page.addScriptToEvaluateOnNewDocument", { source: initScript + "\n" + callShim + "\n" + portShim }, sessionId);
+    return this.engine.evaluate(expression);
   }
 
   /**
@@ -1008,87 +698,10 @@ export class ChromiumApp {
     return this.engine.clearPartition(partition, url);
   }
 
-  /** @param cdp @param targetId */
-  async fullscreen(cdp: Cdp, targetId: string): Promise<void> {
-    try {
-      const win = await startupSend(cdp, "Browser.getWindowForTarget", { targetId });
-      const windowId = win["windowId"];
-      if (typeof windowId !== "number") return;
-      await startupSend(cdp, "Browser.setWindowBounds", { windowId, bounds: { windowState: "fullscreen" } });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      process.stderr.write("carlos-shell: the shell window could not go fullscreen: " + message + "\n");
-    }
-  }
-
-  /**
-   * Find the installed shell: an app (or page) target at an isolated-app URL, announced or
-   * listed; in headless it does not open by itself, so the profile's Preferences give the
-   * origin and a target is opened at it repeatedly until the install has finished.
-   * @param cdp
-   * @param userDataDir
-   * @param known the origin of an install the profile already holds, opened straight away
-   * @param gone windows that closed while the bridge attached, never answered again
-   */
-  async isolatedAppTarget(cdp: Cdp, userDataDir: string, known = "", gone: ReadonlySet<string> = new Set()): Promise<{ targetId: string; url: string }> {
-    const seen: { target: { targetId: string; url: string } | null } = { target: null };
-    cdp.on("Target.targetCreated", (params) => {
-      const info = params["targetInfo"];
-      if (typeof info !== "object" || info === null || Array.isArray(info)) return;
-      const record = info as Record<string, unknown>;
-      const url = record["url"];
-      const targetId = record["targetId"];
-      if (typeof url === "string" && url.startsWith("isolated-app://") && typeof targetId === "string" && !gone.has(targetId)) seen.target = { targetId, url };
-    });
-    await startupSend(cdp, "Target.setDiscoverTargets", { discover: true });
-    const prefFile = join(userDataDir, "Default", "Preferences");
-    const deadline = Date.now() + 60000;
-    let hint = known;
-    let lastCreate = 0;
-    while (Date.now() < deadline) {
-      const listed = await startupSend(cdp, "Target.getTargets");
-      const infos = Array.isArray(listed["targetInfos"]) ? (listed["targetInfos"] as unknown[]) : [];
-      for (const entry of infos) {
-        if (typeof entry !== "object" || entry === null || Array.isArray(entry)) continue;
-        const record = entry as Record<string, unknown>;
-        const url = record["url"];
-        const targetId = record["targetId"];
-        if (typeof url === "string" && url.startsWith("isolated-app://") && typeof targetId === "string" && !gone.has(targetId)) return { targetId, url };
-      }
-      if (seen.target !== null) return seen.target;
-      if (hint.length === 0) {
-        try {
-          const text = readFileSync(prefFile, "utf8");
-          const match = text.match(/isolated-app:\/\/([a-z2-7]+)/);
-          if (match !== null) hint = "isolated-app://" + match[1] + "/";
-        } catch {
-          hint = "";
-        }
-      }
-      if (hint.length > 0 && Date.now() - lastCreate > 1500) {
-        lastCreate = Date.now();
-        try {
-          // Its own window: a tab would land in whatever ordinary window exists.
-          await startupSend(cdp, "Target.createTarget", { url: hint, newWindow: true });
-        } catch {
-          // The install is not ready yet; the next pass tries again.
-        }
-      }
-      await pause(500);
-    }
-    throw new Error("Chromium did not install or open the shell IWA");
-  }
-
-  /** Remember the browser's own user agent; the hints come from the shell page. */
-  identity(version: Record<string, unknown>): void {
-    const userAgent = version["userAgent"];
-    this.userAgent = typeof userAgent === "string" ? userAgent : "";
-  }
-
   /** The identity for one mode: the browser's own Chrome on desktop, Android Chrome on a phone. */
   private async identityOf(mode: "mobile" | "desktop"): Promise<FrameIdentity> {
-    if (mode === "mobile") return mobileIdentity(this.userAgent);
-    return { userAgent: this.userAgent, metadata: await this.awaitHints() };
+    if (mode === "mobile") return mobileIdentity(this.page.userAgent);
+    return { userAgent: this.page.userAgent, metadata: await this.awaitHints() };
   }
 
   /** The identities a controlled frame can present, and the machine's default. */
@@ -1166,65 +779,6 @@ export class ChromiumApp {
     return this.engine.gpu();
   }
 
-  /**
-   * Read the shell page's own client hints and build `userAgentMetadata` from exactly them.
-   * A failure is logged and answers null: no value is invented.
-   * @param cdp
-   * @param sessionId
-   */
-  async readClientHints(cdp: Cdp, sessionId: string): Promise<Record<string, unknown> | null> {
-    const expression = `(async () => {
-      const data = navigator.userAgentData;
-      if (!data) return null;
-      const high = await data.getHighEntropyValues(["architecture", "bitness", "fullVersionList", "model", "platformVersion", "uaFullVersion", "wow64"]);
-      return {
-        brands: data.brands,
-        mobile: data.mobile,
-        platform: data.platform,
-        platformVersion: high.platformVersion,
-        architecture: high.architecture,
-        bitness: high.bitness,
-        model: high.model,
-        fullVersionList: high.fullVersionList,
-        wow64: high.wow64,
-      };
-    })()`;
-    try {
-      const result = await startupSend(cdp, "Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId);
-      const inner = result["result"];
-      const value = typeof inner === "object" && inner !== null && !Array.isArray(inner) ? (inner as Record<string, unknown>)["value"] : undefined;
-      if (typeof value !== "object" || value === null || Array.isArray(value)) throw new Error("the page returned no client hints");
-      const record = value as Record<string, unknown>;
-      const brands = record["brands"];
-      const fullVersionList = record["fullVersionList"];
-      const platform = record["platform"];
-      const platformVersion = record["platformVersion"];
-      const architecture = record["architecture"];
-      const bitness = record["bitness"];
-      const model = record["model"];
-      const mobile = record["mobile"];
-      const wow64 = record["wow64"];
-      if (!Array.isArray(brands) || !Array.isArray(fullVersionList) || typeof platform !== "string" || typeof platformVersion !== "string" || typeof architecture !== "string" || typeof bitness !== "string" || typeof model !== "string" || typeof mobile !== "boolean" || typeof wow64 !== "boolean") {
-        throw new Error("the page returned incomplete client hints");
-      }
-      return {
-        brands,
-        fullVersionList,
-        platform,
-        platformVersion,
-        architecture,
-        model,
-        mobile,
-        bitness,
-        wow64,
-      };
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      process.stderr.write("carlos-shell: client hints unknown: " + reason + "\n");
-      return null;
-    }
-  }
-
   /** Wait for the shell page's hints, at most five seconds; null if they are still unknown. */
   /**
    * The identity a controlled frame gets before it may run: the shell page's own client hints, or,
@@ -1232,14 +786,17 @@ export class ChromiumApp {
    * let run without an override sends Chromium's ControlledFrame brand to every site it loads.
    */
   async awaitHints(): Promise<Record<string, unknown>> {
-    const hints = this.hints;
-    if (hints !== null && this.userAgentMetadata === null) await Promise.race([hints, pause(20000)]);
-    if (this.userAgentMetadata !== null) return this.userAgentMetadata;
+    const hints = this.page.hints;
+    if (hints !== null && this.page.userAgentMetadata === null) {
+      const metadata = await Promise.race([hints, pause(20000).then(() => null)]);
+      if (metadata !== null) return metadata;
+    }
+    if (this.page.userAgentMetadata !== null) return this.page.userAgentMetadata;
     if (!this.fallbackLogged) {
       this.fallbackLogged = true;
       process.stderr.write("carlos-shell: the shell page's client hints are late; frames get an identity made from the user agent\n");
     }
-    return fallbackMetadata(this.userAgent);
+    return fallbackMetadata(this.page.userAgent);
   }
 
   /** A file in the downloads directory that no other download has claimed yet. */
@@ -1264,8 +821,8 @@ export class ChromiumApp {
    * backend then names the file itself, so a server's `../../evil.txt` cannot leave the
    * directory. Browser.downloadProgress reports the temporary path; it is renamed once complete.
    */
-  watchDownloads(): void {
-    this.engine.downloads({
+  downloadsPolicy(): DownloadPolicy {
+    return {
       into: this.downloadsDir,
       headerName: (value) => safeFileName(dispositionName(value)),
       path: (suggested) => this.downloadPath(suggested),
@@ -1273,49 +830,7 @@ export class ChromiumApp {
         this.downloadReserved.delete(file);
       },
       on: (event) => this.emit("download", event),
-    });
-  }
-
-  /**
-   * The window Chromium opened (with --app, the app window). It may not exist yet when the pipe
-   * answers, and creating a target then would open a second, ordinary browser window: so wait
-   * for discovery to announce a page (it announces the existing ones too) before creating one.
-   * @param cdp
-   */
-  async pageTarget(cdp: Cdp): Promise<string> {
-    const announced = new Promise<string>((resolve) => {
-      cdp.on("Target.targetCreated", (params) => {
-        const info = params["targetInfo"];
-        if (typeof info !== "object" || info === null || Array.isArray(info)) return;
-        const record = info as Record<string, unknown>;
-        const id = record["targetId"];
-        process.stderr.write("carlos-shell: target " + String(record["type"]) + " " + String(record["url"]) + "\n");
-        if (record["type"] === "page" && typeof id === "string") resolve(id);
-      });
-    });
-    const waited = new Promise<string>((resolve) => {
-      setTimeout(() => resolve(""), 10000);
-    });
-    await cdp.send("Target.setDiscoverTargets", { discover: true });
-    const found = await Promise.race([announced, waited]);
-    if (found.length > 0) return found;
-    process.stderr.write("carlos-shell: Chromium announced no window; opening one\n");
-    const created = await cdp.send("Target.createTarget", { url: "about:blank" });
-    const createdId = created["targetId"];
-    if (typeof createdId === "string") return createdId;
-    throw new Error("Chromium exposed no page target");
-  }
-
-  /** @param params a Runtime.executionContextCreated event's */
-  onContextCreated(params: Record<string, unknown>): void {
-    const context = params["context"];
-    if (typeof context !== "object" || context === null || Array.isArray(context)) return;
-    const record = context as Record<string, unknown>;
-    const id = record["id"];
-    const aux = record["auxData"];
-    if (typeof id !== "number" || typeof aux !== "object" || aux === null || Array.isArray(aux)) return;
-    const auxData = aux as Record<string, unknown>;
-    if (auxData["isDefault"] === true && auxData["frameId"] === this.mainFrameId && record["origin"] === this.origin) this.trusted.add(id);
+    };
   }
 
   /** Keep the pinned sites' hosts; frames attached from now on get them in their shim. */
@@ -1403,71 +918,11 @@ export class ChromiumApp {
     }).catch(() => undefined);
   }
 
-  /** @param params @param sessionId */
-  onBinding(params: Record<string, unknown>, sessionId: string | undefined): void {
-    if (params["name"] !== "__desktopSend") return;
-    const context = params["executionContextId"];
-    if (typeof context !== "number" || !this.trusted.has(context)) {
-      process.stderr.write("carlos-shell: refused a bridge call from a context outside the shell page\n");
-      return;
-    }
-    const payload = params["payload"];
-    if (typeof payload !== "string") return;
-    let parsed: unknown = null;
-    try {
-      parsed = JSON.parse(payload) as unknown;
-    } catch {
-      return;
-    }
-    if (!Array.isArray(parsed) || parsed.length < 3) return;
-    const call = parsed as unknown[];
-    const id = call[0];
-    const method = call[1];
-    if (typeof id !== "number" || typeof method !== "string") return;
-    const rawArgs = call[2];
-    const args = Array.isArray(rawArgs) ? (rawArgs as unknown[]) : [];
-    const session = typeof sessionId === "string" ? sessionId : this.sessionId;
-    if (session === null) return;
-    if (method === "$ready") {
-      this.ready = true;
-      const waiters = this.readyWaiters;
-      this.readyWaiters = [];
-      for (const waiter of waiters) waiter();
-      const onConnect = this.onConnect;
-      if (onConnect !== null) onConnect();
-      this.reply(session, id, true, null);
-      return;
-    }
-    if (method === "$port") {
-      this.port.deliver(args.length > 0 ? args[0] : null);
-      return;
-    }
-    this.reply(session, id, false, "no method " + method + " on the bridge: the page asks on its channel");
-  }
-
-  /** @param sessionId @param id @param ok @param value */
-  reply(sessionId: string, id: number, ok: boolean, value: unknown): void {
-    if (!this.running) return;
-    const cdp = this.cdp;
-    if (cdp === null) return;
-    const body = ok ? JSON.stringify({ ok: true, value }) : JSON.stringify({ ok: false, error: value });
-    const expression = "window.__desktopReply(" + String(id) + ", " + body + ")";
-    cdp.send("Runtime.evaluate", { expression }, sessionId).then(undefined, () => undefined);
-  }
-
   /** A frame of the page's rpc channel, to the page; dropped while Chromium is not running or the page has no channel yet (rpc answers only what it was asked, and a late page asks again). */
   toPort(data: unknown): void {
     if (!this.running) return;
     const json = JSON.stringify(data) ?? "null";
-    this.evaluateQuiet("window.__desktopPort && window.__desktopPort(" + json + ")");
-  }
-
-  /** @param expression */
-  evaluateQuiet(expression: string): void {
-    const cdp = this.cdp;
-    const sessionId = this.sessionId;
-    if (cdp === null || sessionId === null) return;
-    cdp.send("Runtime.evaluate", { expression }, sessionId).then(undefined, () => undefined);
+    this.page.send(json);
   }
 }
 

@@ -10,8 +10,39 @@ export type { DownloadEvent, GpuInfo, Position };
 /** carlOS's frame permission names. */
 export type Permission = "location" | "clipboard-read" | "notifications";
 
-/** What launching the engine is given: the shell to open and the profile to open it in. */
-export type ShellStart = Record<string, unknown>;
+/** What launching the engine is given: the shell to open, the profile and origin folder, and carlOS's policy on it. */
+export interface ShellStart {
+  /** The page to open when the shell is not installed as an Isolated Web App. */
+  url?: string;
+  /** The loopback server the shell is installed from when it is a dev-mode Isolated Web App. */
+  installUrl?: string;
+  /** The Chromium profile folder. */
+  userDataDir: string;
+  /** carlOS's state folder, where the shell's installed origin is recorded. */
+  stateDir: string;
+  /** Where controlled frames' downloads land. */
+  downloadsDir: string;
+  /** The launcher executable (`chromium-launch`). */
+  launcher: string;
+  /** The browser executable. */
+  chromium: string;
+  /** Extra Chromium flags the launch is given. */
+  flags?: string[];
+  /** Leave the window where the compositor places it instead of asking for fullscreen. */
+  windowed?: boolean;
+  /** Gather the controlled frames' WebMCP tools; on unless false. */
+  webmcp?: boolean;
+  /** carlOS's policy on each controlled frame before its first document runs. */
+  frameAttached?: (frame: Frame) => Promise<void>;
+  /** carlOS's policy after the frame's first document may run. */
+  frameRunning?: (frame: Frame) => Promise<void>;
+  /** carlOS's policy when a frame's session went away. */
+  frameGone?: (frame: Frame) => void;
+  /** carlOS's download policy for the launch. */
+  downloads?: DownloadPolicy;
+  /** Called once the browser is launched and its connection ready, before the shell page attaches. */
+  browserReady?: () => void;
+}
 
 /** What one site's processes hold in memory, as the engine reads it. */
 export type SiteMemory = Record<string, unknown>;
@@ -72,15 +103,27 @@ export interface Engine extends EngineCalls {
   memory(): Promise<SiteMemory[]>;
 }
 
-/** The shell's page in the engine: its origin and its channel to the backend. */
+/** The shell's page in the engine: its origin, its channel to the backend and what its frames' identity is built from. */
 export interface ShellPage {
   readonly origin: string;
-  /** Send one message to the page. */
+  /** Send one message to the page's port, given as JSON text. */
   send(data: string): void;
-  /** Hear the messages the page sends. */
+  /** Hear the messages the page sends over its port, as JSON text. */
   onMessage(listener: (data: string) => void): void;
+  /** Hear when the page is up (`$ready`). */
+  onReady(listener: () => void): void;
   /** Hear when the page goes away. */
   onClose(listener: () => void): void;
+  /** Run one expression in the page and answer its value (a Promise's, once settled), for tests and tools. */
+  evaluate(expression: string): Promise<unknown>;
+  /** The browser's own user agent, or "" when it was not read. */
+  readonly userAgent: string;
+  /** The shell page's client hints once read, or null before or when none were read. */
+  readonly hints: Promise<Record<string, unknown> | null> | null;
+  /** The shell page's client hints as metadata, or null when they are still unknown. */
+  readonly userAgentMetadata: Record<string, unknown> | null;
+  /** The browser's product and user agent. */
+  version(): Promise<{ product: string; userAgent: string }>;
 }
 
 /** The engine's frames as they attach and go away. */
