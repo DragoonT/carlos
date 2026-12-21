@@ -1,0 +1,6 @@
+#!/bin/sh
+# distribution/scripts/pack-packages: pack carlOS's JavaScript packages and app template for a release.
+# See distribution/scripts/pack-packages.mjs for the packing and the rehearsal.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+exec node "$here/pack-packages.mjs" "$@"

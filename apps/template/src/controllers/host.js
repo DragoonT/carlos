@@ -7,7 +7,7 @@ import { refusalText } from "../lib/capabilities.js";
 
 class Host extends Controller {
   /** What carlOS answered to `app.info`, or null while it waits. @type {import("@lightstart/light/signals").Signal<AppInfo | null>} */
-  ready = signal(null);
+  ready = signal(/** @type {AppInfo | null} */ (null));
   /** The last answer or refusal, for the screen. @type {import("@lightstart/light/signals").Signal<string>} */
   message = signal("");
 

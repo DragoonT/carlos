@@ -1,0 +1,6 @@
+# pnpm 11 blocks URL dependencies in subdependencies and unapproved install scripts by default;
+# carlOS's and Light's release tarballs depend on each other by URL, and esbuild unpacks its binary
+# in an install script.
+blockExoticSubdeps: false
+allowBuilds:
+  esbuild: true
