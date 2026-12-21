@@ -131,14 +131,64 @@ export const followSystemTheme = (carlos) => {
 
   const changes = effect(apply);
 
-  // The app applies its build-time theme when it mounts, which can come after the first value
-  // arrives; the page's own load ends after the mount, so put the system theme back there too.
-  if (globalThis.document !== undefined && globalThis.document.readyState !== "complete")
+  // The app applies its build-time theme when it starts, which can come after the first value
+  // arrives and after `load` when the entry awaited the host client or stores; put the system
+  // theme back once the app root replaces its placeholder in the body.
+  let stopMount = () => {};
+  const doc = globalThis.document;
+  const Observer = globalThis.MutationObserver;
+  if (doc !== undefined && typeof Observer === "function") {
+    let stopped = false;
+    /** @type {MutationObserver | null} */
+    let observer = null;
+    let onReady = null;
+    stopMount = () => {
+      stopped = true;
+      observer?.disconnect();
+      observer = null;
+      if (onReady !== null) {
+        doc.removeEventListener?.("DOMContentLoaded", onReady);
+        onReady = null;
+      }
+    };
+    const watch = () => {
+      if (stopped) return;
+      const body = doc.body;
+      if (body === null || body === undefined) return;
+      observer = new Observer((records) => {
+        if (stopped) return;
+        const added = records.some((record) =>
+          Array.from(record.addedNodes ?? []).some((node) => typeof node === "object" && node !== null && node.nodeType === 1),
+        );
+        if (!added) return;
+        apply();
+        stopMount();
+      });
+      observer.observe(body, { childList: true });
+    };
+    if (doc.body !== null && doc.body !== undefined) watch();
+    else if (typeof doc.addEventListener === "function") {
+      onReady = () => {
+        onReady = null;
+        watch();
+      };
+      doc.addEventListener("DOMContentLoaded", onReady, { once: true });
+    }
+  }
+
+  // Kept for a page whose build-time theme lands without a body mutation (a prerendered root is
+  // adopted in place): `load` is after the module's first synchronous work even when not after start.
+  let loads = false;
+  if (doc !== undefined && doc.readyState !== "complete") {
+    loads = true;
     globalThis.addEventListener("load", apply, { once: true });
+  }
 
   const mirrored = mirror(carlos.port, "system.theme", theme, { owner: false });
   return () => {
     changes.dispose();
+    stopMount();
+    if (loads) globalThis.removeEventListener("load", apply);
     mirrored.dispose();
   };
 };
