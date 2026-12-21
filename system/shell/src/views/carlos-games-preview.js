@@ -74,7 +74,7 @@ class GamesPreview extends View.props({
     const capabilities = frameCapabilities();
     if (capabilities.scripts)
       return html`<carlos-frame class="games-preview-view carlos-frame" partition=${partitionFor("preview", { id: this.app.id })} style="display:block;"></carlos-frame>`;
-    return html`<carlos-frame class="games-preview-view" src=${this._address} title=${this.app.name} tabindex="-1" @load=${() => this._tabLoad()}></carlos-frame>`;
+    return html`<carlos-frame class="games-preview-view" src=${this._address} title=${this.app.name} tabstop="-1" @load=${() => this._tabLoad()}></carlos-frame>`;
   }
 }
 

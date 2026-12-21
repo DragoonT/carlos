@@ -195,7 +195,7 @@ class BrowserFrame extends View.props({
     const emit = (type) => (event) => this.$emit("carlos-browser-frame", { type, id: (this.tab ?? tab).id, event: original(event) });
     return html`<carlos-frame
       class=${"view" + (capabilities.scripts ? " carlos-frame" : "")}
-      data-tab=${tab.id}
+      tab=${tab.id}
       partition=${capabilities.scripts ? partitionFor(tab.private === true ? "private" : "tab", tab) : nothing}
       src=${src}
       style=${style}

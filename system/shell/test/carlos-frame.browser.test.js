@@ -30,10 +30,12 @@ describe("<carlos-frame> in a page without controlled frames", () => {
     await page?.stop();
   });
 
-  it("makes one iframe, keeps it through renders and address changes, and relays its load", async () => {
+  it("makes one iframe, keeps it through renders and address changes, gives it the tab's lookup, and relays its load", async () => {
     const frame = /** @type {CarlosFrame} */ (document.createElement("carlos-frame"));
     frame.src = "about:blank";
     frame.title = "first";
+    frame.tab = "t1";
+    frame.tabstop = "-1";
     /** @type {Event[]} */
     const loads = [];
     frame.addEventListener("load", (event) => loads.push(event));
@@ -46,6 +48,9 @@ describe("<carlos-frame> in a page without controlled frames", () => {
     assert.equal(inner.getAttribute("src"), "about:blank");
     assert.equal(frame.capabilities.scripts, false);
     assert.equal(frame.capabilities.ownPartition, false);
+    assert.equal(document.querySelector('[data-tab="t1"]'), inner, "a tab's lookup finds the inner frame, not the element");
+    assert.equal(frame.hasAttribute("tabindex"), false);
+    assert.equal(inner.getAttribute("tabindex"), "-1");
     await until(() => loads.length > 0);
     assert.ok(loads.length > 0);
     assert.ok(/** @type {CustomEvent} */ (loads[0]).detail.event instanceof Event);

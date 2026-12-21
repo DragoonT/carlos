@@ -30,6 +30,10 @@ export class CarlosFrame extends View.props({
   src: T.string({ defaultValue: "" }),
   partition: T.string({ defaultValue: "" }),
   title: T.string({ defaultValue: "" }),
+  /** The inner frame's `data-tab`: only the inner element carries it, so a lookup finds the frame. */
+  tab: T.string({ defaultValue: "" }),
+  /** The inner frame's `tabindex`, or "" for none: the element itself is never a focus stop. */
+  tabstop: T.string({ defaultValue: "" }),
 }) {
   /** @type {FrameElement | null} */
   _inner = null;
@@ -38,10 +42,8 @@ export class CarlosFrame extends View.props({
   _appliedSrc = "";
   _appliedPartition = "";
   _appliedTitle = "";
-  /** @type {string | null} */
-  _appliedDataTab = null;
-  /** @type {string | null} */
-  _appliedTabIndex = null;
+  _appliedTab = "";
+  _appliedTabstop = "";
 
   /** @returns {boolean} */
   _isControlled() {
@@ -77,12 +79,10 @@ export class CarlosFrame extends View.props({
     this._appliedSrc = this.src;
     if (this.title.length > 0) inner.setAttribute("title", this.title);
     this._appliedTitle = this.title;
-    const dataTab = this.getAttribute("data-tab");
-    if (dataTab !== null) inner.setAttribute("data-tab", dataTab);
-    this._appliedDataTab = dataTab;
-    const tabIndex = this.getAttribute("tabindex");
-    if (tabIndex !== null) inner.setAttribute("tabindex", tabIndex);
-    this._appliedTabIndex = tabIndex;
+    if (this.tab.length > 0) inner.setAttribute("data-tab", this.tab);
+    this._appliedTab = this.tab;
+    if (this.tabstop.length > 0) inner.setAttribute("tabindex", this.tabstop);
+    this._appliedTabstop = this.tabstop;
     inner.setAttribute("style", "display:block;width:100%;height:100%;border:0;");
     this._inner = inner;
     this._wire(inner);
@@ -121,17 +121,15 @@ export class CarlosFrame extends View.props({
       else inner.removeAttribute("title");
       this._appliedTitle = this.title;
     }
-    const dataTab = this.getAttribute("data-tab");
-    if (dataTab !== this._appliedDataTab) {
-      if (dataTab !== null) inner.setAttribute("data-tab", dataTab);
+    if (this.tab !== this._appliedTab) {
+      if (this.tab.length > 0) inner.setAttribute("data-tab", this.tab);
       else inner.removeAttribute("data-tab");
-      this._appliedDataTab = dataTab;
+      this._appliedTab = this.tab;
     }
-    const tabIndex = this.getAttribute("tabindex");
-    if (tabIndex !== this._appliedTabIndex) {
-      if (tabIndex !== null) inner.setAttribute("tabindex", tabIndex);
+    if (this.tabstop !== this._appliedTabstop) {
+      if (this.tabstop.length > 0) inner.setAttribute("tabindex", this.tabstop);
       else inner.removeAttribute("tabindex");
-      this._appliedTabIndex = tabIndex;
+      this._appliedTabstop = this.tabstop;
     }
   }
 
