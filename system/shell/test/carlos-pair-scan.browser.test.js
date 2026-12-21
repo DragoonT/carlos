@@ -67,7 +67,7 @@ describe("Pairing a computer by a scanned code", () => {
       pairWithLink: async ({ link: read }) => {
         assert.equal(read, link, "the link the scan read reaches pairWithLink");
         await new Promise((resolve) => setTimeout(resolve, 250));
-        return { hostKey: "aG9zdA==", hostName: "Test Mac", phoneId: "phone-1", url: "http://192.168.1.5:8765" };
+        return { hostKey: "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=", hostName: "Test Mac", phoneId: "phone-1", url: "http://192.168.1.5:8765" };
       },
     });
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
