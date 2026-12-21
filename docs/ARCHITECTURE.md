@@ -251,6 +251,15 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   title, icon and history after about a second), and reads the rows at start before the first tab
   is drawn, rebuilding each with a fresh runtime id and token in `persist:web`; private tabs stay
   in memory and are never written.
+- **The paired computer's routes.** Each pairing record keeps `endpoints: { home, internet,
+  lastHomeMs, lastInternetMs }` (old records migrate to `home = url`, `internet = ""`).
+  `src/lib/host-routes.js` registers the learned internet origins with the backend's AI relay
+  (`aiEndpoints`), chooses home when its last success is recent or a one-second connect probe
+  answers and else internet, probes home again after a network change or when the app returns,
+  and fails a request over to the other route only when it failed to connect, never after bytes
+  may have reached the host (a Noise counter would replay). The backend relay
+  (`system/backend/src/ai-relay.ts`) accepts private home addresses and those registered pairing
+  origins (http or https), still under `/v2/`, size-capped and following no redirects.
 - **Tasks and the paired computer.** Tasks shows carlOS's own projects from the device store and,
   when the phone is paired with a computer (`src/lib/carlos-keys.js` keeps the list of pairings,
   migrating the old single `pairing` record), the first paired computer's lightcode projects and

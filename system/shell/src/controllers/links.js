@@ -20,6 +20,9 @@ import {
 } from "../lib/carlos-keys.js";
 import { splitTags, tagCounts, filterLinks, linkGroups } from "../lib/links.js";
 import { computerStateLine } from "../lib/computer-tasks.js";
+import device from "./device.js";
+import { effect } from "@lightstart/light/signals";
+import { endpointsOf, noteAppReturned, noteNetworkChanged, registerEndpoints, routeFetchFor } from "../lib/host-routes.js";
 import windows from "./windows.js";
 
 /** @import { HostLink } from "../lib/links.js" */
@@ -173,7 +176,15 @@ class Links extends Controller {
   }
 
   connected() {
+    let network = device.readings.network.value;
+    const watch = effect(() => {
+      const next = device.readings.network.value;
+      if (next === network) return;
+      network = next;
+      noteNetworkChanged();
+    });
     this.$own(() => {
+      watch.dispose();
       this._stopTimer();
       this._closeClient();
       this._revokeCovers();
@@ -330,12 +341,16 @@ class Links extends Controller {
   /** @param {PairingRecord} pairing @returns {Promise<LinksClient>} */
   async _buildClient(pairing) {
     const key = await this._readKey();
+    const baseFetch = /** @type {(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>} */ (isNative()
+      ? relayFetch
+      : (/** @type {RequestInfo | URL} */ input, /** @type {RequestInit | undefined} */ init) => fetch(input, init));
+    const fetchRoute = routeFetchFor(pairing, baseFetch, { readKey: () => this._readKey() });
     return this._makeClient({
-      url: pairing.url,
+      url: endpointsOf(pairing).home,
       phoneId: pairing.phoneId,
       staticKey: key,
       hostKey: pairing.hostKey,
-      fetch: isNative() ? relayFetch : (input, init) => fetch(input, init),
+      fetch: fetchRoute,
     });
   }
 
@@ -347,6 +362,8 @@ class Links extends Controller {
       this._reset();
       return;
     }
+    noteAppReturned(pairing.id);
+    void registerEndpoints([pairing]);
     this.paired.value = true;
     this.host.value = pairing.hostName;
     this.online.value = false;
