@@ -22,9 +22,15 @@ depends on `@carlos/host`, `@carlos/ui`, `@carlos/build` and `@lightstart/*` by 
 `"@carlos/host": "https://github.com/trycarlos/carlos/releases/download/v0.6.12/carlos-host-0.6.12.tgz"`,
 so no npm publish or checkout is needed. The rest of this page is the same either way.
 
-To upgrade, change those URLs to the new carlOS release's version and the Light release tag `vX` on
-the commit carlOS pins in `LIGHT`, then run `pnpm install` again. The app's `api` in `app.json` names
-the lowest carlOS API level it needs.
+To upgrade, run `pnpm exec light carlos:deps release` in the app folder, which reads the latest
+[carlOS release](https://github.com/trycarlos/carlos/releases/latest)'s `release.json` and rewrites
+the app's `@carlos/*` and `@lightstart/*` dependencies to its tarball URLs (or pass a version, or
+`--manifest <url-or-path>`). Then run `pnpm install` again. The app's `api` in `app.json` names the
+lowest carlOS API level it needs.
+
+When working against checkouts inside the carlOS repository, `pnpm exec light carlos:deps local`
+rewrites the same dependencies to `link:` paths into the carlOS and Light checkouts; pass `--carlos`
+and `--light` outside a carlOS checkout.
 
 ## The record
 

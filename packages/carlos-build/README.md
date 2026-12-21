@@ -6,9 +6,9 @@ builds the copies the shell's page carries. `light build` in an app folder does 
 shell's page adds `--apps` (see [The shell's copies](#the-shells-copies)).
 
 The extension acts only when `app.json` is a kind it builds: `light`, `lockscreen` or `home`. Any
-other folder is left to Light's own build. It also adds two commands: `light carlos:check` checks
-one app folder, and `light carlos:catalogue` regenerates carlOS's catalogue from the repository
-root.
+other folder is left to Light's own build. It also adds three commands: `light carlos:check`
+checks one app folder, `light carlos:catalogue` regenerates carlOS's catalogue from the repository
+root, and `light carlos:deps` points an app's dependencies at a release or at local checkouts.
 
 ## Using it
 
@@ -54,6 +54,31 @@ catalogue and exits non-zero.
 Both commands read the app record tables from `docs/api/current.json` in a carlOS checkout, or
 from the copy packed beside the package outside it: the levels, capabilities, uses, privileged
 capabilities, system apps, folders and needs.
+
+### Changing an app's dependencies
+
+```sh
+pnpm exec light carlos:deps release [version] [--manifest <url-or-path>] [folder]
+pnpm exec light carlos:deps local [--carlos <dir>] [--light <dir>] [folder]
+```
+
+`light carlos:deps release` rewrites every `@carlos/*` and `@lightstart/*` entry in the app's
+`dependencies` and `devDependencies` to the URL the release manifest lists for it, leaving other
+dependencies and the key order alone. The manifest is `--manifest` when given (an http(s) URL or a
+local path), else `https://github.com/trycarlos/carlos/releases/download/vVERSION/release.json`
+for a `version`, else the newest release's
+`https://github.com/trycarlos/carlos/releases/latest/download/release.json`. A dependency the
+manifest does not list (a private Light package, or a package not in the release) fails naming it
+and writes nothing. The folder's `pnpm-workspace.yaml` is created from the template's content when
+missing, or has only the missing `blockExoticSubdeps: false` and `allowBuilds: esbuild: true`
+added; a conflicting value fails. It prints what changed and `run pnpm install`.
+
+`light carlos:deps local` rewrites the same entries to `link:` paths relative to the app folder:
+`@carlos/<name>` to the carlOS checkout's `packages/` folder whose `package.json` has that name,
+and `@lightstart/<name>` to the Light checkout's. The carlOS checkout defaults to the nearest parent
+with `LIGHT` and `packages/carlos-host`; Light defaults to `LIGHT_DIR` or `<carlOS>/../light`.
+Outside a carlOS checkout pass `--carlos` and `--light`. It makes the same `pnpm-workspace.yaml`
+changes and prints what changed and `run pnpm install`.
 
 ### The shell's copies
 
@@ -107,4 +132,5 @@ changes.
 
 `pnpm test` runs the tests under `test/`: `files.json` and its limits, the path rewrites, the route
 script, reading the record, the carried apps' actions and build arguments, the record and bundle
-rules the catalogue and check use, and the check's output.
+rules the catalogue and check use, the check's output, and the dependency rewrites and
+`pnpm-workspace.yaml` updates of `light carlos:deps`.

@@ -62,15 +62,24 @@ listed and how the previous packages are kept for a rollback.
   them at packages.trycarlos.dev/alpine/v3.24/devices, with the same signing key.
 - The two build tarballs (`carlos-VERSION-aarch64.tar.gz`, `carlos-VERSION-x86_64.tar.gz`) attached
   to the GitHub release `vVERSION`.
-- The three JavaScript packages (`carlos-host-VERSION.tgz`, `carlos-ui-VERSION.tgz`,
-  `carlos-build-VERSION.tgz`) and the app template (`carlos-app-template-VERSION.tar.gz`) attached
-  to the same GitHub release `vVERSION`. [`distribution/scripts/pack-packages`](../distribution/scripts/pack-packages)
-  makes them: each package carries carlOS's version, names the other packages by the same release's
-  URL, and pins `@lightstart/*` to Light's release tarballs at the release tag (`vX`) on the commit
-  Light's checkout points at in carlOS's `LIGHT` file. Light is released first (tag `vX` and its
-  tarballs on GitHub at that commit) before a carlOS release that needs it; `pack-packages` derives
-  the version from that tag and fails if the pinned commit has none. The template's `package.json`
-  names the same release URLs.
+- Every `@carlos/*` package an app under `apps/` or the app template depends on, transitively
+  (`carlos-build-VERSION.tgz`, `carlos-games-VERSION.tgz`, `carlos-host-VERSION.tgz`,
+  `carlos-instagram-VERSION.tgz`, `carlos-models-VERSION.tgz`, `carlos-studio-VERSION.tgz` and
+  `carlos-ui-VERSION.tgz` as of now), the app template
+  (`carlos-app-template-VERSION.tar.gz`) and `release.json` attached to the same GitHub release
+  `vVERSION`.
+  [`distribution/scripts/pack-packages`](../distribution/scripts/pack-packages) derives the package
+  list from the apps' and template's `package.json` files and makes them: each package carries
+  carlOS's version, names the other packed packages by the same release's URL, and pins
+  `@lightstart/*` to Light's release tarballs at the release tag (`vX`) on the commit Light's
+  checkout points at in carlOS's `LIGHT` file (refusing a `@lightstart/*` dependency that is not a
+  public Light package). Light is released first (tag `vX` and its tarballs on GitHub at that
+  commit) before a carlOS release that needs it; `pack-packages` derives the version from that tag
+  and fails if the pinned commit has none. The template's `package.json` names the same release
+  URLs. `release.json` lists carlOS's version, Light's version and every packed `@carlos/*` and
+  public `@lightstart/*` package by its tarball URL, so an app can upgrade with
+  `light carlos:deps release`, which reads the newest release's
+  `https://github.com/trycarlos/carlos/releases/latest/download/release.json`.
 - Release notes made from the commits since the previous tag, grouped by area (`system/shell:`,
   `shell:`, `phone:`, `apps:`, `packaging:`, and so on), written to
   `dist/release-notes-VERSION.md`. `distribution/scripts/publish-packages` copies every
@@ -102,7 +111,7 @@ distribution/scripts/release 0.3.0 --publish
    `distribution/build.sh` honours it).
 6. **Release notes.** Write `dist/release-notes-VERSION.md` from `git log vPREV..HEAD`.
 7. **JavaScript packages.** Run `distribution/scripts/pack-packages VERSION` into `dist/packages/`:
-   the three package tarballs and the app template. It derives the Light version from the release
+   the packed package tarballs, the app template and `release.json`. It derives the Light version from the release
    tag `vX` on the commit pinned in `LIGHT` in the Light checkout (`LIGHT_DIR`, or `../light`) and
    fails if that commit has no tag `vX` (release Light at the pinned commit first, tag `vX` and its
    tarballs on GitHub; or move the pin with `scripts/pin-light`). Passing `--light X` checks that
@@ -114,8 +123,8 @@ distribution/scripts/release 0.3.0 --publish
      channel `distribution/scripts/release` was given; `stable` publishes under `carlos/`, `testing` under
      `carlos/testing/`; the notes stay under `carlos/notes/` either way; the other channel is kept
      as it is live, so publishing testing leaves stable's packages in place);
-   - then create the GitHub release `vVERSION` with the notes, both build tarballs, the three
-     package tarballs and the template tarball from `dist/packages/`.
+   - then create the GitHub release `vVERSION` with the notes, both build tarballs, the packed
+     package tarballs, the template tarball and `release.json` from `dist/packages/`.
 
 Every step prints what it does. A failure stops and names the step it was in. Dry run is the
 default; nothing is committed, tagged, built or published without `--publish`.

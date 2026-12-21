@@ -151,8 +151,8 @@ The binaries are built. The apk packages are built and signed on the Mac, from t
     distribution/scripts/build-packages ~/carlos-packages/alpine/v3.24
   then, from this laptop:
     CARLOS_MAC=\${CARLOS_MAC:-user@host} distribution/scripts/publish-packages --channel $_channel
-Publish the release notes, the two build tarballs, the three package tarballs and the app template
-(dist/packages/) to the GitHub release v$_version.
+Publish the release notes, the two build tarballs, the three package tarballs, the app template and
+release.json (dist/packages/) to the GitHub release v$_version.
 This script stops here on purpose; the package build is not run over ssh.
 EOF
 }

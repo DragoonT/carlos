@@ -28,9 +28,10 @@ are the same with `carlos-app-template/` as the folder.
 
    Inside the repository this links the Light checkout and carlOS's packages. The release tarball's
    `package.json` names their release tarballs by URL instead, so no npm account, npm publish or
-   checkout is needed. To upgrade, change those `@carlos/*` and `@lightstart/*` URLs to a newer
-   carlOS release's version and the Light release tag (`vX`) carlOS pins in `LIGHT`, and run
-   `pnpm install` again.
+   checkout is needed. To upgrade, run `pnpm exec light carlos:deps release` in the app folder to
+   point the `@carlos/*` and `@lightstart/*` dependencies at the latest release's `release.json`
+   URLs, then `pnpm install` again. To work against local checkouts, `pnpm exec light carlos:deps
+   local` rewrites them to `link:` paths instead.
 
 4. Run it in a tab:
 
