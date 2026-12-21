@@ -334,8 +334,14 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   its top (`--carlos-app-top`), both by default its root's background; a site ends above the bar on a black band,
   its status bar in its colour. Settings › Display's Text size sets the phone's zoom
   (`src/lib/size.js`); every frame is held at zoom 1. On a phone a long press opens no desktop menu
-  outside text fields, in the page and in every controlled frame, unless Settings › About's
-  developer switch keeps it, with Inspect.
+  in the page, and in every controlled frame it selects text carlOS's way, unless Settings ›
+  About's developer switch keeps Chromium's menu, with Inspect. A frame's content script
+  (`src/lib/selection-script.js`) takes the word Chromium selected and selects it again from
+  script, so Chromium's bubble and handles never show. It draws its own handles and reports the
+  selection's box on the console with the frame's token. The shell (`controllers/selection.js`,
+  `<carlos-selection-bar>`) draws a bar beside it: Copy, Select all, Share (the message compose
+  sheet) and Search, plus Cut in fields. Paste waits until the shell's page may read the
+  clipboard.
 - **The look: a theme and a layout** (`controllers/look.js`, design/GUIDELINES.md "Colour" and
   "Layouts"). The theme is one system-wide choice: `design/system/tokens.mjs` derives every role
   from a preset's seed and writes them as data (`packages/carlos-ui/theme/themes.js`, imported by

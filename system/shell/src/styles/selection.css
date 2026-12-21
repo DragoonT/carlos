@@ -1,0 +1,68 @@
+/* The phone's selection bar (carlos-selection-bar): a rounded bar over the app's window and under
+   the keyboard and the lock, on the second colour with elevation 3, growing out of the selection
+   it belongs to. */
+:where(carlos-selection-bar) {
+  display: contents;
+}
+:where(carlos-selection-bar, carlos-selection-bar *).selection-bar {
+  position: fixed;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 16px;
+  background: var(--color-layer, var(--color-raised));
+  color: var(--color-layer-text, var(--text-color));
+  box-shadow: var(--shadow-3);
+  font: var(--font-label);
+  pointer-events: auto;
+  animation: selection-bar-in var(--motion-enter) var(--motion-ease) both;
+}
+:where(carlos-selection-bar, carlos-selection-bar *).selection-bar::-webkit-scrollbar {
+  display: none;
+}
+:where(carlos-selection-bar, carlos-selection-bar *).selection-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: none;
+  min-width: 52px;
+  min-height: 44px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: var(--font-caption);
+  white-space: nowrap;
+  cursor: default;
+}
+@media (hover: hover) {
+  :where(carlos-selection-bar, carlos-selection-bar *).selection-item:hover {
+    background: var(--color-hover);
+  }
+}
+:where(carlos-selection-bar, carlos-selection-bar *).selection-item:active {
+  transform: scale(var(--motion-press-scale));
+}
+:where(carlos-selection-bar, carlos-selection-bar *).selection-item lc-icon {
+  width: 18px;
+  height: 18px;
+}
+@keyframes selection-bar-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(carlos-selection-bar, carlos-selection-bar *).selection-bar {
+    animation: none;
+  }
+}

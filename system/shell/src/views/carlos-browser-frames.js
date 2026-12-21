@@ -16,6 +16,8 @@ import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { hostOf, opensInFrame } from "../lib/browser.js";
 import { applyFrameIdentity } from "../attach/identity.js";
 import { META_CODE, hrefOf } from "./carlos-browser-frame.js";
+import { selectionMessage } from "../lib/selection-script.js";
+import selection from "../controllers/selection.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
 /** @import { Installed } from "../../../backend/contract.ts" */
@@ -147,11 +149,19 @@ class BrowserFrames extends View.props({
   _onConsole(detail) {
     const ev = /** @type {{ message?: unknown, consoleMessage?: { message?: unknown } }} */ (detail.event);
     const message = typeof ev.message === "string" ? ev.message : ev.consoleMessage?.message;
+    const tab = this.tabs.find((entry) => entry.id === detail.id);
+    if (tab !== undefined) {
+      const report = selectionMessage(tab.token, message);
+      if (report !== null) {
+        const frame = this.frameFor(detail.id ?? tab.id);
+        if (frame !== null) selection.report(frame, report);
+        return;
+      }
+    }
     if (message === FRAME_READY) {
       this.$emit("carlos-browser-frames", { type: "start", id: detail.id });
       return;
     }
-    const tab = this.tabs.find((entry) => entry.id === detail.id);
     const scheme = tab === undefined ? null : schemeLine(tab.token, message);
     if (scheme !== null) {
       this.$emit("carlos-browser-frames", { type: "scheme", id: detail.id, href: scheme.link });

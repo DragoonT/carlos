@@ -12,6 +12,7 @@ import { addressOf } from "../lib/installed.js";
 import { attachLightFrame } from "../lib/light-frame.js";
 import { typeCode } from "./type.js";
 import { TAG_CODE, tagOf } from "../lib/frame-tag.js";
+import { selectionScript } from "../lib/selection-script.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
@@ -34,13 +35,20 @@ const NO_MENU_CODE = "document.addEventListener('contextmenu',function(e){var t=
  * On a phone, the script every controlled frame gets so a long press opens no desktop menu (the
  * shell's own page does the same, controllers/system.js); none on a larger screen, where the
  * menu is the right click's, nor while Settings › About's developer switch keeps the menu (and
- * its Inspect) on. A frame takes the switch when it next opens.
+ * its Inspect) on. A frame takes the switch when it next opens. With a frame's token the script is
+ * the selection script that hands a touch long press's selection to carlOS with the theme's accent
+ * and a 22 px handle.
+ * @param {string} [token]
  * @returns {unknown[]}
  */
-export const noMenuScripts = () =>
-  typeof document !== "undefined" && document.documentElement.dataset.size === "compact" && document.documentElement.dataset.devmenu !== "on"
-    ? [{ name: "carlos-no-menu", js: { code: NO_MENU_CODE }, urlPatterns: ["http://*/*", "https://*/*"], runAt: "document-start", allFrames: true, matchAboutBlank: true }]
-    : [];
+export const noMenuScripts = (token = "") => {
+  if (!(typeof document !== "undefined" && document.documentElement.dataset.size === "compact" && document.documentElement.dataset.devmenu !== "on")) return [];
+  if (token.length > 0) {
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--color-primary").trim() || "#4c8dff";
+    return [{ name: "carlos-selection", js: { code: selectionScript(token, { accent, handle: 22 }) }, urlPatterns: ["http://*/*", "https://*/*"], runAt: "document-start", allFrames: true, matchAboutBlank: true }];
+  }
+  return [{ name: "carlos-no-menu", js: { code: NO_MENU_CODE }, urlPatterns: ["http://*/*", "https://*/*"], runAt: "document-start", allFrames: true, matchAboutBlank: true }];
+};
 
 
 /** @type {WeakSet<Element>} */
@@ -96,6 +104,7 @@ export const frameRoute = (frame, origin, route, last) => {
  *   extra?: unknown[],
  *   resumed?: boolean,
  *   preview?: boolean,
+ *   token?: string,
  * }} options
  * @returns {Promise<void>}
  */
@@ -103,7 +112,7 @@ export const attachFrame = async (frame, record, options) => {
   const log = options.log ?? (() => undefined);
   markOnLoad(frame);
   if (typeof frame.executeScript === "function") {
-    await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, options.extra ?? [], options.resumed ?? false, options.preview ?? false);
+    await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, options.extra ?? [], options.resumed ?? false, options.preview ?? false, options.token ?? "");
     return;
   }
   const tabs = options.tabs ?? new WeakSet();

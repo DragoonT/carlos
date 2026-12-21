@@ -13,6 +13,8 @@ import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, ne
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { attachFrame, frameGo, frameTarget, hasControlledFrame, markFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
+import { selectionMessage } from "../lib/selection-script.js";
+import selection from "../controllers/selection.js";
 import { commitRoute, followRoute, hasAddress, homeWindow, wakeAddress } from "../attach/app-route.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
 import { applyFrameIdentity } from "../attach/identity.js";
@@ -141,7 +143,7 @@ class AppSite extends View {
       const adapter = await apps.adapterOf(record.id);
       this._access(frame, record, originOfUrl(record.entry));
       if (typeof frame.addContentScripts === "function") {
-        const scripts = [...adapterScripts(record.entry, adapter), ...fieldScripts(this._fieldToken(frame)), ...accessScripts(this._fieldToken(frame)), ...noMenuScripts(), ...browser.cosmeticScripts()];
+        const scripts = [...adapterScripts(record.entry, adapter), ...fieldScripts(this._fieldToken(frame)), ...accessScripts(this._fieldToken(frame)), ...noMenuScripts(this._fieldToken(frame)), ...browser.cosmeticScripts()];
         if (scripts.length > 0) await Promise.resolve(frame.addContentScripts(scripts)).catch((error) => this._log("warn", "could not install the adapter: " + String(error)));
       }
       resetZoom(/** @type {import("../lib/frame.js").FrameElement} */ (frame));
@@ -159,9 +161,10 @@ class AppSite extends View {
     try {
       patterns = [new URL(origin).origin + "/*"];
     } catch {}
-    const fields = [...fieldScripts(this._fieldToken(frame), patterns), ...accessScripts(this._fieldToken(frame), patterns)];
+    const token = this._fieldToken(frame);
+    const fields = [...fieldScripts(token, patterns), ...accessScripts(token, patterns)];
     this._access(frame, record, origin);
-    await attachFrame(frame, record, { origin: address, attached: this._mounted, log: (level, text) => this._log(level, text), extra: fields, resumed: hasAddress(this) });
+    await attachFrame(frame, record, { origin: address, attached: this._mounted, log: (level, text) => this._log(level, text), extra: fields, resumed: hasAddress(this), token });
   }
 
   /** A Light app in a browser tab: its bundle from the page's build in an iframe, with its host session. @param {Installed} record @returns {Promise<void>} */
@@ -189,6 +192,11 @@ class AppSite extends View {
     const frame = event.currentTarget;
     if (frame instanceof HTMLElement) {
       const token = this._fieldTokens.get(frame) ?? "";
+      const report = selectionMessage(token, message);
+      if (report !== null) {
+        selection.report(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), report);
+        return;
+      }
       const editing = fieldEdit(token, message);
       if (editing !== null) {
         const target = /** @type {FrameElement & HTMLElement} */ (frame);

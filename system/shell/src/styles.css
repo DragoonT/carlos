@@ -41,6 +41,7 @@
 @import "./styles/passwords.css";
 @import "./styles/themes.css";
 @import "./styles/shell.css";
+@import "./styles/selection.css";
 @import "./styles/notifications.css";
 @import "./styles/alerts.css";
 @import "./styles/tray.css";

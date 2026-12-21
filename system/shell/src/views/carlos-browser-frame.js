@@ -222,7 +222,7 @@ class BrowserFrame extends View.props({
         runAt: "document-start",
         allFrames: true,
         matchAboutBlank: true,
-      }, ...fieldScripts(tab.token), ...accessScripts(tab.token), ...pullScripts(tab.token), ...noMenuScripts(), ...browser.cosmeticScripts()]);
+      }, ...fieldScripts(tab.token), ...accessScripts(tab.token), ...pullScripts(tab.token), ...noMenuScripts(tab.token), ...browser.cosmeticScripts()]);
       Promise.resolve(added).catch((error) => this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) }));
     } catch (error) {
       this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) });
