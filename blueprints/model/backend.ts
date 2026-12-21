@@ -285,7 +285,7 @@ export default part({
       kind: "component",
       name: "Access service",
       source: "system/backend/src/access.ts",
-      summary: "Installs the access shim in each frame's main world so media, location and clipboard reads ask the shell before Chromium's own API.",
+      summary: "Checks what the page sets for a frame's web permissions and what it relays back; the access shim itself is a layer of the page, which the backend installs in each frame's main world.",
       zone: "zone-backend",
     },
     "svc-webmcp": {

@@ -1,6 +1,6 @@
 # The engine boundary: Chromium behind two adapters and a list of layers
 
-**Status: proposed 2026-12-21; built: step 2 (the engine's folder, the frames, its calls, the launch and the shell's channel: `src/app.ts` sends no CDP), 4a and 4b (the frame's handle, `<carlos-frame>`) and the page's half of 5 (the layers' registry, the kinds).** This is how carlOS's use of Chromium is gathered
+**Status: proposed 2026-12-21; built: step 2 (the engine's folder, the frames, its calls, the launch and the shell's channel: `src/app.ts` sends no CDP), 4a and 4b (the frame's handle, `<carlos-frame>`) and 5 (the layers' registry, the kinds, every overload's source in the page: the backend installs the main-world ones it is sent, `setFrameLayers`, a frame waiting up to 10 s for them).** This is how carlOS's use of Chromium is gathered
 behind adapters, so the engine can be replaced later (Servo, WebKitGTK, WPE) without the services,
 the views and the apps knowing it changed. Chromium stays the only engine: the work moves code,
 it does not change what carlOS does. Built on the review of 2026-12-21 (which engines could
@@ -238,8 +238,8 @@ each layer to its kinds only.
 | host relay | `lib/host-scripts.js:113` | isolated, content script | app, component, preview | listens `carlos-request` | console line |
 | host client | `lib/host-scripts.js:15` | main, the relay's script element | app, component, preview | adds `window.carlos` | `carlos-request` event |
 | web-bluetooth | `lib/layers/web-bluetooth.js:18` | main, with the host client | app, component, preview that use `bluetooth` | adds `navigator.bluetooth`, `BluetoothUUID` | `window.carlos` |
-| notifications | `system/backend/src/notify.ts:75` | main, CDP | all, guarded to the pinned hosts | replaces `Notification`, `showNotification`; wraps `navigator.permissions.query` | binding `__carlosNotify` |
-| access | `system/backend/src/access.ts:92` | main, CDP | all | wraps `getUserMedia` (and `navigator.getUserMedia`, `webkitGetUserMedia`), `geolocation.*`, `clipboard.read*`, a track's `stop` | `carlos-access` event, to the access relay |
+| notifications | `lib/layers/notifications.js` (was `system/backend/src/notify.ts`) | main, the backend's (`setFrameLayers`) | all, guarded to the pinned hosts | replaces `Notification`, `showNotification`; wraps `navigator.permissions.query` | binding `__carlosNotify` |
+| access | `lib/layers/access.js` (was `system/backend/src/access.ts`) | main, the backend's (`setFrameLayers`) | all | wraps `getUserMedia` (and `navigator.getUserMedia`, `webkitGetUserMedia`), `geolocation.*`, `clipboard.read*`, a track's `stop` | `carlos-access` event, to the access relay |
 | scriptlets | `lib/scriptlets.js`, `system/backend/src/app.ts:261` | main, CDP (`setPageScripts`) | all, guarded by the filters' hosts | wraps `JSON.parse`, `Response.prototype.json` (`json-prune`) | none |
 
 **Overloads done without a script**, through the engine, listed beside the layers so the registry
@@ -315,7 +315,7 @@ step 4 to see it did not grow.
 
 ## Open questions
 
-- **Where the main-world shims' source lives.** Proposed: the page's layers, sent to the backend
+- **Where the main-world shims' source lives.** Decided (2026-12-21) and built: the page's layers, sent to the backend
   as the scriptlets are, so every overload is in one folder. The other way keeps the notification
   and access shims in the backend and lists them in the registry by name; it saves the backend
   trusting more of the page's scripts (it already trusts the scriptlets).

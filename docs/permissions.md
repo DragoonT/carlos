@@ -259,9 +259,9 @@ Measured in real Chromium 158 with carlOS's IWA (`system/backend/test/spike-perm
 
 So a frame's web permission reaches the broker in three parts:
 
-1. **The access shim** (backend, `system/backend/src/access.ts`), installed by the backend in every
-   controlled frame's main world before the site's scripts run, as the notification shim already
-   is. It wraps `getUserMedia`, `geolocation.getCurrentPosition` / `watchPosition`, and
+1. **The access shim** (a layer of the page, `system/shell/src/lib/layers/access.js`), which the
+   page sends to the backend (`setFrameLayers`) and the backend installs in every controlled
+   frame's main world before the site's scripts run, as it does the notification shim. It wraps `getUserMedia`, `geolocation.getCurrentPosition` / `watchPosition`, and
    `clipboard.read` / `readText`. Before calling the real one it **asks**: a `carlos-access`
    DOM event with `{ id, want: ["camera", "microphone"] }` (JSON text), then waits for a
    `carlos-access-answer` event `{ id, allowed }`; refused, it fails the way Chromium does

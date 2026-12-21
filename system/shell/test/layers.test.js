@@ -9,7 +9,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { FRAME_KINDS, layersFor } from "../src/lib/frame-kinds.js";
-import { LAYERS, LAYER_LIST } from "../src/lib/layers/index.js";
+import { LAYERS, LAYER_LIST, backendLayers } from "../src/lib/layers/index.js";
 
 const src = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 
@@ -53,8 +53,8 @@ describe("the layers registry", () => {
         assert.equal(Array.isArray(value), true, layer.name + " has a non-array list");
       }
       assert.equal(typeof layer.answers, "string");
-      if (layer.deliveredBy === "backend") {
-        assert.equal("source" in layer, false, layer.name + " is backend-delivered and has no page source");
+      if (layer.deliveredBy === "backend" && layer.name === "scriptlets") {
+        assert.equal("source" in layer, false, layer.name + " is compiled by lib/filters.js and has no page source");
       } else {
         assert.equal(typeof layer.source, "function", layer.name + " has no source builder");
       }
@@ -104,6 +104,14 @@ describe("the layers registry", () => {
       },
       { name: "scriptlets", replaces: [], wraps: ["JSON.parse", "Response.prototype.json"] },
     ]);
+  });
+
+  it("answers the backend-delivered layers' code in registry order", () => {
+    const built = backendLayers({ hosts: ["news.example"] });
+    assert.deepEqual(built.map((layer) => layer.name), ["notifications", "access"]);
+    assert.ok(built[0]?.code.includes('["news.example"]'));
+    assert.equal(built[1]?.code, LAYERS["access"]?.source?.({}));
+    assert.deepEqual(backendLayers({ hosts: [] }).map((layer) => layer.name), ["notifications", "access"]);
   });
 
   it("keeps global overloads under the layers (and the backend's scriptlets)", () => {

@@ -152,7 +152,7 @@ describe("ChromiumApp", () => {
       assert.equal(service.name, "shell");
       assert.deepEqual(
         service.methods.map((entry) => entry.name),
-        ["blocklist", "filters", "setPageScripts", "frameIdentities", "setFrameAgent", "locationInUse", "locateOnce", "setLocation", "setLocationSource", "locationStatus", "cameraUrl", "musicStream", "setNotifyHosts", "insertText", "pressKey", "printPage", "gpuInfo", "systemInfo"],
+        ["blocklist", "filters", "setPageScripts", "setFrameLayers", "frameIdentities", "setFrameAgent", "locationInUse", "locateOnce", "setLocation", "setLocationSource", "locationStatus", "cameraUrl", "musicStream", "setNotifyHosts", "insertText", "pressKey", "printPage", "gpuInfo", "systemInfo"],
       );
       assert.deepEqual(service.events, ["open", "download", "siteNotification", "screen", "powerHold", "volumeKey", "screenshot", "screenshotPrepare", "screenFading", "shortcut", "tick"]);
 
@@ -163,6 +163,8 @@ describe("ChromiumApp", () => {
 
       const hosted = await byName("setNotifyHosts").invoke(new Args([["127.0.0.1"]]));
       assert.equal(hosted, true);
+      const layered = await byName("setFrameLayers").invoke(new Args([[{ name: "notifications", code: "1" }]]));
+      assert.equal(layered, true);
     } finally {
       rmSync(userDataDir, { recursive: true, force: true });
     }
@@ -1083,6 +1085,39 @@ describe("ChromiumApp", () => {
       await app.evaluate("window.__sites = []; window.__desktopPortListen((frame) => { if (frame && frame.kind === 'event' && frame.event === 'siteNotification') window.__sites.push(frame.value); })");
       // Only 127.0.0.1 may notify; localhost is a different host and keeps its real Notification.
       app.setNotifyHosts(["127.0.0.1"]);
+      app.setFrameLayers([{
+        name: "notifications",
+        code: `(() => {
+          if (location.hostname !== "127.0.0.1") return;
+          if (window.__carlosNotifyInstalled) return;
+          window.__carlosNotifyInstalled = true;
+          const send = (data) => {
+            try { if (typeof window.__carlosNotify === "function") window.__carlosNotify(JSON.stringify(data)); } catch (error) {}
+          };
+          class CarlosNotification {
+            static get permission() { return "granted"; }
+            static requestPermission(callback) { if (typeof callback === "function") callback("granted"); return Promise.resolve("granted"); }
+            constructor(title, options) {
+              const o = options !== null && typeof options === "object" ? options : {};
+              this.title = typeof title === "string" ? title : "";
+              this.body = typeof o.body === "string" ? o.body : "";
+              this.tag = typeof o.tag === "string" ? o.tag : "";
+              send({ title: this.title, body: this.body, tag: this.tag });
+            }
+          }
+          try { window.Notification = CarlosNotification; } catch (error) {}
+          const permissions = navigator.permissions;
+          if (permissions !== null && typeof permissions === "object" && typeof permissions.query === "function") {
+            const original = permissions.query.bind(permissions);
+            permissions.query = function (descriptor) {
+              if (descriptor !== null && typeof descriptor === "object" && descriptor.name === "notifications") {
+                return Promise.resolve({ state: "granted", onchange: null, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; } });
+              }
+              return original(descriptor);
+            };
+          }
+        })();`,
+      }]);
       const cdp = app.cdp;
       assert.ok(cdp !== null);
       await app.evaluate("window.__browser.openTab(" + JSON.stringify("http://localhost:" + port + "/other") + ")");

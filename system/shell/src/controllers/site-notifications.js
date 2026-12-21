@@ -10,6 +10,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { computed, effect } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 import { appForSiteNotification, notifyHostsOf } from "../lib/browser.js";
+import { backendLayers } from "../lib/layers/index.js";
 import apps from "./apps.js";
 import notifications from "./notifications.js";
 import permissions from "./permissions.js";
@@ -19,8 +20,8 @@ import permissions from "./permissions.js";
 class SiteNotifications extends Controller {
   /** The hosts the backend should catch notifications from, for the installed records. */
   hosts = computed(() => notifyHostsOf(apps.installed.value));
-  /** The last list sent to the backend, so a change of the records alone does not call again. */
-  _sent = "";
+  /** The last list sent to the backend, so a change of the records alone does not call again; null before the first. */
+  _sent = /** @type {string | null} */ (null);
 
   constructor() {
     super("site-notifications");
@@ -32,7 +33,15 @@ class SiteNotifications extends Controller {
       const signature = hosts.join("\n");
       if (signature === this._sent) return;
       this._sent = signature;
-      void backend().call.setNotifyHosts([...hosts]).catch(() => {});
+      const list = [...hosts];
+      void (async () => {
+        try {
+          await backend().call.setNotifyHosts(list);
+        } catch {}
+        try {
+          await backend().call.setFrameLayers(backendLayers({ hosts: list }));
+        } catch {}
+      })();
     });
     this.$own(() => follow.dispose());
     this.$own(backend().on("siteNotification", (event) => {

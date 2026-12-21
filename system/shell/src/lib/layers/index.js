@@ -1,7 +1,8 @@
 /**
  * @file The registry of every layer carlOS puts into a frame: each names what it replaces, wraps
- * and listens to, which frame kinds get it, and how its source is built. The backend's main-world
- * entries have no source here yet and say `deliveredBy: "backend"`.
+ * and listens to, which frame kinds get it, and how its source is built. The main-world entries
+ * say `deliveredBy: "backend"`: the page sends the ones with a source here with `setFrameLayers`,
+ * and the filter scriptlets with `setPageScripts`.
  */
 import { shortcuts } from "./shortcuts.js";
 import { links } from "./links.js";
@@ -24,6 +25,7 @@ import { scriptlets } from "./scriptlets.js";
  *   origin?: string,
  *   urlPatterns?: string[],
  *   uses?: string[],
+ *   hosts?: string[],
  *   filters?: import("../filters.js").Filters,
  *   entry?: string,
  *   adapter?: import("../../../../backend/contract.ts").AdapterCode | null,
@@ -86,5 +88,24 @@ export const LAYERS = Object.freeze({
 
 /** Every layer in registry order. @type {readonly Layer[]} */
 export const LAYER_LIST = Object.freeze(Object.values(LAYERS));
+
+/**
+ * The backend-delivered layers' code for a context, in registry order: the main-world layers the
+ * page hands the backend with `setFrameLayers`. A backend layer without a source here (the filter
+ * scriptlets) is sent through `setPageScripts` instead.
+ * @param {LayerContext} [context]
+ * @returns {{ name: string, code: string }[]}
+ */
+export const backendLayers = (context = {}) => {
+  /** @type {{ name: string, code: string }[]} */
+  const layers = [];
+  for (const layer of LAYER_LIST) {
+    if (layer.deliveredBy !== "backend" || typeof layer.source !== "function") continue;
+    const code = layer.source(context);
+    if (code.length === 0) continue;
+    layers.push({ name: layer.name, code });
+  }
+  return layers;
+};
 
 export { shortcuts, links, fields, access, accessRelay, pull, noMenu, cosmetics, adapter, hostRelay, hostClient, webBluetooth, notifications, scriptlets };

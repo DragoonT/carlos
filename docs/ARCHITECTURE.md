@@ -424,9 +424,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   `refused`) or, for a Browser site, on the `setting` row (`sitePermissions`); anything else is
   asked in a prompt over the app (While using the app, Only this time, Don't allow), never for an
   app not in front or behind the lock. Camera, microphone, location and the rest of the asked
-  kind are never granted at install. A frame's request reaches it through the backend's access
-  shim (`system/backend/src/access.ts`, in every frame's main world: it asks before `getUserMedia`,
-  geolocation and clipboard reads) and the frame's content script, which relays the ask with the
+  kind are never granted at install. A frame's request reaches it through the access shim (a layer
+  of the page, `src/lib/layers/access.js`, that the backend installs in every frame's main world,
+  `setFrameLayers`: it asks before `getUserMedia`, geolocation and clipboard reads) and the frame's content script, which relays the ask with the
   frame's real origin (`src/attach/frame-access.js`); Chromium still enforces: the shell holds the
   camera and microphone and allows a frame's media request only right after an allowed ask, and
   the backend's `framePermission` turns an origin's location or clipboard on only while allowed.

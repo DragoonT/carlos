@@ -19,13 +19,13 @@ import type { Camera } from "./camera.ts";
 import type { Music } from "./music.ts";
 import { readBlocking } from "./settings.ts";
 import { formMode, readForm } from "../host/form.ts";
-import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts";
-import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
+import { NOTIFY_BINDING, siteNotification } from "./notify.ts";
+import { parseFramePermission, type FramePermission } from "./access.ts";
 import { Location } from "./location.ts";
 import { BridgePort } from "./port.ts";
 import { WebMcp } from "./webmcp.ts";
 import { defineService, method, type Service } from "../host/service.ts";
-import type { FrameIdentities, FrameIdentity, GpuInfo, LocationSourceChoice, LocationStatus, PageScript, SystemInfo } from "../contract.ts";
+import type { FrameIdentities, FrameIdentity, FrameLayer, GpuInfo, LocationSourceChoice, LocationStatus, PageScript, SystemInfo } from "../contract.ts";
 
 /** One method the page may call. */
 export class Route {
@@ -171,6 +171,13 @@ export const readFiltersPiece = (path: string, from: number): string => readList
 const PAGE_SCRIPTS_MAX = 128;
 const PAGE_SCRIPT_CODE_MAX = 256 * 1024;
 
+/** The most main-world layers the page may give the frames, and the most bytes each may carry. */
+const FRAME_LAYERS_MAX = 32;
+const FRAME_LAYER_CODE_MAX = 256 * 1024;
+
+/** How long a frame that attaches before the page sent its layers waits for them before running. */
+const FRAME_LAYERS_WAIT_MS = 10000;
+
 /**
  * One script the engine adds before each new document: a page scriptlet runs in the page's main
  * world before its own scripts only on the hosts whose filter rule named it. The code is placed
@@ -280,6 +287,14 @@ export class ChromiumApp {
   filtersPath: string;
   /** Main-world scriptlets the page asked for, by page host; installed into each frame before its first document. */
   pageScripts: PageScript[];
+  /** Main-world layers the page asked for, in delivery order; installed into each frame before its first document. */
+  frameLayers: FrameLayer[];
+  /** Whether the page has sent its layers; frames attaching before then wait for them. */
+  private frameLayersSent: boolean;
+  /** The frames waiting for the page's layers to arrive. */
+  private frameLayersWaiters: (() => void)[];
+  /** Each frame's script identifiers of the page's layers, so an update replaces them. */
+  private frameLayerIds: Map<string, string[]>;
   /** The hosts of the pinned sites whose notifications are caught; set by the page at startup. */
   notifyHosts: string[];
   /** The settings file that says whether blocking is on. */
@@ -338,6 +353,10 @@ export class ChromiumApp {
     this.blocklistPath = options.blocklist ?? "";
     this.filtersPath = options.filters ?? "";
     this.pageScripts = [];
+    this.frameLayers = [];
+    this.frameLayersSent = false;
+    this.frameLayersWaiters = [];
+    this.frameLayerIds = new Map();
     this.notifyHosts = [];
     this.settingsPath = options.settings ?? argValue("--settings") ?? "/var/lib/carlos/settings.json";
     this.stateDir = options.stateDir ?? dirname(this.userDataDir);
@@ -514,7 +533,10 @@ export class ChromiumApp {
         if (this.webmcpEnabled) await this.webmcp.attach(frame);
         await frame.evaluate("console.debug(" + JSON.stringify(FRAME_READY) + ")");
       },
-      frameGone: (frame) => this.webmcp.detach(frame),
+      frameGone: (frame) => {
+        this.frameLayerIds.delete(frame.id);
+        this.webmcp.detach(frame);
+      },
       downloads: this.downloadsPolicy(),
     };
     if (this.iwa) shell.installUrl = link;
@@ -572,12 +594,13 @@ export class ChromiumApp {
   }
 
   /**
-   * A controlled frame is held paused: arrange its browser context's permissions, its
-   * notification and access shims, its page scriptlets and its identity before it runs.
+   * A controlled frame is held paused: arrange its browser context's permissions, the page's
+   * main-world layers, its page scriptlets and its identity before it runs.
    * @param frame
    */
   private async configureFrame(frame: Frame): Promise<void> {
     this.location.attach(frame);
+    await this.awaitFrameLayers();
     const cdp = this.cdp;
     const context = frame.partition;
     // The frames live in the app's own browser context, where the startup denials (made
@@ -590,17 +613,17 @@ export class ChromiumApp {
       await this.engine.grantMediaPermissions(this.origin);
       for (const entry of this.framePermissions.values()) await this.engine.setPermission(entry.origin, entry.name, entry.setting, context);
     }
-    // The pinned sites' pages keep their own notifications: a binding and a shim that replaces
-    // Notification in the page's main world, installed before the first document runs.
+    // The pinned sites' pages keep their own notifications: a binding the page's notification
+    // layer calls, installed before the first document runs.
     try {
       await frame.binding(NOTIFY_BINDING, (payload) => this.onSiteBinding(frame, payload));
-      await frame.addPageScript(notificationShim(this.notifyHosts));
     } catch (error) {
       process.stderr.write("carlos-shell: a frame's notifications could not be caught: " + (error instanceof Error ? error.message : String(error)) + "\n");
     }
-    // The access shim asks the shell before the site's own scripts call for a web permission.
+    // The page's main-world layers (the notification and access shims) run before the site's own
+    // scripts read or call anything.
     try {
-      await frame.addPageScript(accessShim());
+      await this.installFrameLayers(frame);
     } catch (error) {
       process.stderr.write("carlos-shell: a frame's permissions could not be watched: " + (error instanceof Error ? error.message : String(error)) + "\n");
     }
@@ -613,6 +636,47 @@ export class ChromiumApp {
     }
     const identity = await this.identityOf(this.mobile ? "mobile" : "desktop");
     await frame.setIdentity({ userAgent: identity.userAgent, hints: identity.metadata });
+  }
+
+  /** Wait for the page's layers; a frame that starts without them goes on after the bound. */
+  private async awaitFrameLayers(): Promise<void> {
+    if (this.frameLayersSent) return;
+    await new Promise<void>((resolve) => {
+      let done = false;
+      const finish = (): void => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        this.frameLayersWaiters = this.frameLayersWaiters.filter((waiter) => waiter !== finish);
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        process.stderr.write("carlos-shell: a frame started before the page sent its layers\n");
+        finish();
+      }, FRAME_LAYERS_WAIT_MS);
+      this.frameLayersWaiters.push(finish);
+    });
+  }
+
+  /** Install the page's layers into one frame, replacing the previous scripts if any. */
+  private async installFrameLayers(frame: Frame): Promise<void> {
+    const previous = this.frameLayerIds.get(frame.id);
+    if (previous !== undefined) {
+      this.frameLayerIds.delete(frame.id);
+      for (const identifier of previous) {
+        try {
+          await frame.removePageScript(identifier);
+        } catch {
+          // The session may have gone; a new one starts with no script.
+        }
+      }
+    }
+    const identifiers: string[] = [];
+    for (const layer of this.frameLayers) {
+      const identifier = await frame.addPageScript(layer.code);
+      if (identifier.length > 0) identifiers.push(identifier);
+    }
+    if (identifiers.length > 0) this.frameLayerIds.set(frame.id, identifiers);
   }
 
   /** Run one expression in the page and answer its value (a Promise's, once settled), for tests and tools. */
@@ -832,7 +896,7 @@ export class ChromiumApp {
     };
   }
 
-  /** Keep the pinned sites' hosts; frames attached from now on get them in their shim. */
+  /** Keep the pinned sites' hosts; frames attached from now on get them in their notification layer. */
   setNotifyHosts(hosts: unknown[]): void {
     const next: string[] = [];
     for (const host of hosts) {
@@ -843,11 +907,10 @@ export class ChromiumApp {
     this.notifyHosts = next;
     const frames = this.frames;
     if (frames === null) return;
-    // A frame that attached before the page named its sites still gets the shim; its future
-    // documents keep the one installed at attach time, which is why the page calls this first.
+    // A frame that attached before the page named its sites still gets the binding; the page
+    // sends the layers again after this call.
     for (const frame of frames.all()) {
       void frame.binding(NOTIFY_BINDING, (payload) => this.onSiteBinding(frame, payload)).catch(() => undefined);
-      void frame.evaluate(notificationShim(next)).catch(() => undefined);
     }
   }
 
@@ -903,6 +966,45 @@ export class ChromiumApp {
     }
   }
 
+  /** Keep the page's main-world layers; frames attached from now on get them before their first document. */
+  setFrameLayers(raw: unknown): void {
+    const list: FrameLayer[] = [];
+    if (Array.isArray(raw)) {
+      for (const entry of raw) {
+        if (typeof entry !== "object" || entry === null || Array.isArray(entry)) continue;
+        const record = entry as Record<string, unknown>;
+        const name = typeof record["name"] === "string" ? record["name"] : "";
+        const code = typeof record["code"] === "string" ? record["code"] : "";
+        if (!/^[a-z0-9-]{1,64}$/.test(name)) continue;
+        if (code.length === 0 || code.length > FRAME_LAYER_CODE_MAX) continue;
+        if (list.length >= FRAME_LAYERS_MAX) break;
+        list.push({ name, code });
+      }
+    }
+    this.frameLayers = list;
+    this.frameLayersSent = true;
+    const waiters = this.frameLayersWaiters;
+    this.frameLayersWaiters = [];
+    for (const waiter of waiters) waiter();
+    const frames = this.frames;
+    if (frames === null) return;
+    for (const frame of frames.all()) {
+      void this.updateFrameLayers(frame).catch(() => undefined);
+    }
+  }
+
+  /** Replace an existing frame's layer scripts and run each layer's code once in it. */
+  private async updateFrameLayers(frame: Frame): Promise<void> {
+    await this.installFrameLayers(frame);
+    for (const layer of this.frameLayers) {
+      try {
+        await frame.evaluate(layer.code);
+      } catch {
+        // The session may have gone.
+      }
+    }
+  }
+
   /**
    * A controlled frame's notification: the origin comes from the frame's URL, never the payload,
    * and a frame whose host the page did not name is ignored.
@@ -939,6 +1041,10 @@ export const shellService = (app: ChromiumApp): Service =>
       }),
       method("setPageScripts", ["value"], (args) => {
         app.setPageScripts(args.value(0));
+        return Promise.resolve(true);
+      }),
+      method("setFrameLayers", ["value"], (args) => {
+        app.setFrameLayers(args.value(0));
         return Promise.resolve(true);
       }),
       method("frameIdentities", [], () => app.frameIdentities()),
