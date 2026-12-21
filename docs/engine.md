@@ -153,6 +153,18 @@ through `engine/chromium/`.
 One adapter makes a frame of a kind and hands back what the views use; nothing else in the page
 touches the element's API.
 
+**The element.** The views draw `<carlos-frame>` (`src/views/carlos-frame.js`) and never choose
+the engine's element: it makes a `<controlledframe>` where the page has one, an `<iframe>` in a
+tab (the demo, the web demo), and later what another host offers (Electron's `<webview>`, or a
+placeholder whose box a native host follows to place its own view, as WebKit, WPE or Servo
+would). It has no shadow root (the inner element stays a real child, for sizing, focus and the
+page's CSS); it makes the inner element once, with its partition set before its address, and
+never moves or remakes it, since either reloads the page inside; it dispatches the frame's
+events in carlOS's names (`start`, `load`, `abort`, `commit`, `newWindow`, `permission`,
+`console`), so the templates bind them as `@load=${…}`; and it says what it can do
+(`capabilities`: a partition of its own, scripts, the interceptor, history, zoom), so a view
+degrades by asking instead of probing the element's methods.
+
 ```js
 /** @returns {{ frame: FrameHandle, teardown: () => void }} */
 attachFrame(host, { kind, partition, src, token, record, extra });
@@ -266,7 +278,7 @@ site's storage (`lib/site-sheet.js`).
 - **Page** (`system/shell/test/frame-boundary.test.js`): `addContentScripts`, `executeScript`,
   `createWebRequestInterceptor`, `clearData`, `setZoom` and the frame's event names appear only in
   `src/attach/frame*.js`, and `controlledframe` only there and in the templates of the four views
-  that draw one.
+  that draw one; from step 4b, only there and in `src/views/carlos-frame.js`.
 - **Layers**: `Object.defineProperty(navigator|window, …)`, an assignment to `window.*`,
   `navigator.*` or a `prototype`, appear in a frame's code only under `src/lib/layers/`; and the
   registry's test lists every layer with its `replaces` and `wraps`, so a new overload is a line in
@@ -284,6 +296,8 @@ disjoint files.
    take a `Frame` or the engine; `iwa.ts` becomes `loopback.ts`. The backend's check.
 4. **The page's frames.** The frame's handle in `src/attach/frame*.js`, and every call on the
    element moved onto it; the views still draw the element in their templates. The page's check.
+   Then (4b, after step 5's page half) `<carlos-frame>`: the views' `hasControlledFrame()`
+   branches and their two templates become one element, its events bound in the templates again.
 5. **The layers.** The registry, every layer moved into it, `lib/frame-kinds.js` in place of the
    views' lists, `attachFrame` for a kind, the duplicates folded, the notification and access
    shims delivered as the scriptlets are. The layers' check.
