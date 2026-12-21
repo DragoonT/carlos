@@ -94,8 +94,18 @@ export interface SessionLimit {
   updatedMs: number;
 }
 
+/** The approval modes a session may be set to: ask, auto, plan or full. */
+export const APPROVAL_MODES = Object.freeze(["ask", "auto", "plan", "full"]);
+
+/** A parsed approval request: the session target and its new approval mode. */
+export interface ApprovalRequest {
+  op: "approval";
+  target: string;
+  mode: string;
+}
+
 /** A parsed sessions request. */
-export type SessionRequest = SnapshotRequest | RowsRequest | SendRequest | AnswerRequest | StartRequest;
+export type SessionRequest = SnapshotRequest | RowsRequest | SendRequest | AnswerRequest | StartRequest | ApprovalRequest;
 
 /** A route's answer to a sessions request: its HTTP status and JSON body. */
 export interface SessionAnswer {
@@ -305,7 +315,16 @@ export const parseSessionRequest = (record: Record<string, unknown>): SessionReq
     }
     return { op: "start", folder, prompt, agent, resume, assistant };
   }
-  return "op must be snapshot, rows, send, answer or start";
+  if (op === "approval") {
+    const target = record["target"];
+    if (typeof target !== "string" || target.length === 0 || target.length > MAX_SESSION_NAME)
+      return "target must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+    const mode = record["mode"];
+    if (typeof mode !== "string" || !APPROVAL_MODES.includes(mode))
+      return "mode must be ask, auto, plan or full";
+    return { op: "approval", target, mode };
+  }
+  return "op must be snapshot, rows, send, answer, start or approval";
 };
 
 /** Run a parsed request against the hub and shape the host's answer. */
@@ -415,6 +434,23 @@ export const answerSessionRequest = async (
         started: answer["ok"] === true,
         pid: num(answer["pid"], 0),
         why: str(answer["why"]),
+      },
+    };
+  }
+  if (request.op === "approval") {
+    const result = await hub.approval(request.target, request.mode);
+    if (result instanceof HubRefusal) return { status: result.status, body: { ok: false, message: result.message } };
+    if (typeof result === "string") {
+      const down = result === HUB_NOT_RUNNING || result === HUB_DID_NOT_ANSWER;
+      return { status: down ? 503 : 400, body: { ok: false, message: result } };
+    }
+    const answer = recordOf(result);
+    if (answer === null) return { status: 502, body: { ok: false, message: HUB_DID_NOT_ANSWER } };
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        answer: { ok: answer["ok"] === true, why: str(answer["why"]) },
       },
     };
   }

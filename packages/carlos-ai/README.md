@@ -52,11 +52,12 @@ rule, the models and the loop.
   seconds or 0 when unknown, and malformed entries are dropped),
   `rows(target, options?)` returns `{ revision, seq, rows, hasMore, lastRowId }`,
   `send(target, text)` returns `{ delivered, queued, why }`, `answer(target, request)` (with
-  `id`, optional `state`, `choice`, `answers`, `message`) returns `{ ok, why }`, and
+  `id`, optional `state`, `choice`, `answers`, `message`) returns `{ ok, why }`,
+  `approval(target, mode)` (`ask`, `auto`, `plan` or `full`) returns `{ ok, why }`, and
   `start({ folder?, prompt?, agent?, resume?, assistant? })` returns `{ started, pid, why }` for a
   new or resumed session or the assistant; `close()` closes the session. It speaks the host's sealed `/v2/sessions` operations. Summaries
   carry the live/recorded session fields (key, live, folder/project names, agent, harness, state,
-  title, model, cost, context, activity, times, ended), requests carry the open request's fields,
+  title, model, cost, context, activity, times, ended, approval), requests carry the open request's fields,
   and normalized rows keep message, tool (input, result, patch hunks, todos, subagent/children),
   plan, notice and request data as strings and numbers. Rows without an id or kind are dropped,
   numeric fields default to 0, and an `{ ok: false }` answer throws the host's message.

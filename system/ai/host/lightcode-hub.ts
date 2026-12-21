@@ -34,12 +34,13 @@ export interface LinkHub {
   linkCover(id: string): Promise<unknown>;
 }
 
-/** What the hub calls need for sessions: summaries, transcript rows, user messages and answers. */
+/** What the hub calls need for sessions: summaries, transcript rows, user messages, answers and approval modes. */
 export interface SessionHub {
   sessions(ended?: number, limit?: number): Promise<unknown>;
   sessionRows(target: string, before?: string, limit?: number): Promise<unknown>;
   sendUser(target: string, text: string): Promise<unknown>;
   answerSession(answer: Record<string, unknown>): Promise<unknown>;
+  approval(target: string, mode: string): Promise<unknown>;
   requests(): Promise<unknown>;
   dispatch(request: Record<string, unknown>): Promise<unknown>;
 }
@@ -282,6 +283,11 @@ export class LightcodeHub implements TaskHub, LinkHub, SessionHub {
 
   answerSession(answer: Record<string, unknown>): Promise<unknown> {
     return this.request("POST", "/api/answer", answer, true);
+  }
+
+  /** POST `/api/approval`: the hub's `{ ok, why }` answer, or a 404 refusal for an unknown target. */
+  approval(target: string, mode: string): Promise<unknown> {
+    return this.request("POST", "/api/approval", { target, mode }, true);
   }
 
   requests(): Promise<unknown> {

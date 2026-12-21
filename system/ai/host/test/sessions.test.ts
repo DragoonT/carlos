@@ -78,6 +78,7 @@ const SESSIONS = [
     updatedMs: 1100,
     endedMs: 0,
     ended: false,
+    approval: "ask",
   },
 ];
 
@@ -142,6 +143,9 @@ class FakeHub {
   dispatchStatus = 200;
   dispatchError = "";
   dispatchAnswer: Record<string, unknown> = { ok: true, pid: 4321, why: "" };
+  approvalStatus = 200;
+  approvalError = "";
+  approvalAnswer: Record<string, unknown> = { ok: true, why: "" };
   limits: unknown[] = LIMITS;
   rows = ROWS;
   port = 0;
@@ -228,6 +232,14 @@ class FakeHub {
         return;
       }
       this.reply(res, 200, this.answerAnswer);
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/approval") {
+      if (this.approvalStatus !== 200) {
+        this.reply(res, this.approvalStatus, { error: this.approvalError });
+        return;
+      }
+      this.reply(res, 200, this.approvalAnswer);
       return;
     }
     this.reply(res, 404, { error: "not found" });
@@ -368,6 +380,12 @@ test("malformed requests are refused with 400 and do not call the hub", async ()
       { op: "answer", target: "claude-s1", id: "r1", answers: [{ question: "q", labels: [5] }] },
       { op: "answer", target: "claude-s1", id: "r1", answers: [{ question: "q", text: 5 }] },
       { op: "answer", target: "claude-s1", id: "r1", answers: Array.from({ length: 51 }, () => ({ question: "q", labels: [], text: "" })) },
+      { op: "approval" },
+      { op: "approval", target: "" , mode: "ask" },
+      { op: "approval", target: "x".repeat(301), mode: "ask" },
+      { op: "approval", target: "claude-s1" },
+      { op: "approval", target: "claude-s1", mode: "always" },
+      { op: "approval", target: "claude-s1", mode: 5 },
     ]) {
       const response = await post(state.host, "/v1/sessions", body);
       assert.equal(response.status, 400, JSON.stringify(body));
@@ -376,7 +394,7 @@ test("malformed requests are refused with 400 and do not call the hub", async ()
       assert.ok(answer.message.length > 0);
     }
     assert.equal(state.hub.received.some((entry) => entry.path.includes("/api/session")), false);
-    assert.equal(state.hub.received.some((entry) => entry.path === "/api/user" || entry.path === "/api/answer"), false);
+    assert.equal(state.hub.received.some((entry) => entry.path === "/api/user" || entry.path === "/api/answer" || entry.path === "/api/approval"), false);
   } finally {
     await state.cleanup();
   }
@@ -477,6 +495,39 @@ test("hub refusals for send and answer keep their status and message", async () 
     const answer = await post(state.host, "/v1/sessions", { op: "answer", target: "claude-s1", id: "r1", choice: "Deny" });
     assert.equal(answer.status, 404);
     assert.deepEqual(await answer.json(), { ok: false, message: "no lightcode claude-s1" });
+  } finally {
+    await state.cleanup();
+  }
+});
+
+test("v1 approval forwards target and mode, returns the answer and keeps refusals", async () => {
+  const state = await setup(new FakeHub());
+  try {
+    const response = await post(state.host, "/v1/sessions", {
+      op: "approval",
+      target: "claude-s1",
+      mode: "full",
+      hubToken: "forged",
+      extra: "dropped",
+    });
+    assert.equal(response.status, 200);
+    const text = await response.text();
+    assert.ok(!text.includes(HUB_TOKEN), "the hub token must not leave the host");
+    assert.deepEqual(JSON.parse(text), { ok: true, answer: { ok: true, why: "" } });
+    const sent = state.hub.received.find((entry) => entry.path === "/api/approval");
+    assert.equal(sent?.method, "POST");
+    assert.deepEqual(sent?.body, { target: "claude-s1", mode: "full" });
+
+    state.hub.approvalAnswer = { ok: false, why: "this agent cannot change mode" };
+    const refusedBySession = await post(state.host, "/v1/sessions", { op: "approval", target: "claude-s1", mode: "plan" });
+    assert.equal(refusedBySession.status, 200);
+    assert.deepEqual(await refusedBySession.json(), { ok: true, answer: { ok: false, why: "this agent cannot change mode" } });
+
+    state.hub.approvalStatus = 404;
+    state.hub.approvalError = "no lightcode claude-missing";
+    const missing = await post(state.host, "/v1/sessions", { op: "approval", target: "claude-missing", mode: "auto" });
+    assert.equal(missing.status, 404);
+    assert.deepEqual(await missing.json(), { ok: false, message: "no lightcode claude-missing" });
   } finally {
     await state.cleanup();
   }
@@ -654,6 +705,12 @@ test("send and answer through the sealed route work and no hub token appears", a
     assert.equal(forwarded?.body?.["choice"], "Allow once");
     assert.equal(forwarded?.body?.["answers"], "[]");
     assert.equal(Object.prototype.hasOwnProperty.call(forwarded?.body ?? {}, "hubToken"), false);
+
+    const approved = await sealedCall(host, channel, session, { op: "approval", target: "claude-s1", mode: "full" });
+    assert.equal(approved.status, 200);
+    assert.deepEqual(approved.answer, { ok: true, answer: { ok: true, why: "" } });
+    assert.ok(!JSON.stringify(approved.answer).includes(HUB_TOKEN));
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/approval")?.body, { target: "claude-s1", mode: "full" });
   } finally {
     await host.close();
     await hub.stop();
@@ -691,6 +748,8 @@ test("no hub file and no lightcode on PATH answers 503", async () => {
     assert.equal(answer.status, 503);
     const start = await post(host, "/v1/sessions", { op: "start", assistant: true });
     assert.equal(start.status, 503);
+    const approval = await post(host, "/v1/sessions", { op: "approval", target: "claude-s1", mode: "full" });
+    assert.equal(approval.status, 503);
   } finally {
     await host.close();
     process.env["PATH"] = savedPath;
@@ -866,6 +925,8 @@ test("LightcodeHub's sessions methods call the hub with its token", async () => 
     assert.deepEqual(sentUser, { ok: true, delivered: true, queued: false, why: "" });
     const answered = await client.answerSession({ target: "claude-s1", id: "r1", state: "answered", choice: "Allow once" });
     assert.deepEqual(answered, { ok: true, why: "" });
+    const approved = await client.approval("claude-s1", "full");
+    assert.deepEqual(approved, { ok: true, why: "" });
     assert.equal(hub.received.find((entry) => entry.path === "/api/user")?.body?.["target"], "claude-s1");
     assert.equal(hub.received.find((entry) => entry.path === "/api/answer")?.body?.["choice"], "Allow once");
     assert.ok(hub.received.every((entry) => entry.method !== "GET" || entry.path.startsWith("/api/")));

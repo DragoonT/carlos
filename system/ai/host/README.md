@@ -228,6 +228,10 @@ queries and actions to the hub on the same computer. The body is one object with
   to 50 `{ question, labels, text }` objects, `message`) forwards a `RequestAnswer` with `answers`
   as JSON text to the hub's `/api/answer` and returns `{ ok: true, answer: { ok, why } }`; the hub
   fills its own token and the host never accepts one from the phone.
+- `approval` (`target`, `mode` `ask`, `auto`, `plan` or `full`) forwards `{ target, mode }` to the
+  hub's `/api/approval` and returns `{ ok: true, answer: { ok, why } }`; a hub refusal keeps its
+  status and message (an unknown target 404 `{ ok: false, message }`). Each session summary in the
+  snapshot carries the hub's `approval` (`ask`, `auto`, `plan`, `full` or empty when unknown).
 
 - `start` (`folder?`, `prompt?`, `agent?`, `resume?`, `assistant?`) starts a lightcode session or
   the user's assistant on the computer by forwarding a `DispatchRequest` to the hub's `/api/dispatch`
@@ -255,7 +259,7 @@ result, a tampered body, and the loopback check. The tasks and links tests run t
 fake hub: every operation, the fields sent and dropped, a sealed request, note changes, cover bytes
 and their refusals, bad requests and a hub that is down. The live test starts the real host and runs
 one short Claude turn that calls `set_brightness`, answering it as the phone would. The sessions
-tests run snapshot, rows, send, answer and start through `/v1/sessions` and sealed `/v2/sessions` against
-a fake hub: fields sent and dropped, the limits passed through with malformed entries dropped,
-malformed bodies, hub refusals, a hub down or starting on demand, an unpaired phone, and no hub
-token in an answer.
+tests run snapshot, rows, send, answer, start and approval through `/v1/sessions` and sealed
+`/v2/sessions` against a fake hub: fields sent and dropped, the limits passed through with
+malformed entries dropped, malformed bodies, hub refusals, a hub down or starting on demand, an
+unpaired phone, and no hub token in an answer.
