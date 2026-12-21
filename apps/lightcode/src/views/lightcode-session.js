@@ -5,8 +5,10 @@ import { signal } from "@lightstart/light/signals";
 import sessions from "../controllers/sessions.js";
 import { categoryIcon, verbIcon } from "../lib/icons.js";
 import {
+  APPROVAL_MODES,
   agentLine,
   agentName,
+  approvalOptions,
   contextPercent,
   diffLines,
   formatAge,
@@ -200,6 +202,54 @@ class LightcodeSession extends View.props({
     return limit === null ? [] : limitParts(limit);
   }
 
+  /** @param {SessionSummary} session @param {boolean} compact @param {boolean} offline */
+  _approval(session, compact, offline) {
+    if (isEnded(session)) return nothing;
+    const id = session.computer + "\n" + session.key;
+    const known = session.approval.length > 0;
+    const busy = sessions.approvalBusy.value;
+    const error = sessions.approvalErrorKey.value === id ? sessions.approvalError.value : "";
+    const confirming = sessions.confirmApprovalKey.value === id;
+    return html`<div class="lc-approval">
+      <span class="lc-approvallabel">Approval</span>
+      <lc-select
+        class="lc-approval-select"
+        aria-label="Approval mode"
+        size=${compact ? "lg" : "md"}
+        .options=${known ? approvalOptions() : [{ value: "", label: "Mode unknown" }]}
+        .value=${known ? session.approval : ""}
+        ?disabled=${!known || offline || busy}
+        @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => {
+          const detail = recordOf(event.detail);
+          const value = detail !== null ? stringOf(detail["value"]) : "";
+          if (APPROVAL_MODES.includes(value)) sessions.requestApproval(session.computer, session.key, value);
+        }}
+      ></lc-select>
+      ${!known
+        ? html`<span class="lc-approvalnote">Restart this session to change its mode from here</span>`
+        : nothing}
+      ${error.length > 0 ? html`<span class="lc-approvalerror" role="alert">${error}</span>` : nothing}
+      ${confirming
+        ? html`<div class="lc-approvalconfirm" role="group" aria-label="Allow all confirmation">
+            <span>Everything this session does runs without asking you.</span>
+            <div class="lc-approvalactions">
+              <lc-button
+                primary
+                size=${compact ? "lg" : "md"}
+                ?disabled=${offline || busy}
+                @click=${() => void sessions.confirmApproval()}
+              >Allow all</lc-button>
+              <lc-button
+                size=${compact ? "lg" : "md"}
+                ?disabled=${busy}
+                @click=${() => sessions.cancelApproval()}
+              >Cancel</lc-button>
+            </div>
+          </div>`
+        : nothing}
+    </div>`;
+  }
+
   /** @param {SessionSummary} session */
   _saveButton(session) {
     const folder = session.folder.trim();
@@ -234,6 +284,7 @@ class LightcodeSession extends View.props({
         <span class="lc-ag">${agentLine(session)}${where.length > 0 ? " · " + where : ""}</span>
         <span class="lc-shstats">${this._stats(session)}</span>
       </div>
+      ${this._approval(session, true, offline)}
       ${this._saveButton(session) !== nothing ? html`<div class="lc-shacts">${this._saveButton(session)}</div>` : nothing}
       ${limits.length > 0 ? html`<div class="lc-shlimits">${this._limitParts(limits)}</div>` : nothing}
     </header>`;
@@ -259,6 +310,7 @@ class LightcodeSession extends View.props({
           <span>${age}</span>
         </div>
         ${limits.length > 0 ? html`<div class="lc-dhlimits">${this._limitParts(limits)}</div>` : nothing}
+        ${this._approval(session, false, offline)}
       </div>
       <div class="lc-dhside">
         <span class="lc-state">${waiting && !offline ? html`<span class="lc-wdot"></span>` : nothing}${stateLabel}</span>

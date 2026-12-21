@@ -898,6 +898,118 @@ describe("sending messages and answering requests", () => {
   });
 });
 
+describe("the session's approval mode", () => {
+  it("shows the current mode and changes it after the next snapshot", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = devHost();
+    host.calls.length = 0;
+    const control = document.querySelector("lightcode-session lc-select.lc-approval-select");
+    assert.ok(control);
+    assert.equal(disabled(control), false);
+    assert.equal(/** @type {HTMLSelectElement | null} */ (control.querySelector("select"))?.value, "auto");
+    assert.match(control.textContent ?? "", /Edits allowed/);
+
+    const select = /** @type {HTMLSelectElement | null} */ (control.querySelector("select"));
+    assert.ok(select);
+    select.value = "plan";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await until(() => host.calls.some((call) => call.method === "computer.approval"));
+    assert.deepEqual(lastCall("computer.approval", host.calls).args, [
+      { computer: "studio", target: "unix", mode: "plan" },
+    ]);
+    await opened.shows("Plan");
+    assert.equal(
+      /** @type {HTMLSelectElement | null} */ (document.querySelector("lightcode-session lc-select.lc-approval-select select"))?.value,
+      "plan",
+      "the mode shows after the next snapshot",
+    );
+  });
+
+  it("asks once before allowing everything and confirms the change", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = devHost();
+    host.calls.length = 0;
+    const select = /** @type {HTMLSelectElement | null} */ (document.querySelector("lightcode-session lc-select.lc-approval-select select"));
+    assert.ok(select);
+    select.value = "full";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await opened.shows("Everything this session does runs without asking you.");
+    assert.equal(host.calls.some((call) => call.method === "computer.approval"), false, "nothing is sent before confirmation");
+    const confirm = document.querySelector("lightcode-session .lc-approvalconfirm");
+    assert.ok(confirm);
+    const buttons = [...confirm.querySelectorAll("lc-button")];
+    assert.deepEqual(buttons.map((button) => (button.textContent ?? "").trim()), ["Allow all", "Cancel"]);
+    click(buttons[0] ?? document.body);
+    await until(() => host.calls.some((call) => call.method === "computer.approval"));
+    assert.deepEqual(lastCall("computer.approval", host.calls).args, [
+      { computer: "studio", target: "unix", mode: "full" },
+    ]);
+    await opened.shows("Allow all");
+    assert.equal(document.querySelector("lightcode-session .lc-approvalconfirm"), null);
+    assert.equal(/** @type {HTMLSelectElement | null} */ (document.querySelector("lightcode-session lc-select.lc-approval-select select"))?.value, "full");
+  });
+
+  it("cancels the Allow all confirmation without sending", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = devHost();
+    host.calls.length = 0;
+    const select = /** @type {HTMLSelectElement | null} */ (document.querySelector("lightcode-session lc-select.lc-approval-select select"));
+    assert.ok(select);
+    select.value = "full";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await opened.shows("Everything this session does runs without asking you.");
+    const buttons = [...document.querySelectorAll("lightcode-session .lc-approvalconfirm lc-button")];
+    click(buttons[1] ?? document.body);
+    await opened.settle();
+    assert.equal(document.querySelector("lightcode-session .lc-approvalconfirm"), null);
+    assert.equal(host.calls.some((call) => call.method === "computer.approval"), false);
+  });
+
+  it("shows the hub's reason when the mode is refused", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = devHost();
+    host.calls.length = 0;
+    const original = host.request.bind(host);
+    host.request = (method, args) => {
+      if (method === "computer.approval") {
+        host.calls.push({ method, args });
+        return Promise.resolve({ ok: false, why: "This agent cannot change mode." });
+      }
+      return original(method, args);
+    };
+    try {
+      const select = /** @type {HTMLSelectElement | null} */ (document.querySelector("lightcode-session lc-select.lc-approval-select select"));
+      assert.ok(select);
+      select.value = "plan";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      await opened.shows("This agent cannot change mode.");
+      await opened.settle();
+      assert.ok(document.querySelector("lightcode-session .lc-approvalerror"));
+    } finally {
+      host.request = original;
+    }
+  });
+
+  it("disables the control on an older session that has no approval field", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/linux/rev", 390);
+    await opened.shows("Review the AI host pairing change");
+    const control = document.querySelector("lightcode-session lc-select.lc-approval-select");
+    assert.ok(control);
+    assert.equal(disabled(control), true);
+    assert.match(document.querySelector("lightcode-session .lc-approval")?.textContent ?? "", /Restart this session to change its mode from here/);
+    assert.equal(/** @type {HTMLSelectElement | null} */ (control.querySelector("select"))?.value, "");
+  });
+});
+
 describe("the desktop window layout", () => {
   it("keeps the list beside the selected session and the waiting dialog at 480 px", async () => {
     setDevScenario("default");

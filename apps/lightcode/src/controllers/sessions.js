@@ -89,6 +89,14 @@ class Sessions extends Controller {
   answerError = signal("");
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   answerErrorId = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<boolean>} */
+  approvalBusy = signal(false);
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  approvalError = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  approvalErrorKey = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  confirmApprovalKey = signal("");
   /** @type {import("@lightstart/light/signals").Signal<Record<string, string[]>>} */
   savedFolders = signal(/** @type {Record<string, string[]>} */ ({}));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
@@ -150,6 +158,10 @@ class Sessions extends Controller {
     this.answering.value = false;
     this.answerError.value = "";
     this.answerErrorId.value = "";
+    this.approvalBusy.value = false;
+    this.approvalError.value = "";
+    this.approvalErrorKey.value = "";
+    this.confirmApprovalKey.value = "";
     this.startComputer.value = "";
     this.startFolder.value = "";
     this.startAgent.value = "claude";
@@ -621,6 +633,74 @@ class Sessions extends Controller {
         await this._loadTranscript(request.computer, request.session, "", true);
     } finally {
       this.answering.value = false;
+    }
+  }
+
+  /**
+   * Ask to change a session's approval mode; "full" asks once for confirmation first.
+   * @param {string} computer
+   * @param {string} key
+   * @param {string} mode
+   */
+  requestApproval(computer, key, mode) {
+    if (mode === "full") {
+      this.confirmApprovalKey.value = computer + "\n" + key;
+      return;
+    }
+    void this.setApproval(computer, key, mode);
+  }
+
+  /** Confirm changing the open session to allow everything and apply it. @returns {Promise<void>} */
+  async confirmApproval() {
+    const id = this.confirmApprovalKey.value;
+    this.confirmApprovalKey.value = "";
+    const [computer, key] = id.split("\n");
+    if (computer === undefined || key === undefined || computer.length === 0 || key.length === 0) return;
+    await this.setApproval(computer, key, "full");
+  }
+
+  cancelApproval() {
+    this.confirmApprovalKey.value = "";
+  }
+
+  /**
+   * Change a session's approval mode on its computer and refresh the snapshot so the new mode shows.
+   * @param {string} computer
+   * @param {string} key
+   * @param {string} mode
+   * @returns {Promise<void>}
+   */
+  async setApproval(computer, key, mode) {
+    if (this.approvalBusy.value) return;
+    const id = computer + "\n" + key;
+    this.approvalBusy.value = true;
+    this.approvalError.value = "";
+    this.approvalErrorKey.value = "";
+    try {
+      const host = await this.host();
+      if (host === null) {
+        this.approvalErrorKey.value = id;
+        this.approvalError.value = "No carlOS host is on this page.";
+        return;
+      }
+      /** @type {unknown} */
+      let raw;
+      try {
+        raw = await host.request("computer.approval", [{ computer, target: key, mode }]);
+      } catch (error) {
+        this.approvalErrorKey.value = id;
+        this.approvalError.value = messageOf(error) || "The mode was not changed.";
+        return;
+      }
+      const answer = parseAnswer(raw);
+      if (!answer.ok) {
+        this.approvalErrorKey.value = id;
+        this.approvalError.value = answer.why || "The mode was not changed.";
+        return;
+      }
+      await this.refresh();
+    } finally {
+      this.approvalBusy.value = false;
     }
   }
 

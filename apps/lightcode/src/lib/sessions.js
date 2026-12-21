@@ -9,7 +9,7 @@
  * @typedef {{ agent: string, fiveHour: LimitWindow, sevenDay: LimitWindow, updatedMs: number }} AgentLimit
  * @typedef {{ text: string, tone: "" | "warning" | "danger" }} LimitPart
  * @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string, limits: AgentLimit[] }} Computer
- * @typedef {{ key: string, computer: string, live: boolean, pid: number, folder: string, project: string, projectName: string, agent: string, harness: string, session: string, device: string, state: string, title: string, task: string, turns: number, outcome: string, assistant: boolean, model: string, costUsd: number, contextUsed: number, contextSize: number, activity: string, activitySince: number, lastActivity: string, startedMs: number, updatedMs: number, endedMs: number, ended: boolean }} SessionSummary
+ * @typedef {{ key: string, computer: string, live: boolean, pid: number, folder: string, project: string, projectName: string, agent: string, harness: string, session: string, device: string, state: string, title: string, task: string, turns: number, outcome: string, assistant: boolean, model: string, costUsd: number, contextUsed: number, contextSize: number, activity: string, activitySince: number, lastActivity: string, startedMs: number, updatedMs: number, endedMs: number, ended: boolean, approval: string }} SessionSummary
  * @typedef {{ session: string, computer: string, id: string, category: string, name: string, summary: string, detail: string, questions: string, choices: string[], openedMs: number }} OpenRequest
  * @typedef {{ id: string, kind: string, at: number, [key: string]: unknown }} TranscriptRow
  * @typedef {{ revision: number, seq: number, rows: TranscriptRow[], hasMore: boolean, lastRowId: string }} TranscriptWindow
@@ -208,6 +208,21 @@ export const computerLimits = (limits, now = Date.now()) => {
   return entries;
 };
 
+/** The approval modes a session may be set to, and what the control calls each one. */
+export const APPROVAL_MODES = Object.freeze(["ask", "auto", "plan", "full"]);
+export const APPROVAL_LABELS = Object.freeze({
+  ask: "Ask first",
+  auto: "Edits allowed",
+  plan: "Plan",
+  full: "Allow all",
+});
+
+/** @param {string} mode @returns {string} */
+export const approvalLabel = (mode) => APPROVAL_LABELS[/** @type {"ask" | "auto" | "plan" | "full"} */ (mode)] ?? "";
+
+/** @returns {Array<{ value: string, label: string }>} */
+export const approvalOptions = () => APPROVAL_MODES.map((value) => ({ value, label: APPROVAL_LABELS[/** @type {"ask" | "auto" | "plan" | "full"} */ (value)] }));
+
 /** @param {unknown} value @returns {Computer | null} */
 export const parseComputer = (value) => {
   const record = recordOf(value);
@@ -262,6 +277,7 @@ export const parseSession = (value) => {
     updatedMs: numberOf(record["updatedMs"]),
     endedMs: numberOf(record["endedMs"]),
     ended,
+    approval: APPROVAL_MODES.includes(stringOf(record["approval"])) ? stringOf(record["approval"]) : "",
   };
 };
 
