@@ -15,7 +15,7 @@ import { computerProjects, computerStateLine } from "../lib/computer-tasks.js";
 import device from "./device.js";
 import { effect } from "@lightstart/light/signals";
 import journal from "./journal.js";
-import { endpointsOf, noteAppReturned, noteNetworkChanged, registerEndpoints, routeFetchFor } from "../lib/host-routes.js";
+import { endpointsOf, localLinkUp, noteAppReturned, noteNetworkChanged, registerEndpoints, routeFetchFor } from "../lib/host-routes.js";
 
 /** @import { HostProject, HostTask, HostTaskAdd, HostTasks, PairedSessionOptions } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
@@ -191,7 +191,7 @@ class ComputerTasks extends Controller {
     const baseFetch = /** @type {(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>} */ (isNative()
       ? relayFetch
       : (/** @type {RequestInfo | URL} */ input, /** @type {RequestInit | undefined} */ init) => fetch(input, init));
-    const fetchRoute = routeFetchFor(pairing, baseFetch, { readKey: () => this._readKey(), log: (text) => journal.write("warn", text) });
+    const fetchRoute = routeFetchFor(pairing, baseFetch, { readKey: () => this._readKey(), log: (text) => journal.write("warn", text), onWifi: () => localLinkUp(device.readings.network.value.value) });
     return this._makeClient({
       url: endpointsOf(pairing).home,
       phoneId: pairing.phoneId,

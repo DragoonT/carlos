@@ -112,11 +112,14 @@ export const withOrigin = (url, origin) => {
  * Choose the route for one pairing. `probe` is asked only when home's last success is old and a
  * probe is due; it answers whether the home address accepts a connection within a second.
  * @param {PairingEndpoints} endpoints
- * @param {{ probe: () => Promise<boolean>, now: number, force?: boolean, lastProbeMs?: number, probeOk?: boolean }} options
+ * @param {{ probe: () => Promise<boolean>, now: number, force?: boolean, lastProbeMs?: number, probeOk?: boolean, onWifi?: boolean }} options
  * @returns {Promise<"home" | "internet">}
  */
 export const chooseRoute = async (endpoints, options) => {
   if (endpoints.internet.length === 0) return "home";
+  // A home address answers only on a local link (the home's Wi-Fi or a cable): on mobile data it
+  // hangs rather than refuses, so with no local link up the internet address is used at once.
+  if (options.onWifi === false) return "internet";
   const homeRecent = endpoints.lastHomeMs > 0 && options.now - endpoints.lastHomeMs < HOME_RECENT_MS;
   if (homeRecent && !options.force) return "home";
   const probeDue =
@@ -171,6 +174,17 @@ export const resetRoutes = () => {
   networkEpoch = 0;
 };
 
+/**
+ * Whether the phone may be on its home network: a Wi-Fi or wired link is up. undefined when the
+ * reading is not known (a tab, a test), which leaves the route to the probe.
+ * @param {{ interfaces?: Array<{ kind?: string, state?: string }> } | null | undefined} network
+ * @returns {boolean | undefined}
+ */
+export const localLinkUp = (network) => {
+  if (network === null || network === undefined || !Array.isArray(network.interfaces)) return undefined;
+  return network.interfaces.some((link) => (link.kind === "wireless" || link.kind === "wired") && ["routable", "carrier", "up"].includes(String(link.state)));
+};
+
 /** Every internet origin registered so far: the backend's set is replaced on each call, so callers that register one pairing must not drop the others'. */
 const registeredOrigins = new Set();
 
@@ -209,6 +223,7 @@ export const registerEndpoints = async (pairings, send) => {
  *   register?: (pairing: PairingRecord) => Promise<void>,
  *   learn?: (pairing: PairingRecord) => Promise<string>,
  *   log?: (text: string) => void,
+ *   onWifi?: () => boolean | undefined,
  * }} [options]
  * @returns {(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>}
  */
@@ -229,16 +244,26 @@ export const routeFetchFor = (pairing, baseFetch, options = {}) => {
   const probe = async (home) => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+    // The backend relay does not stop on abort, so the probe gives up on its own timer: a home address
+    // off the home network hangs until the system's connect timeout. The request left behind is
+    // harmless (pair/status changes nothing).
+    /** @type {Promise<boolean>} */
+    const late = new Promise((resolve) => {
+      setTimeout(() => resolve(false), PROBE_TIMEOUT_MS);
+    });
     try {
-      await baseFetch(home.replace(/\/+$/, "") + "/v2/pair/status", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}",
-        signal: controller.signal,
-      });
-      return true;
-    } catch {
-      return false;
+      return await Promise.race([
+        baseFetch(home.replace(/\/+$/, "") + "/v2/pair/status", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+          signal: controller.signal,
+        }).then(
+          () => true,
+          () => false,
+        ),
+        late,
+      ]);
     } finally {
       clearTimeout(timer);
     }
@@ -329,6 +354,7 @@ export const routeFetchFor = (pairing, baseFetch, options = {}) => {
     const route = await chooseRoute(endpoints, {
       now: at,
       force,
+      onWifi: options.onWifi !== undefined ? options.onWifi() : undefined,
       lastProbeMs: state.lastProbeMs,
       probeOk: state.probeOk,
       probe: async () => {

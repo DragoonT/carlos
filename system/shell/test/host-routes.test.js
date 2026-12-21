@@ -6,6 +6,7 @@ import {
   endpointsOf,
   internetOrigins,
   isConnectFailure,
+  localLinkUp,
   originOf,
   publicRoutes,
   registerEndpoints,
@@ -270,5 +271,35 @@ test("registering one computer's internet origin keeps the others the backend al
   await registerEndpoints([mac], send);
   await registerEndpoints([pc], send);
   assert.deepEqual(sent[sent.length - 1], ["http://mac.trycarlos.dev:8766", "http://pc.trycarlos.dev:8765"]);
+  resetRoutes();
+});
+
+test("off any local link the internet address is used at once, and a hanging home probe gives up", async () => {
+  const endpoints = { home: "http://192.168.15.57:8765", internet: "http://pc.trycarlos.dev:8765", lastHomeMs: Date.now(), lastInternetMs: 0 };
+  let probed = 0;
+  const route = await chooseRoute(endpoints, { now: Date.now(), onWifi: false, probe: async () => { probed++; return true; } });
+  assert.equal(route, "internet");
+  assert.equal(probed, 0);
+  assert.equal(localLinkUp({ interfaces: [{ kind: "wwan", state: "routable" }] }), false);
+  assert.equal(localLinkUp({ interfaces: [{ kind: "wireless", state: "routable" }] }), true);
+  assert.equal(localLinkUp({ interfaces: [{ kind: "wired", state: "up" }] }), true);
+  assert.equal(localLinkUp(null), undefined);
+
+  resetRoutes();
+  /** @type {string[]} */
+  const asked = [];
+  const hangingHome = async (/** @type {any} */ input) => {
+    const url = typeof input === "string" ? input : input.url;
+    asked.push(url);
+    if (url.startsWith("http://192.168.15.57")) return new Promise(() => {});
+    return new Response("{}", { status: 200 });
+  };
+  const old = { home: "http://192.168.15.57:8765", internet: "http://pc.trycarlos.dev:8765", lastHomeMs: 0, lastInternetMs: 0 };
+  const started = Date.now();
+  const fetchRoute = routeFetchFor(pairing({ endpoints: old }), hangingHome, { persist: async () => {}, register: async () => {} });
+  const answer = await fetchRoute("http://192.168.15.57:8765/v2/sessions", { method: "POST", body: "{}" });
+  assert.equal(answer.status, 200);
+  assert.ok(Date.now() - started < 4000, "the probe gave up on its own timer");
+  assert.ok(asked.some((u) => u.startsWith("http://pc.trycarlos.dev:8765/v2/sessions")));
   resetRoutes();
 });
