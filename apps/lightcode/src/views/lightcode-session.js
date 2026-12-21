@@ -27,6 +27,7 @@ import {
   permissionChoices,
   pickLabels,
   projectOf,
+  questionsReady,
   recordOf,
   requestLabel,
   rowSummary,
@@ -70,6 +71,30 @@ class LightcodeSession extends View.props({
   updated() {
     this._sync();
     this._scroll();
+    this._growComposer();
+  }
+
+  _growComposer() {
+    const field = this.$(".lc-composer-input textarea");
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    const host = this.$(".lc-composer-input");
+    if (host instanceof HTMLElement && !field.hasAttribute("aria-label")) {
+      const label = host.getAttribute("aria-label") ?? host.getAttribute("placeholder") ?? "";
+      if (label.length > 0) field.setAttribute("aria-label", label);
+    }
+    const style = getComputedStyle(field);
+    const max = parseFloat(style.maxHeight);
+    const scroll = field.scrollTop;
+    field.style.height = "auto";
+    const border = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+    const needed = field.scrollHeight;
+    const height = Math.max(44, Math.min(needed + border, Number.isFinite(max) ? max : needed + border));
+    field.style.height = height + "px";
+    field.style.overflowY = needed + border > height ? "auto" : "hidden";
+    const maxScroll = Math.max(0, field.scrollHeight - field.clientHeight);
+    field.scrollTop = Math.max(0, Math.min(scroll, maxScroll));
+    if (document.activeElement === field && field.selectionStart === field.value.length && needed + border > height)
+      field.scrollTop = maxScroll;
   }
 
   disconnected() {
@@ -143,6 +168,7 @@ class LightcodeSession extends View.props({
   /** @param {OpenRequest} request @param {Question[]} questions */
   _sendQuestion(request, questions) {
     const draft = this._draftFor(request);
+    if (!questionsReady(questions, draft.labels, draft.texts)) return;
     const answers = questions.map((question, index) => ({
       question: question.question,
       labels: draft.labels[index] ?? [],
@@ -386,15 +412,20 @@ class LightcodeSession extends View.props({
     return html`<div class="lc-composerwrap">
       ${reason.length > 0 ? html`<div class=${"lc-reason" + (error.length > 0 ? " error" : "")}>${reason}</div>` : nothing}
       <div class="lc-composer">
-        <lc-input
+        <lc-textarea
           class="lc-composer-input"
-          size=${compact ? "lg" : "md"}
+          rows="1"
+          resize="none"
           placeholder=${placeholder}
-          ariaLabel=${placeholder}
+          aria-label=${placeholder}
           .value=${text}
           ?disabled=${offline || sending}
-          @input=${(event) => sessions.setComposerText(/** @type {CustomEvent<{ value: string }>} */ (/** @type {unknown} */ (event)).detail.value)}
-        ></lc-input>
+          @input=${(event) => {
+            const detail = recordOf(/** @type {CustomEvent<{ value: string }>} */ (/** @type {unknown} */ (event)).detail);
+            sessions.setComposerText(detail !== null ? stringOf(detail["value"]) : "");
+            this._growComposer();
+          }}
+        ></lc-textarea>
         <lc-button
           primary
           class="lc-send"
@@ -456,24 +487,43 @@ class LightcodeSession extends View.props({
             const text = draft.texts[index] ?? "";
             return html`
               ${index > 0 ? html`<div class="lc-qtitle">${question.question}</div>` : nothing}
-              <lc-radio-group
-                class="lc-opts"
-                name=${"q-" + String(index)}
-                .value=${labels[0] ?? ""}
-                ?disabled=${disabled}
-                @change=${(event) => {
-                  const detail = recordOf(/** @type {CustomEvent<{ value: string }>} */ (/** @type {unknown} */ (event)).detail);
-                  const value = detail !== null ? stringOf(detail["value"]) : "";
-                  if (value.length > 0) this._pickLabel(request, index, question, value);
-                }}
-              >
-                ${question.options.map(
-                  (option) => html`<div class="lc-optrow">
-                    <lc-radio value=${option.optionLabel} label=${option.optionLabel} ?checked=${labels.includes(option.optionLabel)} ?disabled=${disabled}></lc-radio>
-                    ${option.optionDescription.length > 0 ? html`<span class="lc-optdesc">${option.optionDescription}</span>` : nothing}
-                  </div>`,
-                )}
-              </lc-radio-group>
+              ${question.multi
+                ? html`<div class="lc-opts lc-checkopts" role="group" aria-label=${question.question}>
+                    ${question.options.map(
+                      (option) => html`<div class="lc-optrow">
+                        <lc-checkbox
+                          value=${option.optionLabel}
+                          label=${option.optionLabel}
+                          .checked=${labels.includes(option.optionLabel)}
+                          ?disabled=${disabled}
+                          @change=${(event) => {
+                            const detail = recordOf(/** @type {CustomEvent<{ checked: boolean, value: string }>} */ (/** @type {unknown} */ (event)).detail);
+                            const value = detail !== null ? stringOf(detail["value"]) : "";
+                            if (value.length > 0) this._pickLabel(request, index, question, value);
+                          }}
+                        ></lc-checkbox>
+                        ${option.optionDescription.length > 0 ? html`<span class="lc-optdesc">${option.optionDescription}</span>` : nothing}
+                      </div>`,
+                    )}
+                  </div>`
+                : html`<lc-radio-group
+                    class="lc-opts"
+                    name=${"q-" + String(index)}
+                    .value=${labels[0] ?? ""}
+                    ?disabled=${disabled}
+                    @change=${(event) => {
+                      const detail = recordOf(/** @type {CustomEvent<{ value: string }>} */ (/** @type {unknown} */ (event)).detail);
+                      const value = detail !== null ? stringOf(detail["value"]) : "";
+                      if (value.length > 0) this._pickLabel(request, index, question, value);
+                    }}
+                  >
+                    ${question.options.map(
+                      (option) => html`<div class="lc-optrow">
+                        <lc-radio value=${option.optionLabel} label=${option.optionLabel} ?checked=${labels.includes(option.optionLabel)} ?disabled=${disabled}></lc-radio>
+                        ${option.optionDescription.length > 0 ? html`<span class="lc-optdesc">${option.optionDescription}</span>` : nothing}
+                      </div>`,
+                    )}
+                  </lc-radio-group>`}
               <p class="lc-optlabel">Or type an answer:</p>
               <lc-input
                 class="lc-waitinput"
@@ -503,6 +553,7 @@ class LightcodeSession extends View.props({
     const questions = parseQuestions(request.questions);
     const draft = this._draftFor(request);
     const busy = sessions.answering.value || offline;
+    let actionDisabled = busy;
     const whereName = computer === null ? session.computer : computer.name;
     let title = "";
     let caption = "";
@@ -572,6 +623,7 @@ class LightcodeSession extends View.props({
       title = questions[0]?.question ?? (request.summary || "Allow write access?");
       caption = agentName(session.agent) + " needs write access on " + whereName + " before it continues.";
       body = html`<p class="lc-scap">${caption}</p>${this._questionBody(request, questions, busy)}`;
+      actionDisabled = busy || !questionsReady(questions, draft.labels, draft.texts);
       actions = [
         {
           label: "Send answer",
@@ -583,6 +635,7 @@ class LightcodeSession extends View.props({
       title = questions[0]?.question ?? (request.summary || "Question");
       caption = agentName(session.agent) + " is asking on " + whereName + " before it continues.";
       body = html`<p class="lc-scap">${caption}</p>${this._questionBody(request, questions, busy)}`;
+      actionDisabled = busy || !questionsReady(questions, draft.labels, draft.texts);
       actions = [
         {
           label: "Send answer",
@@ -606,7 +659,7 @@ class LightcodeSession extends View.props({
         <div class="lc-stitle">${title}</div>
         ${body}
         ${note}
-        ${this._actions(actions, compact, busy)}
+        ${this._actions(actions, compact, actionDisabled)}
       </div>
     </carlos-sheet>`;
   }

@@ -29,9 +29,11 @@ level 9.
 The list refreshes every five seconds and the open session's transcript every second; an ended
 session is read-only and a computer that is out of reach keeps its last known sessions and shows
 why. On a narrow window (under 600 px) the two panes become one screen with a Back button; on a
-wider window the list stays beside the selected session. The look follows carlOS's design
-language: the dark ground, Night on a wide window and Cobalt on a narrow one from `@carlos/ui`'s
-theme, the app's own icons from the lucide set.
+wider window the list stays beside the selected session. The look follows carlOS's system theme:
+the person's chosen palette and scheme arrive as `system.theme`, and `@carlos/ui`'s
+`followSystemTheme` applies it through `lightThemeOf` (Night is the build-time fallback in a tab
+with no carlOS), with the theme's mono face for folders, commands, diffs and figures and its status
+roles for waiting, failed and done; the app's own icons come from the lucide set.
 
 The route holds what is open: `/` is the sessions list and `/session/:computer/:key` is one
 session's transcript. `defineApp({ focusOnNavigate: false })` leaves focus where it is when a
@@ -57,6 +59,7 @@ none, and opencode at 85% on the other computer). `?state=<name>` picks a state:
 | `subagent` | A live session whose transcript includes a subagent card |
 | `plan` | A plan approval request |
 | `access` | An access request on a waiting session |
+| `multi` | A waiting session asking a multi-answer question and a single-answer one |
 | `ended` | An ended session's read-only transcript |
 | `outofreach` | One computer out of reach with its last seen time |
 | `longnames` | Long computer, project and session names |

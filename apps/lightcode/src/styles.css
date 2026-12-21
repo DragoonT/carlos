@@ -1246,23 +1246,33 @@ body {
 
 :where(lightcode-session, lightcode-session *).lc-composer {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--spacing-2);
   padding: var(--spacing-3) var(--spacing-4);
   background: var(--color-bar);
 }
 
-:where(lightcode-session, lightcode-session *) lc-input.lc-composer-input {
+:where(lightcode-session, lightcode-session *) lc-textarea.lc-composer-input {
+  display: block;
   flex: 1;
+  width: auto;
   min-width: 0;
-  --lc-input-width: 100%;
-  --lc-input-height: 44px;
+  --lc-textarea-width: auto;
+  --lc-textarea-min-height: 0;
+  --lc-textarea-resize: none;
+  --lc-textarea-line-height: 1.45;
+  --lc-textarea-background: var(--color-field);
+  --lc-textarea-focus-background: var(--color-field);
+  --lc-textarea-color: var(--text-color);
+  --lc-textarea-border-radius: 0;
+  --lc-textarea-shadow: none;
+  --lc-textarea-focus-shadow: none;
   --lc-input-padding-x: 14px;
-  --lc-input-padding-y: 0;
+  --lc-input-padding-y: 10px;
   --lc-input-font-size: 16px;
-  --lc-input-background: var(--color-field);
   --lc-input-color: var(--text-color);
   --lc-input-placeholder-color: var(--text-secondary);
+  --lc-input-border-width: 0;
   --lc-input-border-radius: 0;
   --lc-input-shadow: none;
   --lc-input-focus-shadow: none;
@@ -1270,6 +1280,35 @@ body {
   --lc-input-disabled-opacity: 1;
   --lc-input-disabled-background: var(--color-field);
   --lc-input-disabled-color: var(--text-secondary);
+}
+
+:where(lightcode-session, lightcode-session *) lc-textarea.lc-composer-input textarea {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  max-height: calc(5 * 1.45em + 20px);
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-field);
+  color: var(--text-color);
+  font: 400 16px/1.45 var(--lc-font);
+  overflow-x: hidden;
+  overflow-y: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  resize: none;
+}
+
+:where(lightcode-session, lightcode-session *) lc-textarea.lc-composer-input textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+:where(lightcode-session, lightcode-session *) lc-textarea.lc-composer-input textarea:disabled {
+  opacity: 1;
+  background: var(--color-field);
+  color: var(--text-secondary);
 }
 
 :where(lightcode-session, lightcode-session *) lc-button.lc-send {
@@ -1299,9 +1338,16 @@ body {
   background: var(--color-chrome);
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk lc-input.lc-composer-input {
-  --lc-input-height: 40px;
+:where(lightcode-session, lightcode-session *).lc-session.desk lc-textarea.lc-composer-input {
   --lc-input-font-size: 14px;
+  --lc-input-padding-y: 8px;
+}
+
+:where(lightcode-session, lightcode-session *).lc-session.desk lc-textarea.lc-composer-input textarea {
+  min-height: 40px;
+  max-height: calc(5 * 1.45em + 16px);
+  padding: 8px 14px;
+  font-size: 14px;
 }
 
 :where(lightcode-session, lightcode-session *).lc-session.desk lc-button.lc-send {
@@ -1419,6 +1465,35 @@ body {
 }
 
 :where(lightcode-session, lightcode-session *) .lc-opts lc-radio .radio-wrapper:has(.radio:disabled) {
+  opacity: 1;
+  cursor: default;
+}
+
+:where(lightcode-session, lightcode-session *).lc-opts lc-checkbox {
+  --lc-checkbox-size: 18px;
+  --lc-checkbox-border-width: 2px;
+  --lc-checkbox-border-color: var(--text-secondary);
+  --lc-checkbox-background-color: transparent;
+  --lc-checkbox-checked-background-color: var(--color-primary);
+  --lc-checkbox-checked-border-color: var(--color-primary);
+  --lc-checkbox-checked-color: var(--color-on-primary);
+  --lc-checkbox-label-color: var(--text-color);
+  --lc-checkbox-label-font-size: 15px;
+  --lc-checkbox-border-radius: 0;
+  --lc-checkbox-shadow: none;
+}
+
+:where(lightcode-session, lightcode-session *) .lc-opts lc-checkbox .checkbox {
+  border-radius: 0;
+  opacity: 1;
+  background: transparent;
+}
+
+:where(lightcode-session, lightcode-session *).lc-opts lc-checkbox .checkbox:checked {
+  background: var(--color-primary);
+}
+
+:where(lightcode-session, lightcode-session *) .lc-opts lc-checkbox:has(.checkbox:disabled) {
   opacity: 1;
   cursor: default;
 }

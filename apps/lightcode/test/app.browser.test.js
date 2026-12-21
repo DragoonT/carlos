@@ -4,6 +4,15 @@ import { openPage } from "@lightstart/app/web/test";
 import manifest from "../.light/app.js";
 import { setDevScenario } from "../src/lib/dev.js";
 
+const stylesheet = document.createElement("link");
+stylesheet.rel = "stylesheet";
+stylesheet.href = "/src/styles.css";
+document.head.append(stylesheet);
+await new Promise((resolve, reject) => {
+  stylesheet.addEventListener("load", () => resolve(undefined), { once: true });
+  stylesheet.addEventListener("error", () => reject(new Error("could not load src/styles.css")), { once: true });
+});
+
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
 let page = null;
 
@@ -67,9 +76,11 @@ const devHost = () => /** @type {{ request: (method: string, args?: unknown[]) =
 
 /** @param {Element} host @param {string} value */
 const setInput = (host, value) => {
-  const input = host.matches("input") ? host : host.querySelector("input");
-  if (!(input instanceof HTMLInputElement)) throw new Error("no input to type in");
+  const input = host.matches("input, textarea") ? host : host.querySelector("input, textarea");
+  if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLTextAreaElement)) throw new Error("no input to type in");
+  input.focus();
   input.value = value;
+  if (input instanceof HTMLTextAreaElement) input.setSelectionRange(value.length, value.length);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
@@ -77,6 +88,13 @@ const setInput = (host, value) => {
 const clickRadio = (radio) => {
   const input = radio.querySelector("input");
   if (!(input instanceof HTMLInputElement)) throw new Error("no radio to click");
+  input.click();
+};
+
+/** @param {Element} checkbox */
+const clickCheckbox = (checkbox) => {
+  const input = checkbox.querySelector('input[type="checkbox"]');
+  if (!(input instanceof HTMLInputElement)) throw new Error("no checkbox to click");
   input.click();
 };
 
@@ -436,7 +454,9 @@ describe("one live session and its transcript", () => {
     );
     await opened.shows("Or type an answer:");
     assert.equal(disabled(question.querySelector("lc-input") ?? document.body), false);
-    assert.equal(disabled(question.querySelector(".lc-waitsheet lc-button") ?? document.body), false);
+    assert.equal(disabled(question.querySelector(".lc-waitsheet lc-button") ?? document.body), true);
+    setInput(question.querySelector("lc-input") ?? question, "Use the IMX582 driver");
+    await until(() => !disabled(document.querySelector(".lc-waitsheet lc-button") ?? document.body));
     await stopPage();
 
     setDevScenario("plan");
@@ -541,6 +561,40 @@ describe("one live session and its transcript", () => {
 });
 
 describe("sending messages and answering requests", () => {
+  it("grows the composer up to about five lines, wraps and scrolls with the caret, and Enter inserts a new line", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = document.querySelector("lightcode-session .lc-composer-input");
+    assert.ok(host);
+    assert.equal(host.tagName.toLowerCase(), "lc-textarea");
+    const field = host.querySelector("textarea");
+    assert.ok(field);
+    field.focus();
+    assert.ok(parseFloat(getComputedStyle(field).fontSize) >= 16, "the phone does not zoom the field: " + getComputedStyle(field).fontSize + " / " + getComputedStyle(field).font);
+    const longText =
+      "ThisIsOneVeryLongUnbrokenTokenThatHasToWrapInsideTheField".repeat(2) +
+      "\n" +
+      Array.from({ length: 12 }, (_, index) => "line " + String(index + 2) + " of a long message that runs past five lines").join("\n");
+    setInput(host, longText);
+    await until(() => field.scrollHeight > field.clientHeight + 1);
+    const lineHeight = parseFloat(getComputedStyle(field).lineHeight);
+    assert.ok(field.getBoundingClientRect().height <= lineHeight * 5 + 30, "grows to about five lines");
+    assert.equal(getComputedStyle(field).overflowWrap, "anywhere");
+    assert.ok(field.scrollWidth <= field.clientWidth + 1, "a long word wraps instead of overflowing the field");
+    assert.ok(field.scrollHeight > field.clientHeight, "past five lines it scrolls inside");
+    assert.ok(field.scrollTop > 0);
+    assert.ok(field.scrollTop + field.clientHeight >= field.scrollHeight - 1, "the caret's line is visible");
+    const send = document.querySelector("lightcode-session .lc-send");
+    assert.ok(send);
+    const fieldRect = host.getBoundingClientRect();
+    const sendRect = send.getBoundingClientRect();
+    assert.ok(sendRect.left >= fieldRect.right - 1, "Send stays beside the field");
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    assert.equal(field.dispatchEvent(enter), true);
+    assert.equal(enter.defaultPrevented, false, "Enter inserts a new line rather than sending");
+  });
+
   it("sends the composer's text, shows the sending state, clears the input and refreshes the transcript", async () => {
     setDevScenario("default");
     const opened = await openAt("/session/studio/unix", 390);
@@ -676,10 +730,11 @@ describe("sending messages and answering requests", () => {
     const radio = sheet.querySelector("lc-radio");
     assert.ok(radio);
     clickRadio(radio);
-    const waitInput = sheet.querySelector("lc-input.lc-waitinput");
+    const waitInput = document.querySelector("carlos-sheet.lc-waitpanel[open] lc-input.lc-waitinput");
     assert.ok(waitInput);
     setInput(waitInput, "Use the IMX582 driver");
-    click(sheet.querySelector(".lc-waitsheet lc-button") ?? document.body);
+    await until(() => !disabled(document.querySelector(".lc-waitsheet lc-button") ?? document.body));
+    click(document.querySelector(".lc-waitsheet lc-button") ?? document.body);
     await until(() => !document.querySelector("carlos-sheet.lc-waitpanel[open]"));
     const answers = [
       { question: "Which camera sensor is on this Redmi?", labels: ["Sony IMX582"], text: "Use the IMX582 driver" },
@@ -688,6 +743,45 @@ describe("sending messages and answering requests", () => {
       { computer: "linux", target: "cam", id: "req-question-1", answers },
     ]);
     await opened.shows("Answered: Sony IMX582, Use the IMX582 driver");
+  });
+
+  it("answers a multi question with every picked checkbox in order and keeps Send disabled until each question is answered", async () => {
+    setDevScenario("multi");
+    const opened = await openAt("/session/linux/cam", 390);
+    await opened.shows("Which sensors should the manifest list?");
+    const host = devHost();
+    host.calls.length = 0;
+    await opened.find("carlos-sheet.lc-waitpanel[open]");
+    const checkboxes = () => [...document.querySelectorAll("carlos-sheet.lc-waitpanel[open] lc-checkbox")];
+    const radios = () => [...document.querySelectorAll("carlos-sheet.lc-waitpanel[open] lc-radio")];
+    const inputs = () => [...document.querySelectorAll("carlos-sheet.lc-waitpanel[open] lc-input.lc-waitinput")];
+    const send = () => document.querySelector(".lc-waitsheet lc-button") ?? document.body;
+    assert.equal(checkboxes().length, 3);
+    assert.equal(radios().length, 2, "the single-answer question keeps its radios");
+    assert.equal(inputs().length, 2, "both questions keep the free-text field");
+    assert.equal(disabled(send()), true, "Send starts disabled");
+    /** @param {number} index */
+    const checkedAt = (index) => {
+      const input = checkboxes()[index]?.querySelector('input[type="checkbox"]');
+      return input instanceof HTMLInputElement && input.checked;
+    };
+    clickCheckbox(checkboxes()[0] ?? document.body);
+    await until(() => checkedAt(0));
+    clickCheckbox(checkboxes()[2] ?? document.body);
+    await until(() => checkedAt(2));
+    assert.equal(disabled(send()), true, "the second question still needs an answer");
+    setInput(inputs()[1] ?? document.body, "Camera");
+    await until(() => !disabled(send()));
+    click(send());
+    await until(() => !document.querySelector("carlos-sheet.lc-waitpanel[open]"));
+    const answers = [
+      { question: "Which sensors should the manifest list?", labels: ["Sony IMX582", "OmniVision OV48B"], text: "" },
+      { question: "Which camera app should read it?", labels: [], text: "Camera" },
+    ];
+    assert.deepEqual(lastCall("computer.answer", host.calls).args, [
+      { computer: "linux", target: "cam", id: "req-multi-1", answers },
+    ]);
+    await opened.shows("Answered: Sony IMX582, OmniVision OV48B, Camera");
   });
 
   it("answers a plan by approving, asking for changes, or denying", async () => {
@@ -747,7 +841,8 @@ describe("sending messages and answering requests", () => {
     const radio = sheet.querySelector("lc-radio");
     assert.ok(radio);
     clickRadio(radio);
-    click(sheet.querySelector(".lc-waitsheet lc-button") ?? document.body);
+    await until(() => !disabled(document.querySelector(".lc-waitsheet lc-button") ?? document.body));
+    click(document.querySelector(".lc-waitsheet lc-button") ?? document.body);
     await until(() => !document.querySelector("carlos-sheet.lc-waitpanel[open]"));
     const answers = [
       {

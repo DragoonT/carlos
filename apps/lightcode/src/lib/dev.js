@@ -102,6 +102,24 @@ const planDetail = [
   "3. Run pnpm build to check the site.",
   "4. Commit and push the branch when the notes are ready.",
 ].join("\n");
+const multiQuestionJson = JSON.stringify([
+  {
+    question: "Which sensors should the manifest list?",
+    header: "Camera sensors",
+    multi: true,
+    options: [
+      { label: "Sony IMX582", description: "The main sensor named in the template." },
+      { label: "Samsung ISOCELL GM1" },
+      { label: "OmniVision OV48B" },
+    ],
+  },
+  {
+    question: "Which camera app should read it?",
+    header: "Camera app",
+    multi: false,
+    options: [{ label: "Camera" }, { label: "Open camera" }],
+  },
+]);
 const accessJson = JSON.stringify([
   {
     question: "Grant write access to /mnt/data? The agent needs it to save the export.",
@@ -609,6 +627,20 @@ const questionRequest = (computer) => ({
 });
 
 /** @param {string} computer @returns {OpenRequest} */
+const multiRequest = (computer) => ({
+  session: "cam",
+  computer,
+  id: "req-multi-1",
+  category: "question",
+  name: "AskUserQuestion",
+  summary: "Which sensors should the manifest list?",
+  detail: "",
+  questions: multiQuestionJson,
+  choices: [],
+  openedMs: NOW - 2 * MIN,
+});
+
+/** @param {string} computer @returns {OpenRequest} */
 const planRequest = (computer) => ({
   session: "web",
   computer,
@@ -766,6 +798,16 @@ const dataFor = (name) => {
       computers: [linux],
       sessions: [cam],
       requests: [accessRequest(linux.id)],
+      transcripts: { "linux/cam": windowOf(questionBehindRows()) },
+    };
+  }
+  if (name === "multi") {
+    const linux = { ...base.linux };
+    const cam = { ...base.cam, state: "waiting" };
+    return {
+      computers: [linux],
+      sessions: [cam],
+      requests: [multiRequest(linux.id)],
       transcripts: { "linux/cam": windowOf(questionBehindRows()) },
     };
   }

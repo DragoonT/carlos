@@ -44,6 +44,7 @@ import {
   parseTranscriptWindow,
   patchStat,
   projectOf,
+  questionsReady,
   requestFor,
   requestLabel,
   rowStateLabel,
@@ -441,6 +442,38 @@ describe("the bodies the panel buttons send", () => {
     assert.deepEqual(pickLabels(false, ["Sony"], "OmniVision"), ["OmniVision"]);
     assert.deepEqual(pickLabels(true, ["Sony"], "OmniVision"), ["Sony", "OmniVision"]);
     assert.deepEqual(pickLabels(true, ["Sony", "OmniVision"], "Sony"), ["OmniVision"]);
+    const multiQuestion = {
+      question: "Which sensors?",
+      header: "Sensors",
+      multi: true,
+      options: [
+        { optionLabel: "Sony IMX582", optionDescription: "" },
+        { optionLabel: "OmniVision OV48B", optionDescription: "" },
+      ],
+    };
+    const singleQuestion = {
+      question: "Which app?",
+      header: "App",
+      multi: false,
+      options: [{ optionLabel: "Camera", optionDescription: "" }],
+    };
+    let labels = pickLabels(true, [], "Sony IMX582");
+    labels = pickLabels(true, labels, "OmniVision OV48B");
+    assert.deepEqual(labels, ["Sony IMX582", "OmniVision OV48B"]);
+    assert.equal(questionsReady([multiQuestion], [labels], [""]), true);
+    assert.equal(questionsReady([multiQuestion, singleQuestion], [labels, []], ["", ""]), false);
+    assert.equal(questionsReady([multiQuestion, singleQuestion], [labels, []], ["", "Camera"]), true);
+    assert.equal(questionsReady([multiQuestion], [[]], ["   "]), false);
+    assert.equal(questionsReady([], [], []), false);
+    const answers = [
+      { question: "Which sensors?", labels, text: "" },
+      { question: "Which app?", labels: [], text: "Camera" },
+    ];
+    assert.deepEqual(answerBody(request({ category: "question", id: "q-multi" }), { answers }), {
+      target: "web",
+      id: "q-multi",
+      answers,
+    });
     assert.deepEqual(parseSendAnswer({ delivered: true, queued: false, why: "" }), { delivered: true, queued: false, why: "" });
     assert.deepEqual(parseSendAnswer({ delivered: false, queued: true, why: "queued behind a turn" }), {
       delivered: false,
@@ -497,7 +530,6 @@ describe("the agents' rate-limit windows", () => {
     assert.deepEqual(limitParts(limit({ fiveHour: { usedPercent: -1, resetsAt: 0 } })).map((part) => part.text), ["week 24%"]);
     assert.deepEqual(limitParts(limit({ sevenDay: { usedPercent: -1, resetsAt: 0 }, fiveHour: { usedPercent: 85, resetsAt: 0 } })).map((part) => part.text), ["5h 85%"]);
     assert.deepEqual(limitParts(limit({ fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 } })), []);
-    // A window whose reset time has passed is left out: its usage since is not known.
     const past = limit({ fiveHour: { usedPercent: 5, resetsAt: 1_700_000_000 }, sevenDay: { usedPercent: 16, resetsAt: 1_800_000_000 } });
     assert.deepEqual(limitParts(past, { now: 1_750_000_000_000 }).map((part) => part.text), ["week 16%"]);
     assert.deepEqual(computerLimits([past], 1_750_000_000_000).map((entry) => entry.parts.map((part) => part.text).join(" ")), ["week 16%"]);

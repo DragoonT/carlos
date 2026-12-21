@@ -355,6 +355,17 @@ export const pickLabels = (multi, current, value) => {
 };
 
 /**
+ * Whether every question has a picked label or typed text of its own.
+ * @param {Question[]} questions
+ * @param {string[][]} labels
+ * @param {string[]} texts
+ * @returns {boolean}
+ */
+export const questionsReady = (questions, labels, texts) =>
+  questions.length > 0 &&
+  questions.every((_, index) => (labels[index]?.length ?? 0) > 0 || (texts[index] ?? "").trim().length > 0);
+
+/**
  * The body the app sends to `computer.answer` for one panel action: the session target, the
  * request id and the host API's fields (`state`, `choice`, `answers`, `message`).
  * @param {OpenRequest} request
