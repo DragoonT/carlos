@@ -114,11 +114,26 @@ export interface HostRowWindow {
   lastRowId: string;
 }
 
-/** A computer's live and recently recorded sessions, and its open requests. */
+/** One rate-limit window an agent last reported: used percentage (-1 unknown) and reset in epoch seconds (0 unknown). */
+export interface HostLimitWindow {
+  usedPercent: number;
+  resetsAt: number;
+}
+
+/** An agent's rate-limit windows as the hub reports them on a computer. */
+export interface HostSessionLimit {
+  agent: string;
+  fiveHour: HostLimitWindow;
+  sevenDay: HostLimitWindow;
+  updatedMs: number;
+}
+
+/** A computer's live and recently recorded sessions, its open requests and its agents' rate-limit windows. */
 export interface HostSessionSnapshot {
   computer: { name: string };
   sessions: HostSessionSummary[];
   requests: HostRequest[];
+  limits: HostSessionLimit[];
   generatedMs: number;
 }
 
@@ -150,6 +165,22 @@ export interface HostSessionAnswerRequest {
   message?: string;
 }
 
+/** What to start: a new or resumed session in a folder, or the user's assistant. */
+export interface HostStartRequest {
+  folder?: string;
+  prompt?: string;
+  agent?: string;
+  resume?: string;
+  assistant?: boolean;
+}
+
+/** What became of a start: whether lightcode was started, its pid and why not when it was not. */
+export interface HostStartAnswer {
+  started: boolean;
+  pid: number;
+  why: string;
+}
+
 /** What became of a message sent to a session. */
 export interface HostSessionSend {
   delivered: boolean;
@@ -169,6 +200,7 @@ export interface HostSessions {
   rows(target: string, options?: HostRowsOptions): Promise<HostRowWindow>;
   send(target: string, text: string): Promise<HostSessionSend>;
   answer(target: string, request: HostSessionAnswerRequest): Promise<HostSessionAnswer>;
+  start(request: HostStartRequest): Promise<HostStartAnswer>;
   close(): Promise<void>;
 }
 
@@ -218,6 +250,39 @@ const parseSummary = (value: unknown): HostSessionSummary | null => {
     endedMs: numberOf(record["endedMs"]),
     ended: record["ended"] === true,
   };
+};
+
+const finiteNumberOf = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+const parseLimitWindow = (value: unknown): HostLimitWindow | null => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const record = recordOf(value);
+  const usedPercent = finiteNumberOf(record["usedPercent"]);
+  const resetsAt = finiteNumberOf(record["resetsAt"]);
+  if (usedPercent === null || resetsAt === null) return null;
+  return { usedPercent, resetsAt };
+};
+
+const parseLimit = (value: unknown): HostSessionLimit | null => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const record = recordOf(value);
+  const agent = stringOf(record["agent"]);
+  if (agent.length === 0) return null;
+  const fiveHour = parseLimitWindow(record["fiveHour"]);
+  const sevenDay = parseLimitWindow(record["sevenDay"]);
+  const updatedMs = finiteNumberOf(record["updatedMs"]);
+  if (fiveHour === null || sevenDay === null || updatedMs === null) return null;
+  return { agent, fiveHour, sevenDay, updatedMs };
+};
+
+const parseLimits = (value: unknown): HostSessionLimit[] => {
+  const limits: HostSessionLimit[] = [];
+  for (const entry of rowsOf(value)) {
+    const limit = parseLimit(entry);
+    if (limit !== null) limits.push(limit);
+  }
+  return limits;
 };
 
 const parseRequest = (value: unknown): HostRequest | null => {
@@ -382,6 +447,7 @@ export const hostSessions = (options: PairedSessionOptions): HostSessions => {
         computer: { name: stringOf(computer["name"]) },
         sessions,
         requests,
+        limits: parseLimits(answer["limits"]),
         generatedMs: numberOf(answer["generatedMs"]),
       };
     },
@@ -420,6 +486,20 @@ export const hostSessions = (options: PairedSessionOptions): HostSessions => {
       const answer = await request(body);
       const result = recordOf(answer["answer"]);
       return { ok: result["ok"] === true, why: stringOf(result["why"]) };
+    },
+    async start(input) {
+      const body: Record<string, unknown> = { op: "start" };
+      if (input.folder !== undefined) body["folder"] = input.folder;
+      if (input.prompt !== undefined) body["prompt"] = input.prompt;
+      if (input.agent !== undefined) body["agent"] = input.agent;
+      if (input.resume !== undefined) body["resume"] = input.resume;
+      if (input.assistant !== undefined) body["assistant"] = input.assistant;
+      const answer = await request(body);
+      return {
+        started: answer["started"] === true,
+        pid: numberOf(answer["pid"]),
+        why: stringOf(answer["why"]),
+      };
     },
     close() {
       return session.close();

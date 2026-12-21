@@ -264,6 +264,21 @@ const requestRows = [
   { session: "claude-s1" },
 ];
 
+const limitRows = [
+  {
+    agent: "claude",
+    fiveHour: { usedPercent: 44, resetsAt: 1797868800 },
+    sevenDay: { usedPercent: 24, resetsAt: 1798228800 },
+    updatedMs: 123,
+    extra: "dropped",
+  },
+  { agent: "opencode", fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 }, updatedMs: 5 },
+  { agent: "", fiveHour: { usedPercent: 1, resetsAt: 2 }, sevenDay: { usedPercent: 3, resetsAt: 4 }, updatedMs: 5 },
+  { agent: "broken", fiveHour: { usedPercent: "x", resetsAt: 2 }, sevenDay: { usedPercent: 3, resetsAt: 4 }, updatedMs: 5 },
+  { agent: "broken", fiveHour: { usedPercent: 1, resetsAt: 2 }, sevenDay: { usedPercent: 3 }, updatedMs: 5 },
+  null,
+];
+
 const rowRows = [
   { id: "m1", kind: "message", at: 100, role: "user", text: "Hi", done: true },
   {
@@ -320,6 +335,7 @@ describe("hostSessions", () => {
               computer: { name: "Studio" },
               sessions: sessionRows,
               requests: requestRows,
+              limits: limitRows,
               generatedMs: 1234,
             },
           };
@@ -372,10 +388,20 @@ describe("hostSessions", () => {
       assert.equal(snapshot.requests.length, 1);
       assert.equal(snapshot.requests[0]?.id, "r1");
       assert.deepEqual(snapshot.requests[0]?.choices, ["Allow once", "Deny"]);
+      assert.deepEqual(snapshot.limits, [
+        {
+          agent: "claude",
+          fiveHour: { usedPercent: 44, resetsAt: 1797868800 },
+          sevenDay: { usedPercent: 24, resetsAt: 1798228800 },
+          updatedMs: 123,
+        },
+        { agent: "opencode", fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 }, updatedMs: 5 },
+      ] as import("../host-sessions.ts").HostSessionLimit[]);
 
       const empty = await client.snapshot();
       assert.deepEqual(host.requests[1], { op: "snapshot" });
       assert.equal(empty.sessions.length, 1);
+      assert.deepEqual(empty.limits, snapshot.limits);
       await client.close();
     } finally {
       await host.close();
@@ -490,6 +516,52 @@ describe("hostSessions", () => {
     }
   });
 
+  it("starts a session or the assistant, forwarding only the given fields", async () => {
+    const phoneKey = await generateKeyPair();
+    const phonePublic = await exportPublicKey(phoneKey.publicKey);
+    const host = await startFakeHost({
+      phoneId: "phone-1",
+      phoneKey: phonePublic,
+      onSessions(body) {
+        if (body["op"] === "start") {
+          if (body["assistant"] === true) return { body: { ok: true, started: true, pid: 900, why: "" } };
+          return { body: { ok: true, started: false, pid: 0, why: "no child command" } };
+        }
+        return { status: 400, body: { ok: false, message: "unexpected op" } };
+      },
+    });
+    try {
+      const client = hostSessions({
+        url: host.url,
+        phoneId: host.phoneId,
+        staticKey: phoneKey,
+        hostKey: host.publicKey,
+        fetch: globalThis.fetch,
+      });
+      const started = await client.start({
+        folder: "/home/me/app",
+        prompt: "Fix it",
+        agent: "codex",
+        resume: "s1",
+      });
+      assert.deepEqual(host.requests[0], {
+        op: "start",
+        folder: "/home/me/app",
+        prompt: "Fix it",
+        agent: "codex",
+        resume: "s1",
+      });
+      assert.deepEqual(started, { started: false, pid: 0, why: "no child command" });
+
+      const assistant = await client.start({ assistant: true });
+      assert.deepEqual(host.requests[1], { op: "start", assistant: true });
+      assert.deepEqual(assistant, { started: true, pid: 900, why: "" });
+      await client.close();
+    } finally {
+      await host.close();
+    }
+  });
+
   it("throws the host's message for a sealed and for a plain refusal", async () => {
     const phoneKey = await generateKeyPair();
     const phonePublic = await exportPublicKey(phoneKey.publicKey);
@@ -537,7 +609,7 @@ describe("hostSessions", () => {
         fetch: globalThis.fetch,
       });
       const snapshot = await client.snapshot();
-      assert.deepEqual(snapshot, { computer: { name: "" }, sessions: [], requests: [], generatedMs: 0 });
+      assert.deepEqual(snapshot, { computer: { name: "" }, sessions: [], requests: [], limits: [], generatedMs: 0 });
       assert.equal(host.sessionsOpened, 1);
       host.forgetNext = true;
       const retried = await client.snapshot();

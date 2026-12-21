@@ -5,7 +5,6 @@
 export const icons = [
   "check",
   "chevron-down",
-  "chevron-left",
   "chevron-right",
   "file-text",
   "folder",
@@ -16,6 +15,7 @@ export const icons = [
   "search",
   "send",
   "terminal",
+  "trash-2",
   "user",
   "x",
 ];

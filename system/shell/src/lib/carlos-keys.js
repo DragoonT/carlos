@@ -9,14 +9,14 @@
 import { generateKeyPair } from "@carlos/pair";
 
 /** @import { KeyPair } from "@carlos/pair" */
-/** @import { HostProject, HostRequest, HostRow, HostSessionSummary, HostTask } from "@carlos/ai" */
+/** @import { HostProject, HostRequest, HostRow, HostSessionLimit, HostSessionSummary, HostTask } from "@carlos/ai" */
 /** @import { HostLink } from "./links.js" */
 
 /** @typedef {{ id: string, url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string }} PairingRecord */
 /** @typedef {{ projects: HostProject[], tasks: HostTask[], syncedAt: number }} ComputerTasksCache */
 /** @typedef {{ links: HostLink[], syncedAt: number }} ComputerLinksCache */
 /** @typedef {Record<string, Blob>} ComputerCoversCache */
-/** @typedef {{ pairingId: string, sessions: HostSessionSummary[], requests: HostRequest[], lastSeenMs: number, syncedAt: number }} ComputerSessionsCache */
+/** @typedef {{ pairingId: string, sessions: HostSessionSummary[], requests: HostRequest[], limits: HostSessionLimit[], lastSeenMs: number, syncedAt: number }} ComputerSessionsCache */
 /** @typedef {{ revision: number, seq: number, rows: HostRow[], hasMore: boolean, lastRowId: string, syncedAt: number }} ComputerRowsWindow */
 /** @typedef {Record<string, ComputerRowsWindow>} ComputerRowsCache */
 /** @typedef {Record<string, ComputerSessionsCache>} ComputerSessionsMap */
@@ -476,7 +476,14 @@ const readRowsMap = async (storage) => {
 export const cachedComputerSessions = async (id, storage = defaultTaskStorage()) => {
   const map = await readSessionsMap(storage);
   const entry = map[id];
-  return entry === undefined ? null : { ...entry, sessions: [...entry.sessions], requests: [...entry.requests] };
+  return entry === undefined
+    ? null
+    : {
+        ...entry,
+        sessions: [...entry.sessions],
+        requests: [...entry.requests],
+        limits: Array.isArray(entry.limits) ? [...entry.limits] : [],
+      };
 };
 
 /**
@@ -500,7 +507,7 @@ export const saveComputerSessions = async (value, storage = defaultTaskStorage()
  */
 export const touchComputer = async (id, ms, storage = defaultTaskStorage()) => {
   const map = await readSessionsMap(storage);
-  const current = map[id] ?? { pairingId: id, sessions: [], requests: [], lastSeenMs: 0, syncedAt: 0 };
+  const current = map[id] ?? { pairingId: id, sessions: [], requests: [], limits: [], lastSeenMs: 0, syncedAt: 0 };
   map[id] = { ...current, lastSeenMs: ms };
   await storage.set("computerSessions", map);
 };

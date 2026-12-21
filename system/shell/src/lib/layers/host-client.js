@@ -87,6 +87,59 @@ export const CLIENT_CODE = `(() => {
       removeEventListener: (type, fn) => { if (type === "message") ports.delete(fn); },
     },
   };
+  let barsText = "";
+  let barsTimer = 0;
+  const readBars = () => {
+    const root = document.documentElement;
+    if (root === null) return null;
+    const rootStyle = getComputedStyle(root);
+    const read = (style, name) => (style.getPropertyValue(name) || "").trim();
+    const body = document.body;
+    const first = body ? body.firstElementChild : null;
+    const pick = (name) => read(rootStyle, name) || (body ? read(getComputedStyle(body), name) : "") || (first ? read(getComputedStyle(first), name) : "");
+    let ground = read(rootStyle, "--canvas-background");
+    if (!ground && body) {
+      const background = getComputedStyle(body).backgroundColor;
+      if (background && background !== "transparent" && background !== "rgba(0, 0, 0, 0)") ground = background;
+    }
+    return { kind: "bars", top: pick("--carlos-app-top") || ground, end: pick("--carlos-app-end") || ground };
+  };
+  const reportBars = () => {
+    barsTimer = 0;
+    let frame = null;
+    try { frame = readBars(); } catch (error) { return; }
+    if (frame === null || (!frame.top && !frame.end)) return;
+    const text = JSON.stringify(frame);
+    if (text === barsText) return;
+    barsText = text;
+    emit(frame);
+  };
+  const scheduleBars = () => {
+    if (barsTimer !== 0) return;
+    barsTimer = setTimeout(reportBars, 0);
+  };
+  const watchBars = () => {
+    if (typeof MutationObserver === "function") {
+      const observer = new MutationObserver(scheduleBars);
+      const root = document.documentElement;
+      if (root) {
+        observer.observe(root, { attributes: true, attributeFilter: ["style", "class", "data-scheme", "data-colors"] });
+        if (document.head) observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+      }
+      const body = document.body;
+      if (body) observer.observe(body, { attributes: true, attributeFilter: ["style", "class"] });
+      else window.addEventListener("DOMContentLoaded", () => {
+        if (document.body) observer.observe(document.body, { attributes: true, attributeFilter: ["style", "class"] });
+        scheduleBars();
+      }, { once: true });
+    }
+    scheduleBars();
+  };
+  if (typeof document !== "undefined") {
+    if (document.documentElement) watchBars();
+    else window.addEventListener("DOMContentLoaded", watchBars, { once: true });
+    window.addEventListener("load", scheduleBars, { once: true });
+  }
 })();`;
 
 /**

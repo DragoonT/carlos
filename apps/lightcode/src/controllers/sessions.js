@@ -8,22 +8,34 @@
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
+import { navigate } from "@lightstart/app/web";
 import { whenCarlos } from "@carlos/host";
 import {
+  START_AGENTS,
+  addSavedFolder,
   answerBody,
   findComputer,
   findSession,
+  isAssistantSession,
   isEnded,
+  isGrantRefusal,
   listOf,
+  matchStartedSession,
   numberOf,
   parseAnswer,
   parseComputer,
+  parseLimits,
   parseRequest,
+  parseSavedFolders,
   parseSendAnswer,
   parseSession,
+  parseStartAnswer,
   parseTranscriptWindow,
   recordOf,
+  removeSavedFolder,
   requestFor as requestForSession,
+  sessionRoute,
+  startBody,
   stringOf,
 } from "../lib/sessions.js";
 
@@ -45,8 +57,8 @@ class Sessions extends Controller {
   requests = signal(/** @type {OpenRequest[]} */ ([]));
   /** @type {import("@lightstart/light/signals").Signal<number>} */
   generatedMs = signal(0);
-  /** @type {import("@lightstart/light/signals").Signal<"loading" | "ready" | "empty" | "error">} */
-  status = signal(/** @type {"loading" | "ready" | "empty" | "error"} */ ("loading"));
+  /** @type {import("@lightstart/light/signals").Signal<"loading" | "ready" | "empty" | "error" | "grant">} */
+  status = signal(/** @type {"loading" | "ready" | "empty" | "error" | "grant"} */ ("loading"));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   errorText = signal("");
   /** @type {import("@lightstart/light/signals").Signal<TranscriptWindow | null>} */
@@ -61,6 +73,8 @@ class Sessions extends Controller {
   composerText = signal("");
   /** @type {import("@lightstart/light/signals").Signal<Set<string>>} */
   openRows = signal(/** @type {Set<string>} */ (new Set()));
+  /** @type {import("@lightstart/light/signals").Signal<Set<string>>} */
+  openEarlier = signal(/** @type {Set<string>} */ (new Set()));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   dismissedRequest = signal("");
   /** @type {import("@lightstart/light/signals").Signal<boolean>} */
@@ -75,6 +89,24 @@ class Sessions extends Controller {
   answerError = signal("");
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   answerErrorId = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<Record<string, string[]>>} */
+  savedFolders = signal(/** @type {Record<string, string[]>} */ ({}));
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  lastAgent = signal("claude");
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  startComputer = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  startFolder = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  startAgent = signal("claude");
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  startPrompt = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<boolean>} */
+  starting = signal(false);
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  startError = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<boolean>} */
+  editingFolders = signal(false);
   /** @type {import("@lightstart/light/signals").Signal<number>} */
   width = signal(env.width);
   /** @type {import("@lightstart/light/signals").Computed<boolean>} */
@@ -110,6 +142,7 @@ class Sessions extends Controller {
     this.transcriptKey.value = "";
     this.composerText.value = "";
     this.openRows.value = new Set();
+    this.openEarlier.value = new Set();
     this.dismissedRequest.value = "";
     this.sending.value = false;
     this.sendError.value = "";
@@ -117,6 +150,15 @@ class Sessions extends Controller {
     this.answering.value = false;
     this.answerError.value = "";
     this.answerErrorId.value = "";
+    this.startComputer.value = "";
+    this.startFolder.value = "";
+    this.startAgent.value = "claude";
+    this.startPrompt.value = "";
+    this.starting.value = false;
+    this.startError.value = "";
+    this.editingFolders.value = false;
+    this.savedFolders.value = this._readSavedFolders();
+    this.lastAgent.value = this._readLastAgent();
     this._cache.clear();
     this._listBusy = false;
     this._transcriptBusy = false;
@@ -192,6 +234,11 @@ class Sessions extends Controller {
       try {
         rawComputers = await host.request("computer.computers", []);
       } catch (error) {
+        if (isGrantRefusal(error)) {
+          this.status.value = "grant";
+          this.errorText.value = "";
+          return;
+        }
         this.status.value = "error";
         this.errorText.value = messageOf(error);
         return;
@@ -215,6 +262,11 @@ class Sessions extends Controller {
       try {
         rawSnapshot = await host.request("computer.sessions", [{}]);
       } catch (error) {
+        if (isGrantRefusal(error)) {
+          this.status.value = "grant";
+          this.errorText.value = "";
+          return;
+        }
         this.status.value = "error";
         this.errorText.value = messageOf(error);
         return;
@@ -246,7 +298,9 @@ class Sessions extends Controller {
         const online = computer.online && (fromSnapshot === null ? true : fromSnapshot["online"] !== false);
         const lastSeenMs = numberOf(fromSnapshot?.["lastSeenMs"]) || computer.lastSeenMs;
         const error = stringOf(fromSnapshot?.["error"]) || computer.error;
-        mergedComputers.push({ ...computer, online, lastSeenMs, error });
+        const previousComputer = this.computers.value.find((entry) => entry.id === computer.id);
+        const limits = fromSnapshot === null ? previousComputer?.limits ?? [] : parseLimits(fromSnapshot["limits"]);
+        mergedComputers.push({ ...computer, online, lastSeenMs, error, limits });
         const previousSessions = this.sessions.value.filter((entry) => entry.computer === computer.id);
         const previousRequests = this.requests.value.filter((entry) => entry.computer === computer.id);
         if (fromSnapshot === null && !online) {
@@ -459,6 +513,19 @@ class Sessions extends Controller {
     return this.openRows.value.has(id);
   }
 
+  /** @param {string} computer */
+  toggleEarlier(computer) {
+    const next = new Set(this.openEarlier.value);
+    if (next.has(computer)) next.delete(computer);
+    else next.add(computer);
+    this.openEarlier.value = next;
+  }
+
+  /** @param {string} computer @returns {boolean} */
+  isEarlierOpen(computer) {
+    return this.openEarlier.value.has(computer);
+  }
+
   /** @param {string} value */
   setComposerText(value) {
     this.composerText.value = value;
@@ -561,6 +628,208 @@ class Sessions extends Controller {
   _setAnswerError(id, text) {
     this.answerErrorId.value = id;
     this.answerError.value = text;
+  }
+
+  /** @returns {Record<string, string[]>} */
+  _readSavedFolders() {
+    try {
+      const raw = globalThis.localStorage?.getItem("lightcode.savedFolders") ?? "";
+      return raw.length > 0 ? parseSavedFolders(JSON.parse(raw)) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  /** @returns {string} */
+  _readLastAgent() {
+    try {
+      const raw = globalThis.localStorage?.getItem("lightcode.lastAgent") ?? "";
+      return START_AGENTS.includes(raw) ? raw : "claude";
+    } catch {
+      return "claude";
+    }
+  }
+
+  /** @param {Record<string, string[]>} value */
+  _writeSavedFolders(value) {
+    this.savedFolders.value = value;
+    try {
+      globalThis.localStorage?.setItem("lightcode.savedFolders", JSON.stringify(value));
+    } catch {}
+  }
+
+  /** @param {string} agent */
+  _writeLastAgent(agent) {
+    if (!START_AGENTS.includes(agent)) return;
+    this.lastAgent.value = agent;
+    try {
+      globalThis.localStorage?.setItem("lightcode.lastAgent", agent);
+    } catch {}
+  }
+
+  /** @param {string} computer */
+  openStart(computer) {
+    this.startComputer.value = computer;
+    this.startFolder.value = "";
+    this.startAgent.value = START_AGENTS.includes(this.lastAgent.value) ? this.lastAgent.value : "claude";
+    this.startPrompt.value = "";
+    this.startError.value = "";
+    this.editingFolders.value = false;
+  }
+
+  closeStart() {
+    if (this.starting.value) return;
+    this.startComputer.value = "";
+    this.startError.value = "";
+    this.editingFolders.value = false;
+  }
+
+  /** @param {string} value */
+  setStartFolder(value) {
+    this.startFolder.value = value;
+    this.startError.value = "";
+  }
+
+  /** @param {string} value */
+  setStartAgent(value) {
+    if (!START_AGENTS.includes(value)) return;
+    this.startAgent.value = value;
+  }
+
+  /** @param {string} value */
+  setStartPrompt(value) {
+    this.startPrompt.value = value;
+  }
+
+  /** @param {string} computer @param {string} folder */
+  saveFolder(computer, folder) {
+    if (computer.length === 0 || folder.trim().length === 0) return;
+    this._writeSavedFolders(addSavedFolder(this.savedFolders.value, computer, folder));
+  }
+
+  /** @param {string} computer @param {string} folder */
+  removeFolder(computer, folder) {
+    this._writeSavedFolders(removeSavedFolder(this.savedFolders.value, computer, folder));
+  }
+
+  /** @param {string} computer @param {string} folder @returns {boolean} */
+  isFolderSaved(computer, folder) {
+    return (this.savedFolders.value[computer] ?? []).includes(folder.trim());
+  }
+
+  /** Start a new session from the New session sheet. @returns {Promise<void>} */
+  async startSession() {
+    if (this.starting.value) return;
+    const computer = this.startComputer.value;
+    const folder = this.startFolder.value.trim();
+    if (computer.length === 0) return;
+    if (folder.length === 0) {
+      this.startError.value = "Choose or type a folder first.";
+      return;
+    }
+    const agent = START_AGENTS.includes(this.startAgent.value) ? this.startAgent.value : "claude";
+    const prompt = this.startPrompt.value;
+    this._writeLastAgent(agent);
+    const existing = this.sessions.value
+      .filter((session) => session.computer === computer)
+      .map((session) => session.key);
+    await this._performStart(
+      startBody({ computer, folder, prompt, agent }),
+      { computer, folder, agent, existing },
+      true,
+    );
+  }
+
+  /** Start (or open the live) assistant on a computer. @param {string} computer @returns {Promise<void>} */
+  async startAssistant(computer) {
+    if (this.starting.value) return;
+    const live = this.sessions.value.find(
+      (session) => session.computer === computer && isAssistantSession(session) && !isEnded(session),
+    );
+    if (live !== undefined) {
+      navigate(sessionRoute(computer, live.key));
+      return;
+    }
+    await this._performStart(startBody({ computer, assistant: true }), { computer, assistant: true }, false);
+  }
+
+  /**
+   * @param {Record<string, unknown>} body
+   * @param {{ computer: string, assistant?: boolean, folder?: string, agent?: string, resume?: string, key?: string, existing?: string[] }} pending
+   * @param {boolean} closeSheet
+   * @returns {Promise<void>}
+   */
+  async _performStart(body, pending, closeSheet) {
+    this.starting.value = true;
+    this.startError.value = "";
+    try {
+      const host = await this.host();
+      if (host === null) {
+        this.startError.value = "No carlOS host is on this page.";
+        return;
+      }
+      /** @type {unknown} */
+      let raw;
+      try {
+        raw = await host.request("computer.start", [body]);
+      } catch (error) {
+        if (isGrantRefusal(error)) {
+          this.startError.value = "Lightcode is not allowed to start sessions on your computers.";
+          return;
+        }
+        this.startError.value = messageOf(error) || "The session was not started.";
+        return;
+      }
+      const answer = parseStartAnswer(raw);
+      if (!answer.started) {
+        this.startError.value = answer.why || "The session was not started.";
+        return;
+      }
+      if (closeSheet) this.startComputer.value = "";
+      await this._awaitStarted(pending);
+    } finally {
+      this.starting.value = false;
+    }
+  }
+
+  /** Continue an ended session by resuming its agent session with a first prompt. @returns {Promise<void>} */
+  async continueSession() {
+    if (this.starting.value) return;
+    const id = this.transcriptKey.value;
+    if (id.length === 0) return;
+    const [computer, key] = id.split("\n");
+    if (computer === undefined || key === undefined || computer.length === 0 || key.length === 0) return;
+    const session = this.findSession(computer, key);
+    if (session === null || !isEnded(session)) return;
+    const prompt = this.composerText.value;
+    this.startError.value = "";
+    this.sending.value = false;
+    await this._performStart(
+      startBody({
+        computer,
+        folder: session.folder,
+        agent: session.agent,
+        resume: session.session,
+        prompt,
+      }),
+      { computer, folder: session.folder, agent: session.agent, resume: session.session, key },
+      false,
+    );
+    if (this.startError.value.length === 0) this.composerText.value = "";
+  }
+
+  /** @param {{ computer: string, assistant?: boolean, folder?: string, agent?: string, resume?: string, key?: string, existing?: string[] }} pending */
+  async _awaitStarted(pending) {
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      await this.refresh();
+      const found = matchStartedSession(this.sessions.value, pending.computer, pending);
+      if (found !== null) {
+        navigate(sessionRoute(pending.computer, found.key));
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    this.startError.value = "The session started, but it has not appeared yet.";
   }
 
   /** Open Settings › AI to pair a computer or check the AI host. @returns {Promise<void>} */

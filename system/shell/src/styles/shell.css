@@ -548,10 +548,9 @@ html[data-size="compact"] *::-webkit-scrollbar {
 :where(html)[data-size="compact"][data-navbuttons="centred"] .navbar {
   padding: 0 max(var(--layout-navbar-side), calc((100% - var(--layout-navbar-width)) / 2));
 }
-/* Over an app the buttons read on a scrim of its ground (lib/bars.js), from clear to nearly solid at the edge;
-   over a site's band and a clear app (the camera, a photo) they are white. Not while a sheet is up: it
-   is solid down to the bar, and the scrim washed over the buttons at its foot (a Bluetooth device's
-   Forget and Disconnect). */
+/* Over an app the buttons sit on a band of its ground (lib/bars.js), the bar's own height and solid:
+   a fade reaching above the bar covered what the app drew just over it. Over a site's band and a clear
+   app (the camera, a photo) they are white. Not while a sheet is up: it is solid down to the bar. */
 :where(html)[data-size="compact"] :where(carlos-root, carlos-root *).navbar::before {
   content: "";
   position: absolute;
@@ -560,8 +559,8 @@ html[data-size="compact"] *::-webkit-scrollbar {
   bottom: calc(-1 * var(--layout-navbar-inset));
   z-index: -1;
   display: none;
-  height: calc(var(--layout-navbar-clear) + 36px);
-  background: linear-gradient(color-mix(in srgb, var(--carlos-nav-scrim, var(--canvas-background)) 0%, transparent), color-mix(in srgb, var(--carlos-nav-scrim, var(--canvas-background)) 88%, transparent) 70%);
+  height: var(--layout-navbar-clear);
+  background: var(--carlos-nav-scrim, var(--canvas-background));
   pointer-events: none;
 }
 :where(html)[data-size="compact"][data-front="app"] body:not(.home):not(.keyboard-open):not(:has(#quicksettings.open)):not(:has(#switcher:not([hidden]))):not(:has(carlos-sheet[open])) .navbar::before {

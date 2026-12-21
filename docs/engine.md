@@ -223,7 +223,7 @@ the backend, as the scriptlets already do (`setPageScripts`), which adds it to e
 guarded by its hosts. An engine with per-view user scripts in either world (WebKit's) delivers
 each layer to its kinds only.
 
-**The layers today:**
+**The layers** (fourteen at the start, the selection layer since):
 
 | Layer | Defined | World, route | Kinds | Replaces, wraps or listens | Answers by |
 |---|---|---|---|---|---|
@@ -232,6 +232,7 @@ each layer to its kinds only.
 | fields | `lib/frame.js:186` | isolated, content script | tab, private, site, app | listens focus and input; marks `[data-carlos-field]` | console line |
 | access relay | `lib/frame.js:296` | isolated, content script | tab, private, site, app | listens `carlos-access` | console line |
 | pull | `lib/pull-script.js:20` | isolated, content script | tab, private | listens touch | console line |
+| selection | `lib/layers/selection.js` (`lib/selection-script.js`) | isolated, content script | tab, private, site, app, on a phone, in place of no-menu | listens touch, `contextmenu` and `selectionchange`; draws carlOS's handles | console line with the token |
 | no-menu | `attach/frame.js:31` | isolated, content script | all | listens `contextmenu` | none |
 | cosmetics | `lib/filters.js:282` | css, content script | tab, private, site | hides by selector | none |
 | adapter | `lib/frame.js:137` | isolated, content script | site | the adapter's own | the adapter's own |

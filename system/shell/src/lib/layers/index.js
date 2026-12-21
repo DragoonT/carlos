@@ -10,6 +10,7 @@ import { fields } from "./fields.js";
 import { access, accessRelay } from "./access.js";
 import { pull } from "./pull.js";
 import { noMenu } from "./no-menu.js";
+import { selection } from "./selection.js";
 import { cosmetics } from "./cosmetics.js";
 import { adapter } from "./adapter.js";
 import { hostRelay } from "./host-relay.js";
@@ -31,6 +32,8 @@ import { scriptlets } from "./scriptlets.js";
  *   adapter?: import("../../../../backend/contract.ts").AdapterCode | null,
  *   main?: string,
  *   noMenu?: boolean,
+ *   selectionToken?: string,
+ *   accent?: string,
  * }} LayerContext
  */
 
@@ -75,6 +78,7 @@ export const LAYERS = Object.freeze({
   fields,
   "access-relay": accessRelay,
   pull,
+  selection,
   "no-menu": noMenu,
   cosmetics,
   adapter,
@@ -108,4 +112,4 @@ export const backendLayers = (context = {}) => {
   return layers;
 };
 
-export { shortcuts, links, fields, access, accessRelay, pull, noMenu, cosmetics, adapter, hostRelay, hostClient, webBluetooth, notifications, scriptlets };
+export { shortcuts, links, fields, access, accessRelay, pull, selection, noMenu, cosmetics, adapter, hostRelay, hostClient, webBluetooth, notifications, scriptlets };

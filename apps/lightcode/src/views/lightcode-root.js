@@ -40,6 +40,12 @@ class LightcodeRoot extends View {
         <div class="lc-dtitle">Pair a computer to see its sessions</div>
         <div class="lc-dcap">Once a computer is paired in Settings › AI, its lightcode sessions appear in the list beside this pane.</div>
       </div>`;
+    if (status === "grant")
+      return html`<div class="lc-dempty">
+        <span class="lc-emptyicon"><lc-icon name="info" size="24"></lc-icon></span>
+        <div class="lc-dtitle">Lightcode needs to see your paired computers' sessions</div>
+        <div class="lc-dcap">Ask again in the list to see carlOS’s permission prompt for this app.</div>
+      </div>`;
     if (status === "error")
       return html`<div class="lc-dempty">
         <span class="lc-emptyicon"><lc-icon name="info" size="24"></lc-icon></span>

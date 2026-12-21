@@ -51,7 +51,7 @@ export const PAGES = Object.freeze([
   { id: "updates", name: "Updates", icon: "download", tint: "teal", caption: "Keep carlOS up to date.", view: "carlos-settings-updates", order: 0 },
   { id: "about", name: "About", icon: "settings", tint: "crimson", caption: "This machine and the system it runs.", view: "carlos-settings-about", order: 8 },
   { id: "reset", name: "Reset", icon: "reload", tint: "crimson", caption: "Start again: reset your settings, erase everything, or save and restore your data.", view: "carlos-settings-reset", order: 9 },
-  { id: "developer", name: "Developer", icon: "terminal", tint: "graphite", caption: "Install a Light app from an address, for making apps.", view: "carlos-settings-developer", order: 10, hidden: true },
+  { id: "developer", name: "Developer", icon: "terminal", tint: "graphite", caption: "Install a Light app from an address, for making apps.", view: "carlos-settings-developer", order: 10 },
   { id: "api", name: "carlOS API", icon: "terminal", tint: "graphite", caption: "The API level this machine serves, and what each level brings.", view: "carlos-settings-api", order: 11, hidden: true },
 ]);
 
@@ -280,10 +280,13 @@ export const pageAvailable = (id, sound, bluetooth = true, hotspot = true) =>
  * @param {readonly Page[]} [pages]
  * @param {boolean} [bluetooth]
  * @param {boolean} [hotspot]
+ * @param {boolean} [developer] whether developer mode is on
  * @returns {Page[]}
  */
-export const visiblePages = (sound, pages = PAGES, bluetooth = true, hotspot = true) =>
-  pages.filter((entry) => entry.hidden !== true && pageAvailable(entry.id, sound, bluetooth, hotspot));
+export const visiblePages = (sound, pages = PAGES, bluetooth = true, hotspot = true, developer = false) =>
+  pages.filter((entry) =>
+    (entry.id === "developer" ? developer : entry.hidden !== true) && pageAvailable(entry.id, sound, bluetooth, hotspot),
+  );
 
 /**
  * A version as a person reads it: the package release r0 is left out, any other kept.

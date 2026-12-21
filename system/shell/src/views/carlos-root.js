@@ -232,6 +232,7 @@ class Root extends View {
       <div id="wallpaper" aria-hidden="true"></div>
       <carlos-desktop-icons id="desktop-icons" class="desk"></carlos-desktop-icons>
       <carlos-windows id="windows"></carlos-windows>
+      <carlos-selection-bar></carlos-selection-bar>
       <carlos-start id="start-menu"></carlos-start>
       <carlos-desktop-start id="desktop-start"></carlos-desktop-start>
       <carlos-taskbar-view id="taskbar"></carlos-taskbar-view>

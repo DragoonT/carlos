@@ -13,8 +13,10 @@ import { FRAME_READY, fieldEdit, newWindowRequest, originOfUrl, sentLogin, unnav
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { addLayers } from "../attach/frame-layers.js";
-import { attachFrame, frameCapabilities, frameGo, frameTarget, markFrame, noMenuOn, runInFrames } from "../attach/frame.js";
+import { attachFrame, frameCapabilities, frameGo, frameTarget, markFrame, noMenuOn, runInFrames, selectionAccent } from "../attach/frame.js";
 import { layersFor, partitionFor } from "../lib/frame-kinds.js";
+import { selectionMessage } from "../lib/selection-script.js";
+import selection from "../controllers/selection.js";
 import { commitRoute, followRoute, hasAddress, homeWindow, wakeAddress } from "../attach/app-route.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
 import { applyFrameIdentity } from "../attach/identity.js";
@@ -167,7 +169,7 @@ class AppSite extends View {
       const adapter = await apps.adapterOf(record.id);
       this._access(frame, record, originOfUrl(record.entry));
       if (handle.canAddScripts()) {
-        const context = { token: this._fieldToken(frame), filters: browser.frameFilters(), entry: record.entry, adapter, noMenu: noMenuOn() };
+        const context = { token: this._fieldToken(frame), filters: browser.frameFilters(), entry: record.entry, adapter, noMenu: noMenuOn(), selectionToken: this._fieldToken(frame), accent: selectionAccent() };
         await Promise.resolve(addLayers(handle, layersFor("site", context), context)).catch((error) => this._log("warn", "could not install the adapter: " + String(error)));
       }
       handle.resetZoom();
@@ -215,6 +217,11 @@ class AppSite extends View {
     const frame = event.currentTarget;
     if (frame instanceof HTMLElement) {
       const token = this._fieldTokens.get(frame) ?? "";
+      const report = selectionMessage(token, message);
+      if (report !== null) {
+        selection.report(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)), report);
+        return;
+      }
       const editing = fieldEdit(token, message);
       if (editing !== null) {
         const target = /** @type {FrameElement & HTMLElement} */ (frame);

@@ -3,9 +3,14 @@
  * screen (design/GUIDELINES.md, The bars take the app's colour). A shell app's ground is its root's
  * background as its styles set it; the status bar takes its `--carlos-app-top` or else that ground, and
  * under the navigation bar the app runs on to the edge behind a scrim of its `--carlos-app-end` or else
- * that ground. An installed site's status bar takes its colour (styles/site.css) and the site ends
- * above the bar on a dark band, since its own bottom bar would sit under the buttons. An app whose
- * content says `data-statusbar="clear"` (the camera, a photo) keeps both bars clear with light icons.
+ * that ground. A Light app in its frame is an app too: it reports its own canvas ground (the system
+ * canvas when it follows the theme, its own when not) and any `--carlos-app-top` or `--carlos-app-end`
+ * it sets, through the host client; the frameless shell puts those on its window, so its bars and
+ * scrim follow that ground like a shell app's. A Light app's root is inside its frame, so the shell
+ * cannot read it directly. An installed site's status bar takes its colour (styles/site.css) and the
+ * site ends above the bar on a dark band, since its own bottom bar would sit under the buttons; a
+ * Light app in a frame ends there too, its band in its ground rather than black. An app whose content
+ * says `data-statusbar="clear"` (the camera, a photo) keeps both bars clear with light icons.
  * The bars' text and icons stay in the theme's ink. `<html data-front>` says which: "app", "site", "clear", or none.
  */
 import { LIGHT_TEXT } from "../lib/bars.js";
@@ -21,7 +26,14 @@ const TRANSPARENT = new Set(["transparent", "rgba(0, 0, 0, 0)"]);
 export const barsOf = (content) => {
   if (content === null) return { front: "", top: "", end: "" };
   if (content.dataset.statusbar === "clear" || content.querySelector("[data-statusbar=clear]") !== null) return { front: "clear", top: "", end: "" };
-  if (content.closest('.fwin[data-app^="app:"]') !== null) return { front: "site", top: "", end: "" };
+  const installed = /** @type {HTMLElement | null} */ (content.closest('.fwin[data-app^="app:"]'));
+  if (installed !== null) {
+    if (installed.dataset.kind !== "light") return { front: "site", top: "", end: "" };
+    const style = getComputedStyle(content);
+    const declared = (/** @type {string} */ name) => style.getPropertyValue(name).trim();
+    const ground = declared("--carlos-app-ground") || declared("--carlos-app-color");
+    return { front: "app", top: declared("--carlos-app-top") || ground, end: declared("--carlos-app-end") || ground };
+  }
   const view = content.firstElementChild;
   let ground = "";
   for (const node of [view, view?.firstElementChild ?? null]) {

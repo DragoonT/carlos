@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { createDevHost, setDevScenario } from "../src/lib/dev.js";
 import {
   activityOf,
-  agentInitial,
+  agentName,
   answerBody,
   choiceLabel,
   compareSessions,
@@ -17,18 +17,28 @@ import {
   formatClock,
   formatCost,
   formatDuration,
+  formatLimitTime,
   formatSync,
   groupSessions,
   headerStateLabel,
+  isGrantRefusal,
   isWaiting,
+  computerLimits,
+  limitForAgent,
+  limitParts,
+  limitTone,
   listSubtitle,
   parseAnswer,
   parseComputer,
+  parseLimit,
+  parseLimits,
   parsePatch,
   parsePlanSteps,
   parseQuestions,
   parseRequest,
+  parseSavedFolders,
   parseSendAnswer,
+  parseStartAnswer,
   permissionChoices,
   pickLabels,
   parseSession,
@@ -36,11 +46,22 @@ import {
   parseTranscriptWindow,
   patchStat,
   projectOf,
+  questionsReady,
   requestFor,
   requestLabel,
   rowStateLabel,
   safeDecode,
   sessionRoute,
+  sessionTitle,
+  folderChoices,
+  folderName,
+  addSavedFolder,
+  removeSavedFolder,
+  recentFolders,
+  startBody,
+  matchStartedSession,
+  startAgentName,
+  START_AGENTS,
   subagentOf,
   toolInputText,
   toolResultFlags,
@@ -62,6 +83,7 @@ const computer = (id, patch = {}) => ({
   online: true,
   lastSeenMs: at(5000),
   error: "",
+  limits: [],
   ...patch,
 });
 
@@ -142,7 +164,7 @@ describe("the times, costs and meters the sessions show", () => {
 
 describe("parsing the host's answers", () => {
   it("keeps a computer, a session and an open request, dropping malformed ones", () => {
-    assert.deepEqual(parseComputer({ id: "studio", name: "Studio", online: true }), { id: "studio", name: "Studio", online: true, lastSeenMs: 0, error: "" });
+    assert.deepEqual(parseComputer({ id: "studio", name: "Studio", online: true }), { id: "studio", name: "Studio", online: true, lastSeenMs: 0, error: "", limits: [] });
     assert.equal(parseComputer({ name: "No id" }), null);
     const parsed = parseSession({ key: "web", computer: "studio", state: "waiting", endedMs: 0, contextUsed: 42000, contextSize: 200000 });
     assert.equal(parsed?.key, "web");
@@ -287,17 +309,28 @@ describe("the labels a row and a header show", () => {
     assert.equal(requestLabel(request({ category: "access" })), "access request");
   });
 
-  it("names projects, agents' initials and computers", () => {
+  it("names projects, agents and computers", () => {
     assert.equal(projectOf(session("a", "studio", { project: "website", projectName: "website", folder: "/home/a/website" })), "website");
     assert.equal(projectOf(session("a", "studio", { project: "", projectName: "", folder: "/home/a/lightos" })), "lightos");
-    assert.equal(agentInitial("Codex"), "X");
-    assert.equal(agentInitial("Claude Code"), "C");
-    assert.equal(agentInitial("opencode"), "O");
-    assert.equal(agentInitial("light"), "L");
-    assert.equal(agentInitial("Other"), "O");
+    assert.equal(agentName("Codex"), "Codex");
+    assert.equal(agentName("Claude Code"), "Claude");
+    assert.equal(agentName("claude"), "Claude");
+    assert.equal(agentName("opencode"), "opencode");
+    assert.equal(agentName("light-agent"), "light agent");
+    assert.equal(agentName("light"), "light");
+    assert.equal(agentName("Other"), "Other");
+    assert.equal(agentName(""), "Agent");
     assert.equal(computerName(computer("studio")), "Studio");
-    assert.equal(computerMeta(computer("studio")), "Reachable");
+    assert.equal(computerMeta(computer("studio")), "");
     assert.equal(computerMeta(computer("linux", { online: false, lastSeenMs: at(5 * 60 * MIN) })), "Out of reach · last seen " + formatClock(at(5 * 60 * MIN)));
+  });
+
+  it("falls back to the project name for a title and never the session key", () => {
+    const untitled = session("claude-b99bad22-bab3-494d-94ad-5e9b", "studio", { title: "", task: "", project: "lightcode", projectName: "lightcode", folder: "/home/a/lightcode" });
+    assert.equal(sessionTitle(untitled), "lightcode");
+    assert.equal(sessionTitle(session("web", "studio", { title: "Write the notes" })), "Write the notes");
+    assert.equal(sessionTitle(session("task", "studio", { title: "", task: "A task" })), "A task");
+    assert.equal(sessionTitle(session("none", "studio", { title: "", task: "", project: "", projectName: "", folder: "" })), "Untitled");
   });
 });
 
@@ -310,17 +343,22 @@ describe("the list's grouping, order and subtitle", () => {
     const docs = session("docs", "studio", { state: "idle", updatedMs: at(18 * MIN) });
     const cam = session("cam", "linux", { state: "waiting", updatedMs: at(4 * MIN) });
     const requests = [request({ session: "web", computer: "studio" }), request({ session: "cam", computer: "linux", id: "req-2" })];
-    const groups = groupSessions([studio, linux], [docs, unix, web, cam], requests);
-    assert.deepEqual(groups[0].sessions.map((entry) => entry.key), ["web", "unix", "docs"]);
+    const endedNew = session("ended-new", "studio", { state: "ended", ended: true, updatedMs: at(31 * MIN), endedMs: at(31 * MIN) });
+    const endedOld = session("ended-old", "studio", { state: "ended", ended: true, updatedMs: at(90 * MIN), endedMs: at(90 * MIN) });
+    const groups = groupSessions([studio, linux], [docs, endedOld, unix, web, cam, endedNew], requests);
+    assert.deepEqual(groups[0].sessions.map((entry) => entry.key), ["web", "unix", "docs", "ended-new", "ended-old"]);
     assert.deepEqual(groups[1].sessions.map((entry) => entry.key), ["cam"]);
     assert.equal(requestFor(web, requests)?.id, "req-1");
     assert.equal(requestFor(session("other", "studio"), requests), null);
     assert.ok(compareSessions(web, unix, requests) < 0);
+    assert.ok(compareSessions(endedNew, endedOld, requests) < 0);
+    assert.ok(compareSessions(unix, endedNew, requests) < 0);
   });
 
-  it("writes the subtitle for loading, error, empty, counts, offline and ended", () => {
+  it("writes the subtitle for loading, error, empty, attention and nothing", () => {
     assert.equal(listSubtitle({ computers: [], sessions: [], requests: [], status: "loading" }), "Asking carlOS’s AI host for your computers…");
     assert.equal(listSubtitle({ computers: [], sessions: [], requests: [], status: "empty" }), "Nothing to show until one is paired.");
+    assert.equal(listSubtitle({ computers: [], sessions: [], requests: [], status: "grant" }), "");
     assert.equal(listSubtitle({ computers: [computer("studio")], sessions: [], requests: [], status: "error" }), "Studio is not reachable right now.");
     assert.equal(
       listSubtitle({ computers: [computer("studio"), computer("linux")], sessions: [], requests: [], status: "error" }),
@@ -334,20 +372,21 @@ describe("the list's grouping, order and subtitle", () => {
         sessions: [web, unix],
         requests: [request()],
         status: "ready",
-        now: NOW,
       }),
-      "1 computer · 2 sessions · 1 need you",
+      "1 need you",
     );
-    const offline = computer("linux", { online: false, lastSeenMs: at(4 * 60 * MIN) });
     assert.equal(
-      listSubtitle({ computers: [computer("studio"), offline], sessions: [], requests: [], status: "ready" }),
-      "Studio reachable · alanleal-730QDA out of reach · last seen " + formatClock(at(4 * 60 * MIN)),
+      listSubtitle({ computers: [computer("studio")], sessions: [unix], requests: [], status: "ready" }),
+      "1 working",
     );
+    const idle = session("idle", "studio", { state: "idle" });
     const ended = session("ssh", "linux", { state: "ended", ended: true, endedMs: at(31 * MIN), updatedMs: at(31 * MIN) });
     assert.equal(
-      listSubtitle({ computers: [computer("linux")], sessions: [ended], requests: [], status: "ready", now: NOW }),
-      "1 computer · 1 session · ended 31 min ago",
+      listSubtitle({ computers: [computer("studio"), computer("linux")], sessions: [idle, ended], requests: [], status: "ready" }),
+      "",
     );
+    assert.equal(isGrantRefusal(new Error("Lightcode may not use computer:sessions")), true);
+    assert.equal(isGrantRefusal(new Error("carlOS’s AI host stopped answering.")), false);
   });
 });
 
@@ -414,6 +453,38 @@ describe("the bodies the panel buttons send", () => {
     assert.deepEqual(pickLabels(false, ["Sony"], "OmniVision"), ["OmniVision"]);
     assert.deepEqual(pickLabels(true, ["Sony"], "OmniVision"), ["Sony", "OmniVision"]);
     assert.deepEqual(pickLabels(true, ["Sony", "OmniVision"], "Sony"), ["OmniVision"]);
+    const multiQuestion = {
+      question: "Which sensors?",
+      header: "Sensors",
+      multi: true,
+      options: [
+        { optionLabel: "Sony IMX582", optionDescription: "" },
+        { optionLabel: "OmniVision OV48B", optionDescription: "" },
+      ],
+    };
+    const singleQuestion = {
+      question: "Which app?",
+      header: "App",
+      multi: false,
+      options: [{ optionLabel: "Camera", optionDescription: "" }],
+    };
+    let labels = pickLabels(true, [], "Sony IMX582");
+    labels = pickLabels(true, labels, "OmniVision OV48B");
+    assert.deepEqual(labels, ["Sony IMX582", "OmniVision OV48B"]);
+    assert.equal(questionsReady([multiQuestion], [labels], [""]), true);
+    assert.equal(questionsReady([multiQuestion, singleQuestion], [labels, []], ["", ""]), false);
+    assert.equal(questionsReady([multiQuestion, singleQuestion], [labels, []], ["", "Camera"]), true);
+    assert.equal(questionsReady([multiQuestion], [[]], ["   "]), false);
+    assert.equal(questionsReady([], [], []), false);
+    const answers = [
+      { question: "Which sensors?", labels, text: "" },
+      { question: "Which app?", labels: [], text: "Camera" },
+    ];
+    assert.deepEqual(answerBody(request({ category: "question", id: "q-multi" }), { answers }), {
+      target: "web",
+      id: "q-multi",
+      answers,
+    });
     assert.deepEqual(parseSendAnswer({ delivered: true, queued: false, why: "" }), { delivered: true, queued: false, why: "" });
     assert.deepEqual(parseSendAnswer({ delivered: false, queued: true, why: "queued behind a turn" }), {
       delivered: false,
@@ -433,6 +504,66 @@ describe("the bodies the panel buttons send", () => {
   });
 });
 
+describe("the agents' rate-limit windows", () => {
+  const limit = (patch = {}) => ({
+    agent: "claude",
+    fiveHour: { usedPercent: 44, resetsAt: 1_800_000_000 },
+    sevenDay: { usedPercent: 24, resetsAt: 1_800_500_000 },
+    updatedMs: 123,
+    ...patch,
+  });
+
+  it("parses and drops malformed limits and unknown fields", () => {
+    const limits = parseLimits([
+      { ...limit(), extra: "dropped" },
+      limit({ agent: "" }),
+      limit({ fiveHour: { usedPercent: "x", resetsAt: 0 } }),
+      limit({ sevenDay: { usedPercent: 1 } }),
+      limit({ updatedMs: "soon" }),
+      null,
+    ]);
+    assert.deepEqual(limits, [limit()]);
+    assert.equal(parseLimit(null), null);
+  });
+
+  it("finds the session agent's windows, matching Claude Code to claude and Codex to codex", () => {
+    const limits = [limit(), limit({ agent: "codex", fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 } })];
+    assert.equal(limitForAgent(limits, "Claude Code")?.agent, "claude");
+    assert.equal(limitForAgent(limits, "claude")?.agent, "claude");
+    assert.equal(limitForAgent(limits, "opencode"), null);
+    assert.equal(limitForAgent(limits, ""), null);
+  });
+
+  it("writes known windows, omits unknown ones, and marks 80 and 100 percent", () => {
+    const parts = limitParts(limit());
+    assert.deepEqual(parts.map((part) => part.text), ["5h 44%", "resets " + formatLimitTime(1_800_000_000), "week 24%"]);
+    assert.deepEqual(parts.map((part) => part.tone), ["", "", ""]);
+    assert.deepEqual(limitParts(limit({ fiveHour: { usedPercent: -1, resetsAt: 0 } })).map((part) => part.text), ["week 24%"]);
+    assert.deepEqual(limitParts(limit({ sevenDay: { usedPercent: -1, resetsAt: 0 }, fiveHour: { usedPercent: 85, resetsAt: 0 } })).map((part) => part.text), ["5h 85%"]);
+    assert.deepEqual(limitParts(limit({ fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 } })), []);
+    const past = limit({ fiveHour: { usedPercent: 5, resetsAt: 1_700_000_000 }, sevenDay: { usedPercent: 16, resetsAt: 1_800_000_000 } });
+    assert.deepEqual(limitParts(past, { now: 1_750_000_000_000 }).map((part) => part.text), ["week 16%"]);
+    assert.deepEqual(computerLimits([past], 1_750_000_000_000).map((entry) => entry.parts.map((part) => part.text).join(" ")), ["week 16%"]);
+    assert.equal(limitTone(79), "");
+    assert.equal(limitTone(80), "warning");
+    assert.equal(limitTone(99), "warning");
+    assert.equal(limitTone(100), "danger");
+    assert.equal(limitParts(limit({ fiveHour: { usedPercent: 100, resetsAt: 0 } }))[0]?.tone, "danger");
+    assert.equal(limitParts(limit({ fiveHour: { usedPercent: 85, resetsAt: 0 } }))[0]?.tone, "warning");
+  });
+
+  it("lists a computer's compact known agent windows without reset times", () => {
+    const entries = computerLimits([
+      limit(),
+      limit({ agent: "codex", fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 } }),
+      limit({ agent: "opencode", fiveHour: { usedPercent: 85, resetsAt: 0 }, sevenDay: { usedPercent: 40, resetsAt: 0 } }),
+    ]);
+    assert.deepEqual(entries.map((entry) => entry.agent), ["Claude", "opencode"]);
+    assert.deepEqual(entries.map((entry) => entry.parts.map((part) => part.text).join(" · ")), ["5h 44% · week 24%", "5h 85% · week 40%"]);
+    assert.equal(entries[1]?.parts[0]?.tone, "warning");
+  });
+});
+
 describe("the dev stand-in's answers match the host API", () => {
   it("uses the level 9 computer.* shapes exactly", async () => {
     setDevScenario("default");
@@ -448,7 +579,17 @@ describe("the dev stand-in's answers match the host API", () => {
     const groups = /** @type {Array<Record<string, unknown>>} */ (record["computers"]);
     assert.ok(groups.length > 0);
     for (const group of groups) {
-      assert.deepEqual(Object.keys(group).sort(), ["error", "id", "lastSeenMs", "name", "online", "requests", "sessions"]);
+      assert.deepEqual(Object.keys(group).sort(), ["error", "id", "lastSeenMs", "limits", "name", "online", "requests", "sessions"]);
+      assert.ok(Array.isArray(group["limits"]));
+      for (const limit of /** @type {Array<Record<string, unknown>>} */ (group["limits"])) {
+        assert.ok(typeof limit["agent"] === "string");
+        assert.equal(typeof limit["updatedMs"], "number");
+        for (const windowName of ["fiveHour", "sevenDay"]) {
+          const window = /** @type {Record<string, unknown>} */ (limit[windowName]);
+          assert.equal(typeof window["usedPercent"], "number");
+          assert.equal(typeof window["resetsAt"], "number");
+        }
+      }
       for (const session of /** @type {Array<Record<string, unknown>>} */ (group["sessions"]))
         for (const field of [
           "key",
@@ -485,6 +626,18 @@ describe("the dev stand-in's answers match the host API", () => {
         for (const field of ["session", "computer", "id", "category", "name", "summary", "detail", "questions", "choices", "openedMs"])
           assert.ok(field in request, "request has " + field);
     }
+    const allSessions = groups.flatMap((group) => /** @type {Array<Record<string, unknown>>} */ (group["sessions"]));
+    assert.ok(allSessions.some((session) => session["title"] === "" && session["project"] === "lightcode"));
+    assert.ok(allSessions.filter((session) => session["ended"] === true).length >= 8);
+    const studioGroup = groups.find((group) => group["id"] === "studio");
+    const linuxGroup = groups.find((group) => group["id"] === "linux");
+    /** @typedef {{ agent: string, fiveHour: { usedPercent: number }, sevenDay: { usedPercent: number } }} FixtureLimit */
+    const studioLimits = /** @type {Array<FixtureLimit>} */ (studioGroup?.["limits"]);
+    const linuxLimits = /** @type {Array<FixtureLimit>} */ (linuxGroup?.["limits"]);
+    assert.equal(studioLimits.find((entry) => entry.agent === "claude")?.fiveHour.usedPercent, 44);
+    assert.equal(studioLimits.find((entry) => entry.agent === "claude")?.sevenDay.usedPercent, 24);
+    assert.equal(studioLimits.find((entry) => entry.agent === "codex")?.fiveHour.usedPercent, -1);
+    assert.equal(linuxLimits.find((entry) => entry.agent === "opencode")?.fiveHour.usedPercent, 85);
     const window = await host.request("computer.transcript", [{ computer: "studio", target: "unix", limit: 80 }]);
     const transcript = /** @type {Record<string, unknown>} */ (window);
     assert.deepEqual(Object.keys(transcript).sort(), ["hasMore", "lastRowId", "revision", "rows", "seq"]);
@@ -571,5 +724,118 @@ describe("the dev stand-in's answers match the host API", () => {
     const ended = await host.request("computer.send", [{ computer: "linux", target: "ssh", text: "Hello" }]);
     assert.equal(/** @type {Record<string, unknown>} */ (ended)["delivered"], false);
     assert.match(String(/** @type {Record<string, unknown>} */ (ended)["why"]), /ended/);
+  });
+});
+
+describe("starting sessions, saved folders and the dev stand-in's start", () => {
+  it("names folders, keeps saved folders per computer and lists saved before recent", () => {
+    assert.equal(folderName("/home/me/projects/lightcode/"), "lightcode");
+    assert.equal(folderName("/"), "/");
+    const parsed = parseSavedFolders({ studio: ["/home/me/a", "/home/me/a", 5], linux: [] });
+    assert.deepEqual(parsed, { studio: ["/home/me/a"] });
+    let saved = addSavedFolder({}, "studio", "/home/me/a");
+    saved = addSavedFolder(saved, "studio", "/home/me/a");
+    saved = addSavedFolder(saved, "studio", "/home/me/b");
+    assert.deepEqual(saved, { studio: ["/home/me/a", "/home/me/b"] });
+    assert.deepEqual(removeSavedFolder(saved, "studio", "/home/me/a"), { studio: ["/home/me/b"] });
+    assert.deepEqual(removeSavedFolder({ studio: ["/x"] }, "studio", "/x"), {});
+    const sessions = [
+      session("older", "studio", { folder: "/home/me/shared", updatedMs: at(30 * MIN) }),
+      session("newer", "studio", { folder: "/home/me/fresh", updatedMs: at(MIN) }),
+      session("other", "linux", { folder: "/home/me/other", updatedMs: at(0) }),
+      session("shared2", "studio", { folder: "/home/me/shared", updatedMs: at(2 * MIN) }),
+      session("nofolder", "studio", { folder: "" }),
+    ];
+    assert.deepEqual(recentFolders(sessions, "studio"), ["/home/me/fresh", "/home/me/shared"]);
+    const choices = folderChoices({ studio: ["/home/me/shared"] }, sessions, "studio");
+    assert.deepEqual(choices.saved, [{ path: "/home/me/shared", name: "shared" }]);
+    assert.deepEqual(choices.recent, [{ path: "/home/me/fresh", name: "fresh" }]);
+  });
+
+  it("builds start bodies, reads their answers and matches the started session", () => {
+    assert.deepEqual(START_AGENTS, ["claude", "codex", "opencode", "light-agent"]);
+    assert.equal(startAgentName("light-agent"), "light agent");
+    assert.deepEqual(startBody({ computer: "c1", folder: "/home/me/app", prompt: "Hi", agent: "codex" }), {
+      computer: "c1",
+      folder: "/home/me/app",
+      prompt: "Hi",
+      agent: "codex",
+    });
+    assert.deepEqual(startBody({ computer: "c1", assistant: true, prompt: "Hello" }), {
+      computer: "c1",
+      assistant: true,
+      prompt: "Hello",
+    });
+    assert.deepEqual(startBody({ computer: "c1", folder: "/home/me/app", resume: "s1", agent: "" }), {
+      computer: "c1",
+      folder: "/home/me/app",
+      resume: "s1",
+    });
+    assert.deepEqual(parseStartAnswer({ ok: true, started: true, pid: 42, why: "" }), { started: true, pid: 42, why: "" });
+    assert.deepEqual(parseStartAnswer(null), { started: false, pid: 0, why: "" });
+
+    const liveAssistant = session("assistant", "studio", { assistant: true, title: "Assistant" });
+    const liveNew = session("claude-s2", "studio", { folder: "/home/me/app", agent: "Claude Code" });
+    const endedOld = session("old", "studio", { folder: "/home/me/app", ended: true, state: "ended" });
+    const all = [endedOld, liveAssistant, liveNew];
+    assert.equal(matchStartedSession(all, "studio", { assistant: true }), liveAssistant);
+    assert.equal(matchStartedSession(all, "studio", { folder: "/home/me/app", agent: "claude", existing: ["old"] }), liveNew);
+    assert.equal(matchStartedSession(all, "studio", { folder: "/home/me/app", agent: "claude", existing: ["old", "claude-s2"] }), null);
+    assert.equal(matchStartedSession(all, "studio", { folder: "/home/me/app", resume: "s0", key: "old" }), null);
+    assert.equal(
+      matchStartedSession([session("old", "studio", { folder: "/home/me/app", ended: true })], "studio", { resume: "s0", key: "old" }),
+      null,
+    );
+    const resumed = session("old", "studio", { folder: "/home/me/app", session: "s0" });
+    assert.equal(matchStartedSession([resumed], "studio", { resume: "s0", key: "old" }), resumed);
+  });
+
+  it("starts the assistant, a new session and an ended session in the dev stand-in", async () => {
+    setDevScenario("default");
+    const host = createDevHost();
+    const assistant = await host.request("computer.start", [{ computer: "studio", assistant: true, prompt: "Hello" }]);
+    assert.equal(/** @type {Record<string, unknown>} */ (assistant)["started"], true);
+    const snapshot = /** @type {Record<string, unknown>} */ (await host.request("computer.sessions", [{}]));
+    const studio = /** @type {Array<Record<string, unknown>>} */ (snapshot["computers"]).find((entry) => entry["id"] === "studio");
+    const assistantRow = /** @type {Array<Record<string, unknown>>} */ (studio?.["sessions"]).find((entry) => entry["assistant"] === true);
+    assert.equal(assistantRow?.["key"], "assistant");
+    assert.match(String(assistantRow?.["title"]), /Assistant/);
+    const assistantTranscript = /** @type {{ rows: Array<Record<string, unknown>> }} */ (
+      await host.request("computer.transcript", [{ computer: "studio", target: "assistant" }])
+    );
+    assert.equal(assistantTranscript.rows[0]?.["text"], "Hello");
+
+    const started = await host.request("computer.start", [
+      { computer: "studio", folder: "/home/me/newapp", agent: "codex", prompt: "Build it" },
+    ]);
+    assert.equal(/** @type {Record<string, unknown>} */ (started)["started"], true);
+    const startedSnapshot = /** @type {Record<string, unknown>} */ (
+      await host.request("computer.sessions", [{ computer: "studio" }])
+    );
+    const startedStudio = /** @type {Array<Record<string, unknown>>} */ (startedSnapshot["computers"])[0];
+    const newRow = /** @type {Array<Record<string, unknown>>} */ (startedStudio?.["sessions"]).find(
+      (entry) => entry["folder"] === "/home/me/newapp",
+    );
+    assert.ok(newRow);
+    const after = /** @type {{ rows: Array<Record<string, unknown>> }} */ (
+      await host.request("computer.transcript", [{ computer: "studio", target: newRow["key"] }])
+    );
+    assert.equal(after.rows[0]?.["text"], "Build it");
+
+    const resumed = await host.request("computer.start", [
+      { computer: "linux", folder: "/home/alan/dotfiles", agent: "light-agent", resume: "ssh-session", prompt: "Again" },
+    ]);
+    assert.equal(/** @type {Record<string, unknown>} */ (resumed)["started"], true);
+    const linuxSnapshot = /** @type {Record<string, unknown>} */ (
+      await host.request("computer.sessions", [{ computer: "linux" }])
+    );
+    const linux = /** @type {Array<Record<string, unknown>>} */ (linuxSnapshot["computers"])[0];
+    const ssh = /** @type {Array<Record<string, unknown>>} */ (linux?.["sessions"]).find((entry) => entry["key"] === "ssh");
+    assert.equal(ssh?.["ended"], false);
+    assert.equal(ssh?.["live"], true);
+
+    await assert.rejects(host.request("computer.start", [{ computer: "studio", folder: "relative" }]), /absolute path/);
+    await assert.rejects(host.request("computer.start", [{ computer: "studio", folder: "/home/me/a", agent: "bogus" }]), /agent is/);
+    await assert.rejects(host.request("computer.start", [{ computer: "missing", assistant: true }]), /no paired computer/);
   });
 });

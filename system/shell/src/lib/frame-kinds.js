@@ -22,7 +22,7 @@ import { LAYERS } from "./layers/index.js";
  */
 
 /** @type {readonly string[]} */
-const TAB_LAYERS = ["shortcuts", "links", "fields", "access-relay", "pull", "no-menu", "cosmetics"];
+const TAB_LAYERS = ["shortcuts", "links", "fields", "access-relay", "pull", "selection", "no-menu", "cosmetics"];
 
 /** @type {readonly string[]} */
 const HOST_LAYERS = ["host-relay", "host-client", "web-bluetooth"];
@@ -55,12 +55,12 @@ export const FRAME_KINDS = Object.freeze({
     partition: privateFramePartition,
   }),
   site: Object.freeze({
-    layers: Object.freeze(["adapter", "fields", "access-relay", "no-menu", "cosmetics"]),
+    layers: Object.freeze(["adapter", "fields", "access-relay", "selection", "no-menu", "cosmetics"]),
     interceptor: "blocklist",
     partition: sitePartition,
   }),
   app: Object.freeze({
-    layers: Object.freeze([...HOST_LAYERS, "fields", "access-relay", "no-menu"]),
+    layers: Object.freeze([...HOST_LAYERS, "fields", "access-relay", "selection", "no-menu"]),
     interceptor: null,
     partition: sitePartition,
   }),

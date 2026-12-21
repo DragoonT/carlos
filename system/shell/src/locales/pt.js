@@ -26,5 +26,6 @@ import folders from "./pt/folders.js";
 import browserSite from "./pt/browser-site.js";
 import browserShare from "./pt/browser-share.js";
 import browserLibrary from "./pt/browser-library.js";
+import selection from "./pt/selection.js";
 
-export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, links, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth, mediaPicker, browserFind, browserReader, browserErrors, tools, folders, browserSite, browserLibrary, browserShare };
+export default { shell, lock, home, keyboard, settings, store, games, browser, phone, tasks, links, today, onboarding, permissions, looks, passwords, carlos, fitness, bluetooth, mediaPicker, browserFind, browserReader, browserErrors, tools, folders, browserSite, browserLibrary, browserShare, selection };

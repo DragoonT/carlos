@@ -81,6 +81,7 @@ describe("the layers registry", () => {
       { name: "fields", replaces: [], wraps: [] },
       { name: "access-relay", replaces: [], wraps: [] },
       { name: "pull", replaces: [], wraps: [] },
+      { name: "selection", replaces: [], wraps: [] },
       { name: "no-menu", replaces: [], wraps: [] },
       { name: "cosmetics", replaces: [], wraps: [] },
       { name: "adapter", replaces: [], wraps: [] },

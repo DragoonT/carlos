@@ -281,7 +281,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   only.
 - **Sessions and the paired computers.** An app declaring the asked `computer:sessions`
   permission may call `computer.computers`, `computer.sessions`, `computer.transcript`,
-  `computer.send` and `computer.answer` at API level 9 (`src/lib/host-api.js`, `docs/api/`). Each paired computer is known by a stable id
+  `computer.send` and `computer.answer`, and one declaring the asked `computer:start` permission
+  may call `computer.start` (starting a session or the assistant in a folder inside the
+  computer's home, forwarding to the hub's `/api/dispatch`), at API level 9 (`src/lib/host-api.js`, `docs/api/`). Each paired computer is known by a stable id
   derived from its host key and name, never its address or keys; Settings › AI lists every pairing
   with a Forget button and a Pair another computer row (`controllers/carlos-ai.js`,
   `views/carlos-settings-ai.js`). The shell's `controllers/computer-sessions.js` keeps one sealed
@@ -290,13 +292,16 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   the list, with a single flight per computer and 5/15/30 s backoff on failure) and polls an open
   session's transcript rows (1 s while running or waiting, 3 s while idle, reading ended sessions
   once); a failure keeps the last cached sessions and rows for the out-of-reach view. The
-  `hostSessions.snapshot()`, `rows()`, `send()` and `answer()` calls are sealed `POST /v2/sessions`
+  `hostSessions.snapshot()`, `rows()`, `send()`, `answer()` and `start()` calls are sealed `POST /v2/sessions`
   (`system/ai/host`) forwarded by the AI host to lightcode's hub `/api/sessions`, `/api/requests`,
-  `/api/session/rows`, `/api/user` and `/api/answer` on the computer's loopback, so no hub port or
-  token reaches the phone and the hub fills its own token for user messages and answers. `send`
-  and `answer` refuse an out-of-reach computer with "`<name>` is out of reach", and after an action
+  `/api/session/rows`, `/api/user`, `/api/answer` and `/api/dispatch` on the computer's loopback, so no hub port or
+  token reaches the phone and the hub fills its own token for user messages and answers. The
+  snapshot carries each agent's last reported rate-limit windows (`limits`), cached with each
+  computer's sessions and answered by `computer.sessions`. `send`
+  and `answer` refuse an out-of-reach computer with "`<name>` is out of reach", `start` refreshes
+  the computer's snapshot after starting a session or the assistant, and after an action
   the controller invalidates and refreshes that computer's snapshot and the session's row window. The
-  shell caches each computer's sessions and requests in IndexedDB (`carlos-ai` database, `tasks`
+  shell caches each computer's sessions, requests and rate-limit windows in IndexedDB (`carlos-ai` database, `tasks`
   store), bounded to the last 200 rows of the last 8 viewed sessions (`lib/carlos-keys.js`), and
   emits the relayed `computer.sessions` event (`{ changed: true }`) to sessions of apps that
   declare and hold the permission when the cache changes (`controllers/host-api.js`). While at
@@ -308,8 +313,11 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   "Finished turns" switch is on (`carlos.notifyFinished`); deduplication keys per request id and
   turn persist in a bounded shell storage list (`carlos.computerSessions.notified`), so a
   restart stays quiet. Each notice's Open action and tap call `apps.open("lightcode",
-  "/session/<computer>/<key>")`; the lightcode app's `uses` stays `["computer:sessions"]`
-  because the shell raises these notices on its behalf, not the app.
+  "/session/<computer>/<key>")`; the lightcode app's `uses` stays `["computer:sessions",
+  "computer:start"]` because the shell raises these notices on its behalf, not the app. The app pins
+  the assistant first under each computer, opens a New session sheet or dialog to pick a saved or
+  recent folder, agent and first message, keeps saved folders per computer in its own local storage,
+  and offers a composer to continue an ended session (resuming its agent session).
 - **The page and the controllers.** `carlos-root` is the one view that binds the document: the size
   class and the zoom, the theme (`applyTheme`), the appearance, the body's classes, the long-press
   menu, and the document's events (activity, the power key, visibility, the fields' focus for the
@@ -333,14 +341,25 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   `memoryApps` for each open app's share (a short memory-infra trace maps Chromium's processes to
   their sites, and /proc gives their PSS). On a phone every window
   is the whole screen and the bars
-  follow what the app declares, never what is on the screen (`src/lib/bars.js`): a shell app runs
+  follow what the app declares, never what is on the screen (`src/attach/bars.js`): a shell app runs
   edge to edge, its lists ending with the navigation bar's room (`--layout-navbar-clear`) and its
   command bars above it, the buttons on a scrim of its ground (`--carlos-app-end`), the status bar
   its top (`--carlos-app-top`), both by default its root's background; a site ends above the bar on a black band,
-  its status bar in its colour. Settings › Display's Text size sets the phone's zoom
+  its status bar in its colour. A Light app in a frame reports its ground through the host client
+  (its canvas background: the system canvas when it follows the theme, its own when not, plus any
+  `--carlos-app-top` or `--carlos-app-end` it sets); its window takes those, ends above the bar with
+  its band in that ground rather than black, and its bars and scrim follow it as a shell app's do.
+  Settings › Display's Text size sets the phone's zoom
   (`src/lib/size.js`); every frame is held at zoom 1. On a phone a long press opens no desktop menu
-  outside text fields, in the page and in every controlled frame, unless Settings › About's
-  developer switch keeps it, with Inspect.
+  in the page, and in a tab, a site or a Light app it selects text carlOS's way (the lock, the
+  home, the keyboard and a game's preview only hold the menu back), unless Settings › About's
+  developer switch keeps Chromium's menu, with Inspect. The frame's `selection` layer
+  (`src/lib/layers/selection.js`, over `src/lib/selection-script.js`) takes the word Chromium selected and selects it again from
+  script, so Chromium's bubble and handles never show. It draws its own handles and reports the
+  selection's box on the console with the frame's token. The shell (`controllers/selection.js`,
+  `<carlos-selection-bar>`) draws a bar beside it: Copy, Select all, Share (the message compose
+  sheet) and Search, plus Cut in fields. Paste waits until the shell's page may read the
+  clipboard.
 - **The look: a theme and a layout** (`controllers/look.js`, design/GUIDELINES.md "Colour" and
   "Layouts"). The theme is one system-wide choice: `design/system/tokens.mjs` derives every role
   from a preset's seed and writes them as data (`packages/carlos-ui/theme/themes.js`, imported by
@@ -568,7 +587,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
 | `shell` | A view of the page | `src/extensions/<id>.js`; versioned with carlOS |
 | `site` | A website as an app, with an adapter when it needs a phone layout | the catalogue, or Add a site |
 | `pwa` | A site with a web manifest | the catalogue, or Add a site |
-| `light` | A Light app as a bundle of files, on an origin of its own | the catalogue (Notes, `apps/notes/`); built into carlOS (`--system-apps`): Terminal (`apps/terminal/`), Camera (`apps/camera/`), Gallery (`apps/gallery/`), Files (`apps/files/`) and Music (`apps/music/`) |
+| `light` | A Light app as a bundle of files, on an origin of its own | the catalogue (Notes, `apps/notes/`); built into carlOS (`--system-apps`): Terminal (`apps/terminal/`), Camera (`apps/camera/`), Gallery (`apps/gallery/`), Files (`apps/files/`), Music (`apps/music/`) and Lightcode (`apps/lightcode/`) |
 | `lockscreen` | A lock screen's look, a bundle like a Light app, drawing in the system theme (`lock` in its record: the theme it suggests, its mark, its preview) | built into carlOS (`--system-apps`): Mustache (`apps/lock-mustache`) and Glance (`apps/lock-glance`) |
 | `home` | A home, a bundle like a Light app, drawing in the system theme, with its own settings (`home` in its record: the theme it suggests, options with their choices, such as a layout) | built into carlOS (`--system-apps`): Mustache (`apps/home-mustache`) |
 
@@ -584,20 +603,22 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   person's grants, tile and notifications stay; a use the new version adds stays asked. A site or
   PWA has no bundle, so its adapter is fetched again. A system app updates with carlOS, never from
   the catalogue, and a developer's app updates from its own address.
-- **carlOS's own Light apps** (Terminal, Camera, Gallery, Files, Music) are system packages like the looks: at
+- **carlOS's own Light apps** (Terminal, Camera, Gallery, Files, Music, Lightcode) are system packages like the looks: at
   open the backend lists each as an installed row (`source: "shell"`, `system: true`), grants every
   use it declares since it is the system's, and puts it on Start; it refreshes the row when the
   package's version changes, keeping the person's tile and notifications, and refuses to uninstall
   it; when a system app's id changes (Photos became Gallery, `photos` to `gallery`), the saved
   `photos` row's tile, notifications, shared media and addedAt move to `gallery` and the old row
-  goes. The catalogue never installs over it. Gallery draws the system's `photo` rows over its frame
+  goes. The catalogue never installs over it; a developer record with the same id is replaced by
+  the system row when the system package appears, and installing a developer bundle under a
+  system app's id is refused (`<name> is part of the system`). Gallery draws the system's `photo` rows over its frame
   (`@carlos/host/stores`), so Start's and onboarding's pictures stay the same rows. Music's player
   stays the shell's (`system/shell/src/controllers/player.js`): the app reaches it through `media.*`,
   and the library's covers and a scan through `music.*`.
 - **System apps and trust.** carlOS's own apps are bundles in `apps/<id>/`, built into the release
-  as the looks are (`--system-apps`) and listed in the catalogue with `system: true`; the release
-  carries the version a fresh machine and a reset get, and one an update that fails its check falls
-  back to. They update on their own from the signed catalogue inside the API range carlOS serves,
+  as the looks are (`--system-apps`) and named in `docs/api/current.json`'s `systemApps` (`system: true`
+  in their record); the catalogue does not list them. The release carries the version a fresh
+  machine and a reset get, and one an update that fails its check falls back to. They update on their own from the signed catalogue inside the API range carlOS serves,
   keeping the previous version for a rollback, and the shared rows' shapes are `@carlos/models`'s,
   versioned with the backend (an app reads them through the API's version). A **privileged
   capability** (`terminal`, `files:all`) goes only to a bundle the catalogue marks `system` and

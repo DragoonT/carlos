@@ -102,6 +102,24 @@ const planDetail = [
   "3. Run pnpm build to check the site.",
   "4. Commit and push the branch when the notes are ready.",
 ].join("\n");
+const multiQuestionJson = JSON.stringify([
+  {
+    question: "Which sensors should the manifest list?",
+    header: "Camera sensors",
+    multi: true,
+    options: [
+      { label: "Sony IMX582", description: "The main sensor named in the template." },
+      { label: "Samsung ISOCELL GM1" },
+      { label: "OmniVision OV48B" },
+    ],
+  },
+  {
+    question: "Which camera app should read it?",
+    header: "Camera app",
+    multi: false,
+    options: [{ label: "Camera" }, { label: "Open camera" }],
+  },
+]);
 const accessJson = JSON.stringify([
   {
     question: "Grant write access to /mnt/data? The agent needs it to save the export.",
@@ -303,10 +321,48 @@ const snapshotOf = (computers, sessions, requests) => ({
   generatedMs: Date.now(),
 });
 
-const studios = () => ({
-  studio: { id: "studio", name: "Studio", online: true, lastSeenMs: Date.now() - 5000, error: "" },
-  linux: { id: "linux", name: "alanleal-730QDA", online: true, lastSeenMs: Date.now() - 5000, error: "" },
-});
+const studios = () => {
+  const nowMs = Date.now();
+  const nowSec = Math.floor(nowMs / 1000);
+  return {
+    studio: {
+      id: "studio",
+      name: "Studio",
+      online: true,
+      lastSeenMs: nowMs - 5000,
+      error: "",
+      limits: [
+        {
+          agent: "claude",
+          fiveHour: { usedPercent: 44, resetsAt: nowSec + 3 * HOUR / 1000 },
+          sevenDay: { usedPercent: 24, resetsAt: nowSec + 3 * 24 * HOUR / 1000 },
+          updatedMs: nowMs - MIN,
+        },
+        {
+          agent: "codex",
+          fiveHour: { usedPercent: -1, resetsAt: 0 },
+          sevenDay: { usedPercent: -1, resetsAt: 0 },
+          updatedMs: nowMs - MIN,
+        },
+      ],
+    },
+    linux: {
+      id: "linux",
+      name: "alanleal-730QDA",
+      online: true,
+      lastSeenMs: nowMs - 5000,
+      error: "",
+      limits: [
+        {
+          agent: "opencode",
+          fiveHour: { usedPercent: 85, resetsAt: nowSec + 2 * HOUR / 1000 },
+          sevenDay: { usedPercent: 40, resetsAt: nowSec + 2 * 24 * HOUR / 1000 },
+          updatedMs: nowMs - MIN,
+        },
+      ],
+    },
+  };
+};
 
 const baseSessions = () => {
   const { studio, linux } = studios();
@@ -396,10 +452,11 @@ const baseSessions = () => {
   });
   const ssh = session(linux.id, {
     key: "ssh",
+    session: "ssh-session",
     project: "dotfiles",
     folder: "/home/alan/dotfiles",
     title: "Rotate the SSH config include",
-    agent: "light",
+    agent: "light-agent",
     model: "light-1",
     state: "ended",
     ended: true,
@@ -410,7 +467,136 @@ const baseSessions = () => {
     contextUsed: 12000,
     contextSize: 200000,
   });
-  return { studio, linux, web, unix, docs, cam, cli, rev, ssh };
+  const untitled = session(studio.id, {
+    key: "claude-b99bad22-bab3-494d-94ad-5e9b",
+    project: "lightcode",
+    folder: "/home/alan/Projects/lightcode",
+    title: "",
+    task: "",
+    agent: "Claude Code",
+    model: "Opus 4.5",
+    state: "idle",
+    lastActivity: "Read apps/lightcode/src/views/lightcode-sessions.js",
+    costUsd: 0.17,
+    contextUsed: 34000,
+    contextSize: 200000,
+    updatedMs: NOW - 8 * MIN,
+  });
+  const earlier = [
+    session(studio.id, {
+      key: "old-notes",
+      project: "website",
+      folder: "/home/alan/Projects/website",
+      title: "Draft the v0.6 release notes",
+      agent: "Codex",
+      model: "GPT-5.2 Codex",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 2 * HOUR,
+      updatedMs: NOW - 2 * HOUR,
+      costUsd: 0.12,
+      contextUsed: 22000,
+      contextSize: 200000,
+    }),
+    session(studio.id, {
+      key: "old-build",
+      project: "website",
+      folder: "/home/alan/Projects/website",
+      title: "Check the website build on staging",
+      agent: "Codex",
+      model: "GPT-5.2 Codex",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 5 * HOUR,
+      updatedMs: NOW - 5 * HOUR,
+      costUsd: 0.08,
+      contextUsed: 18000,
+      contextSize: 200000,
+    }),
+    session(studio.id, {
+      key: "old-links",
+      project: "docs",
+      folder: "/home/alan/Projects/docs",
+      title: "Fix broken links in the docs index",
+      agent: "opencode",
+      model: "Qwen3 Coder",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 26 * HOUR,
+      updatedMs: NOW - 26 * HOUR,
+      costUsd: 0.05,
+      contextUsed: 14000,
+      contextSize: 200000,
+    }),
+    session(studio.id, {
+      key: "old-settings",
+      project: "lightos",
+      folder: "/home/alan/Projects/lightos",
+      title: "",
+      agent: "Claude Code",
+      model: "Sonnet 4.5",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 2 * 24 * HOUR,
+      updatedMs: NOW - 2 * 24 * HOUR,
+      costUsd: 0.06,
+      contextUsed: 16000,
+      contextSize: 200000,
+    }),
+    session(linux.id, {
+      key: "old-camera",
+      project: "devices",
+      folder: "/home/alan/Projects/devices",
+      title: "Add the Redmi camera manifest",
+      agent: "light",
+      model: "light-1",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 3 * HOUR,
+      updatedMs: NOW - 3 * HOUR,
+      costUsd: 0.03,
+      contextUsed: 10000,
+      contextSize: 200000,
+    }),
+    session(linux.id, {
+      key: "old-render",
+      project: "light",
+      folder: "/home/alan/Projects/light",
+      title: "Split the design CLI renderer",
+      agent: "opencode",
+      model: "Qwen3 Coder",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 9 * HOUR,
+      updatedMs: NOW - 9 * HOUR,
+      costUsd: 0.07,
+      contextUsed: 20000,
+      contextSize: 200000,
+    }),
+    session(linux.id, {
+      key: "old-pairing",
+      project: "lightos",
+      folder: "/home/alan/Projects/lightos",
+      title: "Review the AI host pairing change",
+      agent: "Claude Code",
+      model: "Sonnet 4.5",
+      state: "ended",
+      ended: true,
+      live: false,
+      endedMs: NOW - 28 * HOUR,
+      updatedMs: NOW - 28 * HOUR,
+      costUsd: 0.09,
+      contextUsed: 24000,
+      contextSize: 200000,
+    }),
+  ];
+  return { studio, linux, web, unix, docs, cam, cli, rev, ssh, untitled, earlier };
 };
 
 /** @param {string} computer @returns {OpenRequest} */
@@ -437,6 +623,20 @@ const questionRequest = (computer) => ({
   summary: "Which camera sensor is on this Redmi?",
   detail: "",
   questions: questionJson,
+  choices: [],
+  openedMs: NOW - 2 * MIN,
+});
+
+/** @param {string} computer @returns {OpenRequest} */
+const multiRequest = (computer) => ({
+  session: "cam",
+  computer,
+  id: "req-multi-1",
+  category: "question",
+  name: "AskUserQuestion",
+  summary: "Which sensors should the manifest list?",
+  detail: "",
+  questions: multiQuestionJson,
   choices: [],
   openedMs: NOW - 2 * MIN,
 });
@@ -469,12 +669,45 @@ const accessRequest = (computer) => ({
   openedMs: NOW - 2 * MIN,
 });
 
+const markdownRows = () => [
+  userRow(
+    "docs-u1",
+    NOW - 20 * MIN,
+    "Tidy the making guide once the new app steps are in. Use `pnpm test` and check [the guide](https://example.com/guide).",
+  ),
+  toolRow("docs-t1", NOW - 18 * MIN, "Read", "read", "docs/apps/making.md"),
+  agentRow(
+    "docs-a1",
+    NOW - 16 * MIN,
+    [
+      "## What changed",
+      "",
+      "The making guide now covers the steps in order:",
+      "",
+      "- Build the app with `pnpm build`",
+      "- Test it with `pnpm test`",
+      "- Read the [Light docs](https://example.com/light)",
+      "",
+      "| Step | Command |",
+      "| --- | --- |",
+      "| Build | `pnpm build` |",
+      "| Test | `pnpm test` |",
+      "",
+      "```js",
+      "export const answer = 42;",
+      "export const longLine = \"this is a deliberately long line of code that has to wrap inside the message on a phone instead of scrolling sideways\";",
+      "```",
+    ].join("\n"),
+  ),
+];
+
 const baseTranscripts = () => ({
   "studio/web": windowOf(permissionBehindRows()),
   "studio/unix": windowOf(liveRows()),
-  "studio/docs": windowOf([
-    userRow("docs-u1", NOW - 20 * MIN, "Tidy the making guide once the new app steps are in."),
-    toolRow("docs-t1", NOW - 18 * MIN, "Read", "read", "docs/apps/making.md"),
+  "studio/docs": windowOf(markdownRows()),
+  "studio/claude-b99bad22-bab3-494d-94ad-5e9b": windowOf([
+    userRow("untitled-u1", NOW - 9 * MIN, "Show me why the sessions list feels crowded."),
+    agentRow("untitled-a1", NOW - 8 * MIN, "I read the list view and it still shows the age, project and agent on every row."),
   ]),
   "linux/cam": windowOf(questionBehindRows()),
   "linux/cli": windowOf(outOfReachRows()),
@@ -492,6 +725,14 @@ const dataFor = (name) => {
   const base = baseSessions();
   if (name === "loading") return { pending: true, computers: [], sessions: [], requests: [], transcripts: {} };
   if (name === "empty") return { computers: [], sessions: [], requests: [], transcripts: {} };
+  if (name === "grant")
+    return {
+      computersError: "Lightcode may not use computer:sessions",
+      computers: [base.studio, base.linux],
+      sessions: [],
+      requests: [],
+      transcripts: {},
+    };
   if (name === "error")
     return {
       computersError: "",
@@ -561,6 +802,16 @@ const dataFor = (name) => {
       transcripts: { "linux/cam": windowOf(questionBehindRows()) },
     };
   }
+  if (name === "multi") {
+    const linux = { ...base.linux };
+    const cam = { ...base.cam, state: "waiting" };
+    return {
+      computers: [linux],
+      sessions: [cam],
+      requests: [multiRequest(linux.id)],
+      transcripts: { "linux/cam": windowOf(questionBehindRows()) },
+    };
+  }
   if (name === "ended")
     return {
       computers: [base.linux],
@@ -593,6 +844,7 @@ const dataFor = (name) => {
       online: true,
       lastSeenMs: Date.now() - 5000,
       error: "",
+      limits: [],
     };
     const longSession = session(long.id, {
       key: "long",
@@ -647,7 +899,7 @@ const dataFor = (name) => {
   }
   return {
     computers: [base.studio, base.linux],
-    sessions: [base.web, base.unix, base.docs, base.cam, base.cli],
+    sessions: [base.web, base.unix, base.untitled, base.docs, base.cam, base.cli, base.rev, base.ssh, ...base.earlier],
     requests: [permissionRequest(base.studio.id), questionRequest(base.linux.id)],
     transcripts: baseTranscripts(),
   };
@@ -751,6 +1003,73 @@ const readDevComputerAnswer = (args) => {
     value.answers = answers;
   }
   return { value };
+};
+
+/**
+ * A `computer.start` call's arguments as the shell's `readComputerStart` checks them.
+ * @param {unknown[] | undefined} args
+ * @returns {{ value: { computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean } } | { error: string }}
+ */
+const readDevComputerStart = (args) => {
+  if (!Array.isArray(args) || args.length !== 1 || !isRecord(args[0])) return { error: "computer.start takes one object" };
+  const record = args[0];
+  const computer = record["computer"];
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.start's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  let assistant = false;
+  if (record["assistant"] !== undefined) {
+    if (typeof record["assistant"] !== "boolean") return { error: "computer.start's assistant is true or false" };
+    assistant = record["assistant"];
+  }
+  /** @type {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }} */
+  const value = { computer };
+  if (record["folder"] !== undefined) {
+    const folder = record["folder"];
+    if (typeof folder !== "string" || folder.length < 1 || folder.length > 4096 || folder.includes("\u0000"))
+      return { error: "computer.start's folder is 1 to 4096 characters, with no NUL" };
+    if (!folder.startsWith("/")) return { error: "computer.start's folder must be an absolute path" };
+    if (assistant) return { error: "computer.start takes no folder for the assistant" };
+    value.folder = folder;
+  } else if (!assistant) return { error: "computer.start's folder is 1 to 4096 characters, with no NUL" };
+  if (assistant) value.assistant = true;
+  if (record["prompt"] !== undefined) {
+    const prompt = record["prompt"];
+    if (typeof prompt !== "string" || prompt.length > MAX_SESSION_TEXT)
+      return { error: "computer.start's prompt is text of at most " + String(MAX_SESSION_TEXT) + " characters" };
+    value.prompt = prompt;
+  }
+  const agents = ["claude", "codex", "opencode", "light-agent"];
+  if (record["agent"] !== undefined) {
+    const agent = record["agent"];
+    if (typeof agent !== "string") return { error: "computer.start's agent must be a string" };
+    if (agent.length > 0 && !agents.includes(agent))
+      return { error: "computer.start's agent is claude, codex, opencode, light-agent or empty" };
+    value.agent = agent;
+  }
+  if (record["resume"] !== undefined) {
+    const resume = record["resume"];
+    if (typeof resume !== "string" || resume.length > MAX_SESSION_TARGET)
+      return { error: "computer.start's resume is at most " + String(MAX_SESSION_TARGET) + " characters" };
+    value.resume = resume;
+  }
+  return { value };
+};
+
+/** @param {string} agent @returns {string} */
+const startAgentDisplay = (agent) => {
+  if (agent === "claude") return "Claude Code";
+  if (agent === "codex") return "Codex";
+  if (agent === "opencode") return "opencode";
+  if (agent === "light-agent" || agent === "light") return "light";
+  return agent;
+};
+
+/** @param {string} agent @returns {string} */
+const startAgentModel = (agent) => {
+  if (agent === "claude") return "Opus 4.5";
+  if (agent === "codex") return "GPT-5.2 Codex";
+  if (agent === "opencode") return "Qwen3 Coder";
+  return "light-1";
 };
 
 /** @param {Computer[]} computers @returns {Record<string, unknown>[]} */
@@ -860,6 +1179,88 @@ export const createDevHost = () => {
         });
         found.updatedMs = now;
         return Promise.resolve({ delivered: true, queued: false, why: "" });
+      }
+      if (method === "computer.start") {
+        const read = readDevComputerStart(args);
+        if ("error" in read) return Promise.reject(new Error(read.error));
+        const { computer, folder = "", prompt = "", agent = "", resume = "", assistant } = read.value;
+        const row = data.computers.find((entry) => entry.id === computer);
+        if (row === undefined) return Promise.reject(new Error("no paired computer " + computer));
+        if (!row.online) return Promise.reject(new Error(row.name + " is out of reach"));
+        const now = Date.now();
+        const run = "dev-start-" + String(nextRow++);
+        if (assistant) {
+          let live = data.sessions.find((entry) => entry.computer === computer && entry.assistant === true && !entry.ended);
+          if (live === undefined) {
+            live = session(computer, {
+              key: "assistant",
+              session: "assistant-session",
+              title: "Assistant",
+              assistant: true,
+              agent: startAgentDisplay(agent || "claude"),
+              model: startAgentModel(agent || "claude"),
+              state: "idle",
+              project: "assistant",
+              projectName: "Assistant",
+              folder: "",
+              startedMs: now,
+              updatedMs: now,
+            });
+            data.sessions.push(live);
+            data.transcripts[computer + "/assistant"] = windowOf(prompt.trim().length > 0 ? [userRow(run, now, prompt)] : []);
+          } else {
+            live.updatedMs = now;
+            live.state = "idle";
+            if (!data.transcripts[computer + "/" + live.key]) data.transcripts[computer + "/" + live.key] = windowOf([]);
+            if (prompt.trim().length > 0) pushRow(data, computer, live.key, userRow(run, now, prompt));
+          }
+          return Promise.resolve({ started: true, pid: 9001, why: "" });
+        }
+        if (resume.length > 0) {
+          let found = data.sessions.find(
+            (entry) => entry.computer === computer && !entry.ended && (entry.session === resume || entry.key === resume),
+          );
+          if (found === undefined)
+            found = data.sessions.find(
+              (entry) => entry.computer === computer && entry.ended && entry.session === resume,
+            );
+          if (found === undefined)
+            found = data.sessions.find(
+              (entry) => entry.computer === computer && entry.ended && entry.folder === folder && (agent.length === 0 || startAgentDisplay(agent) === entry.agent),
+            );
+          if (found === undefined) return Promise.resolve({ started: false, pid: 0, why: "No session to resume." });
+          found.ended = false;
+          found.live = true;
+          found.state = "idle";
+          found.endedMs = 0;
+          found.updatedMs = now;
+          found.activity = "";
+          if (!found.session) found.session = resume;
+          if (!data.transcripts[computer + "/" + found.key]) data.transcripts[computer + "/" + found.key] = windowOf([]);
+          if (prompt.trim().length > 0) pushRow(data, computer, found.key, userRow(run, now, prompt));
+          return Promise.resolve({ started: true, pid: 9002, why: "" });
+        }
+        const parts = folder.replace(/\/+$/, "").split("/").filter((part) => part.length > 0);
+        const name = parts.length > 0 ? parts[parts.length - 1] : folder;
+        const chosen = agent.length > 0 ? agent : "claude";
+        const titleLine = prompt.trim().split(/\r?\n/)[0].trim();
+        const created = session(computer, {
+          key: "started-" + String(nextRow),
+          session: "started-session-" + String(nextRow),
+          folder,
+          project: name,
+          projectName: name,
+          title: titleLine.length > 0 ? titleLine.slice(0, 80) : "",
+          agent: startAgentDisplay(chosen),
+          model: startAgentModel(chosen),
+          state: prompt.trim().length > 0 ? "working" : "idle",
+          startedMs: now,
+          updatedMs: now,
+          live: true,
+        });
+        data.sessions.push(created);
+        data.transcripts[computer + "/" + created.key] = windowOf(prompt.trim().length > 0 ? [userRow(run, now, prompt)] : []);
+        return Promise.resolve({ started: true, pid: 9003, why: "" });
       }
       if (method === "computer.answer") {
         const read = readDevComputerAnswer(args);

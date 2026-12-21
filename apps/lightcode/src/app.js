@@ -24,7 +24,7 @@ registerAdapter("resume", resumeStorage);
 
 if (typeof window !== "undefined") {
   const carlos = await whenCarlos();
-  if (carlos !== null && dev === null) followSystemTheme(carlos);
+  if (carlos !== null) followSystemTheme(carlos);
   if (carlos !== null)
     try {
       const info = /** @type {{ window?: unknown, resumed?: unknown } | null} */ (await carlos.ready);
@@ -36,8 +36,6 @@ if (typeof window !== "undefined") {
     }
 }
 
-const startWidth = typeof window !== "undefined" ? window.innerWidth : 1024;
-
 export default defineApp({
   name: "lightcode",
   host: "web",
@@ -45,5 +43,5 @@ export default defineApp({
   scheme: "dark",
   root: "lightcode-root",
   focusOnNavigate: false,
-  theme: lightThemeOf(themeOf(startWidth < 600 ? "cobalt" : "night")),
+  theme: lightThemeOf(themeOf("night")),
 });

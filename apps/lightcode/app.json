@@ -10,7 +10,7 @@
     "text": "",
     "ink": false
   },
-  "color": "#0b0e14",
+  "color": "#00aba9",
   "categories": [
     "Make"
   ],
@@ -26,9 +26,11 @@
   },
   "adapter": null,
   "uses": [
-    "computer:sessions"
+    "computer:sessions",
+    "computer:start"
   ],
   "api": 9,
-  "version": "0.1.0",
-  "tested": []
+  "version": "0.1.8",
+  "tested": [],
+  "system": true
 }

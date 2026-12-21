@@ -4,6 +4,15 @@ import { openPage } from "@lightstart/app/web/test";
 import manifest from "../.light/app.js";
 import { setDevScenario } from "../src/lib/dev.js";
 
+const stylesheet = document.createElement("link");
+stylesheet.rel = "stylesheet";
+stylesheet.href = "/src/styles.css";
+document.head.append(stylesheet);
+await new Promise((resolve, reject) => {
+  stylesheet.addEventListener("load", () => resolve(undefined), { once: true });
+  stylesheet.addEventListener("error", () => reject(new Error("could not load src/styles.css")), { once: true });
+});
+
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
 let page = null;
 
@@ -67,9 +76,11 @@ const devHost = () => /** @type {{ request: (method: string, args?: unknown[]) =
 
 /** @param {Element} host @param {string} value */
 const setInput = (host, value) => {
-  const input = host.matches("input") ? host : host.querySelector("input");
-  if (!(input instanceof HTMLInputElement)) throw new Error("no input to type in");
+  const input = host.matches("input, textarea") ? host : host.querySelector("input, textarea");
+  if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLTextAreaElement)) throw new Error("no input to type in");
+  input.focus();
   input.value = value;
+  if (input instanceof HTMLTextAreaElement) input.setSelectionRange(value.length, value.length);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
@@ -77,6 +88,13 @@ const setInput = (host, value) => {
 const clickRadio = (radio) => {
   const input = radio.querySelector("input");
   if (!(input instanceof HTMLInputElement)) throw new Error("no radio to click");
+  input.click();
+};
+
+/** @param {Element} checkbox */
+const clickCheckbox = (checkbox) => {
+  const input = checkbox.querySelector('input[type="checkbox"]');
+  if (!(input instanceof HTMLInputElement)) throw new Error("no checkbox to click");
   input.click();
 };
 
@@ -102,7 +120,7 @@ describe("the computers and their sessions list", () => {
   it("groups by computer, waiting first, and opens a session", async () => {
     setDevScenario("default");
     const opened = await openAt("/", 390);
-    await opened.shows("2 computers · 5 sessions · 2 need you");
+    await opened.shows("2 need you");
     await opened.shows("Write the release notes for v0.7");
     await opened.shows("Add the Redmi camera manifest");
 
@@ -110,16 +128,128 @@ describe("the computers and their sessions list", () => {
     assert.deepEqual(groups, ["Studio", "alanleal-730QDA"]);
     const rows = [...document.querySelectorAll("lightcode-sessions .lc-srow")];
     const keys = rows.map((row) => row.querySelector("[data-key]")?.getAttribute("data-key"));
-    assert.deepEqual(keys, ["web", "unix", "docs", "cam", "cli"]);
+    assert.deepEqual(keys, ["web", "unix", "claude-b99bad22-bab3-494d-94ad-5e9b", "docs", "cam", "cli", "rev"]);
     assert.equal(document.querySelectorAll("lightcode-sessions .lc-srow.waiting").length, 2);
     assert.equal(document.querySelectorAll("lightcode-sessions .lc-srow.off").length, 0);
+    assert.equal(document.querySelectorAll("lightcode-sessions .lc-mark").length, 0);
+    assert.equal(document.querySelectorAll("lightcode-sessions .lc-rbody").length, 7);
     assert.match(rows[0]?.textContent ?? "", /Waiting for you/);
-    assert.match(rows[0]?.textContent ?? "", /Wants to run git push --force-with-lease origin main/);
-    assert.match(rows[3]?.textContent ?? "", /Asks: Which camera sensor is on this Redmi\?/);
+    assert.match(rows[0]?.textContent ?? "", /website · Codex/);
+    assert.equal(rows[0]?.textContent?.includes("GPT-5.2"), false);
+    assert.equal(rows[0]?.textContent?.includes("Wants to run"), false);
+    const untitled = rows[2];
+    assert.match(untitled?.textContent ?? "", /lightcode · Claude/);
+    assert.equal(untitled?.textContent?.includes("claude-b99bad22-bab3-494d-94ad-5e9b"), false);
+    assert.equal(untitled?.textContent?.includes("Opus 4.5"), false);
+    assert.match(rows[4]?.textContent ?? "", /devices · light/);
+    assert.match(rows[4]?.textContent ?? "", /Waiting for you/);
 
     const first = rows[0]?.querySelector("lc-list-row");
     assert.ok(first);
     assert.equal(first.getAttribute("href"), "/session/studio/web");
+  });
+
+  it("shows each computer's compact rate-limit windows in its heading and marks 85% as a warning", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("Write the release notes for v0.7");
+    const heads = [...document.querySelectorAll("lightcode-sessions .lc-comphead")];
+    assert.equal(heads.length, 2);
+    const studio = heads[0]?.querySelector(".lc-complimits")?.textContent ?? "";
+    assert.match(studio, /Claude\s+5h 44%\s*·\s*week 24%/);
+    assert.equal(studio.includes("resets"), false, "the heading shows the compact form");
+    assert.equal(studio.includes("Codex"), false, "an agent with no known windows is left out");
+    const linux = heads[1]?.querySelector(".lc-complimits")?.textContent ?? "";
+    assert.match(linux, /opencode\s+5h 85%\s*·\s*week 40%/);
+    assert.ok(heads[1]?.querySelector(".lc-complimits .lc-limit.warning"), "85% uses the warning colour");
+  });
+
+  it("shows the session agent's windows in the header, and none for an agent without them", async () => {
+    setDevScenario("default");
+    let opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const limits = document.querySelector("lightcode-session .lc-shlimits");
+    assert.ok(limits);
+    assert.match(limits.textContent ?? "", /5h 44%/);
+    assert.match(limits.textContent ?? "", /resets/);
+    assert.match(limits.textContent ?? "", /week 24%/);
+    assert.equal(limits.querySelector(".warning"), null);
+    await stopPage();
+
+    setDevScenario("default");
+    opened = await openAt("/session/linux/cli", 390);
+    await opened.shows("Split the design CLI renderer");
+    const warned = document.querySelector("lightcode-session .lc-shlimits");
+    assert.match(warned?.textContent ?? "", /5h 85%/);
+    assert.ok(warned?.querySelector(".lc-limit.warning"), "85% uses the warning colour");
+    await stopPage();
+
+    setDevScenario("default");
+    opened = await openAt("/session/studio/web", 390);
+    await opened.shows("Write the release notes for v0.7");
+    assert.equal(document.querySelector("lightcode-session .lc-shlimits"), null, "Codex has no known windows");
+    await stopPage();
+
+    setDevScenario("default");
+    opened = await openAt("/session/studio/unix", 1440);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    assert.match(document.querySelector("lightcode-session .lc-dhlimits")?.textContent ?? "", /5h 44%/);
+  });
+
+  it("shows no context meter when the session has not reported its context", async () => {
+    setDevScenario("default");
+    const host = devHost();
+    const original = host.request.bind(host);
+    host.request = async (method, args) => {
+      const answer = await original(method, args);
+      if (method === "computer.sessions") {
+        const snapshot = /** @type {{ computers: Array<{ sessions: Array<Record<string, unknown>> }> }} */ (structuredClone(answer));
+        for (const computer of snapshot.computers)
+          for (const session of computer.sessions) {
+            session["contextUsed"] = 0;
+            session["contextSize"] = 200000;
+          }
+        return snapshot;
+      }
+      return answer;
+    };
+    try {
+      const opened = await openAt("/session/studio/unix", 390);
+      await opened.shows("Fix the Backend e2e on the phone build");
+      assert.equal(document.querySelector("lightcode-session .lc-ctx"), null, "contextUsed 0 shows no meter");
+      assert.match(document.querySelector("lightcode-session .lc-shstats")?.textContent ?? "", /\$0\.42/);
+    } finally {
+      host.request = original;
+    }
+  });
+
+  it("collapses ended sessions into an Earlier row that opens and closes in place", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("Write the release notes for v0.7");
+    const earlier = [...document.querySelectorAll("lightcode-sessions lc-button.lc-earlier")];
+    assert.equal(earlier.length, 2);
+    assert.deepEqual(earlier.map((button) => (button.textContent ?? "").trim()), ["Earlier · 4", "Earlier · 4"]);
+    assert.equal(earlier[0]?.getAttribute("aria-expanded"), "false");
+    const before = document.querySelectorAll("lightcode-sessions .lc-srow").length;
+    click(earlier[0] ?? document.body);
+    await until(() => document.querySelectorAll("lightcode-sessions .lc-srow").length === before + 4);
+    await opened.shows("Draft the v0.6 release notes");
+    const keys = [...document.querySelectorAll("lightcode-sessions .lc-srow")]
+      .map((row) => row.querySelector("[data-key]")?.getAttribute("data-key"))
+      .filter((key) => key?.startsWith("old-"));
+    assert.deepEqual(keys, ["old-notes", "old-build", "old-links", "old-settings"]);
+    const endedRow = [...document.querySelectorAll("lightcode-sessions .lc-srow")].find(
+      (row) => row.querySelector("[data-key]")?.getAttribute("data-key") === "old-notes",
+    );
+    assert.match(endedRow?.textContent ?? "", /Draft the v0.6 release notes/);
+    assert.match(endedRow?.textContent ?? "", /website · Codex/);
+    assert.equal(endedRow?.textContent?.includes("Working"), false);
+    assert.equal(endedRow?.textContent?.includes("Finished"), false);
+    assert.equal(document.querySelector("lightcode-sessions lc-button.lc-earlier")?.getAttribute("aria-expanded"), "true");
+    click(document.querySelector("lightcode-sessions lc-button.lc-earlier") ?? document.body);
+    await until(() => document.querySelectorAll("lightcode-sessions .lc-srow").length === before);
+    assert.equal(document.querySelector("lightcode-sessions .lc-srow")?.textContent?.includes("Draft the v0.6 release notes"), false);
   });
 
   it("shows the loading, empty and error states", async () => {
@@ -171,13 +301,28 @@ describe("the computers and their sessions list", () => {
     await opened.shows("The AI host isn’t answering");
     await opened.find(".lc-detail-pane .lc-dempty");
     assert.match(document.querySelector(".lc-detail-pane")?.textContent ?? "", /Sessions are unavailable/);
+    await stopPage();
+
+    setDevScenario("grant");
+    opened = await openAt("/", 390);
+    await opened.shows("Lightcode needs to see your paired computers' sessions");
+    await opened.shows("Ask again");
+    assert.equal(document.querySelector("lightcode-sessions")?.textContent?.includes("The AI host isn’t answering"), false);
+    const host = /** @type {{ calls: Array<{ method: string }> }} */ (Reflect.get(globalThis, "__lightcodeDev"));
+    const before = host.calls.filter((call) => call.method === "computer.computers").length;
+    click(document.querySelector("lightcode-sessions lc-button") ?? document.body);
+    await until(() => host.calls.filter((call) => call.method === "computer.computers").length > before);
   });
 
   it("keeps a computer out of reach with its last known sessions", async () => {
     setDevScenario("outofreach");
     const opened = await openAt("/", 390);
-    await opened.shows("Studio reachable · alanleal-730QDA out of reach");
-    await opened.shows("last seen");
+    await opened.shows("1 need you");
+    const heads = [...document.querySelectorAll("lightcode-sessions .lc-comphead")];
+    assert.equal(heads.length, 2);
+    assert.equal(heads[0]?.querySelector(".lc-compmeta"), null);
+    assert.match(heads[1]?.querySelector(".lc-compmeta")?.textContent ?? "", /^Out of reach · last seen \d{2}:\d{2}$/);
+    assert.equal(document.querySelector("lightcode-sessions .lc-sub")?.textContent?.includes("reachable"), false);
     const cli = [...document.querySelectorAll("lightcode-sessions .lc-srow")].find(
       (row) => row.querySelector("[data-key]")?.getAttribute("data-key") === "cli",
     );
@@ -188,6 +333,7 @@ describe("the computers and their sessions list", () => {
   it("truncates long names while keeping the state, cost and meter visible", async () => {
     setDevScenario("longnames");
     const opened = await openAt("/", 390);
+    await opened.shows("1 need you");
     await opened.shows("alanleal-ThinkPad-X1-Carbon-Gen-9-Workstation");
     await opened.shows("carlos-camera-pipeline-for-redmi-note-9-pro-max");
     await opened.shows("Fix the Backend e2e on the phone build after the settings row refactor and update the docs");
@@ -243,6 +389,46 @@ describe("one live session and its transcript", () => {
     assert.match(subagent?.textContent ?? "", /Haiku 4\.5 · 6 tool calls · 48 s/);
   });
 
+  it("renders Markdown message text as elements, never raw syntax", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/docs", 390);
+    await opened.shows("What changed");
+    await opened.shows("Build the app with");
+    const agentBody = document.querySelector("lightcode-session .lc-a .lc-abody");
+    assert.ok(agentBody);
+    const md = agentBody.querySelector("lc-markdown");
+    assert.ok(md);
+    assert.equal(Reflect.get(md, "unsafeHtml"), false);
+    assert.equal(Reflect.get(md, "remoteImages"), false);
+    assert.ok(md.querySelector("h2"));
+    assert.equal(md.querySelectorAll("ul li").length, 3);
+    assert.ok(md.querySelector("table thead th"));
+    assert.ok(md.querySelector("lc-code-block"));
+    assert.ok(md.querySelector("code"));
+    const link = md.querySelector('a[href="https://example.com/light"]');
+    assert.ok(link);
+    assert.equal(link.textContent, "Light docs");
+    const raw = md.textContent ?? "";
+    assert.equal(raw.includes("## What changed"), false);
+    assert.equal(raw.includes("| Step | Command |"), false);
+    assert.equal(raw.includes("- Build the app"), false);
+    assert.equal(raw.includes("]("), false);
+
+    const userBody = document.querySelector("lightcode-session .lc-u .lc-ubody");
+    assert.ok(userBody);
+    assert.ok(userBody.querySelector("lc-markdown code"));
+    assert.ok(userBody.querySelector('a[href="https://example.com/guide"]'));
+    assert.equal((userBody.textContent ?? "").includes("`pnpm test`"), false);
+
+    const sessionApp = document.querySelector(".lc-session");
+    assert.ok(sessionApp instanceof HTMLElement);
+    assert.ok(sessionApp.scrollWidth <= sessionApp.clientWidth + 1, "the markdown table and code stay inside the message");
+
+    await opened.navigate("/session/studio/unix");
+    await opened.shows("I’ll run the shell suite");
+    assert.ok(document.querySelector("lightcode-session .lc-a .lc-abody lc-markdown"), "streaming text renders as Markdown too");
+  });
+
   it("shows the waiting panels with their answers ready", async () => {
     setDevScenario("default");
     let opened = await openAt("/session/studio/web", 390);
@@ -268,7 +454,9 @@ describe("one live session and its transcript", () => {
     );
     await opened.shows("Or type an answer:");
     assert.equal(disabled(question.querySelector("lc-input") ?? document.body), false);
-    assert.equal(disabled(question.querySelector(".lc-waitsheet lc-button") ?? document.body), false);
+    assert.equal(disabled(question.querySelector(".lc-waitsheet lc-button") ?? document.body), true);
+    setInput(question.querySelector("lc-input") ?? question, "Use the IMX582 driver");
+    await until(() => !disabled(document.querySelector(".lc-waitsheet lc-button") ?? document.body));
     await stopPage();
 
     setDevScenario("plan");
@@ -326,29 +514,49 @@ describe("one live session and its transcript", () => {
 
   it("draws a subagent's child calls inside its flat card", async () => {
     setDevScenario("subagent");
-    const opened = await openAt("/session/studio/unix", 390);
+    const opened = await openAt("/", 390);
+    assert.match(document.querySelector("lightcode-sessions .lc-sub")?.textContent ?? "", /^1 working$/);
+    await opened.navigate("/session/studio/unix");
     await opened.shows("Subagent · Explore");
     await opened.find("lightcode-session .lc-subchildren");
     assert.equal(document.querySelectorAll("lightcode-session .lc-subchild").length, 2);
     await opened.shows("system/shell/src/views/carlos-settings.js");
   });
 
-  it("shows an ended session read-only with its transcript", async () => {
+  it("shows an ended session with its transcript and a composer to continue it", async () => {
     setDevScenario("ended");
     const opened = await openAt("/session/linux/ssh", 390);
     await opened.shows("Rotate the SSH config include");
     await opened.shows("Ended");
     await opened.shows("This session ended at");
-    await opened.shows("The transcript is read-only.");
-    assert.equal(document.querySelector("lightcode-session .lc-composer"), null);
-    assert.ok(document.querySelector("lightcode-session .lc-endedbar"));
+    await opened.shows("Continue this session");
+    assert.ok(document.querySelector("lightcode-session .lc-continuewrap"));
+    const host = devHost();
+    host.calls.length = 0;
+    setInput(document.querySelector("lightcode-session .lc-continuewrap lc-textarea") ?? document.body, "Rotate it again");
+    await opened.settle();
+    click(document.querySelector("lightcode-session lc-button.lc-continue") ?? document.body);
+    await until(() => host.calls.some((call) => call.method === "computer.start"));
+    assert.deepEqual(lastCall("computer.start", host.calls).args, [
+      {
+        computer: "linux",
+        folder: "/home/alan/dotfiles",
+        agent: "light-agent",
+        resume: "ssh-session",
+        prompt: "Rotate it again",
+      },
+    ]);
+    await opened.shows("Rotate it again");
+    assert.equal(document.querySelector("lightcode-session .lc-continuewrap"), null, "the resumed session is live again");
     const run = [...document.querySelectorAll("lightcode-session .lc-tool")].find((tool) => tool.textContent?.includes("ssh-add -l"));
     assert.ok(run);
     click(run.querySelector("lc-button") ?? run);
     await opened.shows("4096 SHA256");
 
     await opened.navigate("/");
-    await opened.shows("1 computer · 1 session · ended 31 min ago");
+    await opened.shows("Rotate the SSH config include");
+    assert.equal(document.querySelectorAll("lightcode-sessions .lc-srow").length, 1);
+    assert.equal(document.querySelector("lightcode-sessions lc-button.lc-earlier"), null, "the resumed session is live in the list");
   });
 
   it("keeps the last transcript and disables sending when the computer is out of reach", async () => {
@@ -366,6 +574,40 @@ describe("one live session and its transcript", () => {
 });
 
 describe("sending messages and answering requests", () => {
+  it("grows the composer up to about five lines, wraps and scrolls with the caret, and Enter inserts a new line", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = document.querySelector("lightcode-session .lc-composer-input");
+    assert.ok(host);
+    assert.equal(host.tagName.toLowerCase(), "lc-textarea");
+    const field = host.querySelector("textarea");
+    assert.ok(field);
+    field.focus();
+    assert.ok(parseFloat(getComputedStyle(field).fontSize) >= 16, "the phone does not zoom the field: " + getComputedStyle(field).fontSize + " / " + getComputedStyle(field).font);
+    const longText =
+      "ThisIsOneVeryLongUnbrokenTokenThatHasToWrapInsideTheField".repeat(2) +
+      "\n" +
+      Array.from({ length: 12 }, (_, index) => "line " + String(index + 2) + " of a long message that runs past five lines").join("\n");
+    setInput(host, longText);
+    await until(() => field.scrollHeight > field.clientHeight + 1);
+    const lineHeight = parseFloat(getComputedStyle(field).lineHeight);
+    assert.ok(field.getBoundingClientRect().height <= lineHeight * 5 + 30, "grows to about five lines");
+    assert.equal(getComputedStyle(field).overflowWrap, "anywhere");
+    assert.ok(field.scrollWidth <= field.clientWidth + 1, "a long word wraps instead of overflowing the field");
+    assert.ok(field.scrollHeight > field.clientHeight, "past five lines it scrolls inside");
+    assert.ok(field.scrollTop > 0);
+    assert.ok(field.scrollTop + field.clientHeight >= field.scrollHeight - 1, "the caret's line is visible");
+    const send = document.querySelector("lightcode-session .lc-send");
+    assert.ok(send);
+    const fieldRect = host.getBoundingClientRect();
+    const sendRect = send.getBoundingClientRect();
+    assert.ok(sendRect.left >= fieldRect.right - 1, "Send stays beside the field");
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    assert.equal(field.dispatchEvent(enter), true);
+    assert.equal(enter.defaultPrevented, false, "Enter inserts a new line rather than sending");
+  });
+
   it("sends the composer's text, shows the sending state, clears the input and refreshes the transcript", async () => {
     setDevScenario("default");
     const opened = await openAt("/session/studio/unix", 390);
@@ -501,10 +743,11 @@ describe("sending messages and answering requests", () => {
     const radio = sheet.querySelector("lc-radio");
     assert.ok(radio);
     clickRadio(radio);
-    const waitInput = sheet.querySelector("lc-input.lc-waitinput");
+    const waitInput = document.querySelector("carlos-sheet.lc-waitpanel[open] lc-input.lc-waitinput");
     assert.ok(waitInput);
     setInput(waitInput, "Use the IMX582 driver");
-    click(sheet.querySelector(".lc-waitsheet lc-button") ?? document.body);
+    await until(() => !disabled(document.querySelector(".lc-waitsheet lc-button") ?? document.body));
+    click(document.querySelector(".lc-waitsheet lc-button") ?? document.body);
     await until(() => !document.querySelector("carlos-sheet.lc-waitpanel[open]"));
     const answers = [
       { question: "Which camera sensor is on this Redmi?", labels: ["Sony IMX582"], text: "Use the IMX582 driver" },
@@ -513,6 +756,45 @@ describe("sending messages and answering requests", () => {
       { computer: "linux", target: "cam", id: "req-question-1", answers },
     ]);
     await opened.shows("Answered: Sony IMX582, Use the IMX582 driver");
+  });
+
+  it("answers a multi question with every picked checkbox in order and keeps Send disabled until each question is answered", async () => {
+    setDevScenario("multi");
+    const opened = await openAt("/session/linux/cam", 390);
+    await opened.shows("Which sensors should the manifest list?");
+    const host = devHost();
+    host.calls.length = 0;
+    await opened.find("carlos-sheet.lc-waitpanel[open]");
+    const checkboxes = () => [...document.querySelectorAll("carlos-sheet.lc-waitpanel[open] lc-checkbox")];
+    const radios = () => [...document.querySelectorAll("carlos-sheet.lc-waitpanel[open] lc-radio")];
+    const inputs = () => [...document.querySelectorAll("carlos-sheet.lc-waitpanel[open] lc-input.lc-waitinput")];
+    const send = () => document.querySelector(".lc-waitsheet lc-button") ?? document.body;
+    assert.equal(checkboxes().length, 3);
+    assert.equal(radios().length, 2, "the single-answer question keeps its radios");
+    assert.equal(inputs().length, 2, "both questions keep the free-text field");
+    assert.equal(disabled(send()), true, "Send starts disabled");
+    /** @param {number} index */
+    const checkedAt = (index) => {
+      const input = checkboxes()[index]?.querySelector('input[type="checkbox"]');
+      return input instanceof HTMLInputElement && input.checked;
+    };
+    clickCheckbox(checkboxes()[0] ?? document.body);
+    await until(() => checkedAt(0));
+    clickCheckbox(checkboxes()[2] ?? document.body);
+    await until(() => checkedAt(2));
+    assert.equal(disabled(send()), true, "the second question still needs an answer");
+    setInput(inputs()[1] ?? document.body, "Camera");
+    await until(() => !disabled(send()));
+    click(send());
+    await until(() => !document.querySelector("carlos-sheet.lc-waitpanel[open]"));
+    const answers = [
+      { question: "Which sensors should the manifest list?", labels: ["Sony IMX582", "OmniVision OV48B"], text: "" },
+      { question: "Which camera app should read it?", labels: [], text: "Camera" },
+    ];
+    assert.deepEqual(lastCall("computer.answer", host.calls).args, [
+      { computer: "linux", target: "cam", id: "req-multi-1", answers },
+    ]);
+    await opened.shows("Answered: Sony IMX582, OmniVision OV48B, Camera");
   });
 
   it("answers a plan by approving, asking for changes, or denying", async () => {
@@ -572,7 +854,8 @@ describe("sending messages and answering requests", () => {
     const radio = sheet.querySelector("lc-radio");
     assert.ok(radio);
     clickRadio(radio);
-    click(sheet.querySelector(".lc-waitsheet lc-button") ?? document.body);
+    await until(() => !disabled(document.querySelector(".lc-waitsheet lc-button") ?? document.body));
+    click(document.querySelector(".lc-waitsheet lc-button") ?? document.body);
     await until(() => !document.querySelector("carlos-sheet.lc-waitpanel[open]"));
     const answers = [
       {
@@ -619,7 +902,7 @@ describe("the desktop window layout", () => {
   it("keeps the list beside the selected session and the waiting dialog at 480 px", async () => {
     setDevScenario("default");
     const opened = await openAt("/", 1440);
-    await opened.shows("2 computers · 5 sessions · 2 need you");
+    await opened.shows("2 need you");
     assert.ok(document.querySelector(".lc-app.wide"));
     assert.ok(document.querySelector(".lc-list-pane"));
     assert.ok(document.querySelector(".lc-detail-pane .lc-dempty"));
@@ -649,5 +932,94 @@ describe("the desktop window layout", () => {
     await opened.shows("Pair a computer to see its sessions");
     assert.ok(document.querySelector(".lc-list-pane lc-empty-state"));
     assert.match(document.querySelector(".lc-detail-pane")?.textContent ?? "", /Pair a computer to see its sessions/);
+  });
+});
+
+describe("starting sessions, the assistant and saved folders", () => {
+  it("starts a live assistant from the pinned row and opens it", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("Start the assistant");
+    const host = devHost();
+    host.calls.length = 0;
+    const buttons = [...document.querySelectorAll("lightcode-sessions .lc-arow lc-button.lc-startassistant")];
+    assert.equal(buttons.length, 2, "one assistant row per computer");
+    click(buttons[0] ?? document.body);
+    await until(() => host.calls.some((call) => call.method === "computer.start"));
+    assert.deepEqual(lastCall("computer.start", host.calls).args, [{ computer: "studio", assistant: true }]);
+    await opened.find("lightcode-session");
+    await opened.shows("Assistant");
+  });
+
+  it("opens the New session sheet, picks a folder and agent, and starts a session", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    click(document.querySelector("lightcode-sessions .lc-newbtn") ?? document.body);
+    await opened.find("carlos-sheet.lc-startpanel[open]");
+    const sheet = await opened.find("carlos-sheet.lc-startpanel[open]");
+    assert.match(sheet.textContent ?? "", /Recent folders/);
+    assert.match(sheet.textContent ?? "", /website/);
+    setInput(sheet.querySelector("lc-input.lc-startinput") ?? document.body, "/home/alan/Projects/website");
+    await opened.settle();
+    const radios = [...sheet.querySelectorAll("lc-radio")];
+    assert.equal(radios.length, 4);
+    clickRadio(radios[1] ?? document.body);
+    setInput(sheet.querySelector("lc-textarea.lc-startprompt") ?? document.body, "Add a new test");
+    await opened.settle();
+    const host = devHost();
+    host.calls.length = 0;
+    click(document.querySelector("carlos-sheet.lc-startpanel[open] lc-button.lc-startgo") ?? document.body);
+    await until(() => host.calls.some((call) => call.method === "computer.start"));
+    assert.deepEqual(lastCall("computer.start", host.calls).args, [
+      { computer: "studio", folder: "/home/alan/Projects/website", prompt: "Add a new test", agent: "codex" },
+    ]);
+    await opened.find("lightcode-session");
+    await opened.shows("Add a new test");
+  });
+
+  it("saves a folder from the sheet and a session header, lists it by name with its path, and removes it in edit mode", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Save this folder");
+    click(document.querySelector("lightcode-session lc-button.lc-savefolder") ?? document.body);
+    await until(() => (localStorage.getItem("lightcode.savedFolders") ?? "").includes("lightos"));
+    await opened.navigate("/");
+    await opened.shows("New session");
+    click(document.querySelector("lightcode-sessions .lc-newbtn") ?? document.body);
+    await opened.find("carlos-sheet.lc-startpanel[open]");
+    let sheet = await opened.find("carlos-sheet.lc-startpanel[open]");
+    await opened.shows("Saved folders");
+    const savedRow = [...sheet.querySelectorAll(".lc-folderrow")].find((row) => row.textContent?.includes("lightos"));
+    assert.ok(savedRow);
+    assert.match(savedRow.querySelector(".lc-folderpath")?.textContent ?? "", /\/home\/alan\/Projects\/lightos/);
+    click(savedRow.querySelector("lc-button.lc-folderchoice") ?? savedRow);
+    await opened.settle();
+    assert.ok(document.querySelector("carlos-sheet.lc-startpanel[open] .lc-folderchoice.sel"));
+
+    setInput(document.querySelector("carlos-sheet.lc-startpanel[open] lc-input.lc-startinput") ?? document.body, "/home/me/custom");
+    await opened.settle();
+    click(document.querySelector("carlos-sheet.lc-startpanel[open] lc-button.lc-savefolderbtn") ?? document.body);
+    await until(() => (localStorage.getItem("lightcode.savedFolders") ?? "").includes("custom"));
+    sheet = await opened.find("carlos-sheet.lc-startpanel[open]");
+    const customRow = [...sheet.querySelectorAll(".lc-folderrow")].find((row) => row.textContent?.includes("custom"));
+    assert.ok(customRow);
+    assert.equal(customRow.querySelector(".lc-foldername")?.textContent, "custom");
+    assert.equal(customRow.querySelector(".lc-folderpath")?.textContent, "/home/me/custom");
+
+    click(document.querySelector("carlos-sheet.lc-startpanel[open] lc-button.lc-folderedit") ?? document.body);
+    await opened.find("carlos-sheet.lc-startpanel[open] lc-button.lc-folderremove");
+    const remove = document.querySelector('carlos-sheet.lc-startpanel[open] lc-button.lc-folderremove[aria-label="Remove custom"]');
+    assert.ok(remove);
+    click(remove);
+    await until(() => !(localStorage.getItem("lightcode.savedFolders") ?? "").includes("custom"));
+    await opened.settle();
+    const removed = [...document.querySelectorAll("carlos-sheet.lc-startpanel[open] .lc-folderrow")].find((row) =>
+      row.textContent?.includes("custom"),
+    );
+    assert.equal(removed?.querySelector(".lc-folderremove") ?? null, null);
   });
 });

@@ -41,6 +41,7 @@ export interface SessionHub {
   sendUser(target: string, text: string): Promise<unknown>;
   answerSession(answer: Record<string, unknown>): Promise<unknown>;
   requests(): Promise<unknown>;
+  dispatch(request: Record<string, unknown>): Promise<unknown>;
 }
 
 /** A refusal from the hub that the host answers with the same HTTP status and message. */
@@ -258,6 +259,7 @@ export class LightcodeHub implements TaskHub, LinkHub, SessionHub {
     return this.request("POST", "/api/links/remove", { id, by: "carlos" }, true);
   }
 
+  /** GET `/api/sessions`: the hub's `{ sessions, limits }` answer. */
   sessions(ended?: number, limit?: number): Promise<unknown> {
     const query = new URLSearchParams();
     if (ended !== undefined) query.set("ended", String(ended));
@@ -284,6 +286,10 @@ export class LightcodeHub implements TaskHub, LinkHub, SessionHub {
 
   requests(): Promise<unknown> {
     return this.request("GET", "/api/requests");
+  }
+
+  dispatch(request: Record<string, unknown>): Promise<unknown> {
+    return this.request("POST", "/api/dispatch", request, true);
   }
 
   async linkCover(id: string): Promise<unknown> {

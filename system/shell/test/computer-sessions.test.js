@@ -114,6 +114,7 @@ describe("sorting, grouping and counts", () => {
           { ...session({ key: "claude-w", project: "p1", projectName: "Alpha", updatedMs: 5 }), computer: "c1" },
         ],
         requests: [{ ...request({ session: "claude-w" }), computer: "c1" }],
+        limits: [],
       },
     ];
     const groups = computerSessionGroups(computers);
@@ -137,8 +138,9 @@ describe("sorting, grouping and counts", () => {
         error: "",
         sessions: [{ ...session({ key: "claude-1" }), computer: "c1" }, { ...session({ key: "claude-2" }), computer: "c1" }],
         requests: [{ ...request({ session: "claude-1" }), computer: "c1" }],
+        limits: [],
       },
-      { id: "c2", name: "Mac", online: false, lastSeenMs: 0, error: "offline", sessions: [{ ...session({ key: "claude-3" }), computer: "c2" }], requests: [] },
+      { id: "c2", name: "Mac", online: false, lastSeenMs: 0, error: "offline", sessions: [{ ...session({ key: "claude-3" }), computer: "c2" }], requests: [], limits: [] },
     ];
     const counts = sessionCounts(computers);
     assert.deepEqual(counts, { computers: 2, sessions: 3, needYou: 1 });

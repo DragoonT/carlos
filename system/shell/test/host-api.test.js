@@ -311,6 +311,7 @@ describe("the host API's methods and capabilities", () => {
     for (const method of ["tasks.contribute", "tasks.contributed"]) assert.equal(capabilityOf(method), "tasks:contribute", method);
     for (const method of ["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer"])
       assert.equal(capabilityOf(method), "computer:sessions", method);
+    assert.equal(capabilityOf("computer.start"), "computer:start");
     assert.equal(capabilityOf("window.fullscreen"), null);
     assert.equal(capabilityOf("window.keepAwake"), null);
     assert.equal(scopeOf("files:all"), "");
@@ -426,7 +427,7 @@ describe("the host API's methods and capabilities", () => {
     ]);
     const level6 = new Set(["media.pick", "media.transcode", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
     const level8 = new Set(["window.fullscreen", "window.keepAwake"]);
-    const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer"]);
+    const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.start"]);
     assert.equal(API_LEVEL, 9);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
@@ -1153,6 +1154,20 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("computer.answer", [{ computer: "c1", target: "t", id: "r1", answers: [{ question: "q", labels: Array.from({ length: MAX_SESSION_LABELS + 1 }, () => "a") }] }]), "computer.answer's answer labels are at most " + String(MAX_SESSION_LABELS) + " strings");
     assert.equal(argumentError("computer.answer", [{ computer: "c1", target: "t", id: "r1", answers: [{ question: "q", labels: ["x".repeat(MAX_SESSION_ID + 1)] }] }]), "computer.answer's answer labels are strings of at most " + String(MAX_SESSION_ID) + " characters");
     assert.equal(argumentError("computer.answer", [{ computer: "c1", target: "t", id: "r1", answers: [{ question: "q", text: "x".repeat(MAX_SESSION_TEXT + 1) }] }]), "computer.answer's answer text is text of at most " + String(MAX_SESSION_TEXT) + " characters");
+    assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "/home/me/app" }]), null);
+    assert.equal(argumentError("computer.start", [{ computer: "c1", assistant: true }]), null);
+    assert.equal(argumentError("computer.start", [{ computer: "c1", assistant: true, prompt: "hi" }]), null);
+    assert.equal(argumentError("computer.start", []), "computer.start takes one object");
+    assert.equal(argumentError("computer.start", [{ folder: "/home/me/app" }]), "computer.start's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters");
+    assert.equal(argumentError("computer.start", [{ computer: "c1" }]), "computer.start's folder is 1 to " + String(MAX_PATH) + " characters, with no NUL");
+    assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "rel/path" }]), "computer.start's folder must be an absolute path");
+    assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "x".repeat(MAX_PATH + 1) }]), "computer.start's folder is 1 to " + String(MAX_PATH) + " characters, with no NUL");
+    assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "/home/me/app", assistant: "yes" }]), "computer.start's assistant is true or false");
+    assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "/home/me/app", assistant: true }]), "computer.start takes no folder for the assistant");
+    assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "/home/me/app", prompt: "x".repeat(MAX_SESSION_TEXT + 1) }]), "computer.start's prompt is text of at most " + String(MAX_SESSION_TEXT) + " characters");
+    assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "/home/me/app", agent: "bogus" }]), "computer.start's agent is claude, codex, opencode, light-agent or empty");
+    assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "/home/me/app", agent: 5 }]), "computer.start's agent must be a string");
+    assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "/home/me/app", resume: "x".repeat(MAX_SESSION_TARGET + 1) }]), "computer.start's resume is at most " + String(MAX_SESSION_TARGET) + " characters");
   });
 
   it("lets every other method take no arguments", () => {

@@ -5,7 +5,10 @@
  */
 
 /**
- * @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string }} Computer
+ * @typedef {{ usedPercent: number, resetsAt: number }} LimitWindow
+ * @typedef {{ agent: string, fiveHour: LimitWindow, sevenDay: LimitWindow, updatedMs: number }} AgentLimit
+ * @typedef {{ text: string, tone: "" | "warning" | "danger" }} LimitPart
+ * @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string, limits: AgentLimit[] }} Computer
  * @typedef {{ key: string, computer: string, live: boolean, pid: number, folder: string, project: string, projectName: string, agent: string, harness: string, session: string, device: string, state: string, title: string, task: string, turns: number, outcome: string, assistant: boolean, model: string, costUsd: number, contextUsed: number, contextSize: number, activity: string, activitySince: number, lastActivity: string, startedMs: number, updatedMs: number, endedMs: number, ended: boolean }} SessionSummary
  * @typedef {{ session: string, computer: string, id: string, category: string, name: string, summary: string, detail: string, questions: string, choices: string[], openedMs: number }} OpenRequest
  * @typedef {{ id: string, kind: string, at: number, [key: string]: unknown }} TranscriptRow
@@ -87,6 +90,124 @@ export const contextPercent = (session) => {
   return Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
 };
 
+/** @param {unknown} value @returns {LimitWindow | null} */
+const parseLimitWindow = (value) => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const usedPercent = record["usedPercent"];
+  const resetsAt = record["resetsAt"];
+  if (typeof usedPercent !== "number" || !Number.isFinite(usedPercent)) return null;
+  if (typeof resetsAt !== "number" || !Number.isFinite(resetsAt)) return null;
+  return { usedPercent, resetsAt };
+};
+
+/** @param {unknown} value @returns {AgentLimit | null} */
+export const parseLimit = (value) => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const agent = stringOf(record["agent"]);
+  if (agent.length === 0) return null;
+  const fiveHour = parseLimitWindow(record["fiveHour"]);
+  const sevenDay = parseLimitWindow(record["sevenDay"]);
+  const updatedMs = record["updatedMs"];
+  if (fiveHour === null || sevenDay === null || typeof updatedMs !== "number" || !Number.isFinite(updatedMs)) return null;
+  return { agent, fiveHour, sevenDay, updatedMs };
+};
+
+/** @param {unknown} value @returns {AgentLimit[]} */
+export const parseLimits = (value) => {
+  /** @type {AgentLimit[]} */
+  const limits = [];
+  for (const entry of listOf(value)) {
+    const limit = parseLimit(entry);
+    if (limit !== null) limits.push(limit);
+  }
+  return limits;
+};
+
+/** @param {string} agent @returns {string} */
+export const agentKey = (agent) => {
+  const value = agent.trim().toLowerCase();
+  if (value.length === 0) return "";
+  if (value.startsWith("claude")) return "claude";
+  if (value.startsWith("opencode")) return "opencode";
+  if (value.startsWith("codex")) return "codex";
+  if (value === "light" || value === "light-agent" || value.startsWith("light ")) return "light";
+  return value;
+};
+
+/** @param {AgentLimit[]} limits @param {string} agent @returns {AgentLimit | null} */
+export const limitForAgent = (limits, agent) => {
+  const wanted = agentKey(agent);
+  if (wanted.length === 0) return null;
+  const entries = /** @type {AgentLimit[]} */ (listOf(limits));
+  return entries.find((limit) => agentKey(limit.agent) === wanted) ?? null;
+};
+
+/** @param {number} usedPercent @returns {"" | "warning" | "danger"} */
+export const limitTone = (usedPercent) => {
+  if (usedPercent >= 100) return "danger";
+  if (usedPercent >= 80) return "warning";
+  return "";
+};
+
+/** @param {number} seconds @returns {string} */
+export const formatLimitTime = (seconds) => {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const date = new Date(seconds * 1000);
+  if (Number.isNaN(date.getTime())) return "";
+  try {
+    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  } catch {
+    return String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0");
+  }
+};
+
+/**
+ * The known windows of one agent's limit as display parts; unknown windows are left out, and so is
+ * a window whose reset time has passed (its usage since is not known until the agent reports again).
+ * @param {AgentLimit} limit
+ * @param {{ resets?: boolean, now?: number }} [options]
+ * @returns {LimitPart[]}
+ */
+export const limitParts = (limit, options = {}) => {
+  const resets = options.resets !== false;
+  const now = options.now ?? Date.now();
+  /** @param {LimitWindow} window */
+  const current = (window) => Number.isFinite(window.usedPercent) && window.usedPercent >= 0 && !(window.resetsAt > 0 && window.resetsAt * 1000 <= now);
+  /** @type {LimitPart[]} */
+  const parts = [];
+  const five = limit.fiveHour.usedPercent;
+  if (current(limit.fiveHour)) {
+    parts.push({ text: "5h " + String(Math.round(five)) + "%", tone: limitTone(five) });
+    if (resets) {
+      const time = formatLimitTime(limit.fiveHour.resetsAt);
+      if (time.length > 0) parts.push({ text: "resets " + time, tone: "" });
+    }
+  }
+  const week = limit.sevenDay.usedPercent;
+  if (current(limit.sevenDay))
+    parts.push({ text: "week " + String(Math.round(week)) + "%", tone: limitTone(week) });
+  return parts;
+};
+
+/**
+ * Each agent on a computer that has at least one known window, with its compact parts.
+ * @param {AgentLimit[]} limits
+ * @param {number} [now]
+ * @returns {Array<{ agent: string, parts: LimitPart[] }>}
+ */
+export const computerLimits = (limits, now = Date.now()) => {
+  /** @type {Array<{ agent: string, parts: LimitPart[] }>} */
+  const entries = [];
+  for (const limit of /** @type {AgentLimit[]} */ (listOf(limits))) {
+    const parts = limitParts(limit, { resets: false, now });
+    if (parts.length === 0) continue;
+    entries.push({ agent: agentName(limit.agent), parts });
+  }
+  return entries;
+};
+
 /** @param {unknown} value @returns {Computer | null} */
 export const parseComputer = (value) => {
   const record = recordOf(value);
@@ -100,6 +221,7 @@ export const parseComputer = (value) => {
     online: record["online"] !== false,
     lastSeenMs: numberOf(record["lastSeenMs"]),
     error: stringOf(record["error"]),
+    limits: [],
   };
 };
 
@@ -233,6 +355,17 @@ export const pickLabels = (multi, current, value) => {
 };
 
 /**
+ * Whether every question has a picked label or typed text of its own.
+ * @param {Question[]} questions
+ * @param {string[][]} labels
+ * @param {string[]} texts
+ * @returns {boolean}
+ */
+export const questionsReady = (questions, labels, texts) =>
+  questions.length > 0 &&
+  questions.every((_, index) => (labels[index]?.length ?? 0) > 0 || (texts[index] ?? "").trim().length > 0);
+
+/**
  * The body the app sends to `computer.answer` for one panel action: the session target, the
  * request id and the host API's fields (`state`, `choice`, `answers`, `message`).
  * @param {OpenRequest} request
@@ -271,15 +404,22 @@ export const parseAnswer = (value) => {
 };
 
 /** @param {string} agent @returns {string} */
-export const agentInitial = (agent) => {
+export const agentName = (agent) => {
   const value = agent.trim();
-  if (value.length === 0) return "?";
+  if (value.length === 0) return "Agent";
   const key = value.toLowerCase();
-  if (key === "codex") return "X";
-  if (key === "claude code" || key === "claude") return "C";
-  if (key === "opencode") return "O";
-  if (key === "light") return "L";
-  return value.charAt(0).toUpperCase();
+  if (key === "claude code" || key === "claude") return "Claude";
+  if (key === "opencode") return "opencode";
+  if (key === "codex") return "Codex";
+  if (key === "light-agent") return "light agent";
+  return value;
+};
+
+/** @param {SessionSummary} session @returns {string} */
+export const sessionTitle = (session) => {
+  const title = session.title.trim() || session.task.trim();
+  if (title.length > 0) return title;
+  return projectOf(session) || "Untitled";
 };
 
 /** @param {SessionSummary} session @returns {string} */
@@ -294,7 +434,7 @@ export const projectOf = (session) => {
 
 /** @param {SessionSummary} session @returns {string} */
 export const agentLine = (session) => {
-  const agent = session.agent.trim() || "Agent";
+  const agent = agentName(session.agent);
   const model = session.model.trim();
   return model.length > 0 ? agent + " · " + model : agent;
 };
@@ -584,6 +724,9 @@ export const groupSessions = (computers, sessions, requests) => {
  * @returns {number}
  */
 export const compareSessions = (left, right, requests) => {
+  const leftEnded = isEnded(left);
+  const rightEnded = isEnded(right);
+  if (leftEnded !== rightEnded) return leftEnded ? 1 : -1;
   const leftWaiting = isWaiting(left, requestFor(left, requests));
   const rightWaiting = isWaiting(right, requestFor(right, requests));
   if (leftWaiting !== rightWaiting) return leftWaiting ? -1 : 1;
@@ -613,18 +756,15 @@ export const findSession = (sessions, computer, key) =>
 /** @param {Computer[]} computers @param {string} id @returns {Computer | null} */
 export const findComputer = (computers, id) => computers.find((computer) => computer.id === id) ?? null;
 
-/** @param {number} count @param {string} one @param {string} [many] @returns {string} */
-const plural = (count, one, many) => (count === 1 ? one : (many ?? one + "s"));
-
 /** @param {number} count @returns {string} */
 const countText = (count) => String(count);
 
 /**
  * The line under "sessions": the loading, error, empty or counts/subtitle the list shows.
- * @param {{ computers: Computer[], sessions: SessionSummary[], requests: OpenRequest[], status: string, now?: number }} state
+ * @param {{ computers: Computer[], sessions: SessionSummary[], requests: OpenRequest[], status: string }} state
  * @returns {string}
  */
-export const listSubtitle = ({ computers, sessions, requests, status, now = Date.now() }) => {
+export const listSubtitle = ({ computers, sessions, requests, status }) => {
   if (status === "loading") return "Asking carlOS’s AI host for your computers…";
   if (status === "error") {
     const names = computers.map((computer) => computer.name);
@@ -633,38 +773,205 @@ export const listSubtitle = ({ computers, sessions, requests, status, now = Date
     return names.slice(0, -1).join(", ") + " and " + names[names.length - 1] + " are not reachable right now.";
   }
   if (status === "empty") return "Nothing to show until one is paired.";
-  const offline = computers.filter((computer) => !computer.online);
-  if (offline.length > 0) {
-    const parts = [];
-    for (const computer of computers)
-      if (computer.online) parts.push(computer.name + " reachable");
-      else parts.push(computer.name + " out of reach · last seen " + (formatClock(computer.lastSeenMs) || "unknown"));
-    const lastSeen = Math.max(...offline.map((computer) => computer.lastSeenMs));
-    if (offline.length > 1 && lastSeen > 0) return parts.join(" · ") + " · last seen " + formatClock(lastSeen);
-    return parts.join(" · ");
-  }
+  if (status === "grant") return "";
   const waiting = sessions.filter((session) => isWaiting(session, requestFor(session, requests))).length;
-  const computerCount = computers.length;
-  const sessionCount = sessions.length;
-  const base = countText(computerCount) + " " + plural(computerCount, "computer") + " · " + countText(sessionCount) + " " + plural(sessionCount, "session");
-  if (waiting > 0) return base + " · " + countText(waiting) + " need you";
-  const ended = sessions.filter((session) => isEnded(session));
-  if (ended.length > 0 && ended.length === sessions.length) {
-    const endedMs = Math.max(...ended.map((session) => session.endedMs || session.updatedMs || 0));
-    if (endedMs > 0) return base + " · ended " + formatAgo(endedMs, now);
-  }
-  return base;
+  if (waiting > 0) return countText(waiting) + " need you";
+  const working = sessions.filter((session) => stateKey(session, requestFor(session, requests)) === "working").length;
+  if (working > 0) return countText(working) + " working";
+  return "";
 };
+
+/** @param {unknown} error @returns {boolean} */
+export const isGrantRefusal = (error) => /may not use computer:sessions/i.test(error instanceof Error ? error.message : String(error));
 
 /** @param {Computer} computer @returns {string} */
 export const computerName = (computer) => computer.name;
 
 /** @param {Computer} computer @returns {string} */
 export const computerMeta = (computer) => {
-  if (computer.online) return "Reachable";
+  if (computer.online) return "";
   const seen = formatClock(computer.lastSeenMs);
   return "Out of reach" + (seen.length > 0 ? " · last seen " + seen : "");
 };
 
 /** @param {Computer | null} computer @returns {string} */
 export const computerLabel = (computer) => (computer === null ? "" : computer.name);
+
+/** The agents a New session sheet may pick, in the order it lists them. */
+export const START_AGENTS = Object.freeze(["claude", "codex", "opencode", "light-agent"]);
+
+/** The display name of a start agent id. @param {string} agent @returns {string} */
+export const startAgentName = (agent) => {
+  if (agent === "claude") return "Claude";
+  if (agent === "codex") return "Codex";
+  if (agent === "opencode") return "opencode";
+  if (agent === "light-agent") return "light agent";
+  return agentName(agent);
+};
+
+/** The last path part of a folder, for a folder row's name. @param {string} path @returns {string} */
+export const folderName = (path) => {
+  const value = path.trim().replace(/\/+$/, "");
+  if (value.length === 0) return path.trim();
+  const parts = value.split("/").filter((part) => part.length > 0);
+  return parts.length > 0 ? parts[parts.length - 1] : value;
+};
+
+/**
+ * Read the saved folders storage object: a map from computer id to folder paths.
+ * @param {unknown} value
+ * @returns {Record<string, string[]>}
+ */
+export const parseSavedFolders = (value) => {
+  const record = recordOf(value);
+  if (record === null) return {};
+  /** @type {Record<string, string[]>} */
+  const out = {};
+  for (const computer of Object.keys(record)) {
+    /** @type {string[]} */
+    const list = listOf(record[computer]).filter(
+      (entry) => typeof entry === "string" && entry.trim().length > 0,
+    ).map((entry) => String(entry));
+    /** @type {string[]} */
+    const clean = [];
+    for (const path of list) if (!clean.includes(path)) clean.push(path);
+    if (clean.length > 0) out[computer] = clean;
+  }
+  return out;
+};
+
+/**
+ * Add a folder to a computer's saved list without duplicates.
+ * @param {Record<string, string[]>} all
+ * @param {string} computer
+ * @param {string} folder
+ * @returns {Record<string, string[]>}
+ */
+export const addSavedFolder = (all, computer, folder) => {
+  const path = folder.trim();
+  if (computer.length === 0 || path.length === 0) return all;
+  const current = all[computer] ?? [];
+  if (current.includes(path)) return all;
+  return { ...all, [computer]: [...current, path] };
+};
+
+/**
+ * Remove a folder from a computer's saved list.
+ * @param {Record<string, string[]>} all
+ * @param {string} computer
+ * @param {string} folder
+ * @returns {Record<string, string[]>}
+ */
+export const removeSavedFolder = (all, computer, folder) => {
+  const current = all[computer] ?? [];
+  if (!current.includes(folder)) return all;
+  const next = current.filter((entry) => entry !== folder);
+  /** @type {Record<string, string[]>} */
+  const out = { ...all };
+  if (next.length > 0) out[computer] = next;
+  else delete out[computer];
+  return out;
+};
+
+/**
+ * The folders a computer's sessions used, newest first, without duplicates.
+ * @param {SessionSummary[]} sessions
+ * @param {string} computer
+ * @returns {string[]}
+ */
+export const recentFolders = (sessions, computer) => {
+  const ordered = sessions
+    .filter((session) => session.computer === computer && session.folder.trim().length > 0)
+    .slice()
+    .sort((left, right) => {
+      const leftTime = left.updatedMs || left.startedMs || left.endedMs;
+      const rightTime = right.updatedMs || right.startedMs || right.endedMs;
+      if (leftTime !== rightTime) return rightTime - leftTime;
+      return left.key.localeCompare(right.key);
+    });
+  /** @type {string[]} */
+  const out = [];
+  for (const session of ordered) {
+    const folder = session.folder.trim();
+    if (!out.includes(folder)) out.push(folder);
+  }
+  return out;
+};
+
+/**
+ * The folder choices a New session sheet shows: saved folders first, then recent folders from a
+ * computer's sessions newest first, deduped, each with its name (last path part).
+ * @param {Record<string, string[]>} saved
+ * @param {SessionSummary[]} sessions
+ * @param {string} computer
+ * @returns {{ saved: Array<{ path: string, name: string }>, recent: Array<{ path: string, name: string }> }}
+ */
+export const folderChoices = (saved, sessions, computer) => {
+  const savedPaths = saved[computer] ?? [];
+  const savedChoices = savedPaths.map((path) => ({ path, name: folderName(path) }));
+  const recentChoices = recentFolders(sessions, computer)
+    .filter((path) => !savedPaths.includes(path))
+    .map((path) => ({ path, name: folderName(path) }));
+  return { saved: savedChoices, recent: recentChoices };
+};
+
+/**
+ * The `computer.start` arguments for a new session, the assistant, or a resumed one.
+ * @param {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }} input
+ * @returns {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }}
+ */
+export const startBody = (input) => {
+  /** @type {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }} */
+  const body = { computer: input.computer };
+  if (input.assistant === true) body.assistant = true;
+  else if (input.folder !== undefined && input.folder.trim().length > 0) body.folder = input.folder.trim();
+  if (input.prompt !== undefined && input.prompt.length > 0) body.prompt = input.prompt;
+  if (input.agent !== undefined && input.agent.length > 0) body.agent = input.agent;
+  if (input.resume !== undefined && input.resume.length > 0) body.resume = input.resume;
+  return body;
+};
+
+/** @param {unknown} value @returns {{ started: boolean, pid: number, why: string }} */
+export const parseStartAnswer = (value) => {
+  const record = recordOf(value);
+  if (record === null) return { started: false, pid: 0, why: "" };
+  return {
+    started: record["started"] === true,
+    pid: numberOf(record["pid"]),
+    why: stringOf(record["why"]),
+  };
+};
+
+/** @param {SessionSummary} session @returns {boolean} */
+export const isAssistantSession = (session) => session.assistant === true;
+
+/**
+ * Whether a session is the live session a start was waiting for.
+ * @param {SessionSummary[]} sessions
+ * @param {string} computer
+ * @param {{ assistant?: boolean, folder?: string, agent?: string, resume?: string, key?: string, existing?: string[] }} pending
+ * @returns {SessionSummary | null}
+ */
+export const matchStartedSession = (sessions, computer, pending) => {
+  const live = sessions.filter((session) => session.computer === computer && !isEnded(session));
+  if (pending.assistant === true) return live.find((session) => session.assistant) ?? null;
+  if (pending.resume !== undefined && pending.resume.length > 0)
+    return (
+      live.find(
+        (session) => session.session === pending.resume || (pending.key !== undefined && session.key === pending.key),
+      ) ?? null
+    );
+  const folder = (pending.folder ?? "").trim();
+  if (folder.length === 0) return null;
+  const existing = new Set(pending.existing ?? []);
+  const wantedAgent = agentKey(pending.agent ?? "");
+  const matches = live
+    .filter((session) => {
+      if (session.folder.trim() !== folder) return false;
+      if (wantedAgent.length > 0 && agentKey(session.agent) !== wantedAgent) return false;
+      if (existing.has(session.key)) return false;
+      return !session.assistant;
+    })
+    .sort((left, right) => (right.updatedMs || right.startedMs) - (left.updatedMs || left.startedMs));
+  return matches[0] ?? null;
+};

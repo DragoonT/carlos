@@ -4,7 +4,7 @@ import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
 import browser from "../controllers/browser.js";
 import windows from "../controllers/windows.js";
-import { frameCapabilities, noMenuOn } from "../attach/frame.js";
+import { frameCapabilities, noMenuOn, selectionAccent } from "../attach/frame.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { addLayers } from "../attach/frame-layers.js";
 import { layersFor, partitionFor } from "../lib/frame-kinds.js";
@@ -173,7 +173,7 @@ class BrowserFrame extends View.props({
     const handle = frameHandle(frame);
     if (!handle.canAddScripts()) return;
     try {
-      const context = { token: tab.token, filters: browser.frameFilters(), noMenu: noMenuOn() };
+      const context = { token: tab.token, filters: browser.frameFilters(), noMenu: noMenuOn(), selectionToken: tab.token, accent: selectionAccent() };
       const kind = tab.private === true ? "private" : "tab";
       const added = addLayers(handle, layersFor(kind, context), context);
       Promise.resolve(added).catch((error) => this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) }));

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { generateThemeVariables } from "@lightstart/light/theme/tokens";
-import { applySystemFonts, isSystemFonts, isSystemTheme, lightSystemThemeOf, systemFontsCss } from "../theme/follow.js";
+import { applySystemFonts, followSystemTheme, isSystemFonts, isSystemTheme, lightSystemThemeOf, systemFontsCss } from "../theme/follow.js";
 import { systemThemeOf, themeOf } from "../theme/theme.js";
 
 describe("following carlOS's system theme", () => {
@@ -139,5 +139,95 @@ describe("applying a system theme's typefaces", () => {
     assert.equal(fresh.styles.length, 0);
     assert.equal(fresh.vars.size, 0);
     assert.equal(systemFontsCss(fontsA).split("@font-face").length, 3);
+  });
+});
+
+
+describe("following a system theme on a page", () => {
+  it("re-applies after the app's build-time theme when its root mounts", () => {
+    const listeners = new Set();
+    const port = {
+      postMessage() {},
+      /** @param {string} type @param {(event: { data: unknown }) => void} fn */
+      addEventListener(type, fn) {
+        if (type === "message") listeners.add(fn);
+      },
+      /** @param {string} type @param {(event: { data: unknown }) => void} fn */
+      removeEventListener(type, fn) {
+        if (type === "message") listeners.delete(fn);
+      },
+    };
+    /** @param {unknown} frame */
+    const deliver = (frame) => {
+      for (const fn of [...listeners]) fn({ data: frame });
+    };
+    /** @type {{ target: unknown, options: Record<string, unknown> } | null} */
+    let observed = null;
+    /** @type {((records: Array<{ addedNodes: unknown[] }>) => void) | null} */
+    let callback = null;
+    let disconnected = false;
+    class FakeObserver {
+      /** @param {(records: Array<{ addedNodes: unknown[] }>) => void} cb */
+      constructor(cb) {
+        callback = cb;
+      }
+      /** @param {unknown} target @param {Record<string, unknown>} options */
+      observe(target, options) {
+        observed = { target, options };
+      }
+      disconnect() {
+        disconnected = true;
+      }
+    }
+    const root = {
+      dataset: /** @type {Record<string, string>} */ ({}),
+      classList: {
+        dark: false,
+        /** @param {string} name @param {boolean} on */
+        toggle(name, on) {
+          if (name === "dark") this.dark = on === true;
+        },
+      },
+      style: {
+        colorScheme: "",
+        setProperty() {},
+        removeProperty() {},
+        /** @returns {string} */
+        getPropertyValue() {
+          return "";
+        },
+      },
+    };
+    const doc = { readyState: "complete", documentElement: root, body: {}, head: null };
+    const savedDoc = Reflect.get(globalThis, "document");
+    const savedObserver = Reflect.get(globalThis, "MutationObserver");
+    Reflect.set(globalThis, "document", doc);
+    Reflect.set(globalThis, "MutationObserver", FakeObserver);
+    try {
+      const stop = followSystemTheme(/** @type {any} */ ({ port }));
+      assert.ok(observed, "watches the body for the app root");
+      assert.equal(observed.options.childList, true);
+      deliver({ kind: "mirror", signal: "system.theme", value: systemThemeOf(themeOf("palette")) });
+      assert.equal(root.dataset.scheme, "light");
+      assert.equal(root.dataset.colors, "palette");
+      assert.equal(root.classList.dark, false);
+      // The app's own start applies its build-time Night theme and scheme, then mounts its root.
+      root.dataset.scheme = "dark";
+      root.dataset.colors = "night";
+      root.classList.dark = true;
+      root.style.colorScheme = "dark";
+      callback?.([{ addedNodes: [{ nodeType: 1 }] }]);
+      assert.equal(root.dataset.scheme, "light");
+      assert.equal(root.dataset.colors, "palette");
+      assert.equal(root.classList.dark, false);
+      assert.equal(root.style.colorScheme, "light");
+      assert.equal(disconnected, true);
+      stop();
+    } finally {
+      if (savedDoc === undefined) Reflect.deleteProperty(globalThis, "document");
+      else Reflect.set(globalThis, "document", savedDoc);
+      if (savedObserver === undefined) Reflect.deleteProperty(globalThis, "MutationObserver");
+      else Reflect.set(globalThis, "MutationObserver", savedObserver);
+    }
   });
 });

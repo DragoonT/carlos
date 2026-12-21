@@ -80,8 +80,9 @@ from either side; Settings › Display › Navigation buttons can gather them in
 240 px wide instead. A finger landing on one gives a short vibration on carlOS. **Apps run edge to edge**: an app fills the
 screen to the bottom and the bar floats over its content, which scrolls on behind the buttons; a
 list ends with the bar's room (`--navbar-clear`, 62 px) so its last row can come up above them,
-and fixed bottom controls (a command bar, a player) sit just above the bar. The buttons read over
-a soft scrim: the theme's ink over a gradient of the app's ground. A site does not run to the
+and fixed bottom controls (a command bar, a player) sit just above the bar. The buttons read on a
+solid band of the app's ground, the bar's own height: the theme's ink on it, nothing fading above the
+bar over what the app draws there. A site does not run to the
 edge: its own bottom bar (tabs, a message field) would sit under the buttons, so it ends above the
 bar, whose buttons are white on a black band, as Android draws apps that are not edge to edge.
 While the keyboard is up, the bar sits under the keyboard and Back shows a triangle pointing down, in the accent: it closes the keyboard. Each
@@ -94,12 +95,15 @@ magnifier.
 
 The status bar belongs to the app in front, so the screen reads as the app from edge to edge. Its
 colour is **declared, never read from the screen**: a shell app's `--app-top` (its ground by
-default, the background its styles give its root), an installed site's colour (its `theme-color`),
-else the theme's bar colour. Over a shell app the text and icons are the theme's ink; over a site
-they turn dark (#14161c) on a light colour and white on a dark one, by the colour's luminance, so
-the time and the battery stay readable on any site. On Start, the lock screen, quick settings and
-the switcher it stays transparent, in the theme's ink. At the bottom there is nothing to colour:
-the app runs on under the navigation bar, whose scrim is its `--app-end` (its ground by default).
+default, the background its styles give its root), an installed Light app's canvas ground (the
+system's canvas when it follows the theme, its own when not, else its record's colour), an
+installed site's colour (its `theme-color`), else the theme's bar colour. Over a shell app the
+text and icons are the theme's ink; over a site they turn dark (#14161c) on a light colour and
+white on a dark one, by the colour's luminance, so the time and the battery stay readable on any
+site. On Start, the lock screen, quick settings and the switcher it stays transparent, in the
+theme's ink. At the bottom there is nothing to colour: the app runs on under the navigation bar,
+whose scrim is its `--app-end` (its ground by default). A Light app in its frame ends above the
+bar as a site does, but the band under the buttons is its own ground, not black.
 
 ## Scrolling (Compact)
 

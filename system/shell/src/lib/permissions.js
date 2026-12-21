@@ -79,6 +79,13 @@ export const PERMISSIONS = Object.freeze({
     kind: "asked",
     sign: false,
   }),
+  "computer:start": Object.freeze({
+    id: "computer:start",
+    name: "Start agent sessions",
+    sentence: "start agent sessions on your paired computers",
+    kind: "asked",
+    sign: false,
+  }),
 });
 
 /** The kinds of the shared fitness record; `day` is read only, written by the system. */

@@ -2,11 +2,11 @@ import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
 import { signal } from "@lightstart/light/signals";
-import { navigate } from "@lightstart/app/web";
 import sessions from "../controllers/sessions.js";
 import { categoryIcon, verbIcon } from "../lib/icons.js";
 import {
   agentLine,
+  agentName,
   contextPercent,
   diffLines,
   formatAge,
@@ -17,6 +17,8 @@ import {
   headerStateLabel,
   isEnded,
   isWaiting,
+  limitForAgent,
+  limitParts,
   parsePatch,
   parsePlanSteps,
   parseQuestions,
@@ -25,11 +27,13 @@ import {
   permissionChoices,
   pickLabels,
   projectOf,
+  questionsReady,
   recordOf,
   requestLabel,
   rowSummary,
   rowText,
   safeDecode,
+  sessionTitle,
   stringOf,
   subagentOf,
   toolInputText,
@@ -39,7 +43,7 @@ import {
   verbOf,
 } from "../lib/sessions.js";
 
-/** @import { Computer, OpenRequest, SessionSummary, TranscriptRow, Question, PatchHunk, Todo } from "../lib/sessions.js" */
+/** @import { Computer, LimitPart, OpenRequest, SessionSummary, TranscriptRow, Question, PatchHunk, Todo } from "../lib/sessions.js" */
 
 class LightcodeSession extends View.props({
   computer: T.string({ defaultValue: "" }),
@@ -67,6 +71,30 @@ class LightcodeSession extends View.props({
   updated() {
     this._sync();
     this._scroll();
+    this._growComposer();
+  }
+
+  _growComposer() {
+    const field = this.$(".lc-composer-input textarea");
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    const host = this.$(".lc-composer-input");
+    if (host instanceof HTMLElement && !field.hasAttribute("aria-label")) {
+      const label = host.getAttribute("aria-label") ?? host.getAttribute("placeholder") ?? "";
+      if (label.length > 0) field.setAttribute("aria-label", label);
+    }
+    const style = getComputedStyle(field);
+    const max = parseFloat(style.maxHeight);
+    const scroll = field.scrollTop;
+    field.style.height = "auto";
+    const border = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+    const needed = field.scrollHeight;
+    const height = Math.max(44, Math.min(needed + border, Number.isFinite(max) ? max : needed + border));
+    field.style.height = height + "px";
+    field.style.overflowY = needed + border > height ? "auto" : "hidden";
+    const maxScroll = Math.max(0, field.scrollHeight - field.clientHeight);
+    field.scrollTop = Math.max(0, Math.min(scroll, maxScroll));
+    if (document.activeElement === field && field.selectionStart === field.value.length && needed + border > height)
+      field.scrollTop = maxScroll;
   }
 
   disconnected() {
@@ -140,6 +168,7 @@ class LightcodeSession extends View.props({
   /** @param {OpenRequest} request @param {Question[]} questions */
   _sendQuestion(request, questions) {
     const draft = this._draftFor(request);
+    if (!questionsReady(questions, draft.labels, draft.texts)) return;
     const answers = questions.map((question, index) => ({
       question: question.question,
       labels: draft.labels[index] ?? [],
@@ -148,18 +177,40 @@ class LightcodeSession extends View.props({
     void sessions.answer(request, { answers });
   }
 
-  _back() {
-    sessions.leaveSession();
-    navigate("/");
-  }
-
   /** @param {SessionSummary} session */
   _stats(session) {
     const percent = contextPercent(session);
     return html`<span class="lc-num">${formatCost(session.costUsd)}</span>
-      ${session.contextSize > 0
+      ${session.contextUsed > 0 && session.contextSize > 0
         ? html`<span class="lc-ctx">Context <b class="lc-num">${percent}%</b><span class="lc-meter"><lc-progress-bar .value=${percent} max="100"></lc-progress-bar></span></span>`
         : nothing}`;
+  }
+
+  /** @param {LimitPart[]} parts */
+  _limitParts(parts) {
+    return parts.map(
+      (part, index) =>
+        html`${index > 0 ? html`<span class="lc-limitsep"> · </span>` : nothing}<span class=${"lc-limit" + (part.tone.length > 0 ? " " + part.tone : "")}>${part.text}</span>`,
+    );
+  }
+
+  /** @param {SessionSummary} session @param {Computer | null} computer @returns {LimitPart[]} */
+  _sessionLimits(session, computer) {
+    const limit = computer === null ? null : limitForAgent(computer.limits ?? [], session.agent);
+    return limit === null ? [] : limitParts(limit);
+  }
+
+  /** @param {SessionSummary} session */
+  _saveButton(session) {
+    const folder = session.folder.trim();
+    if (folder.length === 0) return nothing;
+    const saved = sessions.isFolderSaved(session.computer, folder);
+    return html`<lc-button
+      class="lc-savefolder"
+      flat
+      ?disabled=${saved}
+      @click=${() => sessions.saveFolder(session.computer, folder)}
+    >${saved ? "Folder saved" : "Save this folder"}</lc-button>`;
   }
 
   /** @param {SessionSummary} session @param {Computer | null} computer @param {boolean} offline */
@@ -168,23 +219,23 @@ class LightcodeSession extends View.props({
     const waiting = isWaiting(session, request);
     const stateLabel = headerStateLabel(session, request, offline);
     const where = computer === null ? session.computer : computer.name;
+    const limits = this._sessionLimits(session, computer);
     return html`<header class="lc-shead">
       <div class="lc-shtop">
-        <button type="button" class="lc-iconbtn" aria-label="Back" @click=${() => this._back()}>
-          <lc-icon name="chevron-left" size="20"></lc-icon>
-        </button>
         <div class="lc-shmain">
           <div class="lc-shrow">
             <span class="lc-folder"><lc-icon name="folder" size="13"></lc-icon><span>${projectOf(session)}</span></span>
             <span class="lc-state">${waiting && !offline ? html`<span class="lc-wdot"></span>` : nothing}${stateLabel}</span>
           </div>
-          <div class="lc-shtitle">${session.title || session.task || session.key}</div>
+          <div class="lc-shtitle">${sessionTitle(session)}</div>
         </div>
       </div>
       <div class="lc-shmeta">
         <span class="lc-ag">${agentLine(session)}${where.length > 0 ? " · " + where : ""}</span>
         <span class="lc-shstats">${this._stats(session)}</span>
       </div>
+      ${this._saveButton(session) !== nothing ? html`<div class="lc-shacts">${this._saveButton(session)}</div>` : nothing}
+      ${limits.length > 0 ? html`<div class="lc-shlimits">${this._limitParts(limits)}</div>` : nothing}
     </header>`;
   }
 
@@ -195,21 +246,24 @@ class LightcodeSession extends View.props({
     const stateLabel = headerStateLabel(session, request, offline);
     const where = computer === null ? session.computer : computer.name;
     const age = formatAge(session.updatedMs || session.endedMs || session.startedMs);
+    const limits = this._sessionLimits(session, computer);
     return html`<header class="lc-dhead">
       <div class="lc-dhmain">
         <div class="lc-dhtop">
           <span class="lc-folder"><lc-icon name="folder" size="13"></lc-icon><span>${projectOf(session)}</span></span>
-          <span class="lc-dhtitle">${session.title || session.task || session.key}</span>
+          <span class="lc-dhtitle">${sessionTitle(session)}</span>
         </div>
         <div class="lc-dhmeta">
           <span>${agentLine(session)}</span>
           ${where.length > 0 ? html`<span>on ${where}</span>` : nothing}
           <span>${age}</span>
         </div>
+        ${limits.length > 0 ? html`<div class="lc-dhlimits">${this._limitParts(limits)}</div>` : nothing}
       </div>
       <div class="lc-dhside">
         <span class="lc-state">${waiting && !offline ? html`<span class="lc-wdot"></span>` : nothing}${stateLabel}</span>
         <span class="lc-dhstats">${this._stats(session)}</span>
+        ${this._saveButton(session)}
       </div>
     </header>`;
   }
@@ -330,17 +384,17 @@ class LightcodeSession extends View.props({
     if (row.kind === "message") {
       const user = stringOf(row["role"]) === "user";
       const text = rowText(row);
-      const caption = user ? "You" : session.agent || "Agent";
+      const caption = user ? "You" : agentName(session.agent);
       const when = formatAgo(row.at);
       if (user)
         return html`<div class="lc-u">
           <div class="lc-ucap">${caption} · ${when}</div>
-          <div class="lc-ubody">${text}</div>
+          <div class="lc-ubody"><lc-markdown .content=${text} .remoteImages=${false}></lc-markdown></div>
         </div>`;
       const streaming = row["done"] === false;
       return html`<div class="lc-a">
         <div class="lc-acap">${caption} · ${when}</div>
-        <div class="lc-abody">${text}${streaming ? html`<span class="lc-caret"></span>` : nothing}</div>
+        <div class="lc-abody"><lc-markdown .content=${text} .remoteImages=${false}></lc-markdown>${streaming ? html`<span class="lc-caret"></span>` : nothing}</div>
       </div>`;
     }
     if (row.kind === "notice") return html`<div class="lc-note">${rowText(row)}</div>`;
@@ -355,7 +409,40 @@ class LightcodeSession extends View.props({
   _composer(session, computer, request, offline, ended, compact) {
     if (ended) {
       const at = formatClock(session.endedMs) || formatClock(session.updatedMs);
-      return html`<div class="lc-endedbar">This session ended at ${at}. The transcript is read-only.</div>`;
+      const starting = sessions.starting.value;
+      const text = sessions.composerText.value;
+      const error = sessions.startError.value;
+      const disabled = offline || starting;
+      const placeholder = "Write a message to continue this session…";
+      return html`<div class="lc-composerwrap lc-continuewrap">
+        <div class=${"lc-reason" + (error.length > 0 ? " error" : "")}>
+          ${error.length > 0 ? error : "This session ended at " + at + ". Write a message to continue it."}
+        </div>
+        <div class="lc-composer">
+          <lc-textarea
+            class="lc-composer-input"
+            rows="1"
+            resize="none"
+            placeholder=${placeholder}
+            aria-label=${placeholder}
+            .value=${text}
+            ?disabled=${offline || starting}
+            @input=${(event) => {
+              const detail = recordOf(/** @type {CustomEvent<{ value: string }>} */ (/** @type {unknown} */ (event)).detail);
+              sessions.setComposerText(detail !== null ? stringOf(detail["value"]) : "");
+              this._growComposer();
+            }}
+          ></lc-textarea>
+          <lc-button
+            primary
+            class="lc-send lc-continue"
+            size=${compact ? "lg" : "md"}
+            icon="send"
+            ?disabled=${disabled}
+            @click=${() => void sessions.continueSession()}
+          >${starting ? "Starting…" : "Continue this session"}</lc-button>
+        </div>
+      </div>`;
     }
     const error = sessions.sendError.value;
     const notice = sessions.sendNotice.value;
@@ -365,23 +452,28 @@ class LightcodeSession extends View.props({
       const seen = computer === null ? "" : formatClock(computer.lastSeenMs);
       reason = name + " is out of reach." + (seen.length > 0 ? " Last seen " + seen + "." : "");
     } else if (reason.length === 0 && request !== null)
-      reason = "Waiting for you: answer " + (session.agent || "the agent") + "’s " + requestLabel(request) + ".";
+      reason = "Waiting for you: answer " + agentName(session.agent) + "’s " + requestLabel(request) + ".";
     const sending = sessions.sending.value;
     const text = sessions.composerText.value;
     const disabled = offline || sending || text.trim().length === 0;
-    const placeholder = "Message " + (session.agent || "the agent") + "…";
+    const placeholder = "Message " + agentName(session.agent) + "…";
     return html`<div class="lc-composerwrap">
       ${reason.length > 0 ? html`<div class=${"lc-reason" + (error.length > 0 ? " error" : "")}>${reason}</div>` : nothing}
       <div class="lc-composer">
-        <lc-input
+        <lc-textarea
           class="lc-composer-input"
-          size=${compact ? "lg" : "md"}
+          rows="1"
+          resize="none"
           placeholder=${placeholder}
-          ariaLabel=${placeholder}
+          aria-label=${placeholder}
           .value=${text}
           ?disabled=${offline || sending}
-          @input=${(event) => sessions.setComposerText(/** @type {CustomEvent<{ value: string }>} */ (/** @type {unknown} */ (event)).detail.value)}
-        ></lc-input>
+          @input=${(event) => {
+            const detail = recordOf(/** @type {CustomEvent<{ value: string }>} */ (/** @type {unknown} */ (event)).detail);
+            sessions.setComposerText(detail !== null ? stringOf(detail["value"]) : "");
+            this._growComposer();
+          }}
+        ></lc-textarea>
         <lc-button
           primary
           class="lc-send"
@@ -443,24 +535,43 @@ class LightcodeSession extends View.props({
             const text = draft.texts[index] ?? "";
             return html`
               ${index > 0 ? html`<div class="lc-qtitle">${question.question}</div>` : nothing}
-              <lc-radio-group
-                class="lc-opts"
-                name=${"q-" + String(index)}
-                .value=${labels[0] ?? ""}
-                ?disabled=${disabled}
-                @change=${(event) => {
-                  const detail = recordOf(/** @type {CustomEvent<{ value: string }>} */ (/** @type {unknown} */ (event)).detail);
-                  const value = detail !== null ? stringOf(detail["value"]) : "";
-                  if (value.length > 0) this._pickLabel(request, index, question, value);
-                }}
-              >
-                ${question.options.map(
-                  (option) => html`<div class="lc-optrow">
-                    <lc-radio value=${option.optionLabel} label=${option.optionLabel} ?checked=${labels.includes(option.optionLabel)} ?disabled=${disabled}></lc-radio>
-                    ${option.optionDescription.length > 0 ? html`<span class="lc-optdesc">${option.optionDescription}</span>` : nothing}
-                  </div>`,
-                )}
-              </lc-radio-group>
+              ${question.multi
+                ? html`<div class="lc-opts lc-checkopts" role="group" aria-label=${question.question}>
+                    ${question.options.map(
+                      (option) => html`<div class="lc-optrow">
+                        <lc-checkbox
+                          value=${option.optionLabel}
+                          label=${option.optionLabel}
+                          .checked=${labels.includes(option.optionLabel)}
+                          ?disabled=${disabled}
+                          @change=${(event) => {
+                            const detail = recordOf(/** @type {CustomEvent<{ checked: boolean, value: string }>} */ (/** @type {unknown} */ (event)).detail);
+                            const value = detail !== null ? stringOf(detail["value"]) : "";
+                            if (value.length > 0) this._pickLabel(request, index, question, value);
+                          }}
+                        ></lc-checkbox>
+                        ${option.optionDescription.length > 0 ? html`<span class="lc-optdesc">${option.optionDescription}</span>` : nothing}
+                      </div>`,
+                    )}
+                  </div>`
+                : html`<lc-radio-group
+                    class="lc-opts"
+                    name=${"q-" + String(index)}
+                    .value=${labels[0] ?? ""}
+                    ?disabled=${disabled}
+                    @change=${(event) => {
+                      const detail = recordOf(/** @type {CustomEvent<{ value: string }>} */ (/** @type {unknown} */ (event)).detail);
+                      const value = detail !== null ? stringOf(detail["value"]) : "";
+                      if (value.length > 0) this._pickLabel(request, index, question, value);
+                    }}
+                  >
+                    ${question.options.map(
+                      (option) => html`<div class="lc-optrow">
+                        <lc-radio value=${option.optionLabel} label=${option.optionLabel} ?checked=${labels.includes(option.optionLabel)} ?disabled=${disabled}></lc-radio>
+                        ${option.optionDescription.length > 0 ? html`<span class="lc-optdesc">${option.optionDescription}</span>` : nothing}
+                      </div>`,
+                    )}
+                  </lc-radio-group>`}
               <p class="lc-optlabel">Or type an answer:</p>
               <lc-input
                 class="lc-waitinput"
@@ -484,12 +595,13 @@ class LightcodeSession extends View.props({
     const open = sessions.dismissedRequest.value !== request.id;
     const category = request.category;
     const icon = categoryIcon(category);
-    const where = [session.agent || "Agent", projectOf(session), computer === null ? session.computer : computer.name]
+    const where = [agentName(session.agent), projectOf(session), computer === null ? session.computer : computer.name]
       .filter((part) => part.length > 0)
       .join(" · ");
     const questions = parseQuestions(request.questions);
     const draft = this._draftFor(request);
     const busy = sessions.answering.value || offline;
+    let actionDisabled = busy;
     const whereName = computer === null ? session.computer : computer.name;
     let title = "";
     let caption = "";
@@ -499,7 +611,7 @@ class LightcodeSession extends View.props({
     if (category === "permission") {
       const command = this._permissionCommand(request);
       title = command.length > 0 ? "Allow running this command?" : "Allow " + (request.name || "this action") + "?";
-      caption = (session.agent || "Agent") + (command.length > 0 ? " wants to run this command on " : " wants to use a tool on ") + whereName + ".";
+      caption = agentName(session.agent) + (command.length > 0 ? " wants to run this command on " : " wants to use a tool on ") + whereName + ".";
       body = html`<p class="lc-scap">${caption}</p>
         ${command.length > 0 ? html`<pre class="lc-cmd">${command}</pre>` : nothing}`;
       actions = permissionChoices(request).map((choice, index) => ({
@@ -511,7 +623,7 @@ class LightcodeSession extends View.props({
       const steps = parsePlanSteps(request.detail);
       const list = steps.length > 0 ? steps : parsePlanSteps(request.summary);
       title = "Approve this plan?";
-      caption = (session.agent || "Agent") + " will make these changes before it continues on " + whereName + ".";
+      caption = agentName(session.agent) + " will make these changes before it continues on " + whereName + ".";
       body = html`<p class="lc-scap">${caption}</p>
         <div class="lc-planlist">
           ${list.map(
@@ -557,8 +669,9 @@ class LightcodeSession extends View.props({
       ];
     } else if (category === "access") {
       title = questions[0]?.question ?? (request.summary || "Allow write access?");
-      caption = (session.agent || "Agent") + " needs write access on " + whereName + " before it continues.";
+      caption = agentName(session.agent) + " needs write access on " + whereName + " before it continues.";
       body = html`<p class="lc-scap">${caption}</p>${this._questionBody(request, questions, busy)}`;
+      actionDisabled = busy || !questionsReady(questions, draft.labels, draft.texts);
       actions = [
         {
           label: "Send answer",
@@ -568,8 +681,9 @@ class LightcodeSession extends View.props({
       ];
     } else {
       title = questions[0]?.question ?? (request.summary || "Question");
-      caption = (session.agent || "Agent") + " is asking on " + whereName + " before it continues.";
+      caption = agentName(session.agent) + " is asking on " + whereName + " before it continues.";
       body = html`<p class="lc-scap">${caption}</p>${this._questionBody(request, questions, busy)}`;
+      actionDisabled = busy || !questionsReady(questions, draft.labels, draft.texts);
       actions = [
         {
           label: "Send answer",
@@ -593,7 +707,7 @@ class LightcodeSession extends View.props({
         <div class="lc-stitle">${title}</div>
         ${body}
         ${note}
-        ${this._actions(actions, compact, busy)}
+        ${this._actions(actions, compact, actionDisabled)}
       </div>
     </carlos-sheet>`;
   }
@@ -623,11 +737,10 @@ class LightcodeSession extends View.props({
     const computer = sessions.findComputer(computerId);
     const compact = sessions.compact.value;
     if (session === null) {
-      const back = html`<button type="button" class="lc-iconbtn" aria-label="Back" @click=${() => this._back()}><lc-icon name="chevron-left" size="20"></lc-icon></button>`;
       const waitingList = sessions.status.value === "loading" || sessions.transcriptLoading.value;
       return html`<div class="lc-session">
         ${compact
-          ? html`<header class="lc-shead"><div class="lc-shtop">${back}<div class="lc-shmain"><div class="lc-shtitle">${waitingList ? "Loading session…" : "Session unavailable"}</div></div></div></header>`
+          ? html`<header class="lc-shead"><div class="lc-shtop"><div class="lc-shmain"><div class="lc-shtitle">${waitingList ? "Loading session…" : "Session unavailable"}</div></div></div></header>`
           : html`<header class="lc-dhead"><div class="lc-dhmain"><div class="lc-dhtitle">${waitingList ? "Loading session…" : "Session unavailable"}</div></div></header>`}
         <div class="lc-trwrap"><div class="lc-tr">${waitingList ? html`<div class="lc-trnone">Loading transcript…</div>` : html`<div class="lc-trnone">This session is not on any paired computer now.</div>`}</div></div>
       </div>`;

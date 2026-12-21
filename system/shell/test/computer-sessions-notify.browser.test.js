@@ -164,7 +164,7 @@ describe("background sessions polling and shell notices", () => {
       async snapshot() {
         snapshotCalls += 1;
         if (fail) throw new Error("The AI host could not be reached: Failed to fetch");
-        return { computer: { name: "Studio" }, sessions: [summary({ state: "thinking" })], requests: [], generatedMs: now };
+        return { computer: { name: "Studio" }, sessions: [summary({ state: "thinking" })], requests: [], limits: [], generatedMs: now };
       },
       async rows() {
         rowCalls += 1;
@@ -177,6 +177,9 @@ describe("background sessions polling and shell notices", () => {
         return { ok: true, why: "" };
       },
       async close() {},
+      async start() {
+        return { started: true, pid: 1, why: "" };
+      },
     };
     computerSessions.deactivate();
     computerSessions.use({
@@ -252,7 +255,7 @@ describe("background sessions polling and shell notices", () => {
     /** @type {HostSessions} */
     const client = {
       async snapshot() {
-        return { computer: { name: "Studio" }, sessions: [{ ...session }], requests: [{ ...requests[0] }], generatedMs: now };
+        return { computer: { name: "Studio" }, sessions: [{ ...session }], requests: [{ ...requests[0] }], limits: [], generatedMs: now };
       },
       async rows() {
         return { revision: 1, seq: 1, rows: [], hasMore: false, lastRowId: "" };
@@ -264,6 +267,9 @@ describe("background sessions polling and shell notices", () => {
         return { ok: true, why: "" };
       },
       async close() {},
+      async start() {
+        return { started: true, pid: 1, why: "" };
+      },
     };
     const options = () => ({
       app: () => appRecord,
@@ -348,7 +354,7 @@ describe("background sessions polling and shell notices", () => {
     /** @type {HostSessions} */
     const client = {
       async snapshot() {
-        return { computer: { name: "Studio" }, sessions: [{ ...session }], requests: [], generatedMs: now };
+        return { computer: { name: "Studio" }, sessions: [{ ...session }], requests: [], limits: [], generatedMs: now };
       },
       async rows() {
         return { revision: 1, seq: 1, rows: [], hasMore: false, lastRowId: "" };
@@ -360,6 +366,9 @@ describe("background sessions polling and shell notices", () => {
         return { ok: true, why: "" };
       },
       async close() {},
+      async start() {
+        return { started: true, pid: 1, why: "" };
+      },
     };
     const options = () => ({
       app: () => appRecord,

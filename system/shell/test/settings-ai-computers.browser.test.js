@@ -31,7 +31,7 @@ describe("Settings › AI lists every paired computer", () => {
     await savePairingRecord({
       id: "c-studio",
       url: "http://192.168.1.10:8765",
-      hostKey: "aG9zdDE=",
+      hostKey: "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
       hostName: "Studio",
       phoneId: "phone-1",
       pairedAt: "2026-12-20T10:00:00.000Z",
@@ -39,7 +39,7 @@ describe("Settings › AI lists every paired computer", () => {
     await savePairingRecord({
       id: "c-mac",
       url: "http://192.168.1.11:8765",
-      hostKey: "aG9zdDI=",
+      hostKey: "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
       hostName: "Mac",
       phoneId: "phone-1",
       pairedAt: "2026-12-20T11:00:00.000Z",

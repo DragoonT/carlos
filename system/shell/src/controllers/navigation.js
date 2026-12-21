@@ -23,6 +23,7 @@ export const LAYER = Object.freeze({
   keyboard: 60,
   quick: 50,
   switcher: 40,
+  selection: 35,
   app: 30,
   start: 20,
 });

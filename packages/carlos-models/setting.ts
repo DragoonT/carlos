@@ -42,6 +42,8 @@ const setting = defineModel("setting", {
   booted: T.boolean({ defaultValue: false }),
   quiet: T.boolean({ defaultValue: false }),
   devMenu: T.boolean({ defaultValue: false }),
+  /** Developer options: the Developer page and its row in Settings stay available until turned off there. */
+  developerMode: T.boolean({ defaultValue: false }),
   stayAwake: T.boolean({ defaultValue: false }),
   /** Developer: an app's window sleeps as soon as it leaves the front, to prove it comes back as it was. */
   sleepAtOnce: T.boolean({ defaultValue: false }),

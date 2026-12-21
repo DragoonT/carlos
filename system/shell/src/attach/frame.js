@@ -46,10 +46,18 @@ export const noMenuOn = () => typeof document !== "undefined" && document.docume
  * On a phone, the script every controlled frame gets so a long press opens no desktop menu (the
  * shell's own page does the same, controllers/system.js); none on a larger screen, where the
  * menu is the right click's, nor while Settings › About's developer switch keeps the menu (and
- * its Inspect) on. A frame takes the switch when it next opens.
+ * its Inspect) on. A frame takes the switch when it next opens. A frame with a token gets the
+ * `selection` layer in its place (lib/layers/selection.js, lib/frame-kinds.js).
  * @returns {unknown[]}
  */
 export const noMenuScripts = () => descriptorsFor([noMenu], { noMenu: noMenuOn() });
+
+/**
+ * The accent a frame's selection handles take: the theme's, or the system blue before it is known.
+ * @returns {string}
+ */
+export const selectionAccent = () =>
+  (typeof document !== "undefined" ? getComputedStyle(document.documentElement).getPropertyValue("--color-primary").trim() : "") || "#4c8dff";
 
 /**
  * A controlled frame's host-channel sender: code run in its main document, answering nothing.
@@ -120,6 +128,7 @@ export const frameRoute = (frame, origin, route, last) => {
  *   filters?: import("../lib/filters.js").Filters,
  *   resumed?: boolean,
  *   preview?: boolean,
+ *   token?: string,
  * }} options
  * @returns {Promise<void>}
  */

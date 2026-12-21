@@ -1,0 +1,36 @@
+{
+  "kind": "light",
+  "id": "lightcode",
+  "name": "Lightcode",
+  "description": "Follow your lightcode agent sessions on your paired computers and see what each one is doing.",
+  "icon": {
+    "name": "terminal",
+    "url": "",
+    "file": "",
+    "text": "",
+    "ink": false
+  },
+  "color": "#00aba9",
+  "categories": [
+    "Make"
+  ],
+  "layouts": [
+    "phone",
+    "desktop"
+  ],
+  "entry": "bundle/",
+  "window": {
+    "width": 1100,
+    "height": 760,
+    "bare": false
+  },
+  "adapter": null,
+  "uses": [
+    "computer:sessions",
+    "computer:start"
+  ],
+  "api": 9,
+  "version": "0.1.8",
+  "tested": [],
+  "system": true
+}

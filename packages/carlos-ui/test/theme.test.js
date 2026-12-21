@@ -46,6 +46,7 @@ describe("the themes", () => {
     assert.equal(vars["--color-cobalt"], "#0abfbc", "Palette recolours the tiles");
     assert.equal(vars["--color-app-browser"], "#0abfbc", "an app's tile follows its palette colour");
     assert.equal(vars["--text-color"], THEMES.palette.roles.text);
+    assert.equal(vars["--spacing-3"], "12px", "the carlOS spacing scale reaches every app's theme");
   });
 
   it("give a lock screen or a home its few colours, the app palette and the lock's typeface", () => {

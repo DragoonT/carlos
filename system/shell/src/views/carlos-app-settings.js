@@ -37,7 +37,7 @@ class SettingsApp extends View {
   render() {
     const sound = settings.sound.value;
     const all = settingsPages.items.value;
-    const pages = visiblePages(sound, all, bluetooth.state.value?.present !== false, hotspot.state.value?.present !== false);
+    const pages = visiblePages(sound, all, bluetooth.state.value?.present !== false, hotspot.state.value?.present !== false, settings.developerMode.value);
     const chosen = all.find((entry) => entry.id === settings.page.value) ?? all[all.length - 1];
     const compact = system.size.value === "compact";
     const listing = compact && settings.listView.value;

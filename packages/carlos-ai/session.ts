@@ -60,8 +60,10 @@ export class PairedSession {
   async open(signal?: AbortSignal): Promise<OpenedSession> {
     if (this.active !== undefined) return this.active;
     let deliverFirst: ((message: Bytes) => void) | undefined;
-    const first = new Promise<Bytes>((resolve) => {
+    let failFirst: ((error: Error) => void) | undefined;
+    const first = new Promise<Bytes>((resolve, reject) => {
       deliverFirst = resolve;
+      failFirst = reject;
     });
     let deliverResponse: ((message: Bytes) => void) | undefined;
     let failResponse: ((error: Error) => void) | undefined;
@@ -78,6 +80,9 @@ export class PairedSession {
       },
     };
     const run = sessionInitiator(this.options.staticKey, this.remoteStatic, channel, this.options.phoneId);
+    void run.catch((error: unknown) => {
+      failFirst?.(error instanceof Error ? error : new Error(String(error)));
+    });
     const message1 = await first;
     let response: Response;
     let answer: Record<string, unknown> = {};

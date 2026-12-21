@@ -3,6 +3,9 @@
  * routes share: it parses a snapshot, rows, send or answer request, validates every field and
  * forwards it to lightcode's hub, then shapes the host's `{ ok, ... }` answer.
  */
+import { realpathSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { isAbsolute, relative, resolve } from "node:path";
 import { listOf, num, recordOf, str } from "@lightstart/lib/json.ts";
 import { HUB_DID_NOT_ANSWER, HUB_NOT_RUNNING, HubRefusal, type SessionHub } from "./lightcode-hub.ts";
 
@@ -39,6 +42,19 @@ export interface RowsRequest {
   limit?: number;
 }
 
+/** The agents a start request may name (empty for the folder's default). */
+export const START_AGENTS = Object.freeze(["claude", "codex", "opencode", "light-agent"]);
+
+/** A parsed start request: a new or resumed lightcode session, or the assistant. */
+export interface StartRequest {
+  op: "start";
+  folder: string;
+  prompt: string;
+  agent: string;
+  resume: string;
+  assistant: boolean;
+}
+
 /** A parsed send request: a user message to a session. */
 export interface SendRequest {
   op: "send";
@@ -64,14 +80,62 @@ export interface AnswerRequest {
   message: string;
 }
 
+/** One rate-limit window an agent last reported: its used percentage (or -1) and reset in epoch seconds (or 0). */
+export interface SessionLimitWindow {
+  usedPercent: number;
+  resetsAt: number;
+}
+
+/** An agent's rate-limit windows as the hub's sessions answer carries them. */
+export interface SessionLimit {
+  agent: string;
+  fiveHour: SessionLimitWindow;
+  sevenDay: SessionLimitWindow;
+  updatedMs: number;
+}
+
 /** A parsed sessions request. */
-export type SessionRequest = SnapshotRequest | RowsRequest | SendRequest | AnswerRequest;
+export type SessionRequest = SnapshotRequest | RowsRequest | SendRequest | AnswerRequest | StartRequest;
 
 /** A route's answer to a sessions request: its HTTP status and JSON body. */
 export interface SessionAnswer {
   status: number;
   body: unknown;
 }
+
+const finiteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+const parseLimitWindow = (value: unknown): SessionLimitWindow | null => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const usedPercent = record["usedPercent"];
+  const resetsAt = record["resetsAt"];
+  if (!finiteNumber(usedPercent) || !finiteNumber(resetsAt)) return null;
+  return { usedPercent, resetsAt };
+};
+
+const parseLimit = (value: unknown): SessionLimit | null => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const agent = record["agent"];
+  if (typeof agent !== "string" || agent.length === 0) return null;
+  const fiveHour = parseLimitWindow(record["fiveHour"]);
+  const sevenDay = parseLimitWindow(record["sevenDay"]);
+  const updatedMs = record["updatedMs"];
+  if (fiveHour === null || sevenDay === null || !finiteNumber(updatedMs)) return null;
+  return { agent, fiveHour, sevenDay, updatedMs };
+};
+
+/** Validate the hub's `limits` list, dropping malformed entries and unknown fields. */
+export const parseLimits = (value: unknown): SessionLimit[] => {
+  const limits: SessionLimit[] = [];
+  for (const entry of listOf(value)) {
+    const limit = parseLimit(entry);
+    if (limit !== null) limits.push(limit);
+  }
+  return limits;
+};
 
 const integerIn = (value: unknown, min: number, max: number): boolean =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
@@ -181,7 +245,67 @@ export const parseSessionRequest = (record: Record<string, unknown>): SessionReq
     }
     return { op: "answer", target, id, state, choice, answers, message };
   }
-  return "op must be snapshot, rows, send or answer";
+  if (op === "start") {
+    let assistant = false;
+    if (record["assistant"] !== undefined) {
+      if (typeof record["assistant"] !== "boolean") return "assistant must be a boolean";
+      assistant = record["assistant"];
+    }
+    let folder = "";
+    if (record["folder"] !== undefined) {
+      const value = record["folder"];
+      if (typeof value !== "string") return "folder must be a string";
+      folder = value;
+    }
+    if (assistant) {
+      if (folder.length > 0) return "folder must be left out when assistant is true";
+    } else {
+      if (folder.length === 0) return "folder must be an absolute path to a directory inside your home folder";
+      if (folder.length > MAX_SESSION_NAME) return "folder must be at most " + String(MAX_SESSION_NAME) + " characters";
+      if (!isAbsolute(folder)) return "folder must be an absolute path";
+      let real = "";
+      try {
+        real = realpathSync(folder);
+        if (!statSync(real).isDirectory()) return "folder must be an existing directory";
+      } catch {
+        return "folder must be an existing directory";
+      }
+      const home = (() => {
+        try {
+          return realpathSync(homedir());
+        } catch {
+          return resolve(homedir());
+        }
+      })();
+      const rel = relative(home, real);
+      if (rel.length > 0 && (rel.startsWith("..") || isAbsolute(rel))) return "folder must be inside your home folder";
+      folder = real;
+    }
+    let prompt = "";
+    if (record["prompt"] !== undefined) {
+      const value = record["prompt"];
+      if (typeof value !== "string") return "prompt must be a string";
+      if (value.length > MAX_SESSION_TEXT) return "prompt must be at most " + String(MAX_SESSION_TEXT) + " characters";
+      prompt = value;
+    }
+    let agent = "";
+    if (record["agent"] !== undefined) {
+      const value = record["agent"];
+      if (typeof value !== "string") return "agent must be a string";
+      if (value.length > 0 && !START_AGENTS.includes(value))
+        return "agent must be claude, codex, opencode, light-agent or empty";
+      agent = value;
+    }
+    let resume = "";
+    if (record["resume"] !== undefined) {
+      const value = record["resume"];
+      if (typeof value !== "string") return "resume must be a string";
+      if (value.length > MAX_SESSION_NAME) return "resume must be at most " + String(MAX_SESSION_NAME) + " characters";
+      resume = value;
+    }
+    return { op: "start", folder, prompt, agent, resume, assistant };
+  }
+  return "op must be snapshot, rows, send, answer or start";
 };
 
 /** Run a parsed request against the hub and shape the host's answer. */
@@ -216,6 +340,7 @@ export const answerSessionRequest = async (
         computer: { name: hostName },
         sessions: listOf(sessionsAnswer["sessions"]),
         requests: listOf(requestsAnswer["requests"]),
+        limits: parseLimits(sessionsAnswer["limits"]),
         generatedMs: Date.now(),
       },
     };
@@ -260,6 +385,36 @@ export const answerSessionRequest = async (
       body: {
         ok: true,
         answer: { ok: answer["ok"] === true, why: str(answer["why"]) },
+      },
+    };
+  }
+  if (request.op === "start") {
+    const result = await hub.dispatch({
+      folder: request.folder,
+      prompt: request.prompt,
+      agent: request.agent,
+      resume: request.resume,
+      harness: "",
+      task: "",
+      worker: "",
+      cols: 0,
+      rows: 0,
+      assistant: request.assistant,
+    });
+    if (result instanceof HubRefusal) return { status: result.status, body: { ok: false, message: result.message } };
+    if (typeof result === "string") {
+      const down = result === HUB_NOT_RUNNING || result === HUB_DID_NOT_ANSWER;
+      return { status: down ? 503 : 400, body: { ok: false, message: result } };
+    }
+    const answer = recordOf(result);
+    if (answer === null) return { status: 502, body: { ok: false, message: HUB_DID_NOT_ANSWER } };
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        started: answer["ok"] === true,
+        pid: num(answer["pid"], 0),
+        why: str(answer["why"]),
       },
     };
   }

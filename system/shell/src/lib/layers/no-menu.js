@@ -22,5 +22,6 @@ export const noMenu = {
   listens: ["contextmenu"],
   answers: "none",
   urlPatterns: () => ["http://*/*", "https://*/*"],
-  source: (context) => (context.noMenu === true ? NO_MENU_CODE : ""),
+  // A frame with a token takes the selection layer in its place (selection.js).
+  source: (context) => (context.noMenu === true && !(typeof context.selectionToken === "string" && context.selectionToken.length > 0) ? NO_MENU_CODE : ""),
 };

@@ -3,7 +3,7 @@
  * kind's content scripts before it navigates, then its origin as `src`. The app's window and the lock
  * screen's host both use this one path.
  */
-import { frameSender, noMenuOn } from "../attach/frame.js";
+import { frameSender, noMenuOn, selectionAccent } from "../attach/frame.js";
 import { addLayers } from "../attach/frame-layers.js";
 import { frameHandle } from "../attach/frame-handle.js";
 import host from "../controllers/host-api.js";
@@ -44,6 +44,7 @@ export const attachLightFrame = async (frame, record, origin, attached, log, opt
     origin,
     uses: Array.isArray(record.uses) ? record.uses : [],
     noMenu: noMenuOn(),
+    ...(options.fieldToken !== undefined ? { selectionToken: options.fieldToken, accent: selectionAccent() } : {}),
     ...(options.fieldToken !== undefined ? { fieldToken: options.fieldToken } : {}),
     ...(options.urlPatterns !== undefined ? { urlPatterns: options.urlPatterns } : {}),
     ...(options.filters !== undefined ? { filters: options.filters } : {}),

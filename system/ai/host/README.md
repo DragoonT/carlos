@@ -214,8 +214,11 @@ only, so the phone never reaches it directly; the host makes every hub call on t
 queries and actions to the hub on the same computer. The body is one object with `op`:
 
 - `snapshot` (optional integer `ended` 0 to 100 and `limit` 1 to 500) returns
-  `{ ok: true, computer: { name }, sessions, requests, generatedMs }`, merging the hub's live and
-  recently recorded sessions with its open requests.
+  `{ ok: true, computer: { name }, sessions, requests, limits, generatedMs }`, merging the hub's
+  live and recently recorded sessions with its open requests and each agent's last reported
+  rate-limit windows (`{ agent, fiveHour: { usedPercent, resetsAt }, sevenDay: { usedPercent, resetsAt }, updatedMs }`;
+  `usedPercent` is -1 when unknown and `resetsAt` is epoch seconds, 0 when unknown). Malformed
+  limit entries are dropped.
 - `rows` (`target`, optional `before` cursor and `limit` 1 to 200) returns
   `{ ok: true, revision, seq, rows, hasMore, lastRowId }`, the bounded normalized transcript rows
   for a live session's control endpoint or an ended session's record.
@@ -225,6 +228,13 @@ queries and actions to the hub on the same computer. The body is one object with
   to 50 `{ question, labels, text }` objects, `message`) forwards a `RequestAnswer` with `answers`
   as JSON text to the hub's `/api/answer` and returns `{ ok: true, answer: { ok, why } }`; the hub
   fills its own token and the host never accepts one from the phone.
+
+- `start` (`folder?`, `prompt?`, `agent?`, `resume?`, `assistant?`) starts a lightcode session or
+  the user's assistant on the computer by forwarding a `DispatchRequest` to the hub's `/api/dispatch`
+  and answers `{ ok: true, started, pid, why }`. Unless `assistant` is true, `folder` must be an
+  absolute path to an existing directory inside the computer's home folder (others are refused with
+  a clear message); `agent` is `claude`, `codex`, `opencode`, `light-agent` or empty; `resume` is a
+  session id of at most 300 characters; and `prompt` is at most 16000 characters like `send`'s text.
 
 Unknown ops and fields of the wrong type or out of bounds are refused with 400 and a message; the
 hub's own refusal keeps its status and message (an unknown target 404, for example), and a hub that
@@ -245,6 +255,7 @@ result, a tampered body, and the loopback check. The tasks and links tests run t
 fake hub: every operation, the fields sent and dropped, a sealed request, note changes, cover bytes
 and their refusals, bad requests and a hub that is down. The live test starts the real host and runs
 one short Claude turn that calls `set_brightness`, answering it as the phone would. The sessions
-tests run snapshot, rows, send and answer through `/v1/sessions` and sealed `/v2/sessions` against
-a fake hub: fields sent and dropped, malformed bodies, hub refusals, a hub down or starting on
-demand, an unpaired phone, and no hub token in an answer.
+tests run snapshot, rows, send, answer and start through `/v1/sessions` and sealed `/v2/sessions` against
+a fake hub: fields sent and dropped, the limits passed through with malformed entries dropped,
+malformed bodies, hub refusals, a hub down or starting on demand, an unpaired phone, and no hub
+token in an answer.

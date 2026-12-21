@@ -1335,6 +1335,41 @@ describe("store developer install", () => {
     });
   });
 
+  it("replaces a developer record with the system app of the same id and refuses installing over it", async () => {
+    await withStore(async (harness) => {
+      const routes = new Map<string, string>();
+      routes.set("/app.json", JSON.stringify(lightRecord({ id: "lightcode", name: "Lightcode", version: "0.1.1" })));
+      routes.set("/files.json", listing("0.1.1", [{ path: "index.html", body: "<h1>developer</h1>" }]));
+      routes.set("/index.html", "<h1>developer</h1>");
+      const server = await serveRoutes(routes);
+      try {
+        const first = await harness.store();
+        await first.installDeveloper(server.url);
+        const developer = first.list().find((app) => app.id === "lightcode");
+        assert.equal(developer?.source, "developer");
+
+        writeSystem(
+          harness.system,
+          lightRecord({ id: "lightcode", name: "Lightcode", version: "0.1.2", uses: ["computer:sessions"], system: true }),
+          "0.1.2",
+          "system",
+        );
+        const second = await harness.store({ systemDir: harness.system });
+        const rows = second.list().filter((app) => app.id === "lightcode");
+        assert.equal(rows.length, 1, "one row for the id");
+        assert.equal(rows[0]?.source, "shell", "the system row wins");
+        assert.equal(rows[0]?.system, true);
+        assert.equal(rows[0]?.version, "0.1.2");
+        assert.equal(rows[0]?.entry, "bundle/");
+        assert.deepEqual(rows[0]?.granted, ["computer:sessions"]);
+        await assert.rejects(second.installDeveloper(server.url), /Lightcode is part of the system/);
+        assert.equal(second.list().find((app) => app.id === "lightcode")?.version, "0.1.2");
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
   it("refuses a non-http address and a file that does not match its hash, keeping nothing", async () => {
     await withStore(async (harness) => {
       const store = await harness.store();
