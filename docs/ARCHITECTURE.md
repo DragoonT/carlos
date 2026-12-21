@@ -253,9 +253,11 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   in memory and are never written.
 - **The paired computer's routes.** Each pairing record keeps `endpoints: { home, internet,
   lastHomeMs, lastInternetMs }` (old records migrate to `home = url`, `internet = ""`).
-  `src/lib/host-routes.js` registers the learned internet origins with the backend's AI relay
-  (`aiEndpoints`), chooses home when its last success is recent or a one-second connect probe
-  answers and else internet, probes home again after a network change or when the app returns,
+  `src/lib/host-routes.js` learns each computer's internet address from the sealed
+  `POST /v2/endpoints` op on a successful home request (retrying on the next success until it is
+  known, then at most once an hour), persists it to the pairing and registers it with the
+  backend's AI relay (`aiEndpoints`), chooses home when its last success is recent or a
+  one-second connect probe answers and else internet, probes home again after a network change or when the app returns,
   and fails a request over to the other route only when it failed to connect, never after bytes
   may have reached the host (a Noise counter would replay). The backend relay
   (`system/backend/src/ai-relay.ts`) accepts private home addresses and those registered pairing

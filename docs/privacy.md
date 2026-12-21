@@ -231,7 +231,8 @@ phones.
 
 The phone learns the computer's internet address only inside the pairing's sealed channel (in
 the pairing completion, or through the sealed `POST /v2/endpoints` op on a successful home
-request at most once an hour per computer) and keeps it beside the home address in the pairing
+request, retrying on the next success until it is known and then at most once an hour per
+computer) and keeps it beside the home address in the pairing
 record in the page's IndexedDB (`carlos-ai`). It registers that origin with the phone's backend
 AI relay so the relay may carry sealed `/v2/` requests to it; a public address the shell did not
 register stays refused. When the phone is out of the home network it talks to the computer

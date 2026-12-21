@@ -37,6 +37,7 @@ import {
   saveComputerSessionRows,
   saveComputerSessions,
 } from "../lib/carlos-keys.js";
+import journal from "./journal.js";
 import { endpointsOf, noteAppReturned, noteNetworkChanged, registerEndpoints, routeFetchFor } from "../lib/host-routes.js";
 
 /** @import { HostRequest, HostRow, HostSessionLimit, HostSessionSummary, HostSessions } from "@carlos/ai" */
@@ -919,7 +920,7 @@ class ComputerSessions extends Controller {
     const baseFetch = /** @type {(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>} */ (isNative()
       ? relayFetch
       : (/** @type {RequestInfo | URL} */ input, /** @type {RequestInit | undefined} */ init) => fetch(input, init));
-    const fetchRoute = routeFetchFor(state.pairing, baseFetch, { readKey: () => this._readKey() });
+    const fetchRoute = routeFetchFor(state.pairing, baseFetch, { readKey: () => this._readKey(), log: (text) => journal.write("warn", text) });
     const client = this._makeClient({
       url: endpointsOf(state.pairing).home,
       phoneId: state.pairing.phoneId,

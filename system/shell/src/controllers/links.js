@@ -22,6 +22,7 @@ import { splitTags, tagCounts, filterLinks, linkGroups } from "../lib/links.js";
 import { computerStateLine } from "../lib/computer-tasks.js";
 import device from "./device.js";
 import { effect } from "@lightstart/light/signals";
+import journal from "./journal.js";
 import { endpointsOf, noteAppReturned, noteNetworkChanged, registerEndpoints, routeFetchFor } from "../lib/host-routes.js";
 import windows from "./windows.js";
 
@@ -344,7 +345,7 @@ class Links extends Controller {
     const baseFetch = /** @type {(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>} */ (isNative()
       ? relayFetch
       : (/** @type {RequestInfo | URL} */ input, /** @type {RequestInit | undefined} */ init) => fetch(input, init));
-    const fetchRoute = routeFetchFor(pairing, baseFetch, { readKey: () => this._readKey() });
+    const fetchRoute = routeFetchFor(pairing, baseFetch, { readKey: () => this._readKey(), log: (text) => journal.write("warn", text) });
     return this._makeClient({
       url: endpointsOf(pairing).home,
       phoneId: pairing.phoneId,

@@ -69,6 +69,7 @@ export default {
     yourComputer: "Your computer",
     routeHome: "Home: {url}",
     routeInternet: "Internet: {url}",
+    routeInternetUnknown: "Internet: not known yet",
     answeredHome: "Answered last: home",
     answeredInternet: "Answered last: internet",
     pairedCaption: "The computer that answers Carlos.",

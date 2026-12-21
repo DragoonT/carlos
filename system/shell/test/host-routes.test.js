@@ -110,3 +110,148 @@ test("a request on a recent home success stays home, and learned internet origin
   assert.equal(originOf("http://localhost:3000/x"), "http://localhost:3000");
   assert.equal(originOf("ftp://x"), "");
 });
+
+/** @param {() => boolean} done @returns {Promise<void>} */
+const settle = async (done) => {
+  for (let i = 0; i < 200; i += 1) {
+    if (done()) return;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  throw new Error("the route did not settle in time");
+};
+
+const internet = "http://k7q2xh9m.trycarlos.dev:8766";
+
+test("a pairing with no internet learns it on the first home success, whatever the hour", async () => {
+  resetRoutes();
+  const record = pairing({
+    endpoints: { home: "http://192.168.15.57:8765", internet: "", lastHomeMs: 0, lastInternetMs: 0 },
+  });
+  /** @type {Array<{ id: string, patch: Record<string, unknown> }>} */
+  const patches = [];
+  /** @type {import("../src/lib/carlos-keys.js").PairingRecord[]} */
+  const registered = [];
+  /** @type {string[]} */
+  const logs = [];
+  let learns = 0;
+  const fetchRoute = routeFetchFor(record, async (input) => {
+    assert.equal(String(input), "http://192.168.15.57:8765/v2/sessions");
+    return response();
+  }, {
+    now: () => 1000,
+    learn: async () => {
+      learns += 1;
+      return internet;
+    },
+    persist: async (id, patch) => {
+      patches.push({ id, patch });
+    },
+    register: async (saved) => {
+      registered.push(saved);
+    },
+    log: (text) => logs.push(text),
+  });
+  await fetchRoute("http://192.168.15.57:8765/v2/sessions", { method: "POST", body: "{}" });
+  await settle(() => patches.some((entry) => "internet" in entry.patch));
+  assert.equal(learns, 1);
+  assert.deepEqual(patches.find((entry) => "internet" in entry.patch), { id: "c-test", patch: { internet } });
+  assert.equal(registered.length, 1);
+  assert.equal(registered[0]?.endpoints?.internet, internet);
+  assert.deepEqual(logs, []);
+});
+
+test("a failed learn retries on the next home success and logs only once", async () => {
+  resetRoutes();
+  const record = pairing({
+    endpoints: { home: "http://192.168.15.57:8765", internet: "", lastHomeMs: 0, lastInternetMs: 0 },
+  });
+  /** @type {Array<{ id: string, patch: Record<string, unknown> }>} */
+  const patches = [];
+  /** @type {string[]} */
+  const logs = [];
+  let learns = 0;
+  let fail = true;
+  const fetchRoute = routeFetchFor(record, async () => response(), {
+    now: () => 1000,
+    learn: async () => {
+      learns += 1;
+      if (fail) throw new Error("the endpoints op failed");
+      return internet;
+    },
+    persist: async (id, patch) => {
+      patches.push({ id, patch });
+    },
+    register: async () => undefined,
+    log: (text) => logs.push(text),
+  });
+  await fetchRoute("http://192.168.15.57:8765/v2/sessions", { method: "POST", body: "{}" });
+  await settle(() => learns === 1 && logs.length === 1);
+  await fetchRoute("http://192.168.15.57:8765/v2/sessions", { method: "POST", body: "{}" });
+  await settle(() => learns === 2);
+  assert.equal(logs.length, 1, "the same failure is logged once, not on every retry");
+  fail = false;
+  await fetchRoute("http://192.168.15.57:8765/v2/sessions", { method: "POST", body: "{}" });
+  await settle(() => patches.some((entry) => "internet" in entry.patch));
+  assert.equal(learns, 3, "retry happened on the very next success, not after an hour");
+  assert.deepEqual(patches.find((entry) => "internet" in entry.patch), { id: "c-test", patch: { internet } });
+  assert.equal(logs.length, 1);
+});
+
+test("one learn serves every controller routing the same pairing, and they all use the learned address", async () => {
+  resetRoutes();
+  const record = pairing({
+    endpoints: { home: "http://192.168.15.57:8765", internet: "", lastHomeMs: 0, lastInternetMs: 0 },
+  });
+  let clock = 1000;
+  let learns = 0;
+  let release = () => {};
+  const gate = new Promise((resolve) => {
+    release = () => resolve(undefined);
+  });
+  /** @type {Array<{ id: string, patch: Record<string, unknown> }>} */
+  const patches = [];
+  /** @type {string[]} */
+  const sessionsCalls = [];
+  /** @type {string[]} */
+  const tasksCalls = [];
+  const options = {
+    now: () => clock,
+    learn: async () => {
+      learns += 1;
+      await gate;
+      return internet;
+    },
+    persist: async (/** @type {string} */ id, /** @type {Record<string, unknown>} */ patch) => {
+      patches.push({ id, patch });
+    },
+    register: async () => undefined,
+  };
+  const sessions = routeFetchFor(record, async (input) => {
+    sessionsCalls.push(String(input));
+    if (String(input).startsWith(internet)) return response();
+    if (String(input).includes("/v2/pair/status")) throw new Error("connect ECONNREFUSED");
+    return response();
+  }, options);
+  const tasks = routeFetchFor(record, async (input) => {
+    tasksCalls.push(String(input));
+    if (String(input).startsWith(internet)) return response();
+    if (String(input).includes("/v2/pair/status")) throw new Error("connect ECONNREFUSED");
+    return response();
+  }, options);
+  await Promise.all([
+    sessions("http://192.168.15.57:8765/v2/sessions", { method: "POST", body: "{}" }),
+    tasks("http://192.168.15.57:8765/v2/tasks", { method: "POST", body: "{}" }),
+  ]);
+  await settle(() => learns === 1);
+  assert.equal(learns, 1, "two controllers asking together share one endpoints query");
+  release();
+  await settle(() => patches.some((entry) => "internet" in entry.patch));
+  assert.equal(learns, 1);
+
+  clock += HOME_RECENT_MS + 1;
+  await tasks("http://192.168.15.57:8765/v2/tasks", { method: "POST", body: "{}" });
+  assert.ok(tasksCalls.includes(`${internet}/v2/tasks`), "the other controller routes through the learned internet address");
+  assert.equal(learns, 1, "the known internet address is not learned again within the hour");
+  await sessions("http://192.168.15.57:8765/v2/sessions", { method: "POST", body: "{}" });
+  assert.ok(sessionsCalls.includes(`${internet}/v2/sessions`));
+});

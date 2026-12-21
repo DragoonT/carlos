@@ -132,7 +132,7 @@ export const chooseRoute = async (endpoints, options) => {
   return ok ? "home" : "internet";
 };
 
-/** @typedef {{ endpoints: PairingEndpoints, lastProbeMs: number, probeOk: boolean | undefined, seenNetwork: number, seenApp: number, endpointsCheckedMs: number, nowMs: number }} RouteState */
+/** @typedef {{ endpoints: PairingEndpoints, lastProbeMs: number, probeOk: boolean | undefined, seenNetwork: number, seenApp: number, endpointsCheckedMs: number, nowMs: number, recordInternet: string, learnInFlight: Promise<void> | null, learnFailedLogged: boolean }} RouteState */
 
 /** @type {Map<string, RouteState>} */
 const states = new Map();
@@ -142,7 +142,7 @@ let networkEpoch = 0;
 const stateFor = (id) => {
   const found = states.get(id);
   if (found !== undefined) return found;
-  const made = { endpoints: { home: "", internet: "", lastHomeMs: 0, lastInternetMs: 0 }, lastProbeMs: 0, probeOk: undefined, seenNetwork: 0, seenApp: 0, endpointsCheckedMs: 0, nowMs: 0 };
+  const made = { endpoints: { home: "", internet: "", lastHomeMs: 0, lastInternetMs: 0 }, lastProbeMs: 0, probeOk: undefined, seenNetwork: 0, seenApp: 0, endpointsCheckedMs: 0, nowMs: 0, recordInternet: "", learnInFlight: null, learnFailedLogged: false };
   states.set(id, made);
   return made;
 };
@@ -186,8 +186,9 @@ export const registerEndpoints = async (pairings) => {
 
 /**
  * Make a fetch for one pairing: each call chooses the route, substitutes that origin, remembers
- * the route that answered, learns the internet address from the host at most once an hour on a
- * successful home request, and retries the other route only when the first failed to connect.
+ * the route that answered, learns the internet address from the host on a successful home request
+ * (retrying on the next success until it is known, then at most once an hour), and retries the
+ * other route only when the first failed to connect.
  * @param {PairingRecord} pairing
  * @param {(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>} baseFetch
  * @param {{
@@ -196,6 +197,7 @@ export const registerEndpoints = async (pairings) => {
  *   persist?: (id: string, patch: Partial<PairingEndpoints>) => Promise<unknown>,
  *   register?: (pairing: PairingRecord) => Promise<void>,
  *   learn?: (pairing: PairingRecord) => Promise<string>,
+ *   log?: (text: string) => void,
  * }} [options]
  * @returns {(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>}
  */
@@ -232,34 +234,61 @@ export const routeFetchFor = (pairing, baseFetch, options = {}) => {
   };
 
   /** @param {PairingRecord} record @param {RouteState} state @returns {Promise<void>} */
-  const learn = async (record, state) => {
-    if (options.readKey === undefined && options.learn === undefined) return;
+  const learn = (record, state) => {
+    if (state.learnInFlight !== null) return state.learnInFlight;
+    if (options.readKey === undefined && options.learn === undefined) return Promise.resolve();
+    const unknown = state.endpoints.internet.length === 0;
     const at = now();
-    if (state.endpointsCheckedMs > 0 && at - state.endpointsCheckedMs < ENDPOINTS_REFRESH_MS) return;
-    state.endpointsCheckedMs = at;
-    try {
-      let internet = "";
-      if (options.learn !== undefined) {
-        internet = await options.learn(record);
-      } else if (options.readKey !== undefined) {
-        const [{ pairedEndpoints }, key] = await Promise.all([import("@carlos/ai"), options.readKey()]);
-        const answer = await pairedEndpoints({
-          url: state.endpoints.home,
-          phoneId: record.phoneId,
-          staticKey: key,
-          hostKey: record.hostKey,
-          fetch: baseFetch,
-        });
-        internet = answer.internet;
+    if (!unknown && state.endpointsCheckedMs > 0 && at - state.endpointsCheckedMs < ENDPOINTS_REFRESH_MS) return Promise.resolve();
+    const run = (async () => {
+      try {
+        let internet = "";
+        if (options.learn !== undefined) {
+          internet = await options.learn(record);
+        } else if (options.readKey !== undefined) {
+          const [{ pairedEndpoints }, key] = await Promise.all([import("@carlos/ai"), options.readKey()]);
+          const answer = await pairedEndpoints({
+            url: state.endpoints.home,
+            phoneId: record.phoneId,
+            staticKey: key,
+            hostKey: record.hostKey,
+            fetch: baseFetch,
+          });
+          internet = answer.internet;
+        }
+        if (internet.length === 0 || originOf(internet).length === 0) {
+          throw new Error("the host answered no internet address");
+        }
+        state.endpointsCheckedMs = now();
+        state.learnFailedLogged = false;
+        if (internet === state.endpoints.internet) return;
+        const previous = state.endpoints.internet;
+        state.endpoints = { ...state.endpoints, internet };
+        try {
+          await persist(id, { internet });
+          await register({ ...record, endpoints: state.endpoints });
+        } catch (error) {
+          state.endpoints = { ...state.endpoints, internet: previous };
+          throw error;
+        }
+      } catch (error) {
+        // Retry on the next successful home request; log the failure once per computer.
+        state.endpointsCheckedMs = 0;
+        if (!state.learnFailedLogged) {
+          state.learnFailedLogged = true;
+          const name = record.hostName.length > 0 ? record.hostName : id;
+          try {
+            (options.log ?? (() => {}))(`Could not learn the internet address of ${name}: ${messageOf(error)}`);
+          } catch {
+            // A logger that throws must not break routing.
+          }
+        }
+      } finally {
+        state.learnInFlight = null;
       }
-      if (internet.length === 0 || originOf(internet).length === 0) return;
-      if (internet === state.endpoints.internet) return;
-      state.endpoints = { ...state.endpoints, internet };
-      await persist(id, { internet });
-      await register({ ...record, endpoints: state.endpoints });
-    } catch {
-      // A host that does not answer the endpoints op yet keeps its home route.
-    }
+    })();
+    state.learnInFlight = run;
+    return run;
   };
 
   /** @type {(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>} */
@@ -268,9 +297,14 @@ export const routeFetchFor = (pairing, baseFetch, options = {}) => {
     const state = stateFor(id);
     const fromRecord = endpointsOf(pairing);
     const current = state.endpoints;
+    let internet = current.internet;
+    if (fromRecord.internet.length > 0 && (state.recordInternet === "" || fromRecord.internet !== state.recordInternet)) {
+      internet = fromRecord.internet;
+    }
+    if (fromRecord.internet.length > 0) state.recordInternet = fromRecord.internet;
     state.endpoints = {
       home: fromRecord.home.length > 0 ? fromRecord.home : current.home,
-      internet: fromRecord.internet.length > 0 ? fromRecord.internet : current.internet,
+      internet,
       lastHomeMs: Math.max(fromRecord.lastHomeMs, current.lastHomeMs),
       lastInternetMs: Math.max(fromRecord.lastInternetMs, current.lastInternetMs),
     };
@@ -310,7 +344,7 @@ export const routeFetchFor = (pairing, baseFetch, options = {}) => {
     if (answered === "home") {
       state.endpoints = { ...state.endpoints, lastHomeMs: answeredAt };
       await persist(id, { lastHomeMs: answeredAt }).catch(() => undefined);
-      if (options.readKey !== undefined || options.learn !== undefined) void learn(pairing, state);
+      void learn(pairing, state);
     } else {
       state.endpoints = { ...state.endpoints, lastInternetMs: answeredAt };
       await persist(id, { lastInternetMs: answeredAt }).catch(() => undefined);

@@ -28,6 +28,7 @@ class SettingsAi extends View {
     const parts = [];
     if (routes.home.length > 0) parts.push(t("settings.ai.routeHome", { url: routes.home }));
     if (routes.internet.length > 0) parts.push(t("settings.ai.routeInternet", { url: routes.internet }));
+    else parts.push(t("settings.ai.routeInternetUnknown"));
     if (routes.last === "home") parts.push(t("settings.ai.answeredHome"));
     if (routes.last === "internet") parts.push(t("settings.ai.answeredInternet"));
     return parts.length > 0 ? parts.join(" · ") : t("settings.ai.pairedCaption");
