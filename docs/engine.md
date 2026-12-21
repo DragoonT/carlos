@@ -263,8 +263,10 @@ site's storage (`lib/site-sheet.js`).
 
 - **Backend**: no file outside `system/backend/engine/chromium/`, `test/` and `tools/` imports
   from `engine/chromium/` or sends a CDP method (a `"Domain.method"` string).
-- **Page**: `addContentScripts`, `executeScript`, `createWebRequestInterceptor`, `clearData` and
-  `controlledframe` appear only in `src/attach/frame*.js`.
+- **Page** (`system/shell/test/frame-boundary.test.js`): `addContentScripts`, `executeScript`,
+  `createWebRequestInterceptor`, `clearData`, `setZoom` and the frame's event names appear only in
+  `src/attach/frame*.js`, and `controlledframe` only there and in the templates of the four views
+  that draw one.
 - **Layers**: `Object.defineProperty(navigator|window, …)`, an assignment to `window.*`,
   `navigator.*` or a `prototype`, appear in a frame's code only under `src/lib/layers/`; and the
   registry's test lists every layer with its `replaces` and `wraps`, so a new overload is a line in
@@ -280,10 +282,11 @@ disjoint files.
    `app.ts`, `chromium.ts` and `cdp.ts`, behavior unchanged; the getters for tests and tools.
 3. **The services on the engine.** `access`, `notify`, `location`, `webmcp` and `process-memory`
    take a `Frame` or the engine; `iwa.ts` becomes `loopback.ts`. The backend's check.
-4. **The page's frames.** `attachFrame` for a kind, then the views one at a time: component,
-   preview, Light app, site, tab. `lib/frame-kinds.js`. The page's check.
-5. **The layers.** The registry, every layer moved into it, the duplicates folded, the
-   notification and access shims delivered as the scriptlets are. The layers' check.
+4. **The page's frames.** The frame's handle in `src/attach/frame*.js`, and every call on the
+   element moved onto it; the views still draw the element in their templates. The page's check.
+5. **The layers.** The registry, every layer moved into it, `lib/frame-kinds.js` in place of the
+   views' lists, `attachFrame` for a kind, the duplicates folded, the notification and access
+   shims delivered as the scriptlets are. The layers' check.
 6. **The architecture.** `docs/ARCHITECTURE.md` (the backend, the page, the frames) and
    `blueprints/model/backend.ts`, in the commits that change them.
 
