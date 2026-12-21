@@ -7,6 +7,7 @@
 import type { ClientHints, Frame, FrameTools, Frames } from "../engine.ts";
 import type { Position } from "../../src/location.ts";
 import type { Cdp } from "./cdp.ts";
+import { ChromiumTools } from "./webmcp.ts";
 
 /** The record an object-shaped reply carries, or an empty record for anything else. */
 const recordOf = (value: unknown): Record<string, unknown> => {
@@ -25,15 +26,18 @@ class ChromiumFrame implements Frame {
   readonly id: string;
   /** The ID of the browser context the target's storage lives in, or null for the default one. */
   readonly partition: string | null;
-  /** WebMCP, where the engine has it (moved here in a later step). */
-  readonly tools: FrameTools | null = null;
+  /** WebMCP, where the engine has it. */
+  readonly tools: FrameTools | null;
   private cdp: Cdp;
+  private toolsImpl: ChromiumTools | null;
   private bindings = new Map<string, (payload: string) => void>();
 
-  constructor(cdp: Cdp, id: string, partition: string | null) {
+  constructor(cdp: Cdp, id: string, partition: string | null, webmcp = true) {
     this.cdp = cdp;
     this.id = id;
     this.partition = partition;
+    this.toolsImpl = webmcp ? new ChromiumTools(cdp, id) : null;
+    this.tools = this.toolsImpl;
   }
 
   async tag(): Promise<string | null> {
@@ -103,6 +107,11 @@ class ChromiumFrame implements Frame {
     return Buffer.from(data, "base64");
   }
 
+  /** Stop listening to the connection for this frame. */
+  dispose(): void {
+    if (this.toolsImpl !== null) this.toolsImpl.dispose();
+  }
+
   /** Hand one `Runtime.bindingCalled` event to the listener for its binding, if any. */
   receiveBinding(params: Record<string, unknown>): void {
     const name = params["name"];
@@ -117,6 +126,8 @@ class ChromiumFrame implements Frame {
 export class ChromiumFrames implements Frames {
   readonly cdp: Cdp;
   readonly downloadsDir: string;
+  /** Whether each new frame gets its WebMCP tools. */
+  private webmcp: boolean;
   /** The last main-world page scriptlet's identifier in each frame, so an update replaces it. */
   readonly pageScriptIds = new Map<string, string>();
   private frames = new Map<string, ChromiumFrame>();
@@ -127,9 +138,10 @@ export class ChromiumFrames implements Frames {
   private goneListeners: ((frame: Frame) => void)[] = [];
   private shellSessionId: string | undefined;
 
-  constructor(cdp: Cdp, downloadsDir: string) {
+  constructor(cdp: Cdp, downloadsDir: string, webmcp = true) {
     this.cdp = cdp;
     this.downloadsDir = downloadsDir;
+    this.webmcp = webmcp;
     cdp.on("Target.attachedToTarget", (params, from) => {
       this.onAttachedTarget(params, from);
     });
@@ -150,7 +162,7 @@ export class ChromiumFrames implements Frames {
    * @param partition the browser context id, or null
    */
   addSession(id: string, partition: string | null = null): void {
-    this.frames.set(id, new ChromiumFrame(this.cdp, id, partition));
+    this.frames.set(id, new ChromiumFrame(this.cdp, id, partition, this.webmcp));
   }
 
   onAttached(listener: (frame: Frame) => Promise<void>): void {
@@ -221,6 +233,7 @@ export class ChromiumFrames implements Frames {
     if (typeof id !== "string") return;
     const frame = this.frames.get(id);
     this.frames.delete(id);
+    if (frame !== undefined) frame.dispose();
     this.pageScriptIds.delete(id);
     for (const [tag, session] of this.frameSessions) if (session === id) this.frameSessions.delete(tag);
     if (frame === undefined) return;
@@ -228,7 +241,7 @@ export class ChromiumFrames implements Frames {
   }
 
   private async attach(id: string, controlled: boolean, partition: string | null): Promise<void> {
-    const frame = controlled ? new ChromiumFrame(this.cdp, id, partition) : null;
+    const frame = controlled ? new ChromiumFrame(this.cdp, id, partition, this.webmcp) : null;
     if (frame !== null) this.frames.set(id, frame);
     try {
       if (frame !== null) await this.prelude(frame);

@@ -12,10 +12,9 @@ import type { ChildProcess } from "node:child_process";
 import { createAssetServer, type AssetServer } from "../light/packages/light/native/desktop/server.js";
 import type { Cdp } from "../engine/chromium/cdp.ts";
 import { ChromiumEngine } from "../engine/chromium/engine.ts";
-import type { ChromiumFrames } from "../engine/chromium/frames.ts";
-import type { DownloadPolicy, Frame, ShellPage, ShellStart } from "../engine/engine.ts";
-import { fallbackMetadata, mobileIdentity } from "../engine/chromium/hints.ts";
-import { createIwaServer, type IwaServer } from "./iwa.ts";
+import type { DownloadPolicy, Frame, MemoryEngine, ShellPage, ShellStart } from "../engine/engine.ts";
+import { fallbackMetadata, mobileIdentity } from "../engine/hints.ts";
+import { createLoopbackServer, type LoopbackServer } from "./loopback.ts";
 import type { Camera } from "./camera.ts";
 import type { Music } from "./music.ts";
 import { readBlocking } from "./settings.ts";
@@ -173,7 +172,7 @@ const PAGE_SCRIPTS_MAX = 128;
 const PAGE_SCRIPT_CODE_MAX = 256 * 1024;
 
 /**
- * One script for `Page.addScriptToEvaluateOnNewDocument`: a page scriptlet runs in the page's main
+ * One script the engine adds before each new document: a page scriptlet runs in the page's main
  * world before its own scripts only on the hosts whose filter rule named it. The code is placed
  * directly in the wrapper, never through eval, so a site's CSP does not stop it.
  * @param scripts
@@ -210,7 +209,7 @@ export interface ChromiumAppOptions {
   stateDir?: string;
   /** Install the shell as an Isolated Web App and trust its isolated-app origin. */
   iwa?: boolean;
-  /** The IWA server's port; 0 picks one (tests). The image fixes one: see createIwaServer. */
+  /** The IWA server's port; 0 picks one (tests). The image fixes one: see createLoopbackServer. */
   iwaPort?: number;
   /** Leave the window as the compositor places it: the phone's sway lays it out itself (platforms/phone/session.sh), and a fullscreen request makes Chromium show its "press to exit full screen" notice. */
   windowed?: boolean;
@@ -241,7 +240,7 @@ export class ChromiumApp {
   camera: Camera | undefined;
   music: Music | undefined;
   windowed: boolean;
-  iwaServer: IwaServer | null;
+  iwaServer: LoopbackServer | null;
   /** Whether sites get a phone's mobile Chrome identity. */
   mobile: boolean;
   routes: Map<string, Route>;
@@ -333,7 +332,7 @@ export class ChromiumApp {
     this.webmcp = new WebMcp({ emit: (event) => this.emit("webmcp", event) });
     this.location = new Location({
       log: (text) => process.stderr.write("carlos-shell: " + text + "\n"),
-      frames: { all: () => this.frames?.all() ?? [] },
+      frames: { all: () => (this.frames === null ? [] : Array.from(this.frames.all())) },
     });
     this.downloadReserved = new Set();
     this.blocklistPath = options.blocklist ?? "";
@@ -373,11 +372,11 @@ export class ChromiumApp {
   }
 
   /** The controlled frames of the current launch. */
-  get frames(): ChromiumFrames | null {
+  get frames(): ChromiumEngine["frames"] {
     return this.engine.frames;
   }
 
-  set frames(value: ChromiumFrames | null) {
+  set frames(value: ChromiumEngine["frames"]) {
     this.engine.frames = value;
   }
 
@@ -399,6 +398,11 @@ export class ChromiumApp {
   /** The shell page's origin. */
   get origin(): string {
     return this.engine.origin;
+  }
+
+  /** The engine's memory readings, or null while Chromium is not attached. */
+  get memoryEngine(): MemoryEngine | null {
+    return this.engine.memoryEngine;
   }
 
   /** @param name @param invoke */
@@ -463,7 +467,7 @@ export class ChromiumApp {
     this.running = true;
     this.notified = false;
     if (this.iwa) {
-      this.iwaServer = createIwaServer(
+      this.iwaServer = createLoopbackServer(
         this.webDir,
         this.lightDir,
         this.iwaPort,
@@ -507,16 +511,11 @@ export class ChromiumApp {
       webmcp: this.webmcpEnabled,
       frameAttached: (frame) => this.configureFrame(frame),
       frameRunning: async (frame) => {
-        if (this.webmcpEnabled) await this.webmcp.attach(frame.id);
+        if (this.webmcpEnabled) await this.webmcp.attach(frame);
         await frame.evaluate("console.debug(" + JSON.stringify(FRAME_READY) + ")");
       },
-      frameGone: (frame) => this.webmcp.detach(frame.id),
+      frameGone: (frame) => this.webmcp.detach(frame),
       downloads: this.downloadsPolicy(),
-      browserReady: () => {
-        if (!this.webmcpEnabled) return;
-        const cdp = this.cdp;
-        if (cdp !== null) this.webmcp.bind(cdp);
-      },
     };
     if (this.iwa) shell.installUrl = link;
     else shell.url = link;

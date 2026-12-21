@@ -9,13 +9,14 @@ import { mkdirSync, readFileSync, renameSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { ChildProcess } from "node:child_process";
 import { initScript } from "../../light/packages/light/native/desktop/init.js";
-import type { DownloadPolicy, EngineCalls, GpuInfo, Permission, ShellPage, ShellStart } from "../engine.ts";
+import type { DownloadPolicy, EngineCalls, GpuInfo, MemoryDump, MemoryEngine, Permission, ShellPage, ShellStart } from "../engine.ts";
 import { portShim } from "../../src/port.ts";
 import type { Cdp } from "./cdp.ts";
 import { ChromiumFrames } from "./frames.ts";
 import { mergeFeatures } from "./features.ts";
 import { KEY_CODES, keyInfo } from "./keys.ts";
 import { launchChromium } from "./launch.ts";
+import { memoryDump as readMemoryDump, processIds } from "./memory.ts";
 import { forgetOrigin, installedOrigins, useSystemFrame } from "./profile.ts";
 import { canonicalShellOrigin, chooseShellOrigin, readShellOrigin, writeShellOrigin } from "./shell-origin.ts";
 
@@ -390,6 +391,24 @@ export class ChromiumEngine implements EngineCalls, ShellPage {
     };
   }
 
+  /** The engine's memory readings, or null while the browser is not attached. */
+  get memoryEngine(): MemoryEngine | null {
+    return this.cdp === null ? null : this;
+  }
+
+  /** The browser's current process ids, or null when it cannot say. */
+  async processIds(timeoutMs = 2000): Promise<number[] | null> {
+    const cdp = this.cdp;
+    return cdp === null ? null : processIds(cdp, timeoutMs);
+  }
+
+  /** A short memory-infra trace of the browser and its current process ids, in plain data. */
+  async memoryDump(traceMs = 1500, pidsTimeoutMs = 2000): Promise<MemoryDump> {
+    const cdp = this.cdp;
+    if (cdp === null) return { trace: [], pids: null };
+    return readMemoryDump(cdp, traceMs, pidsTimeoutMs);
+  }
+
   /** The browser's product and user agent. */
   async version(): Promise<{ product: string; userAgent: string }> {
     const cdp = this.cdp;
@@ -526,7 +545,7 @@ export class ChromiumEngine implements EngineCalls, ShellPage {
     this.deniedContexts.clear();
     this.downloadNames.clear();
     this.activeDownloads.clear();
-    const frames = new ChromiumFrames(cdp, shell.downloadsDir);
+    const frames = new ChromiumFrames(cdp, shell.downloadsDir, shell.webmcp !== false);
     if (shell.frameAttached !== undefined) frames.onAttached(shell.frameAttached);
     if (shell.frameRunning !== undefined) frames.onRunning(shell.frameRunning);
     if (shell.frameGone !== undefined) frames.onGone(shell.frameGone);

@@ -62,13 +62,13 @@ one-off scripts run through `executeScript` ([the list](#the-layers)).
 
 **What does not touch Chromium.** The services in `system/backend/src/` but the nine named above,
 the contract and its parity test, the demo backend, the Light apps and the catalogue, the loopback
-server's routes (`iwa.ts` but its manifest), and the native helpers but `chromium-launch`.
+server's routes (`iwa.ts`, now `loopback.ts`), and the native helpers but `chromium-launch`.
 
 ## The split
 
 | Piece | Where | What it owns | Chromium's implementation |
 |---|---|---|---|
-| Engine | `system/backend/engine/engine.ts` | The browser's process, the shell's window and its trusted channel, the frames as they attach, permissions, site data, input, printing, downloads, the version, the GPU and memory readings | `engine/chromium/`: `launch.ts` (`chromium.ts`, the flags), `profile.ts` (`Preferences`), `iwa.ts` (the manifest, the install, the origin and its retries), `cdp.ts`, `frames.ts` (auto-attach, the paused start), `hints.ts`, `memory.ts` (`Tracing`), `webmcp.ts` (the wire) |
+| Engine | `system/backend/engine/engine.ts` | The browser's process, the shell's window and its trusted channel, the frames as they attach, permissions, site data, input, printing, downloads, the version, the GPU and memory readings | `engine/chromium/`: `launch.ts` (`chromium.ts`, the flags), `profile.ts` (`Preferences`), `shell-origin.ts` and `engine.ts` (the install, the origin and its retries, the shell's channel), `cdp.ts`, `frames.ts` (auto-attach, the paused start), `memory.ts` (`Tracing`), `webmcp.ts` (the wire); `engine/hints.ts` is carlOS's Chrome identity, which any engine would present |
 | Frames | `system/shell/src/attach/frame.js` and its `frame-*.js` | Creating a frame of a kind, its layers and its interceptor, navigation, history, zoom, running a script in it, its events | `<controlledframe>`, and the `<iframe>` of a tab |
 | Layers | `system/shell/src/lib/layers/` | Every script carlOS puts into a frame's page, what it overloads, which kinds get it, how it answers | Delivered by the frames (the isolated world) and by the engine (the main world) |
 
@@ -268,8 +268,9 @@ site's storage (`lib/site-sheet.js`).
 - The frame's tag is written by `attach/identity.js:50` and `attach/frame.js:58`.
 - `clearPartition` makes a `<controlledframe>` from the backend to call `clearData`: it becomes the
   engine's, with Chromium's implementation keeping that trick.
-- `iwa.ts` is the loopback server; it becomes `loopback.ts`, and the IWA's manifest and install go
-  to `engine/chromium/iwa.ts`.
+- `iwa.ts` is the loopback server; it becomes `loopback.ts`. The install is the engine's; the
+  manifest stays one of the server's routes (`/.well-known/manifest.webmanifest`, where
+  Chromium's developer-mode installer looks), as plain a file as the page's others.
 
 ## The checks that keep it
 

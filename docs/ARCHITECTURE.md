@@ -113,6 +113,12 @@ over the DevTools protocol, serves the page, and answers the page on one rpc cha
 device's readings and actions, the contract's methods and its events all travel on it. Web content
 never reaches it: only the page's own context at the page's origin may post on it.
 
+- **The engine** ([docs/engine.md](engine.md)): what the backend asks of the browser is the
+  interface of `system/backend/engine/engine.ts` (the launch and the shell's trusted channel, the
+  frames as they attach, permissions, site data, input, downloads, WebMCP's tools, the GPU and
+  memory readings), in carlOS's terms. Chromium's implementation is `engine/chromium/`, the only
+  place the DevTools protocol is spoken; `src/app.ts` (`ChromiumApp`) keeps the policy, and
+  `test/engine-boundary.test.ts` fails on a CDP method or a Chromium import anywhere else.
 - **Services on one host.** Each module in `system/backend/src/` exports a service (`defineService`): the
   methods the page may call, each with the kinds of its arguments, and the events it may push.
   `system/backend/services.ts` lists them, and `ServiceHost` (`system/backend/host/host.ts`) registers them on the
@@ -139,7 +145,7 @@ never reaches it: only the page's own context at the page's origin may post on i
   Settings › Network shows why data is down and the access point in use, and takes one from the
   carrier's list or typed (the password goes to nmcli on stdin). The connection retries twice, as
   each failure lengthens the modem's back-off.
-- **The loopback server** (`system/backend/src/iwa.ts`, port 8471) serves the page for the IWA install on
+- **The loopback server** (`system/backend/src/loopback.ts`, port 8471) serves the page for the IWA install on
   Host `127.0.0.1`, the camera's and music's streams behind a per-run key, and each installed Light
   app's current bundle on Host `<id>.apps.localhost` (a route without an extension is
   `index.html`; every path is held inside the bundle's folder). Every app origin also gets the

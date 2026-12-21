@@ -72,7 +72,7 @@ export default part({
       kind: "component",
       name: "Installed Light app frames",
       tech: "<id>.apps.localhost:8471 · persist:app-<id>",
-      source: ["system/backend/src/iwa.ts", "system/shell/src/lib/frame.js"],
+      source: ["system/backend/src/loopback.ts", "system/shell/src/lib/frame.js"],
       summary: "A Light app bundle served on its own origin and opened in a window and partition of its own, with its adapter injected.",
       zone: "zone-web",
     },

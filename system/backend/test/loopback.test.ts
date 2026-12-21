@@ -4,7 +4,7 @@ import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
-import { createIwaServer, type IwaServer, type LightApps } from "../src/iwa.ts";
+import { createLoopbackServer, type LoopbackServer, type LightApps } from "../src/loopback.ts";
 
 interface Answer {
   status: number;
@@ -23,9 +23,9 @@ const answer = (port: number, host: string, path: string, method = "GET", extra:
     req.end();
   });
 
-const start = (web: string, light: string, apps: LightApps): Promise<IwaServer> =>
+const start = (web: string, light: string, apps: LightApps): Promise<LoopbackServer> =>
   new Promise((resolve) => {
-    createIwaServer(web, light, 0, resolve, undefined, undefined, apps);
+    createLoopbackServer(web, light, 0, resolve, undefined, undefined, apps);
   });
 
 describe("the loopback server's Light app origins", () => {
@@ -34,7 +34,7 @@ describe("the loopback server's Light app origins", () => {
   let light: string;
   let state: string;
   let system: string;
-  let server: IwaServer;
+  let server: LoopbackServer;
 
   before(async () => {
     root = mkdtempSync(join(tmpdir(), "carlos-iwa-"));

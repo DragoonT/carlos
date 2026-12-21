@@ -145,7 +145,8 @@ export interface Timers {
 
 /** The controlled frames the source feeds. */
 export interface LocationFrames {
-  all: () => Iterable<Frame>;
+  /** The frames to give a position, as a plain list. */
+  all: () => Frame[];
 }
 
 export interface LocationOptions {
@@ -177,7 +178,7 @@ const defaultTimers: Timers = {
  * The GPS while frames use it. `start` and `stop` are counted (each true adds one, each false
  * removes one, never below zero): the GPS is enabled once on the first start, read every `pollMs`,
  * and disabled `offMs` after the last stop. While a position is known and the GPS is in use,
- * every controlled frame's session gets `Emulation.setGeolocationOverride`; on the last stop the
+ * every controlled frame's session gets the engine's geolocation override; on the last stop the
  * overrides are cleared at once (a frame then gets "position unavailable", which is honest).
  */
 export class Location {

@@ -2,7 +2,7 @@
  * @file The engine boundary: the browser's process and its control, as the backend's app and
  * services use it. Chromium is the first implementation (engine/chromium/); nothing here names it.
  */
-import type { DownloadEvent, GpuInfo } from "../contract.ts";
+import type { DownloadEvent, GpuInfo, WebMcpResult } from "../contract.ts";
 import type { Position } from "../src/location.ts";
 
 export type { DownloadEvent, GpuInfo, Position };
@@ -50,8 +50,82 @@ export type SiteMemory = Record<string, unknown>;
 /** The page's client hints, as the engine reports them for a frame's identity. */
 export type ClientHints = Record<string, unknown>;
 
+/** What the engine reads from the browser for a site-memory map: a short trace and the process ids. */
+export interface MemoryDump {
+  /** The trace's `dataCollected` events. */
+  trace: Record<string, unknown>[];
+  /** The browser's current process ids, or null when it cannot say. */
+  pids: number[] | null;
+}
+
+/** The engine calls the process memory reads: the browser's processes and a short memory trace. */
+export interface MemoryEngine {
+  /** The browser's current process ids, or null when it cannot say. */
+  processIds(timeoutMs?: number): Promise<number[] | null>;
+  /** A short memory-infra trace of the browser and its current process ids, in plain data. */
+  memoryDump(traceMs?: number, pidsTimeoutMs?: number): Promise<MemoryDump>;
+}
+
+/** One tool a frame's page registered, as the engine reports it. */
+export interface FrameTool {
+  frameId: string;
+  name: string;
+  title?: string;
+  description?: string;
+  inputSchema?: unknown;
+  outputSchema?: unknown;
+  annotations?: {
+    readOnly?: boolean;
+    consequential?: boolean;
+    untrustedContent?: boolean;
+  };
+}
+
+/** A tool's frame and name, for a tool the page unregistered. */
+export interface FrameToolId {
+  frameId: string;
+  name: string;
+}
+
+/** One frame of a page's frame tree: its id and URL. */
+export interface FrameUrl {
+  id: string;
+  url: string;
+}
+
+/** A controlled frame's frame tree: its main frame's id and each frame's URL. */
+export interface FrameTree {
+  main: string | null;
+  urls: FrameUrl[];
+}
+
+/** One navigation of a frame inside a controlled frame's page. */
+export interface FrameNavigation {
+  frameId: string;
+  url: string;
+  /** True for the page's main frame, whose navigation replaces the whole session. */
+  main: boolean;
+}
+
 /** What the engine offers a frame's page for WebMCP, where it has it. */
-export type FrameTools = Record<string, unknown>;
+export interface FrameTools {
+  /** Turn tool gathering on for the frame and answer its frame tree. */
+  enable(): Promise<FrameTree>;
+  /** Read the frame's current frame tree. */
+  tree(): Promise<FrameTree>;
+  /** Run one tool with its parsed input; answers the invocation id to match its response. */
+  invoke(frameId: string, name: string, input: unknown): Promise<string>;
+  /** Cancel an invocation still running. */
+  cancel(invocationId: string): Promise<void>;
+  /** Hear the tools a page registered. */
+  onToolsAdded(listener: (tools: FrameTool[]) => void): void;
+  /** Hear the tools a page unregistered. */
+  onToolsRemoved(listener: (tools: FrameToolId[]) => void): void;
+  /** Hear a tool's answer to an invocation. */
+  onToolResponded(listener: (invocationId: string, result: WebMcpResult) => void): void;
+  /** Hear a frame of the page navigate. */
+  onFrameNavigated(listener: (frame: FrameNavigation) => void): void;
+}
 
 /** What the engine uses to name, reserve and report a download, as carlOS decides it. */
 export interface DownloadPolicy {
@@ -91,6 +165,10 @@ export interface EngineCalls {
   version(): Promise<{ product: string; userAgent: string }>;
   /** What the browser reports about the GPU. */
   gpu(): Promise<GpuInfo>;
+  /** The browser's current process ids, or null when it cannot say. */
+  processIds(timeoutMs?: number): Promise<number[] | null>;
+  /** A short memory-infra trace of the browser and its current process ids, in plain data. */
+  memoryDump(traceMs?: number, pidsTimeoutMs?: number): Promise<MemoryDump>;
 }
 
 /** The browser and its control: the shell's window, frames, permissions, input and readings. */
