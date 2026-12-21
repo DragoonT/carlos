@@ -45,6 +45,17 @@ rule, the models and the loop.
   and `removeNote`; `remove` takes the link `id`. Rows and notes are parsed defensively, malformed
   rows are dropped, and an `{ ok: false }` answer throws the host's message. `cover(id)` answers
   `{ type, data }` with the cover's bytes, or null when the link has none.
+- `host-sessions.ts`: `hostSessions(options)` answers a `HostSessions` over one `PairedSession`:
+  `snapshot(options?)` returns `{ computer: { name }, sessions, requests, generatedMs }`,
+  `rows(target, options?)` returns `{ revision, seq, rows, hasMore, lastRowId }`,
+  `send(target, text)` returns `{ delivered, queued, why }` and `answer(target, request)` (with
+  `id`, optional `state`, `choice`, `answers`, `message`) returns `{ ok, why }`; `close()` closes
+  the session. It speaks the host's sealed `/v2/sessions` operations. Summaries
+  carry the live/recorded session fields (key, live, folder/project names, agent, harness, state,
+  title, model, cost, context, activity, times, ended), requests carry the open request's fields,
+  and normalized rows keep message, tool (input, result, patch hunks, todos, subagent/children),
+  plan, notice and request data as strings and numbers. Rows without an id or kind are dropped,
+  numeric fields default to 0, and an `{ ok: false }` answer throws the host's message.
 - `loop.ts`: `runTurn({ text, model, tools, env, locked, confirm })` streams `heard`, `step`,
   `confirm`, `text`, `done` (with the turn's last `undo`) and `error`.
 

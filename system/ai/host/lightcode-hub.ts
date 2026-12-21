@@ -34,6 +34,15 @@ export interface LinkHub {
   linkCover(id: string): Promise<unknown>;
 }
 
+/** What the hub calls need for sessions: summaries, transcript rows, user messages and answers. */
+export interface SessionHub {
+  sessions(ended?: number, limit?: number): Promise<unknown>;
+  sessionRows(target: string, before?: string, limit?: number): Promise<unknown>;
+  sendUser(target: string, text: string): Promise<unknown>;
+  answerSession(answer: Record<string, unknown>): Promise<unknown>;
+  requests(): Promise<unknown>;
+}
+
 /** A refusal from the hub that the host answers with the same HTTP status and message. */
 export class HubRefusal {
   readonly status: number;
@@ -45,8 +54,8 @@ export class HubRefusal {
   }
 }
 
-/** The task and link operations the host forwards to the hub. */
-export interface Hub extends TaskHub, LinkHub {}
+/** The task, link and session operations the host forwards to the hub. */
+export interface Hub extends TaskHub, LinkHub, SessionHub {}
 
 /** Starts the hub: the executable and its arguments, detached from the host. */
 export type SpawnHub = (command: string, args: string[]) => void;
@@ -105,11 +114,12 @@ const stateOf = (text: string): HubState | null => {
 };
 
 /** lightcode's hub on the loopback, started on demand, with its task calls. */
-export class LightcodeHub implements TaskHub, LinkHub {
+export class LightcodeHub implements TaskHub, LinkHub, SessionHub {
   private readonly root: string;
   private readonly fetchImpl: typeof fetch;
   private readonly spawnHub: SpawnHub;
   private readonly waitMs: number;
+  private ensuring: Promise<HubState | string> | null = null;
 
   constructor(options: LightcodeHubOptions = {}) {
     const fromEnvironment = process.env["LIGHTCODE_HOME"];
@@ -154,7 +164,17 @@ export class LightcodeHub implements TaskHub, LinkHub {
     return true;
   }
 
-  private async ensure(): Promise<HubState | string> {
+  private ensure(): Promise<HubState | string> {
+    if (this.ensuring !== null) return this.ensuring;
+    const work = this.ensureOnce();
+    this.ensuring = work;
+    void work.finally(() => {
+      if (this.ensuring === work) this.ensuring = null;
+    });
+    return work;
+  }
+
+  private async ensureOnce(): Promise<HubState | string> {
     const current = this.readState();
     if (current !== null && (await this.alive(current))) return current;
     if (!this.start()) return HUB_NOT_RUNNING;
@@ -236,6 +256,34 @@ export class LightcodeHub implements TaskHub, LinkHub {
 
   removeLink(id: string): Promise<unknown> {
     return this.request("POST", "/api/links/remove", { id, by: "carlos" }, true);
+  }
+
+  sessions(ended?: number, limit?: number): Promise<unknown> {
+    const query = new URLSearchParams();
+    if (ended !== undefined) query.set("ended", String(ended));
+    if (limit !== undefined) query.set("limit", String(limit));
+    const text = query.toString();
+    const suffix = text.length > 0 ? "?" + text : "";
+    return this.request("GET", "/api/sessions" + suffix);
+  }
+
+  sessionRows(target: string, before?: string, limit?: number): Promise<unknown> {
+    const query = new URLSearchParams({ target });
+    if (before !== undefined) query.set("before", before);
+    if (limit !== undefined) query.set("limit", String(limit));
+    return this.request("GET", "/api/session/rows?" + query.toString(), undefined, true);
+  }
+
+  sendUser(target: string, text: string): Promise<unknown> {
+    return this.request("POST", "/api/user", { target, text }, true);
+  }
+
+  answerSession(answer: Record<string, unknown>): Promise<unknown> {
+    return this.request("POST", "/api/answer", answer, true);
+  }
+
+  requests(): Promise<unknown> {
+    return this.request("GET", "/api/requests");
   }
 
   async linkCover(id: string): Promise<unknown> {

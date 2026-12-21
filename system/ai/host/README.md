@@ -107,6 +107,8 @@ tab) may call the host across origins; it answers their preflight and names them
 | `POST /v1/tools` | `{ ok: true }`, replaces the session's tool list, or 404 when no such session |
 | `POST /v1/tasks` | `{ ok: true, projects }`, `{ ok: true, tasks }` or `{ ok: true, task }`, or `{ ok: false, message }` |
 | `POST /v1/links` | `{ ok: true, links }`, `{ ok: true, link }` or `{ ok: true, type, data }`, or `{ ok: false, message }` |
+| `POST /v1/sessions` | `{ ok: true, computer, sessions, requests, generatedMs }`, `{ ok: true, revision, seq, rows, hasMore, lastRowId }`, `{ ok: true, delivered, queued, why }`, `{ ok: true, answer: { ok, why } }`, or `{ ok: false, message }` |
+| `POST /v2/sessions` | The same request and answer sealed in the session |
 | `POST /v1/cancel` | `{ ok: true }`, cancels the session's current turn |
 | `POST /v1/close` | `{ ok: true }`, closes the session's agent process |
 
@@ -206,6 +208,28 @@ that file. When no hub answers and `lightcode` is on `PATH`, the host starts `li
 demand and waits for the state file and `/api/state` to answer. The hub listens on the loopback
 only, so the phone never reaches it directly; the host makes every hub call on the loopback.
 
+## lightcode's sessions
+
+`POST /v1/sessions` and sealed `POST /v2/sessions` on a paired phone forward lightcode's session
+queries and actions to the hub on the same computer. The body is one object with `op`:
+
+- `snapshot` (optional integer `ended` 0 to 100 and `limit` 1 to 500) returns
+  `{ ok: true, computer: { name }, sessions, requests, generatedMs }`, merging the hub's live and
+  recently recorded sessions with its open requests.
+- `rows` (`target`, optional `before` cursor and `limit` 1 to 200) returns
+  `{ ok: true, revision, seq, rows, hasMore, lastRowId }`, the bounded normalized transcript rows
+  for a live session's control endpoint or an ended session's record.
+- `send` (`target`, `text` of 1 to 16000 characters) forwards `{ target, text }` to the hub's
+  `/api/user` and returns `{ ok: true, delivered, queued, why }`.
+- `answer` (`target`, `id`, optional `state` `answered` or `cancelled`, `choice`, `answers` of up
+  to 50 `{ question, labels, text }` objects, `message`) forwards a `RequestAnswer` with `answers`
+  as JSON text to the hub's `/api/answer` and returns `{ ok: true, answer: { ok, why } }`; the hub
+  fills its own token and the host never accepts one from the phone.
+
+Unknown ops and fields of the wrong type or out of bounds are refused with 400 and a message; the
+hub's own refusal keeps its status and message (an unknown target 404, for example), and a hub that
+is not running or does not answer is 503. No hub token or address reaches the phone.
+
 ## Tests
 
 ```bash
@@ -220,4 +244,7 @@ window, a right, wrong and expired code, an unknown phone, a sealed turn and its
 result, a tampered body, and the loopback check. The tasks and links tests run the routes against a
 fake hub: every operation, the fields sent and dropped, a sealed request, note changes, cover bytes
 and their refusals, bad requests and a hub that is down. The live test starts the real host and runs
-one short Claude turn that calls `set_brightness`, answering it as the phone would.
+one short Claude turn that calls `set_brightness`, answering it as the phone would. The sessions
+tests run snapshot, rows, send and answer through `/v1/sessions` and sealed `/v2/sessions` against
+a fake hub: fields sent and dropped, malformed bodies, hub refusals, a hub down or starting on
+demand, an unpaired phone, and no hub token in an answer.

@@ -8,6 +8,7 @@ import { hostname } from "node:os";
 import { recordOf, str } from "@lightstart/lib/json.ts";
 import type { KeyPair } from "@carlos/pair";
 import { LightcodeHub, answerLinkRequest, answerTaskRequest, type Hub } from "./lightcode-hub.ts";
+import { answerSessionRequest } from "./session-ops.ts";
 import { HostSessions, type StartAgent } from "./sessions.ts";
 import { parseTools, parseTurn } from "./turn.ts";
 import { SecureSessions } from "./secure.ts";
@@ -140,6 +141,7 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
           sessions,
           hub,
           idleMs: v2.idleMs,
+          hostName: name,
         });
 
   const handleV2 = async (path: string, record: Record<string, unknown>, res: ServerResponse): Promise<void> => {
@@ -183,6 +185,11 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
     }
     if (path === "/v2/links") {
       const reply = await secure.links(record);
+      send(res, reply.status, reply.body);
+      return;
+    }
+    if (path === "/v2/sessions") {
+      const reply = await secure.sessionsRequest(record);
       send(res, reply.status, reply.body);
       return;
     }
@@ -264,6 +271,11 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       }
       if (path === "/v1/links") {
         const reply = await answerLinkRequest(hub, record);
+        send(res, reply.status, reply.body);
+        return;
+      }
+      if (path === "/v1/sessions") {
+        const reply = await answerSessionRequest(hub, record, name);
         send(res, reply.status, reply.body);
         return;
       }

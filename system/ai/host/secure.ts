@@ -18,6 +18,7 @@ import {
 } from "@carlos/pair";
 import { HttpChannel } from "./channel.ts";
 import { answerLinkRequest, answerTaskRequest, type Hub } from "./lightcode-hub.ts";
+import { answerSessionRequest } from "./session-ops.ts";
 import { parseTools, parseTurn } from "./turn.ts";
 import type { PhoneStore } from "./pairing.ts";
 import type { HostSessions } from "./sessions.ts";
@@ -34,6 +35,8 @@ export interface SecureOptions {
   hub: Hub;
   /** How long a v2 session may sit unused before it is forgotten (default ten minutes). */
   idleMs?: number;
+  /** The host's name told in a snapshot answer. */
+  hostName?: string;
 }
 
 /** A request's answer when it is a small JSON body rather than a stream. */
@@ -148,6 +151,7 @@ export class SecureSessions {
   private readonly sessions: HostSessions;
   private readonly hub: Hub;
   private readonly idleMs: number;
+  private readonly hostName: string;
   private readonly active = new Map<string, ActiveSession>();
 
   constructor(options: SecureOptions) {
@@ -156,6 +160,7 @@ export class SecureSessions {
     this.sessions = options.sessions;
     this.hub = options.hub;
     this.idleMs = options.idleMs ?? IDLE_MS;
+    this.hostName = options.hostName ?? "";
   }
 
   /** Answer `/v2/session`: run KK with the known phones and return the new session id. */
@@ -316,6 +321,26 @@ export class SecureSessions {
     const record = recordOf(parsed);
     if (record === null) return { status: 400, body: { ok: false, message: "the links request is not an object" } };
     const answer = await answerLinkRequest(this.hub, record);
+    this.touch(active);
+    if (answer.status !== 200) return { status: answer.status, body: answer.body };
+    return this.sealedReply(active, answer.body);
+  }
+
+  /** Answer `/v2/sessions`: open a sessions request and forward it to lightcode's hub. */
+  async sessionsRequest(body: Record<string, unknown>): Promise<SecureReply> {
+    const active = this.active.get(str(body["session"]));
+    if (active === undefined) return { status: 404, body: { ok: false, message: "no such session" } };
+    const plaintext = await this.openMessage(active, body);
+    if (typeof plaintext === "string") return { status: 400, body: { ok: false, message: plaintext } };
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(new TextDecoder().decode(plaintext));
+    } catch {
+      return { status: 400, body: { ok: false, message: "the sessions request is not JSON" } };
+    }
+    const record = recordOf(parsed);
+    if (record === null) return { status: 400, body: { ok: false, message: "the sessions request is not an object" } };
+    const answer = await answerSessionRequest(this.hub, record, this.hostName);
     this.touch(active);
     if (answer.status !== 200) return { status: answer.status, body: answer.body };
     return this.sealedReply(active, answer.body);

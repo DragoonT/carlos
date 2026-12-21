@@ -1,0 +1,285 @@
+/**
+ * @file The sessions request bodies the AI host's `/v1/sessions` and sealed `/v2/sessions`
+ * routes share: it parses a snapshot, rows, send or answer request, validates every field and
+ * forwards it to lightcode's hub, then shapes the host's `{ ok, ... }` answer.
+ */
+import { listOf, num, recordOf, str } from "@lightstart/lib/json.ts";
+import { HUB_DID_NOT_ANSWER, HUB_NOT_RUNNING, HubRefusal, type SessionHub } from "./lightcode-hub.ts";
+
+/** The most ended sessions a snapshot asks for. */
+export const MAX_SESSION_ENDED = 100;
+/** The most sessions a snapshot asks for. */
+export const MAX_SESSION_LIMIT = 500;
+/** The most transcript rows one page asks for. */
+export const MAX_SESSION_ROWS = 200;
+/** The longest session key, cursor, request id, label or choice a request may name. */
+export const MAX_SESSION_NAME = 300;
+/** The longest message text or answer text a request may carry. */
+export const MAX_SESSION_TEXT = 16000;
+/** The longest choice label or answer text. */
+export const MAX_SESSION_MESSAGE = 16000;
+/** The longest question text in an answer entry. */
+export const MAX_SESSION_QUESTION = 2000;
+/** The most answers a question answer may carry, and labels per answer. */
+export const MAX_SESSION_ANSWERS = 50;
+export const MAX_SESSION_LABELS = 32;
+
+/** A parsed snapshot request. */
+export interface SnapshotRequest {
+  op: "snapshot";
+  ended?: number;
+  limit?: number;
+}
+
+/** A parsed rows request. */
+export interface RowsRequest {
+  op: "rows";
+  target: string;
+  before?: string;
+  limit?: number;
+}
+
+/** A parsed send request: a user message to a session. */
+export interface SendRequest {
+  op: "send";
+  target: string;
+  text: string;
+}
+
+/** One question's answer: the question text, the labels picked and any free text. */
+export interface AnswerEntry {
+  question: string;
+  labels: string[];
+  text: string;
+}
+
+/** A parsed answer request: the user's answer to an open request. */
+export interface AnswerRequest {
+  op: "answer";
+  target: string;
+  id: string;
+  state: "answered" | "cancelled";
+  choice: string;
+  answers: AnswerEntry[];
+  message: string;
+}
+
+/** A parsed sessions request. */
+export type SessionRequest = SnapshotRequest | RowsRequest | SendRequest | AnswerRequest;
+
+/** A route's answer to a sessions request: its HTTP status and JSON body. */
+export interface SessionAnswer {
+  status: number;
+  body: unknown;
+}
+
+const integerIn = (value: unknown, min: number, max: number): boolean =>
+  typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+
+/** Parse a sessions request body, or say in one line why it is not one. */
+export const parseSessionRequest = (record: Record<string, unknown>): SessionRequest | string => {
+  const op = str(record["op"]);
+  if (op === "snapshot") {
+    const request: SnapshotRequest = { op: "snapshot" };
+    if (record["ended"] !== undefined) {
+      if (!integerIn(record["ended"], 0, MAX_SESSION_ENDED))
+        return "ended must be a whole number from 0 to " + String(MAX_SESSION_ENDED);
+      request.ended = record["ended"] as number;
+    }
+    if (record["limit"] !== undefined) {
+      if (!integerIn(record["limit"], 1, MAX_SESSION_LIMIT))
+        return "limit must be a whole number from 1 to " + String(MAX_SESSION_LIMIT);
+      request.limit = record["limit"] as number;
+    }
+    return request;
+  }
+  if (op === "rows") {
+    const target = record["target"];
+    if (typeof target !== "string" || target.length === 0 || target.length > MAX_SESSION_NAME)
+      return "target must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+    const request: RowsRequest = { op: "rows", target };
+    if (record["before"] !== undefined) {
+      const before = record["before"];
+      if (typeof before !== "string" || before.length === 0 || before.length > MAX_SESSION_NAME)
+        return "before must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+      request.before = before;
+    }
+    if (record["limit"] !== undefined) {
+      if (!integerIn(record["limit"], 1, MAX_SESSION_ROWS))
+        return "limit must be a whole number from 1 to " + String(MAX_SESSION_ROWS);
+      request.limit = record["limit"] as number;
+    }
+    return request;
+  }
+  if (op === "send") {
+    const target = record["target"];
+    if (typeof target !== "string" || target.length === 0 || target.length > MAX_SESSION_NAME)
+      return "target must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+    const text = record["text"];
+    if (typeof text !== "string") return "text must be a string";
+    if (text.trim().length === 0) return "text must not be empty";
+    if (text.length > MAX_SESSION_TEXT) return "text must be at most " + String(MAX_SESSION_TEXT) + " characters";
+    return { op: "send", target, text };
+  }
+  if (op === "answer") {
+    const target = record["target"];
+    if (typeof target !== "string" || target.length === 0 || target.length > MAX_SESSION_NAME)
+      return "target must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+    const id = record["id"];
+    if (typeof id !== "string" || id.length === 0 || id.length > MAX_SESSION_NAME)
+      return "id must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+    let state: "answered" | "cancelled" = "answered";
+    if (record["state"] !== undefined) {
+      if (record["state"] !== "answered" && record["state"] !== "cancelled")
+        return "state must be answered or cancelled";
+      state = record["state"];
+    }
+    let choice = "";
+    if (record["choice"] !== undefined) {
+      const value = record["choice"];
+      if (typeof value !== "string" || value.length > MAX_SESSION_NAME)
+        return "choice must be a string of at most " + String(MAX_SESSION_NAME) + " characters";
+      choice = value;
+    }
+    let message = "";
+    if (record["message"] !== undefined) {
+      const value = record["message"];
+      if (typeof value !== "string" || value.length > MAX_SESSION_MESSAGE)
+        return "message must be a string of at most " + String(MAX_SESSION_MESSAGE) + " characters";
+      message = value;
+    }
+    const answers: AnswerEntry[] = [];
+    if (record["answers"] !== undefined) {
+      const raw = record["answers"];
+      if (!Array.isArray(raw)) return "answers must be an array";
+      if (raw.length > MAX_SESSION_ANSWERS)
+        return "answers must have at most " + String(MAX_SESSION_ANSWERS) + " entries";
+      for (const entry of raw) {
+        if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+          return "each answer must be an object with question, labels and text";
+        const item = entry as Record<string, unknown>;
+        const question = item["question"];
+        if (typeof question !== "string" || question.length > MAX_SESSION_QUESTION)
+          return "answer question must be a string of at most " + String(MAX_SESSION_QUESTION) + " characters";
+        const rawLabels = item["labels"];
+        const labels: string[] = [];
+        if (rawLabels !== undefined) {
+          if (!Array.isArray(rawLabels)) return "answer labels must be an array of strings";
+          if (rawLabels.length > MAX_SESSION_LABELS)
+            return "an answer has at most " + String(MAX_SESSION_LABELS) + " labels";
+          for (const label of rawLabels) {
+            if (typeof label !== "string" || label.length > MAX_SESSION_NAME)
+              return "answer labels must be strings of at most " + String(MAX_SESSION_NAME) + " characters";
+            labels.push(label);
+          }
+        }
+        const text = item["text"] === undefined ? "" : item["text"];
+        if (typeof text !== "string" || text.length > MAX_SESSION_MESSAGE)
+          return "answer text must be a string of at most " + String(MAX_SESSION_MESSAGE) + " characters";
+        answers.push({ question, labels, text });
+      }
+    }
+    return { op: "answer", target, id, state, choice, answers, message };
+  }
+  return "op must be snapshot, rows, send or answer";
+};
+
+/** Run a parsed request against the hub and shape the host's answer. */
+export const answerSessionRequest = async (
+  hub: SessionHub,
+  record: Record<string, unknown>,
+  hostName = "",
+): Promise<SessionAnswer> => {
+  const request = parseSessionRequest(record);
+  if (typeof request === "string") return { status: 400, body: { ok: false, message: request } };
+  if (request.op === "snapshot") {
+    const [sessionsResult, requestsResult] = await Promise.all([
+      hub.sessions(request.ended, request.limit),
+      hub.requests(),
+    ]);
+    for (const result of [sessionsResult, requestsResult]) {
+      if (result instanceof HubRefusal)
+        return { status: result.status, body: { ok: false, message: result.message } };
+      if (typeof result === "string") {
+        const down = result === HUB_NOT_RUNNING || result === HUB_DID_NOT_ANSWER;
+        return { status: down ? 503 : 400, body: { ok: false, message: result } };
+      }
+    }
+    const sessionsAnswer = recordOf(sessionsResult);
+    const requestsAnswer = recordOf(requestsResult);
+    if (sessionsAnswer === null || requestsAnswer === null)
+      return { status: 502, body: { ok: false, message: HUB_DID_NOT_ANSWER } };
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        computer: { name: hostName },
+        sessions: listOf(sessionsAnswer["sessions"]),
+        requests: listOf(requestsAnswer["requests"]),
+        generatedMs: Date.now(),
+      },
+    };
+  }
+  if (request.op === "send") {
+    const result = await hub.sendUser(request.target, request.text);
+    if (result instanceof HubRefusal) return { status: result.status, body: { ok: false, message: result.message } };
+    if (typeof result === "string") {
+      const down = result === HUB_NOT_RUNNING || result === HUB_DID_NOT_ANSWER;
+      return { status: down ? 503 : 400, body: { ok: false, message: result } };
+    }
+    const answer = recordOf(result);
+    if (answer === null) return { status: 502, body: { ok: false, message: HUB_DID_NOT_ANSWER } };
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        delivered: answer["delivered"] === true,
+        queued: answer["queued"] === true,
+        why: str(answer["why"]),
+      },
+    };
+  }
+  if (request.op === "answer") {
+    const result = await hub.answerSession({
+      target: request.target,
+      id: request.id,
+      state: request.state,
+      choice: request.choice,
+      answers: JSON.stringify(request.answers),
+      message: request.message,
+    });
+    if (result instanceof HubRefusal) return { status: result.status, body: { ok: false, message: result.message } };
+    if (typeof result === "string") {
+      const down = result === HUB_NOT_RUNNING || result === HUB_DID_NOT_ANSWER;
+      return { status: down ? 503 : 400, body: { ok: false, message: result } };
+    }
+    const answer = recordOf(result);
+    if (answer === null) return { status: 502, body: { ok: false, message: HUB_DID_NOT_ANSWER } };
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        answer: { ok: answer["ok"] === true, why: str(answer["why"]) },
+      },
+    };
+  }
+  const result = await hub.sessionRows(request.target, request.before, request.limit);
+  if (result instanceof HubRefusal) return { status: result.status, body: { ok: false, message: result.message } };
+  if (typeof result === "string") {
+    const down = result === HUB_NOT_RUNNING || result === HUB_DID_NOT_ANSWER;
+    return { status: down ? 503 : 400, body: { ok: false, message: result } };
+  }
+  const answer = recordOf(result);
+  if (answer === null) return { status: 502, body: { ok: false, message: HUB_DID_NOT_ANSWER } };
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      revision: num(answer["revision"], 0),
+      seq: num(answer["seq"], 0),
+      rows: listOf(answer["rows"]),
+      hasMore: answer["hasMore"] === true,
+      lastRowId: str(answer["lastRowId"]),
+    },
+  };
+};
