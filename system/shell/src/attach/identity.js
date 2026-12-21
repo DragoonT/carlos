@@ -8,8 +8,9 @@
  */
 import identity from "../controllers/identity.js";
 import { backend } from "../lib/backend/index.js";
-import { TAG_CODE, tagOf } from "../lib/frame-tag.js";
+import { tagOf } from "../lib/frame-tag.js";
 import { frameHandle } from "./frame-handle.js";
+import { writeFrameTag } from "./frame-tag.js";
 
 /** @import { FrameElement } from "../lib/frame.js" */
 
@@ -53,7 +54,7 @@ export const applyFrameIdentity = async (frame, host) => {
   }
   const tag = tagOf(frame);
   try {
-    await Promise.resolve(handle.run(TAG_CODE(tag)));
+    await Promise.resolve(writeFrameTag(frame));
     if (await Promise.resolve(backend().call.setFrameAgent(tag, mode))) given.set(frame, mode);
   } catch {
     // A frame that refuses the marker keeps the machine's default identity; the page still loads.

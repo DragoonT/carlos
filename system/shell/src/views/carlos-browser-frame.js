@@ -4,13 +4,15 @@ import T from "@lightstart/light/types";
 import { element, html, nothing } from "@lightstart/light/html";
 import browser from "../controllers/browser.js";
 import windows from "../controllers/windows.js";
-import { hasControlledFrame, noMenuScripts } from "../attach/frame.js";
+import { hasControlledFrame, noMenuOn } from "../attach/frame.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
-import { accessScripts, fieldScripts, linkScript } from "../lib/frame.js";
-import { pullScripts } from "../lib/pull-script.js";
+import { addLayers } from "../attach/frame-layers.js";
+import { layersFor, partitionFor } from "../lib/frame-kinds.js";
 import { hostOf } from "../lib/browser.js";
 import { applyFrameIdentity } from "../attach/identity.js";
 import { frameHandle } from "../attach/frame-handle.js";
+
+export { shortcutScript } from "../lib/layers/shortcuts.js";
 
 /** @import { BrowserTab } from "../controllers/browser.js" */
 /** @import { Installed } from "../../../backend/contract.ts" */
@@ -51,35 +53,6 @@ export const META_CODE = `(() => {
   }
   return { title: document.title || "", icon };
 })()`;
-
-/**
- * The frame's isolated world watches the page's keys the shell cannot see and logs them with the
- * tab's token; the shell performs the shortcut.
- * @param {string} token
- * @returns {string}
- */
-export const shortcutScript = (token) => `(() => {
-  const token = ${JSON.stringify(token)};
-  const isShortcut = (event) => {
-    if (event.ctrlKey && !event.altKey && !event.metaKey) {
-      const key = event.key.toLowerCase();
-      if (key === "l" || key === "t" || key === "w" || key === "r" || key === "tab") return true;
-      if (key === "n" && event.shiftKey) return true;
-      if (key === "+" || key === "=" || key === "-" || key === "0") return true;
-      if (/^[1-9]$/.test(key)) return true;
-    }
-    if (event.altKey && !event.ctrlKey && !event.metaKey) {
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") return true;
-    }
-    return event.key === "F5" || event.key === "Power";
-  };
-  addEventListener("keydown", (event) => {
-    if (!isShortcut(event)) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    console.log(token + JSON.stringify({ key: event.key, code: event.code, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey }));
-  }, true);
-})();`;
 
 /**
  * Where a tab's frame is: its document's address when the page may be read, else its `src`.
@@ -222,21 +195,9 @@ class BrowserFrame extends View.props({
     const handle = frameHandle(frame);
     if (!handle.canAddScripts()) return;
     try {
-      const added = handle.addScripts([{
-        name: "carlos-shortcuts",
-        js: { code: shortcutScript(tab.token) },
-        urlPatterns: ["http://*/*", "https://*/*"],
-        runAt: "document-start",
-        allFrames: true,
-        matchAboutBlank: true,
-      }, {
-        name: "carlos-links",
-        js: { code: linkScript(tab.token) },
-        urlPatterns: ["http://*/*", "https://*/*"],
-        runAt: "document-start",
-        allFrames: true,
-        matchAboutBlank: true,
-      }, ...fieldScripts(tab.token), ...accessScripts(tab.token), ...pullScripts(tab.token), ...noMenuScripts(), ...browser.cosmeticScripts()]);
+      const context = { token: tab.token, filters: browser.frameFilters(), noMenu: noMenuOn() };
+      const kind = tab.private === true ? "private" : "tab";
+      const added = addLayers(handle, layersFor(kind, context), context);
       Promise.resolve(added).catch((error) => this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) }));
     } catch (error) {
       this.$emit("carlos-browser-frame", { type: "log", id: tab.id, level: "warn", text: "could not install the shortcut listener: " + String(error) });
@@ -253,7 +214,7 @@ class BrowserFrame extends View.props({
       return element("controlledframe", {
         class: "view carlos-frame",
         "data-tab": tab.id,
-        partition: tab.partition,
+        partition: partitionFor(tab.private === true ? "private" : "tab", tab),
         style,
       }, nothing);
     return element("iframe", {

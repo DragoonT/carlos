@@ -383,7 +383,11 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
 - **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): the page
   reaches the element only through its handle (`src/attach/frame-handle.js`: scripts, the request
   interceptor, history, zoom and the frame's events in carlOS's names, the `<iframe>` of a tab
-  beside it; `test/frame-boundary.test.js` holds every other file to it, [docs/engine.md](engine.md));
+  beside it; `test/frame-boundary.test.js` holds every other file to it, [docs/engine.md](engine.md)),
+  and every script it puts into one is a layer of `src/lib/layers/` (`index.js` lists them, each
+  saying what it replaces, wraps or only listens to; `src/lib/frame-kinds.js` says which kinds of
+  frame get which, in order; `src/attach/frame-layers.js` alone knows Chromium's content-script
+  shape; `test/layers.test.js` fails on a global overloaded anywhere else);
   web permissions through the broker (below), new windows opened in the Browser, trackers blocked in
   installed sites as in Browser tabs (`src/attach/frame-blocking.js`, the same list and switch;
   the hosts list and the filter list of `src/lib/filters.js`: network rules in the request

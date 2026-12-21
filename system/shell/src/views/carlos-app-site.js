@@ -9,10 +9,12 @@ import journal from "../controllers/journal.js";
 import keyboard from "../controllers/keyboard.js";
 import passwords from "../controllers/passwords.js";
 import { hostOf, opensInFrame } from "../lib/browser.js";
-import { FRAME_READY, accessScripts, adapterScripts, fieldEdit, fieldScripts, newWindowRequest, originOfUrl, sentLogin, unnavigated } from "../lib/frame.js";
+import { FRAME_READY, fieldEdit, newWindowRequest, originOfUrl, sentLogin, unnavigated } from "../lib/frame.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
-import { attachFrame, frameGo, frameTarget, hasControlledFrame, markFrame, noMenuScripts, runInFrames } from "../attach/frame.js";
+import { addLayers } from "../attach/frame-layers.js";
+import { attachFrame, frameGo, frameTarget, hasControlledFrame, markFrame, noMenuOn, runInFrames } from "../attach/frame.js";
+import { layersFor, partitionFor } from "../lib/frame-kinds.js";
 import { commitRoute, followRoute, hasAddress, homeWindow, wakeAddress } from "../attach/app-route.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
 import { applyFrameIdentity } from "../attach/identity.js";
@@ -166,8 +168,8 @@ class AppSite extends View {
       const adapter = await apps.adapterOf(record.id);
       this._access(frame, record, originOfUrl(record.entry));
       if (handle.canAddScripts()) {
-        const scripts = [...adapterScripts(record.entry, adapter), ...fieldScripts(this._fieldToken(frame)), ...accessScripts(this._fieldToken(frame)), ...noMenuScripts(), ...browser.cosmeticScripts()];
-        if (scripts.length > 0) await Promise.resolve(handle.addScripts(scripts)).catch((error) => this._log("warn", "could not install the adapter: " + String(error)));
+        const context = { token: this._fieldToken(frame), filters: browser.frameFilters(), entry: record.entry, adapter, noMenu: noMenuOn() };
+        await Promise.resolve(addLayers(handle, layersFor("site", context), context)).catch((error) => this._log("warn", "could not install the adapter: " + String(error)));
       }
       handle.resetZoom();
     } catch (error) {
@@ -184,16 +186,16 @@ class AppSite extends View {
     try {
       patterns = [new URL(origin).origin + "/*"];
     } catch {}
-    const fields = [...fieldScripts(this._fieldToken(frame), patterns), ...accessScripts(this._fieldToken(frame), patterns)];
+    const token = this._fieldToken(frame);
     this._access(frame, record, origin);
-    await attachFrame(frame, record, { origin: address, attached: this._mounted, log: (level, text) => this._log(level, text), extra: fields, resumed: hasAddress(this) });
+    await attachFrame(frame, record, { kind: "app", origin: address, fieldToken: token, urlPatterns: patterns, attached: this._mounted, log: (level, text) => this._log(level, text), resumed: hasAddress(this) });
   }
 
   /** A Light app in a browser tab: its bundle from the page's build in an iframe, with its host session. @param {Installed} record @returns {Promise<void>} */
   async _mountTab(record) {
     const frame = /** @type {FrameElement | null} */ (this.querySelector("iframe"));
     if (frame === null) return;
-    await attachFrame(frame, record, { attached: this._mounted, log: (level, text) => this._log(level, text) });
+    await attachFrame(frame, record, { kind: "app", attached: this._mounted, log: (level, text) => this._log(level, text) });
   }
 
   /** @param {Element} frame @returns {string} */
@@ -249,14 +251,14 @@ class AppSite extends View {
         return html`<div class="views"><iframe class="view" src=${wakeAddress(origin, windows.list.value.find((entry) => entry.id === windowId(record.id))?.route ?? null)} title=${record.name}></iframe></div>`;
       return element("controlledframe", {
         class: "view carlos-frame",
-        partition: "persist:app-" + record.id,
+        partition: partitionFor("app", { id: record.id }),
         style: "display:block;",
       }, nothing);
     }
     if (hasControlledFrame())
       return element("controlledframe", {
         class: "view carlos-frame",
-        partition: "persist:app-" + record.id,
+        partition: partitionFor("app", { id: record.id }),
         style: "display:block;",
       }, nothing);
     if (opensInFrame(record.entry, FRAMEABLE_HOSTS))

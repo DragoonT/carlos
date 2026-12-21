@@ -1,6 +1,6 @@
 # The engine boundary: Chromium behind two adapters and a list of layers
 
-**Status: proposed 2026-12-21, nothing built.** This is how carlOS's use of Chromium is gathered
+**Status: proposed 2026-12-21; built: steps 2a and 2b-1 (the engine's folder, the frames), 4a (the frame's handle) and the page's half of 5 (the layers' registry, the kinds).** This is how carlOS's use of Chromium is gathered
 behind adapters, so the engine can be replaced later (Servo, WebKitGTK, WPE) without the services,
 the views and the apps knowing it changed. Chromium stays the only engine: the work moves code,
 it does not change what carlOS does. Built on the review of 2026-12-21 (which engines could

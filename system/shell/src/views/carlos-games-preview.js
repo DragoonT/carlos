@@ -5,6 +5,7 @@ import { element, html, nothing } from "@lightstart/light/html";
 import apps from "../controllers/apps.js";
 import journal from "../controllers/journal.js";
 import { attachFrame, hasControlledFrame } from "../attach/frame.js";
+import { partitionFor } from "../lib/frame-kinds.js";
 import { frameHandle } from "../attach/frame-handle.js";
 
 /** @import { App, Installed } from "../../../backend/contract.ts" */
@@ -58,6 +59,7 @@ class GamesPreview extends View.props({
     if (apps.byId(app.id) === null) return;
     this._attached.add(frame);
     void attachFrame(frame, record, {
+      kind: "preview",
       origin: this._address,
       attached: this._attached,
       preview: true,
@@ -71,7 +73,7 @@ class GamesPreview extends View.props({
     if (this._origin.length === 0) return nothing;
     if (!hasControlledFrame())
       return html`<iframe class="games-preview-view" src=${this._address} title=${this.app.name} tabindex="-1"></iframe>`;
-    return element("controlledframe", { class: "games-preview-view carlos-frame", partition: "persist:preview-" + this.app.id, style: "display:block;" }, nothing);
+    return element("controlledframe", { class: "games-preview-view carlos-frame", partition: partitionFor("preview", { id: this.app.id }), style: "display:block;" }, nothing);
   }
 }
 

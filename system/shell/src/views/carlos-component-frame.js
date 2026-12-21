@@ -17,7 +17,8 @@ import host from "../controllers/host-api.js";
 import journal from "../controllers/journal.js";
 import power from "../controllers/power.js";
 import { attachFrame, confineToOrigin, hasControlledFrame } from "../attach/frame.js";
-import { COMPONENTS, folderOf, installedOf, partitionOf, sourceOf } from "../lib/components.js";
+import { COMPONENTS, folderOf, installedOf, sourceOf } from "../lib/components.js";
+import { partitionFor } from "../lib/frame-kinds.js";
 import { frameHandle } from "../attach/frame-handle.js";
 
 /** @import { App } from "../../../backend/contract.ts" */
@@ -189,7 +190,7 @@ class ComponentFrame extends FrameProps {
       this._wired.add(frame);
       frameHandle(frame).on("console", (event) => this._console(event));
     }
-    void attachFrame(frame, installedOf(record), { origin: this._origin, attached: this._attached, log: (level, text) => this._log(level, text) });
+    void attachFrame(frame, installedOf(record), { kind: "component", origin: this._origin, attached: this._attached, log: (level, text) => this._log(level, text) });
   }
 
   /** @param {Event} event */
@@ -204,7 +205,7 @@ class ComponentFrame extends FrameProps {
     const record = this.record;
     const frame = /** @type {HTMLIFrameElement | null} */ (this.querySelector("iframe"));
     if (record === null || frame === null) return;
-    void attachFrame(/** @type {FrameElement} */ (frame), installedOf(record), { attached: this._attached, tabs: this._tabs, log: (level, text) => this._log(level, text) });
+    void attachFrame(/** @type {FrameElement} */ (frame), installedOf(record), { kind: "component", attached: this._attached, tabs: this._tabs, log: (level, text) => this._log(level, text) });
   }
 
   render() {
@@ -215,7 +216,7 @@ class ComponentFrame extends FrameProps {
     if (this._phase === "controlled")
       return element("controlledframe", {
         class: view + " carlos-frame",
-        partition: partitionOf(definition, record),
+        partition: partitionFor("component", { component: definition.name, id: record.id }),
         style: "display:block;",
       }, nothing);
     if (this._phase === "iframe")

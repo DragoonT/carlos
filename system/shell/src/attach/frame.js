@@ -7,12 +7,14 @@
  */
 import host from "../controllers/host-api.js";
 import { MESSAGE_EVENT, REQUEST_EVENT, messageCode } from "../lib/host-api.js";
-import { CLIENT_CODE } from "../lib/host-scripts.js";
+import { clientCode } from "../lib/layers/host-client.js";
+import { noMenu } from "../lib/layers/no-menu.js";
 import { addressOf } from "../lib/installed.js";
 import { attachLightFrame } from "../lib/light-frame.js";
 import { typeCode } from "./type.js";
-import { TAG_CODE, tagOf } from "../lib/frame-tag.js";
+import { descriptorsFor } from "./frame-layers.js";
 import { frameHandle } from "./frame-handle.js";
+import { writeFrameTag } from "./frame-tag.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
@@ -28,8 +30,12 @@ export const hasControlledFrame = () => {
   }
 };
 
-/** Holds back Chromium's desktop menu, which a long press opens on a touch screen, except in text fields (copy and paste). @type {string} */
-const NO_MENU_CODE = "document.addEventListener('contextmenu',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,[contenteditable]:not([contenteditable=\"false\"])'))return;e.preventDefault();},true);";
+/**
+ * Whether a frame opening now should get the no-menu script: on a phone, unless Settings › About's
+ * developer switch keeps the menu (and its Inspect) on.
+ * @returns {boolean}
+ */
+export const noMenuOn = () => typeof document !== "undefined" && document.documentElement.dataset.size === "compact" && document.documentElement.dataset.devmenu !== "on";
 
 /**
  * On a phone, the script every controlled frame gets so a long press opens no desktop menu (the
@@ -38,12 +44,7 @@ const NO_MENU_CODE = "document.addEventListener('contextmenu',function(e){var t=
  * its Inspect) on. A frame takes the switch when it next opens.
  * @returns {unknown[]}
  */
-export const noMenuScripts = () =>
-  typeof document !== "undefined" && document.documentElement.dataset.size === "compact" && document.documentElement.dataset.devmenu !== "on"
-    ? [{ name: "carlos-no-menu", js: { code: NO_MENU_CODE }, urlPatterns: ["http://*/*", "https://*/*"], runAt: "document-start", allFrames: true, matchAboutBlank: true }]
-    : [];
-
-
+export const noMenuScripts = () => descriptorsFor([noMenu], { noMenu: noMenuOn() });
 
 /**
  * A controlled frame's host-channel sender: code run in its main document, answering nothing.
@@ -69,10 +70,8 @@ const marked = new WeakSet();
  * @returns {void}
  */
 export const markFrame = (frame) => {
-  const handle = frameHandle(frame);
-  if (!handle.canRun()) return;
   try {
-    Promise.resolve(handle.run(TAG_CODE(tagOf(frame)))).catch(() => undefined);
+    Promise.resolve(writeFrameTag(frame)).catch(() => undefined);
   } catch {}
 };
 
@@ -106,11 +105,14 @@ export const frameRoute = (frame, origin, route, last) => {
  * @param {FrameElement} frame
  * @param {Installed} record
  * @param {{
+ *   kind?: import("../lib/frame-kinds.js").FrameKind,
+ *   fieldToken?: string,
  *   origin?: string,
  *   attached: WeakSet<Element>,
  *   tabs?: WeakSet<Document>,
  *   log?: (level: string, text: string) => void,
- *   extra?: unknown[],
+ *   urlPatterns?: string[],
+ *   filters?: import("../lib/filters.js").Filters,
  *   resumed?: boolean,
  *   preview?: boolean,
  * }} options
@@ -121,7 +123,14 @@ export const attachFrame = async (frame, record, options) => {
   const handle = frameHandle(frame);
   markOnLoad(frame);
   if (handle.canRun()) {
-    await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, options.extra ?? [], options.resumed ?? false, options.preview ?? false);
+    await attachLightFrame(frame, record, options.origin ?? "", options.attached, log, {
+      kind: options.kind,
+      fieldToken: options.fieldToken,
+      urlPatterns: options.urlPatterns,
+      filters: options.filters,
+      resumed: options.resumed ?? false,
+      preview: options.preview ?? false,
+    });
     return;
   }
   const tabs = options.tabs ?? new WeakSet();
@@ -149,7 +158,7 @@ export const attachFrame = async (frame, record, options) => {
     host.receive(record.id, data);
   }, true);
   const script = doc.createElement("script");
-  script.textContent = CLIENT_CODE;
+  script.textContent = clientCode(record.uses);
   (doc.head ?? doc.documentElement).append(script);
   script.remove();
 };
