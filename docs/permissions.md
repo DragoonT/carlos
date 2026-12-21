@@ -268,7 +268,7 @@ So a frame's web permission reaches the broker in three parts:
    (`NotAllowedError`, geolocation's `PERMISSION_DENIED`). It **reports** the end of a use
    (`{ id, stopped: "camera" }` when the tracks it handed out have all ended, `"location"` when a
    single position is answered or the last watch is cleared).
-2. **The page's relay** (`lib/frame.js`), a content script in the frame's isolated world with the
+2. **The page's relay** (the `access-relay` layer, `system/shell/src/lib/layers/access.js`), a content script in the frame's isolated world with the
    frame's token, as for its fields: it forwards each `carlos-access` event to the shell as a
    console line with the frame's real `location.origin`. The page knows which frame element the
    line came from, so the request is attributed to that app or Browser tab, never to what the
@@ -293,8 +293,9 @@ end keeps the sign on longer, never off.
 **Taking back** a permission in use reloads the frame, which ends its streams and watches.
 
 **Position**: the backend (`system/backend/src/location.ts`) reads the modem's GPS through ModemManager
-(`mmcli --location-get`) while some frame uses location, and gives every controlled frame
-`Emulation.setGeolocationOverride` (cleared when the last use ends, so a frame then gets "position
+(`mmcli --location-get`) while some frame uses location, and gives every controlled frame the
+position through the engine (`Frame.setPosition`, Chromium's `Emulation.setGeolocationOverride` in
+`system/backend/engine/chromium/frames.ts`; cleared when the last use ends, so a frame then gets "position
 unavailable"). The permission stays the broker's; the override is only the source. The GPS is
 enabled with the first use and disabled 30 s after the last, for the battery; a machine without a
 modem logs once and goes on without a position.

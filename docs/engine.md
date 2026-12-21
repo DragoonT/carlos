@@ -1,6 +1,6 @@
 # The engine boundary: Chromium behind two adapters and a list of layers
 
-**Status: proposed 2026-12-21; built: step 2 (the engine's folder, the frames, its calls, the launch and the shell's channel: `src/app.ts` sends no CDP), 4a and 4b (the frame's handle, `<carlos-frame>`) and 5 (the layers' registry, the kinds, every overload's source in the page: the backend installs the main-world ones it is sent, `setFrameLayers`, a frame waiting up to 10 s for them).** This is how carlOS's use of Chromium is gathered
+**Status: built 2026-12-21 (proposed the same day), on the branch `engine-boundary`; not yet checked on the phone (`platforms/phone/smoke.sh`, a site's pop-up and a location prompt, a frame's first open measured again).** This is how carlOS's use of Chromium is gathered
 behind adapters, so the engine can be replaced later (Servo, WebKitGTK, WPE) without the services,
 the views and the apps knowing it changed. Chromium stays the only engine: the work moves code,
 it does not change what carlOS does. Built on the review of 2026-12-21 (which engines could

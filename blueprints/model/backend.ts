@@ -14,10 +14,10 @@ export default part({
     "backend-cdp": {
       parent: "backend",
       kind: "component",
-      name: "CDP bridge",
-      tech: "Chromium DevTools pipe · engine/chromium/",
-      source: ["system/backend/engine/chromium/launch.ts", "system/backend/engine/chromium/cdp.ts", "system/backend/src/app.ts"],
-      summary: "Starts Chromium through chromium-launch, drives controlled frames over the DevTools protocol, pauses them to set their identity and injects their scripts.",
+      name: "Engine (Chromium)",
+      tech: "engine/engine.ts · Chromium DevTools pipe",
+      source: ["system/backend/engine/engine.ts", "system/backend/engine/chromium/engine.ts", "system/backend/engine/chromium/frames.ts", "system/backend/engine/chromium/cdp.ts"],
+      summary: "What the backend asks of the browser, in carlOS's terms; Chromium's implementation starts it through chromium-launch, installs the shell, holds its channel and drives the controlled frames over the DevTools protocol, the only code that speaks it (docs/engine.md).",
       zone: "zone-backend",
     },
     "backend-loopback": {
@@ -245,7 +245,7 @@ export default part({
       parent: "backend",
       kind: "group",
       name: "Apps, store and frames",
-      summary: "The Store, terminal, access shim, WebMCP and shell services.",
+      summary: "The Store, terminal, access checks, WebMCP and shell services.",
       zone: "zone-backend",
     },
     "svc-shell": {
@@ -292,8 +292,8 @@ export default part({
       parent: "group-apps",
       kind: "component",
       name: "WebMCP service",
-      source: "system/backend/src/webmcp.ts",
-      summary: "Enables Chromium's WebMCP on each controlled frame, keeps the tools it registers and gives them to the page with checked calls.",
+      source: ["system/backend/src/webmcp.ts", "system/backend/engine/chromium/webmcp.ts"],
+      summary: "Keeps the tools each controlled frame registers, through the engine's frame tools (the WebMCP wire is the engine's), and gives them to the page with checked calls.",
       zone: "zone-backend",
     },
     "group-ai": {

@@ -209,14 +209,15 @@ never reaches it: only the page's own context at the page's origin may post on i
   and its questions become `bluetoothAsk` events for the page. It is the shell page's alone; apps
   reach Bluetooth through the backend's core (`system/backend/src/bluetooth-gatt.ts`) via the host API and a
   `navigator.bluetooth` layer in their frames (docs/bluetooth.md, "Apps: one core, two APIs").
-- **WebMCP** ([docs/webmcp.md](webmcp.md)): Chromium runs with the `WebMCP` feature, and
-  `system/backend/src/webmcp.ts` enables its DevTools domain on each controlled frame's session as the frame
-  starts. It keeps the tools each frame's page registers (an app's when the frame is
+- **WebMCP** ([docs/webmcp.md](webmcp.md)): Chromium runs with the `WebMCP` feature, and the
+  engine enables its DevTools domain on each controlled frame's session as the frame starts (a
+  frame's `tools`, `system/backend/engine/chromium/webmcp.ts`, the only module that knows WebMCP's
+  wire). `system/backend/src/webmcp.ts` keeps the tools each frame's page registers (an app's when the frame is
   `<id>.apps.localhost`, a site's otherwise), drops a frame's tools when it navigates or goes, since
   Chromium announces neither, and gives them to the page as `webmcpTools` and `webmcpCall` (a
   timeout cancels the call). Carlos (`packages/carlos-ai`) offers them beside his own tools under
   the phone's rule, every one refused behind the lock and checked against its schema first, since
-  Chromium checks nothing. It is the only module that knows WebMCP's wire.
+  Chromium checks nothing.
 - **Privilege**: the backend runs as the person. Power and brightness go through logind. Updates
   go through `carlos-root` (Settings › Updates: the channel, Check, what would change, Install,
   and Go back to the carlos version kept before the last install); the disk's encryption expected
@@ -426,8 +427,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   app not in front or behind the lock. Camera, microphone, location and the rest of the asked
   kind are never granted at install. A frame's request reaches it through the access shim (a layer
   of the page, `src/lib/layers/access.js`, that the backend installs in every frame's main world,
-  `setFrameLayers`: it asks before `getUserMedia`, geolocation and clipboard reads) and the frame's content script, which relays the ask with the
-  frame's real origin (`src/attach/frame-access.js`); Chromium still enforces: the shell holds the
+  `setFrameLayers`: it asks before `getUserMedia`, geolocation and clipboard reads) and the access relay (the
+  `access-relay` layer, a content script in the frame's isolated world that relays the ask with the
+  frame's real origin, which `src/attach/frame-access.js` reads); Chromium still enforces: the shell holds the
   camera and microphone and allows a frame's media request only right after an allowed ask, and
   the backend's `framePermission` turns an origin's location or clipboard on only while allowed.
   The status bar shows a dot while the camera, microphone or location is in use; Settings ›
@@ -528,8 +530,8 @@ content wider than the window.
 ### Pull to refresh
 
 Pull to refresh is one gesture and one look for the Browser and every app that wants it. The
-Browser injects a small script at document start (`lib/pull-script.js`, the arithmetic in
-`lib/pull.js`) that arms on a single touch that starts at the top of an unzoomed page, on nothing
+Browser puts a layer into its tabs at document start (`src/lib/layers/pull.js`, the arithmetic in
+`src/lib/pull.js`) that arms on a single touch that starts at the top of an unzoomed page, on nothing
 that pans on its own (a canvas, a map, an input, a nested scroller not at its top), in the top
 frame only; while armed it reports the pull's distance through the tab's token and holds the page's
 own scrolling. A page that asks for none (`overscroll-behavior-y: contain` or `none` on its root,
