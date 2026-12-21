@@ -1,5 +1,5 @@
 import View from "@lightstart/light";
-import { element, html, nothing } from "@lightstart/light/html";
+import { html, nothing } from "@lightstart/light/html";
 import { effect } from "@lightstart/light/signals";
 import apps from "../controllers/apps.js";
 import browser from "../controllers/browser.js";
@@ -13,7 +13,7 @@ import { FRAME_READY, fieldEdit, newWindowRequest, originOfUrl, sentLogin, unnav
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { addLayers } from "../attach/frame-layers.js";
-import { attachFrame, frameGo, frameTarget, hasControlledFrame, markFrame, noMenuOn, runInFrames } from "../attach/frame.js";
+import { attachFrame, frameCapabilities, frameGo, frameTarget, markFrame, noMenuOn, runInFrames } from "../attach/frame.js";
 import { layersFor, partitionFor } from "../lib/frame-kinds.js";
 import { commitRoute, followRoute, hasAddress, homeWindow, wakeAddress } from "../attach/app-route.js";
 import { attachFrameBlocking } from "../attach/frame-blocking.js";
@@ -25,6 +25,10 @@ import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
 import { idOfWindow, textOn, windowId } from "../lib/installed.js";
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
+/** @import { CarlosFrame } from "./carlos-frame.js" */
+
+/** @param {Event} event @returns {Event} */
+const original = (event) => /** @type {CustomEvent<{ event: Event }>} */ (event).detail.event;
 
 class AppSite extends View {
   /** @type {string | null} */
@@ -38,8 +42,6 @@ class AppSite extends View {
   _accessed = /** The frames wired to the broker. @type {WeakSet<Element>} */ (new WeakSet());
   /** The token each frame's field script signs its lines with. @type {WeakMap<Element, string>} */
   _fieldTokens = new WeakMap();
-  /** @type {WeakSet<Element>} */
-  _wired = new WeakSet();
 
   connected() {
     const frame = this.closest(".fwin");
@@ -54,7 +56,8 @@ class AppSite extends View {
     this.$own(() => host.forget(appId));
     const route = effect(() => {
       const win = windows.list.value.find((entry) => entry.id === id);
-      const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe"));
+      const host = this._host();
+      const frame = host !== null && host.capabilities.history ? host.frame : null;
       if (this._origin !== null && frame !== null && this._mounted.has(frame)) followRoute(this, frame, this._origin, win?.route ?? null);
     });
     this.$own(() => route.dispose());
@@ -94,11 +97,28 @@ class AppSite extends View {
     journal.write(level, "app " + String(this._appId) + ": " + text);
   }
 
+  /** @returns {CarlosFrame | null} */
+  _host() {
+    return /** @type {CarlosFrame | null} */ (this.querySelector("carlos-frame"));
+  }
+
+  /** @returns {FrameElement | null} */
+  _frame() {
+    const host = this._host();
+    return host === null ? null : host.frame;
+  }
+
+  /** @param {Installed} record @returns {string} */
+  _label(record) {
+    const current = this.record() ?? record;
+    return current.kind === "light" ? this._origin ?? "" : current.entry;
+  }
+
   /** @param {string} text */
   _loaded(text) {
     this._log("info", text);
-    const frame = this.querySelector("controlledframe");
-    if (frame !== null) markFrame(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)));
+    const frame = this._frame();
+    if (frame !== null) markFrame(frame);
   }
 
   /**
@@ -108,7 +128,7 @@ class AppSite extends View {
    * @returns {boolean}
    */
   back() {
-    const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe, iframe"));
+    const frame = this._frame();
     if (frame === null) return false;
     void frameGo(frame, "back").then((went) => {
       if (!went) windows.home();
@@ -120,27 +140,6 @@ class AppSite extends View {
     const { url } = newWindowRequest(event);
     if (url.length > 0) browser.openUrl(url);
     else this._log("warn", "new window without a URL");
-  }
-
-  /** @param {FrameElement} frame @param {Installed} record */
-  _events(frame, record) {
-    if (this._wired.has(frame)) return;
-    this._wired.add(frame);
-    const handle = frameHandle(frame);
-    if (frame instanceof HTMLIFrameElement) {
-      if (record.kind === "light") handle.on("load", () => this._mountTab(this.record() ?? record));
-      else handle.on("load", () => this._log("info", "loaded " + (this.record() ?? record).entry));
-      return;
-    }
-    // Bound once per element, so each reads the record when it fires, as the template's did.
-    const current = () => this.record() ?? record;
-    const light = () => current().kind === "light";
-    const label = () => (light() ? this._origin ?? "" : current().entry);
-    handle.on("start", () => this._log("info", "loading " + label()));
-    handle.on("load", () => this._loaded("loaded " + label()));
-    handle.on("abort", (event) => this._log("info", "load aborted " + String(event)));
-    handle.on("commit", (event) => commitRoute(this, event, current(), light() ? this._origin : null));
-    handle.on("newWindow", (event) => this._newWindow(event));
   }
 
   /** @param {FrameElement} frame @param {Installed} record @param {string} origin */
@@ -193,7 +192,7 @@ class AppSite extends View {
 
   /** A Light app in a browser tab: its bundle from the page's build in an iframe, with its host session. @param {Installed} record @returns {Promise<void>} */
   async _mountTab(record) {
-    const frame = /** @type {FrameElement | null} */ (this.querySelector("iframe"));
+    const frame = this._frame();
     if (frame === null) return;
     await attachFrame(frame, record, { kind: "app", attached: this._mounted, log: (level, text) => this._log(level, text) });
   }
@@ -237,58 +236,75 @@ class AppSite extends View {
     if (message === FRAME_READY) this._log("info", "ready");
   }
 
+  /**
+   * @param {Installed} record
+   * @param {{ src?: string, title?: string, partition?: string, style?: string }} options
+   */
+  _frameTemplate(record, options) {
+    const capabilities = frameCapabilities();
+    const current = () => this.record() ?? record;
+    const light = () => current().kind === "light";
+    const onLoad = capabilities.scripts
+      ? () => this._loaded("loaded " + this._label(record))
+      : record.kind === "light"
+        ? () => { void this._mountTab(this.record() ?? record); }
+        : () => this._log("info", "loaded " + (this.record() ?? record).entry);
+    return html`<carlos-frame
+      class=${"view" + (capabilities.scripts ? " carlos-frame" : "")}
+      src=${options.src ?? nothing}
+      title=${options.title ?? nothing}
+      partition=${options.partition ?? nothing}
+      style=${options.style ?? nothing}
+      @start=${() => this._log("info", "loading " + this._label(record))}
+      @load=${onLoad}
+      @abort=${(event) => this._log("info", "load aborted " + String(original(event)))}
+      @commit=${(event) => commitRoute(this, original(event), current(), light() ? this._origin : null)}
+      @new-window=${(event) => this._newWindow(original(event))}
+    ></carlos-frame>`;
+  }
+
   render() {
     const record = this.record();
     if (record === null) return nothing;
     if (windows.list.value.find((entry) => entry.id === windowId(record.id))?.asleep === true) return html`<div class="view"></div>`;
     this.style.setProperty("--carlos-app-color", record.color.length > 0 ? record.color : "var(--color-surface)");
     this.style.setProperty("--carlos-app-fg", textOn(record.color));
+    const capabilities = frameCapabilities();
     if (record.kind === "light") {
       if (this._origin === null) return html`<div class="view"></div>`;
       if (this._origin.length === 0) return html`<div class="views"><carlos-app-site-fallback .record=${record} .mode=${"carlos"}></carlos-app-site-fallback></div>`;
       const origin = this._origin;
-      if (!hasControlledFrame())
-        return html`<div class="views"><iframe class="view" src=${wakeAddress(origin, windows.list.value.find((entry) => entry.id === windowId(record.id))?.route ?? null)} title=${record.name}></iframe></div>`;
-      return element("controlledframe", {
-        class: "view carlos-frame",
-        partition: partitionFor("app", { id: record.id }),
-        style: "display:block;",
-      }, nothing);
+      if (!capabilities.scripts)
+        return html`<div class="views">${this._frameTemplate(record, { src: wakeAddress(origin, windows.list.value.find((entry) => entry.id === windowId(record.id))?.route ?? null), title: record.name })}</div>`;
+      return this._frameTemplate(record, { partition: partitionFor("app", { id: record.id }), style: "display:block;" });
     }
-    if (hasControlledFrame())
-      return element("controlledframe", {
-        class: "view carlos-frame",
-        partition: partitionFor("app", { id: record.id }),
-        style: "display:block;",
-      }, nothing);
+    if (capabilities.scripts)
+      return this._frameTemplate(record, { partition: partitionFor("app", { id: record.id }), style: "display:block;" });
     if (opensInFrame(record.entry, FRAMEABLE_HOSTS))
-      return element("iframe", {
-        class: "view",
-        src: record.entry,
-      }, nothing);
+      return this._frameTemplate(record, { src: record.entry });
     return html`<div class="views"><carlos-app-site-fallback .record=${record} .mode=${"outside"}></carlos-app-site-fallback></div>`;
   }
 
   updated() {
     const record = this.record();
     if (record === null) return;
-    const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe"));
-    if (frame === null) {
-      const tab = /** @type {FrameElement | null} */ (this.querySelector("iframe"));
-      if (tab !== null) this._events(tab, record);
+    const host = this._host();
+    if (host === null) {
       if (this._window !== null) tools.unregister("window", this._window);
       return;
     }
+    if (!host.capabilities.scripts) {
+      if (this._window !== null) tools.unregister("window", this._window);
+      return;
+    }
+    const frame = host.frame;
+    if (frame === null) return;
     if (this._window !== null) tools.register("window", this._window, tagOf(frame));
     if (record.kind === "light") {
       const origin = this._origin;
-      if (origin !== null && origin.length > 0) {
-        this._events(frame, record);
-        void this._mountLight(frame, record, origin);
-      }
+      if (origin !== null && origin.length > 0) void this._mountLight(frame, record, origin);
       return;
     }
-    this._events(frame, record);
     void this._mount(frame, record);
   }
 }

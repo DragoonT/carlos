@@ -160,8 +160,10 @@ placeholder whose box a native host follows to place its own view, as WebKit, WP
 would). It has no shadow root (the inner element stays a real child, for sizing, focus and the
 page's CSS); it makes the inner element once, with its partition set before its address, and
 never moves or remakes it, since either reloads the page inside; it dispatches the frame's
-events in carlOS's names (`start`, `load`, `abort`, `commit`, `newWindow`, `permission`,
-`console`), so the templates bind them as `@load=${…}`; and it says what it can do
+events in carlOS's names, lowercase as a template's attributes are (`start`, `load`, `abort`,
+`commit`, `new-window`, `permission`, `console`, `error`), synchronously and with the frame's own
+event in `detail.event` (a permission or a new window is answered within the dispatch), so the
+templates bind them as `@load=${…}`; and it says what it can do
 (`capabilities`: a partition of its own, scripts, the interceptor, history, zoom), so a view
 degrades by asking instead of probing the element's methods.
 

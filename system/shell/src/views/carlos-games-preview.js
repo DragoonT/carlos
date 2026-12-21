@@ -1,15 +1,15 @@
 import View from "@lightstart/light";
 import { addressOf } from "../lib/installed.js";
 import T from "@lightstart/light/types";
-import { element, html, nothing } from "@lightstart/light/html";
+import { html, nothing } from "@lightstart/light/html";
 import apps from "../controllers/apps.js";
 import journal from "../controllers/journal.js";
-import { attachFrame, hasControlledFrame } from "../attach/frame.js";
+import { attachFrame, frameCapabilities } from "../attach/frame.js";
 import { partitionFor } from "../lib/frame-kinds.js";
-import { frameHandle } from "../attach/frame-handle.js";
 
 /** @import { App, Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
+/** @import { CarlosFrame } from "./carlos-frame.js" */
 
 class GamesPreview extends View.props({
   app: /** @type {import("@lightstart/light/types").TypeDefinition<App | null>} */ (T.object({ attribute: false, defaultValue: null })),
@@ -18,8 +18,6 @@ class GamesPreview extends View.props({
   /** @type {string | null} */
   _origin = null;
   _attached = new WeakSet();
-  /** @type {WeakSet<Element>} */
-  _wired = new WeakSet();
 
   connected() {
     this._load();
@@ -28,13 +26,15 @@ class GamesPreview extends View.props({
 
   updated() {
     this._load();
-    const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe"));
-    if (frame !== null && this._origin !== null) this._attach(frame);
-    const tab = /** @type {FrameElement | null} */ (this.querySelector("iframe"));
-    if (tab !== null && !this._wired.has(tab)) {
-      this._wired.add(tab);
-      frameHandle(tab).on("load", () => this._attach(tab));
-    }
+    const host = /** @type {CarlosFrame | null} */ (this.querySelector("carlos-frame"));
+    if (host === null || !host.capabilities.scripts || this._origin === null) return;
+    this._tabLoad();
+  }
+
+  _tabLoad() {
+    const host = /** @type {CarlosFrame | null} */ (this.querySelector("carlos-frame"));
+    const frame = host === null ? null : host.frame;
+    if (frame !== null) this._attach(frame);
   }
 
   _load() {
@@ -71,9 +71,10 @@ class GamesPreview extends View.props({
     if (this.app === null || this.replay.length === 0) return nothing;
     if (this._origin === null) return html`<div class="games-preview-view"></div>`;
     if (this._origin.length === 0) return nothing;
-    if (!hasControlledFrame())
-      return html`<iframe class="games-preview-view" src=${this._address} title=${this.app.name} tabindex="-1"></iframe>`;
-    return element("controlledframe", { class: "games-preview-view carlos-frame", partition: partitionFor("preview", { id: this.app.id }), style: "display:block;" }, nothing);
+    const capabilities = frameCapabilities();
+    if (capabilities.scripts)
+      return html`<carlos-frame class="games-preview-view carlos-frame" partition=${partitionFor("preview", { id: this.app.id })} style="display:block;"></carlos-frame>`;
+    return html`<carlos-frame class="games-preview-view" src=${this._address} title=${this.app.name} tabindex="-1" @load=${() => this._tabLoad()}></carlos-frame>`;
   }
 }
 

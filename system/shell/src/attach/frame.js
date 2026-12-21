@@ -15,9 +15,11 @@ import { typeCode } from "./type.js";
 import { descriptorsFor } from "./frame-layers.js";
 import { frameHandle } from "./frame-handle.js";
 import { writeFrameTag } from "./frame-tag.js";
+import { capabilitiesFor } from "../lib/frame-capabilities.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
+/** @import { FrameCapabilities } from "../lib/frame-capabilities.js" */
 
 /** @returns {boolean} */
 export const hasControlledFrame = () => {
@@ -29,6 +31,9 @@ export const hasControlledFrame = () => {
     return false;
   }
 };
+
+/** @returns {FrameCapabilities} */
+export const frameCapabilities = () => capabilitiesFor(hasControlledFrame());
 
 /**
  * Whether a frame opening now should get the no-menu script: on a phone, unless Settings › About's

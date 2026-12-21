@@ -10,19 +10,18 @@
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
-import { element, nothing } from "@lightstart/light/html";
+import { html, nothing } from "@lightstart/light/html";
 import { effect } from "@lightstart/light/signals";
 import apps from "../controllers/apps.js";
 import host from "../controllers/host-api.js";
 import journal from "../controllers/journal.js";
 import power from "../controllers/power.js";
-import { attachFrame, confineToOrigin, hasControlledFrame } from "../attach/frame.js";
+import { attachFrame, confineToOrigin, frameCapabilities } from "../attach/frame.js";
 import { COMPONENTS, folderOf, installedOf, sourceOf } from "../lib/components.js";
 import { partitionFor } from "../lib/frame-kinds.js";
-import { frameHandle } from "../attach/frame-handle.js";
 
 /** @import { App } from "../../../backend/contract.ts" */
-/** @import { FrameElement } from "../lib/frame.js" */
+/** @import { CarlosFrame } from "./carlos-frame.js" */
 
 /**
  * What the frame tells its parent: where the package is served from (its origin, or its folder in
@@ -52,8 +51,6 @@ class ComponentFrame extends FrameProps {
   _tabs = new WeakSet();
   /** The frames already kept to their origin. @type {WeakSet<Element>} */
   _confined = new WeakSet();
-  /** @type {WeakSet<Element>} */
-  _wired = new WeakSet();
 
   connected() {
     const follow = effect(() => {
@@ -144,7 +141,7 @@ class ComponentFrame extends FrameProps {
     const definition = this._definition();
     if (definition === null) return;
     this._deciding = true;
-    if (hasControlledFrame()) {
+    if (frameCapabilities().scripts) {
       let origin = "";
       try {
         origin = await apps.originOf(record.id);
@@ -171,24 +168,14 @@ class ComponentFrame extends FrameProps {
 
   /** @param {App} record */
   _bind(record) {
-    if (this._phase === "iframe") {
-      const frame = /** @type {FrameElement | null} */ (this.querySelector("iframe"));
-      if (frame === null || this._wired.has(frame)) return;
-      this._wired.add(frame);
-      frameHandle(frame).on("load", () => this._tabLoad());
-      return;
-    }
     if (this._phase !== "controlled") return;
-    const frame = /** @type {FrameElement | null} */ (this.querySelector("controlledframe"));
+    const host = /** @type {CarlosFrame | null} */ (this.querySelector("carlos-frame"));
+    const frame = host === null ? null : host.frame;
     if (frame === null) return;
-    if (!this._confined.has(/** @type {Element} */ (/** @type {unknown} */ (frame)))) {
-      this._confined.add(/** @type {Element} */ (/** @type {unknown} */ (frame)));
+    if (!this._confined.has(frame)) {
+      this._confined.add(frame);
       if (!confineToOrigin(frame, this._origin, (host) => this._log("warn", "refused a request to " + host + ": a component reaches only its own origin")))
         this._log("warn", "could not keep its frame to its origin");
-    }
-    if (!this._wired.has(frame)) {
-      this._wired.add(frame);
-      frameHandle(frame).on("console", (event) => this._console(event));
     }
     void attachFrame(frame, installedOf(record), { kind: "component", origin: this._origin, attached: this._attached, log: (level, text) => this._log(level, text) });
   }
@@ -203,9 +190,10 @@ class ComponentFrame extends FrameProps {
 
   _tabLoad() {
     const record = this.record;
-    const frame = /** @type {HTMLIFrameElement | null} */ (this.querySelector("iframe"));
+    const host = /** @type {CarlosFrame | null} */ (this.querySelector("carlos-frame"));
+    const frame = host === null ? null : host.frame;
     if (record === null || frame === null) return;
-    void attachFrame(/** @type {FrameElement} */ (frame), installedOf(record), { kind: "component", attached: this._attached, tabs: this._tabs, log: (level, text) => this._log(level, text) });
+    void attachFrame(frame, installedOf(record), { kind: "component", attached: this._attached, tabs: this._tabs, log: (level, text) => this._log(level, text) });
   }
 
   render() {
@@ -214,13 +202,14 @@ class ComponentFrame extends FrameProps {
     if (definition === null || record === null) return nothing;
     const view = definition.name + "-frame-view";
     if (this._phase === "controlled")
-      return element("controlledframe", {
-        class: view + " carlos-frame",
-        partition: partitionFor("component", { component: definition.name, id: record.id }),
-        style: "display:block;",
-      }, nothing);
+      return html`<carlos-frame
+        class=${view + " carlos-frame"}
+        partition=${partitionFor("component", { component: definition.name, id: record.id })}
+        style="display:block;"
+        @console=${(/** @type {Event} */ event) => this._console(/** @type {CustomEvent<{ event: Event }>} */ (event).detail.event)}
+      ></carlos-frame>`;
     if (this._phase === "iframe")
-      return element("iframe", { class: view, src: this._src, title: record.name }, nothing);
+      return html`<carlos-frame class=${view} src=${this._src} title=${record.name} @load=${() => this._tabLoad()}></carlos-frame>`;
     return nothing;
   }
 }

@@ -22,12 +22,7 @@ const relativeOf = (path) => relative(src, path).split(sep).join("/");
 const isFrameAdapter = (path) => /^attach\/frame[^/]*\.js$/.test(path);
 
 /** @type {Set<string>} */
-const CONTROLLED_TAG_VIEWS = new Set([
-  "views/carlos-browser-frame.js",
-  "views/carlos-app-site.js",
-  "views/carlos-component-frame.js",
-  "views/carlos-games-preview.js",
-]);
+const CONTROLLED_TAG_VIEWS = new Set(["views/carlos-frame.js"]);
 
 // `loadstart` is left out: it is also the DOM's own event for media and requests.
 const ENGINE_API = /\b(?:addContentScripts|removeContentScripts|executeScript|createWebRequestInterceptor|clearData|setZoom|loadstop|loadabort|loadcommit|consolemessage|newwindow|permissionrequest)\b/;
@@ -46,7 +41,7 @@ describe("the page's frame boundary", () => {
     assert.deepEqual(offenders, []);
   });
 
-  it("keeps the controlledframe tag in the adapter and the four frame views", () => {
+  it("keeps the controlledframe tag in the adapter and carlos-frame view", () => {
     /** @type {string[]} */
     const offenders = [];
     for (const file of files) {

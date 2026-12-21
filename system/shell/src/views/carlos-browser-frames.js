@@ -6,10 +6,9 @@ import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
 import { FRAME_READY, schemeLine } from "../lib/frame.js";
-import { frameGo, markFrame, runInFrames } from "../attach/frame.js";
+import { frameCapabilities, frameGo, markFrame, runInFrames } from "../attach/frame.js";
 import { typeCode } from "../attach/type.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
-import { hasControlledFrame } from "../attach/frame.js";
 import tools from "../controllers/tools.js";
 import { tagOf } from "../lib/frame-tag.js";
 import { FRAMEABLE_HOSTS } from "../lib/frameable.js";
@@ -66,7 +65,7 @@ class BrowserFrames extends View.props({
 
   /** @param {BrowserTab} tab @returns {boolean} */
   _outside(tab) {
-    return !hasControlledFrame() && tab.url.length > 0 && !opensInFrame(tab.url, FRAMEABLE_HOSTS);
+    return !frameCapabilities().anySite && tab.url.length > 0 && !opensInFrame(tab.url, FRAMEABLE_HOSTS);
   }
 
   /** @param {string} id @returns {FrameElement | null} */

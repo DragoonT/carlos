@@ -1,10 +1,10 @@
 /** @file One tab's frame: its controlled frame or iframe, or the page of a site that refuses to be framed. */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
-import { element, html, nothing } from "@lightstart/light/html";
+import { html, nothing } from "@lightstart/light/html";
 import browser from "../controllers/browser.js";
 import windows from "../controllers/windows.js";
-import { hasControlledFrame, noMenuOn } from "../attach/frame.js";
+import { frameCapabilities, noMenuOn } from "../attach/frame.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { addLayers } from "../attach/frame-layers.js";
 import { layersFor, partitionFor } from "../lib/frame-kinds.js";
@@ -17,6 +17,7 @@ export { shortcutScript } from "../lib/layers/shortcuts.js";
 /** @import { BrowserTab } from "../controllers/browser.js" */
 /** @import { Installed } from "../../../backend/contract.ts" */
 /** @import { FrameElement } from "../lib/frame.js" */
+/** @import { CarlosFrame } from "./carlos-frame.js" */
 
 /**
  * A frame event the host performs.
@@ -83,8 +84,6 @@ class BrowserFrame extends View.props({
   _installed = null;
   /** @type {WeakSet<Element>} */
   _accessed = new WeakSet();
-  /** @type {WeakSet<Element>} */
-  _wired = new WeakSet();
   /** The tab URL last given to the frame's src, so a load's own URL update does not navigate again. */
   _lastNav = "";
   _syncSeq = 0;
@@ -92,33 +91,12 @@ class BrowserFrame extends View.props({
   updated() {
     const tab = this.tab;
     if (tab === null) return;
-    const frame = /** @type {FrameElement | null} */ (this.$("controlledframe"));
-    if (frame !== null) {
-      this._events(tab, frame);
-      this._install(tab, frame);
-      void this._sync(tab, frame);
-      return;
-    }
-    const tabFrame = /** @type {FrameElement | null} */ (this.$("iframe"));
-    if (tabFrame !== null) this._events(tab, tabFrame);
-  }
-
-  /** @param {BrowserTab} tab @param {FrameElement} frame */
-  _events(tab, frame) {
-    if (this._wired.has(frame)) return;
-    this._wired.add(frame);
-    const handle = frameHandle(frame);
-    /** @param {FrameEvent["type"]} type @returns {(event: Event) => void} */
-    // Bound once per element, so each reads the tab when it fires, as the template's did.
-    const emit = (type) => (event) => this.$emit("carlos-browser-frame", { type, id: (this.tab ?? tab).id, event });
-    handle.on("start", emit("start"));
-    handle.on("load", emit("load"));
-    if (frame instanceof HTMLIFrameElement) {
-      handle.on("error", emit("error"));
-      return;
-    }
-    handle.on("abort", emit("abort"));
-    handle.on("newWindow", emit("newWindow"));
+    const host = /** @type {CarlosFrame | null} */ (this.$("carlos-frame"));
+    if (host === null || !host.capabilities.scripts) return;
+    const frame = host.frame;
+    if (frame === null) return;
+    this._install(tab, frame);
+    void this._sync(tab, frame);
   }
 
   /**
@@ -134,11 +112,11 @@ class BrowserFrame extends View.props({
     if (seq !== this._syncSeq || !this.isConnected) return;
     const current = this.tab;
     if (current === null || current.id !== tab.id || current.attached || current.url.length === 0) return;
-    const src = typeof frame.getAttribute === "function" ? frame.getAttribute("src") ?? "" : "";
+    const src = frame.getAttribute("src") ?? "";
     if (src === current.url) return;
     if (src.length > 0 && src !== "about:blank" && !(current.loading && this._lastNav !== current.url)) return;
     this._lastNav = current.url;
-    if (typeof frame.setAttribute === "function") frame.setAttribute("src", current.url);
+    frame.setAttribute("src", current.url);
   }
 
   /** @param {BrowserTab} tab @param {FrameElement} frame */
@@ -209,20 +187,24 @@ class BrowserFrame extends View.props({
     if (tab === null || (tab.url.length === 0 && !tab.attachable)) return nothing;
     const style = "display:" + (this.active ? "block" : "none") + ";";
     if (this.outside) return html`<carlos-browser-outside .tab=${tab} .sites=${this.sites} .style=${style}></carlos-browser-outside>`;
-    const src = !tab.attached && tab.url.length > 0 ? { src: tab.url } : {};
-    if (hasControlledFrame())
-      return element("controlledframe", {
-        class: "view carlos-frame",
-        "data-tab": tab.id,
-        partition: partitionFor(tab.private === true ? "private" : "tab", tab),
-        style,
-      }, nothing);
-    return element("iframe", {
-      class: "view",
-      "data-tab": tab.id,
-      style,
-      ...src,
-    }, nothing);
+    const capabilities = frameCapabilities();
+    const src = !capabilities.scripts && !tab.attached && tab.url.length > 0 ? tab.url : nothing;
+    /** @param {Event} event @returns {Event} */
+    const original = (event) => /** @type {CustomEvent<{ event: Event }>} */ (event).detail.event;
+    /** @param {FrameEvent["type"]} type @returns {(event: Event) => void} */
+    const emit = (type) => (event) => this.$emit("carlos-browser-frame", { type, id: (this.tab ?? tab).id, event: original(event) });
+    return html`<carlos-frame
+      class=${"view" + (capabilities.scripts ? " carlos-frame" : "")}
+      data-tab=${tab.id}
+      partition=${capabilities.scripts ? partitionFor(tab.private === true ? "private" : "tab", tab) : nothing}
+      src=${src}
+      style=${style}
+      @start=${emit("start")}
+      @load=${emit("load")}
+      @abort=${emit("abort")}
+      @error=${emit("error")}
+      @new-window=${emit("newWindow")}
+    ></carlos-frame>`;
   }
 }
 
