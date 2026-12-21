@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import type { Cdp } from "../src/cdp.ts";
+import type { Cdp } from "../engine/chromium/cdp.ts";
 import { ChromiumApp } from "../src/app.ts";
 
 const pdfText = "%PDF-1.4\nfake\n";

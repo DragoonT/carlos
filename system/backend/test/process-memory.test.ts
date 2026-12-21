@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
-import type { Cdp } from "../src/cdp.ts";
+import type { Cdp } from "../engine/chromium/cdp.ts";
 import { ProcessMemory, pssFromSmapsRollup, readProcessMemory, sitesFromTrace } from "../src/process-memory.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));

@@ -12,14 +12,18 @@ import { dirname, extname, join, resolve } from "node:path";
 import type { ChildProcess } from "node:child_process";
 import { initScript } from "../light/packages/light/native/desktop/init.js";
 import { createAssetServer, type AssetServer } from "../light/packages/light/native/desktop/server.js";
-import { Cdp } from "./cdp.ts";
-import { launchChromium } from "./chromium.ts";
+import { Cdp } from "../engine/chromium/cdp.ts";
+import { mergeFeatures } from "../engine/chromium/features.ts";
+import { fallbackMetadata, mobileIdentity } from "../engine/chromium/hints.ts";
+import { KEY_CODES, keyInfo } from "../engine/chromium/keys.ts";
+import { launchChromium } from "../engine/chromium/launch.ts";
+import { forgetOrigin, installedOrigins, useSystemFrame } from "../engine/chromium/profile.ts";
+import { canonicalShellOrigin, chooseShellOrigin, readShellOrigin, writeShellOrigin } from "../engine/chromium/shell-origin.ts";
 import { createIwaServer, type IwaServer } from "./iwa.ts";
 import type { Camera } from "./camera.ts";
 import type { Music } from "./music.ts";
 import { readBlocking } from "./settings.ts";
 import { formMode, readForm } from "../host/form.ts";
-import { readJson, writeJson } from "../host/json-file.ts";
 import { NOTIFY_BINDING, notificationShim, siteNotification } from "./notify.ts";
 import { accessShim, parseFramePermission, type FramePermission } from "./access.ts";
 import { Location } from "./location.ts";
@@ -84,36 +88,6 @@ const pause = (ms: number): Promise<void> =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-
-/**
- * Chromium keeps only the last --enable-features and the last --disable-features it is given: the
- * session's own (the phone's overlay scrollbars) join the shell's instead of replacing them. Answers
- * the two merged flags (disabled is "" when there is none) and the rest.
- */
-export const mergeFeatures = (
-  base: string[],
-  flags: string[],
-  disabledBase: string[] = [],
-): { features: string; disabled: string; rest: string[] } => {
-  const features = [...base];
-  const disabled = [...disabledBase];
-  const rest: string[] = [];
-  for (const flag of flags) {
-    const list = flag.startsWith("--enable-features=") ? features : flag.startsWith("--disable-features=") ? disabled : null;
-    if (list === null) {
-      rest.push(flag);
-      continue;
-    }
-    for (const name of flag.slice(flag.indexOf("=") + 1).split(",")) {
-      if (name.length > 0 && !list.includes(name)) list.push(name);
-    }
-  }
-  return {
-    features: "--enable-features=" + features.join(","),
-    disabled: disabled.length > 0 ? "--disable-features=" + disabled.join(",") : "",
-    rest,
-  };
-};
 
 /** The main frame's URL inside a Page.getFrameTree reply, or null. */
 const frameTreeUrl = (result: Record<string, unknown>): string | null => {
@@ -312,236 +286,8 @@ export interface ChromiumAppOptions {
   webmcp?: boolean;
 }
 
-/**
- * Client hints for Chrome on Linux made from a user agent string ("... Chrome/157.0.0.0 ..."), for
- * when the real ones cannot be read: Chromium's plain brands, never the ControlledFrame one.
- * @param userAgent
- */
 /** What the backend prints in a controlled frame once it has given the frame its identity. */
 export const FRAME_READY = "__carlos_frame_ready__";
-
-export const fallbackMetadata = (userAgent: string): Record<string, unknown> => {
-  const match = /Chrome\/([0-9]+)\.([0-9.]+)/.exec(userAgent);
-  const major = match !== null ? match[1] : "0";
-  const full = match !== null ? match[1] + "." + match[2] : "0.0.0.0";
-  const arm = /aarch64|arm/i.test(userAgent);
-  return {
-    brands: [{ brand: "Chromium", version: major }, { brand: "Not_A Brand", version: "24" }],
-    fullVersionList: [{ brand: "Chromium", version: full }, { brand: "Not_A Brand", version: "24.0.0.0" }],
-    platform: "Linux",
-    platformVersion: "",
-    architecture: arm ? "arm" : "x86",
-    bitness: "64",
-    model: "",
-    mobile: false,
-    wow64: false,
-  };
-};
-
-/**
- * The mobile Chrome identity a phone's frames present: Android Chrome's reduced user agent and
- * client hints, with the browser's own Chrome version. Sites that serve a desktop layout to Linux
- * Chrome (YouTube is one) then serve their phone layout, which fits a phone's width.
- * @param userAgent the browser's own user agent
- */
-export const mobileIdentity = (userAgent: string): { userAgent: string; metadata: Record<string, unknown> } => {
-  const match = /Chrome\/([0-9]+)\.([0-9.]+)/.exec(userAgent);
-  const major = match !== null ? match[1] : "0";
-  const full = match !== null ? match[1] + "." + match[2] : "0.0.0.0";
-  return {
-    userAgent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + full + " Mobile Safari/537.36",
-    metadata: {
-      brands: [{ brand: "Chromium", version: major }, { brand: "Not_A Brand", version: "24" }],
-      fullVersionList: [{ brand: "Chromium", version: full }, { brand: "Not_A Brand", version: "24.0.0.0" }],
-      platform: "Android",
-      platformVersion: "15.0.0",
-      architecture: "arm",
-      bitness: "64",
-      model: "K",
-      mobile: true,
-      wow64: false,
-    },
-  };
-};
-
-/** The Windows virtual key code of every KeyName the shell's keyboard presses. */
-const KEY_CODES: Readonly<Record<string, number>> = {
-  Backspace: 8,
-  Tab: 9,
-  Enter: 13,
-  Escape: 27,
-  PageUp: 33,
-  PageDown: 34,
-  End: 35,
-  Home: 36,
-  ArrowLeft: 37,
-  ArrowUp: 38,
-  ArrowRight: 39,
-  ArrowDown: 40,
-  Insert: 45,
-  Delete: 46,
-  F1: 112,
-  F2: 113,
-  F3: 114,
-  F4: 115,
-  F5: 116,
-  F6: 117,
-  F7: 118,
-  F8: 119,
-  F9: 120,
-  F10: 121,
-  F11: 122,
-  F12: 123,
-};
-
-/** The US layout code and Windows virtual key code of a printable character with one. */
-const CHAR_KEYS: Readonly<Record<string, [string, number]>> = {
-  " ": ["Space", 32],
-  "`": ["Backquote", 192],
-  "~": ["Backquote", 192],
-  "-": ["Minus", 189],
-  "_": ["Minus", 189],
-  "=": ["Equal", 187],
-  "+": ["Equal", 187],
-  "[": ["BracketLeft", 219],
-  "{": ["BracketLeft", 219],
-  "]": ["BracketRight", 221],
-  "}": ["BracketRight", 221],
-  "\\": ["Backslash", 220],
-  "|": ["Backslash", 220],
-  ";": ["Semicolon", 186],
-  ":": ["Semicolon", 186],
-  "'": ["Quote", 222],
-  "\"": ["Quote", 222],
-  ",": ["Comma", 188],
-  "<": ["Comma", 188],
-  ".": ["Period", 190],
-  ">": ["Period", 190],
-  "/": ["Slash", 191],
-  "?": ["Slash", 191],
-  "!": ["Digit1", 49],
-  "@": ["Digit2", 50],
-  "#": ["Digit3", 51],
-  "$": ["Digit4", 52],
-  "%": ["Digit5", 53],
-  "^": ["Digit6", 54],
-  "&": ["Digit7", 55],
-  "*": ["Digit8", 56],
-  "(": ["Digit9", 57],
-  ")": ["Digit0", 48],
-};
-
-/** One key as CDP's Input.dispatchKeyEvent takes it. */
-interface KeyInfo {
-  key: string;
-  code: string;
-  keyCode: number;
-}
-
-/** A KeyName or a single printable character as its CDP key, code and Windows virtual key code; null otherwise. */
-const keyInfo = (key: string): KeyInfo | null => {
-  if (Object.prototype.hasOwnProperty.call(KEY_CODES, key)) return { key, code: key, keyCode: KEY_CODES[key] ?? 0 };
-  const chars = Array.from(key);
-  if (chars.length !== 1) return null;
-  const ch = chars[0] ?? "";
-  if (ch.length === 0 || /[\u0000-\u001f\u007f]/.test(ch)) return null;
-  if (/^[a-zA-Z]$/.test(ch)) return { key, code: "Key" + ch.toUpperCase(), keyCode: ch.toUpperCase().charCodeAt(0) };
-  if (/^[0-9]$/.test(ch)) return { key, code: "Digit" + ch, keyCode: ch.charCodeAt(0) };
-  const mapped = CHAR_KEYS[ch];
-  if (mapped !== undefined) return { key, code: mapped[0], keyCode: mapped[1] };
-  return { key, code: "", keyCode: 0 };
-};
-
-/** `isolated-app://<base32>` as the canonical `isolated-app://<base32>/` origin, or "" for anything else. */
-export const canonicalShellOrigin = (value: string): string => {
-  const trimmed = value.trim();
-  if (!/^isolated-app:\/\/[a-z2-7]+\/?$/.test(trimmed)) return "";
-  return trimmed.endsWith("/") ? trimmed : trimmed + "/";
-};
-
-/** The shell origin recorded under the state folder, or "" when there is none or it is not an IWA origin. */
-export const readShellOrigin = (stateDir: string): string => {
-  const stored = readJson(join(stateDir, "shell-origin"));
-  if (stored === null || typeof stored !== "object" || Array.isArray(stored)) return "";
-  const value = (stored as Record<string, unknown>)["origin"];
-  return typeof value === "string" ? canonicalShellOrigin(value) : "";
-};
-
-/** Record the shell origin under the state folder, atomically, once its page has connected. */
-export const writeShellOrigin = (stateDir: string, origin: string): void => {
-  const canonical = canonicalShellOrigin(origin);
-  if (canonical.length === 0) return;
-  try {
-    writeJson(join(stateDir, "shell-origin"), { origin: canonical });
-  } catch (error) {
-    process.stderr.write("carlos-shell: could not record the shell's origin: " + String(error) + "\n");
-  }
-};
-
-/**
- * Which shell origin to reuse at startup. The recorded origin wins whenever the profile still
- * holds it; without a usable record the first origin the profile holds is reused (and recorded
- * once it starts). An empty answer means install a fresh copy.
- * @param recorded the origin in carlOS's state folder
- * @param origins the isolated-app origins in the profile's Preferences
- */
-export const chooseShellOrigin = (recorded: string, origins: string[]): string => {
-  const candidates: string[] = [];
-  for (const origin of origins) {
-    const canonical = canonicalShellOrigin(origin);
-    if (canonical.length > 0 && !candidates.includes(canonical)) candidates.push(canonical);
-  }
-  const known = canonicalShellOrigin(recorded);
-  if (known.length > 0 && candidates.includes(known)) return known;
-  return candidates[0] ?? "";
-};
-
-/** The shell IWA origins a profile's Preferences record, each once, in the order they appear. */
-const installedOrigins = (userDataDir: string): string[] => {
-  let text = "";
-  try {
-    text = readFileSync(join(userDataDir, "Default", "Preferences"), "utf8");
-  } catch {
-    return [];
-  }
-  const found: string[] = [];
-  for (const match of text.matchAll(/isolated-app:\/\/([a-z2-7]+)/g)) {
-    const origin = "isolated-app://" + match[1] + "/";
-    if (!found.includes(origin)) found.push(origin);
-  }
-  return found;
-};
-
-/**
- * Forget a failed install's origin in a profile's Preferences, so the next launch does not reuse
- * an app that was never finished and installs a clean one instead.
- * @param userDataDir
- * @param origin
- */
-const forgetOrigin = (userDataDir: string, origin: string): void => {
-  const file = join(userDataDir, "Default", "Preferences");
-  let parsed: unknown = null;
-  try {
-    parsed = JSON.parse(readFileSync(file, "utf8")) as unknown;
-  } catch {
-    return;
-  }
-  const scrub = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(scrub);
-    if (value === null || typeof value !== "object") return value;
-    const kept: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-      if (key.startsWith(origin)) continue;
-      kept[key] = scrub(item);
-    }
-    return kept;
-  };
-  try {
-    writeFileSync(file, JSON.stringify(scrub(parsed)));
-  } catch (error) {
-    process.stderr.write("carlos-shell: could not forget a failed shell install: " + String(error) + "\n");
-  }
-};
 
 /** The longest a DevTools call on the startup path may take before it counts as failed. */
 const STARTUP_CALL_TIMEOUT = 10000;
@@ -556,44 +302,6 @@ const STARTUP_ATTEMPTS = 3;
 /** A DevTools call on the startup path: one that never answers fails instead of hanging. */
 const startupSend = (cdp: Cdp, method: string, params?: Record<string, unknown>, sessionId?: string): Promise<Record<string, unknown>> =>
   cdp.send(method, params, sessionId, STARTUP_CALL_TIMEOUT);
-
-/**
- * The profile preferences carlOS sets before each launch: no Chromium title bar, and the last
- * session restored. Chromium draws its own title bar ("carlOS - os shell") on an app window that
- * is not fullscreen; with "use the system title bar and borders" on, it asks the compositor to
- * decorate instead, and the phone's sway draws none, so no bar shows whether or not fullscreen
- * holds. session.restore_on_startup = 1 is "continue where you left off": Chromium keeps session
- * cookies (no expiry) across a restart when that is set. The shell's launch passes
- * --no-startup-window, so StartupBrowserCreator opens no restored window or tab over it; the
- * preference stays in carlOS's profile, unlike a managed policy that would apply to every
- * Chromium launch on the machine. Set before each launch, as Chromium reads Preferences at start.
- */
-export const useSystemFrame = (userDataDir: string): void => {
-  const dir = join(userDataDir, "Default");
-  const file = join(dir, "Preferences");
-  let prefs: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
-    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) prefs = parsed as Record<string, unknown>;
-  } catch {
-    // No profile yet, or one Chromium will rewrite: start from nothing but these preferences.
-  }
-  const browser = prefs["browser"] !== null && typeof prefs["browser"] === "object" && !Array.isArray(prefs["browser"]) ? (prefs["browser"] as Record<string, unknown>) : {};
-  const session = prefs["session"] !== null && typeof prefs["session"] === "object" && !Array.isArray(prefs["session"]) ? (prefs["session"] as Record<string, unknown>) : {};
-  const frameChanged = browser["custom_chrome_frame"] !== false;
-  const sessionChanged = session["restore_on_startup"] !== 1;
-  if (!frameChanged && !sessionChanged) return;
-  if (frameChanged) browser["custom_chrome_frame"] = false;
-  if (sessionChanged) session["restore_on_startup"] = 1;
-  prefs["browser"] = browser;
-  prefs["session"] = session;
-  try {
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(file, JSON.stringify(prefs));
-  } catch (error) {
-    process.stderr.write("carlos-shell: could not set the shell's preferences: " + String(error) + "\n");
-  }
-};
 
 export class ChromiumApp {
   webDir: string;

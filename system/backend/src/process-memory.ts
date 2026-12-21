@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Cdp } from "./cdp.ts";
+import type { Cdp } from "../engine/chromium/cdp.ts";
 import type { AppMemory, ProcessMemoryReading } from "../contract.ts";
 
 const KIB = 1024;

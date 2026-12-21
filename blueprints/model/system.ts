@@ -46,7 +46,7 @@ export default part({
       kind: "container",
       name: "Chromium",
       tech: "kiosk browser · DevTools pipe",
-      source: "system/backend/src/chromium.ts",
+      source: "system/backend/engine/chromium/launch.ts",
       summary: "Runs the installed shell as an Isolated Web App and every controlled frame, with its own renderers and network stack.",
     },
     shell: {

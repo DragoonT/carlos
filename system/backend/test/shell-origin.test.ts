@@ -7,7 +7,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { canonicalShellOrigin, chooseShellOrigin, ChromiumApp, readShellOrigin, useSystemFrame, writeShellOrigin } from "../src/app.ts";
+import { canonicalShellOrigin, chooseShellOrigin, readShellOrigin, writeShellOrigin } from "../engine/chromium/shell-origin.ts";
+import { useSystemFrame } from "../engine/chromium/profile.ts";
+import { ChromiumApp } from "../src/app.ts";
 
 const A = "isolated-app://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/";
 const B = "isolated-app://bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/";

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
 import { ChromiumApp, FRAME_READY, shellService } from "../src/app.ts";
-import type { Cdp } from "../src/cdp.ts";
+import type { Cdp } from "../engine/chromium/cdp.ts";
 import { ServiceHost } from "../host/host.ts";
 import { Args } from "../host/service.ts";
 import { pageDir } from "../tools/page.ts";
