@@ -1,0 +1,138 @@
+import View from "@lightstart/light";
+import T from "@lightstart/light/types";
+import { html, nothing } from "@lightstart/light/html";
+import sessions from "../controllers/sessions.js";
+import {
+  activityOf,
+  agentInitial,
+  agentLine,
+  computerMeta,
+  computerName,
+  formatAge,
+  formatSync,
+  groupSessions,
+  isWaiting,
+  listSubtitle,
+  projectOf,
+  rowStateLabel,
+  sessionRoute,
+} from "../lib/sessions.js";
+
+/** @import { Computer, SessionSummary } from "../lib/sessions.js" */
+
+class LightcodeSessions extends View.props({
+  selected: T.string({ defaultValue: "" }),
+}) {
+  _loading() {
+    return html`<div class="lc-sklist" aria-hidden="true">
+      ${[0, 1].map(
+        () => html`<div class="lc-skhead"><lc-skeleton width="120px" height="12px" .animated=${false}></lc-skeleton></div>
+          ${[0, 1].map(
+            () => html`<div class="lc-skrow">
+              <lc-skeleton width="34px" height="34px" .animated=${false}></lc-skeleton>
+              <div class="lc-skcol">
+                <lc-skeleton width="60%" height="12px" .animated=${false}></lc-skeleton>
+                <lc-skeleton width="85%" height="12px" .animated=${false}></lc-skeleton>
+                <lc-skeleton width="40%" height="12px" .animated=${false}></lc-skeleton>
+              </div>
+            </div>`,
+          )}`,
+      )}
+    </div>`;
+  }
+
+  _empty() {
+    return html`<lc-empty-state class="lc-empty" icon="terminal" title="No computer paired yet" description="Pair your Linux PC or Mac with carlOS’s AI host to see its lightcode sessions here.">
+      <lc-button primary class="lc-primarybtn" @click=${() => void sessions.openSettings()}>Pair a computer</lc-button>
+      <p class="lc-efoot">Opens Settings › AI › Pair a computer.</p>
+    </lc-empty-state>`;
+  }
+
+  _error() {
+    return html`<lc-empty-state class="lc-empty" icon="info" title="The AI host isn’t answering" description="carlOS’s AI host stopped answering, so lightcode can’t list your computers or their sessions. Check that it is running, then try again.">
+      <div class="lc-eacts">
+        <lc-button primary @click=${() => void sessions.refresh()}>Try again</lc-button>
+        <lc-button @click=${() => void sessions.openSettings()}>Settings › AI</lc-button>
+      </div>
+    </lc-empty-state>`;
+  }
+
+  _emptySessions() {
+    return html`<lc-empty-state class="lc-empty" icon="terminal" title="No sessions open" description="Open a lightcode session on a paired computer and it will appear here."></lc-empty-state>`;
+  }
+
+  /** @param {Computer} computer */
+  _groupHead(computer) {
+    return html`<div class=${"lc-comphead" + (computer.online ? "" : " off")} data-computer=${computer.id}>
+      <span class="lc-compname">${computerName(computer)}</span>
+      <span class="lc-compmeta">${computerMeta(computer)}</span>
+    </div>`;
+  }
+
+  /** @param {SessionSummary} session @param {Computer} computer */
+  _row(session, computer) {
+    const request = sessions.requestFor(session);
+    const waiting = isWaiting(session, request);
+    const offline = computer !== null && !computer.online;
+    const selected = this.selected === session.computer + "/" + session.key;
+    const age = formatAge(session.updatedMs || session.endedMs || session.startedMs);
+    return html`<div class=${"lc-srow" + (waiting ? " waiting" : "") + (selected ? " sel" : "") + (offline ? " off" : "")}>
+      <lc-list-row class="lc-listrow" href=${sessionRoute(session.computer, session.key)} flat ?selected=${selected} data-key=${session.key}>
+        <span slot="leading" class=${"lc-mark" + (waiting ? " wait" : "")}>${agentInitial(session.agent)}</span>
+        <span slot="label" class="lc-rbody">
+          <span class="lc-rtop">
+            <span class="lc-proj">${projectOf(session)}</span>
+            <span class="lc-age">${age}</span>
+          </span>
+          <span class="lc-rtitle">${session.title || session.task || session.key}</span>
+          <span class="lc-rmeta">
+            <span class="lc-agentline">${agentLine(session)}</span>
+            <span class="lc-state">${waiting ? html`<span class="lc-wdot"></span>` : nothing}${rowStateLabel(session, request)}</span>
+          </span>
+          <span class="lc-ract">${activityOf(session, request)}</span>
+        </span>
+      </lc-list-row>
+    </div>`;
+  }
+
+  _body() {
+    const status = sessions.status.value;
+    if (status === "loading") return this._loading();
+    if (status === "empty") return this._empty();
+    if (status === "error") return this._error();
+    const computers = sessions.computers.value;
+    const allSessions = sessions.sessions.value;
+    const requests = sessions.requests.value;
+    if (allSessions.length === 0 && computers.length > 0) return this._emptySessions();
+    const groups = groupSessions(computers, allSessions, requests);
+    return groups.map(
+      (group) => html`${this._groupHead(group.computer)}
+        ${group.sessions.map((session) => this._row(session, group.computer))}`,
+    );
+  }
+
+  render() {
+    const compact = sessions.compact.value;
+    const subtitle = listSubtitle({
+      computers: sessions.computers.value,
+      sessions: sessions.sessions.value,
+      requests: sessions.requests.value,
+      status: sessions.status.value,
+    });
+    const sync = formatSync(sessions.generatedMs.value);
+    if (!compact)
+      return html`<div class="lc-dlhead">
+        <div class="lc-dltitle">sessions</div>
+        <div class="lc-dlsub">${subtitle}</div>
+      </div>
+      <div class="lc-list">${this._body()}</div>`;
+    return html`<header class="lc-lhead">
+        <div class="lc-approw"><span class="lc-appname">lightcode</span><span class="lc-sync">${sync}</span></div>
+        <h1 class="lc-h1">sessions</h1>
+        <div class="lc-sub">${subtitle}</div>
+      </header>
+      <div class="lc-list">${this._body()}</div>`;
+  }
+}
+
+View.register("lightcode-sessions", LightcodeSessions);

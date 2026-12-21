@@ -1,0 +1,97 @@
+# Lightcode
+
+Lightcode is a Light app for the lightcode agent sessions on each computer paired with carlOS's
+AI host: every paired computer is listed with its sessions, grouped by computer, with the sessions
+that need you first and then those most recently updated. Opening a session follows its transcript
+live — your messages and the agent's, tool calls you can expand into results, diffs, inputs and
+todos, plans, and subagent cards — and lets you message the agent or answer the permission,
+question, plan and access requests it is waiting on.
+
+It runs at its own origin, `http://lightcode.apps.localhost:8471/` in carlOS, and asks for one
+permission, `computer:sessions`, prompted the first time it reads your computers. It talks to
+carlOS through `@carlos/host`'s `computer.computers`, `computer.sessions`, `computer.transcript`,
+`computer.send` and `computer.answer` host API calls, and refreshes when carlOS mirrors a
+`computer.sessions` change; `apps.open` opens Settings › AI from the Pair a computer and Settings
+buttons. It needs carlOS API level 9.
+
+The list refreshes every five seconds and the open session's transcript every second; an ended
+session is read-only and a computer that is out of reach keeps its last known sessions and shows
+why. On a narrow window (under 600 px) the two panes become one screen with a Back button; on a
+wider window the list stays beside the selected session. The look follows carlOS's design
+language: the dark ground, Night on a wide window and Cobalt on a narrow one from `@carlos/ui`'s
+theme, the app's own icons from the lucide set.
+
+The route holds what is open: `/` is the sessions list and `/session/:computer/:key` is one
+session's transcript. `defineApp({ focusOnNavigate: false })` leaves focus where it is when a
+session opens, as Music and Gallery do for their master-detail views; `setResumeKey` and the
+`resume` adapter are registered in `src/app.js` for the window's resume keys.
+
+## Development stand-in
+
+With no carlOS client on the page, `src/app.js` installs `@carlos/host/dev`'s `installDevCarlos`
+and `src/lib/dev.js`'s `createDevHost`, exposed on `window.__lightcodeDev`; the controller talks to
+that stand-in for `computer.*`. Its fixtures have two paired computers with live, waiting,
+out-of-reach and ended sessions, open requests of every kind, transcripts with tools, diffs,
+plans, subagents and todos. `?state=<name>` picks a state:
+
+| `?state=` | Shows |
+|---|---|
+| `default` (or none) | Two computers, five sessions, two open requests, and their transcripts |
+| `loading` | The loading skeletons, with no answer yet |
+| `empty` | No paired computer, with the Pair a computer button |
+| `error` | The AI host's error state |
+| `subagent` | A live session whose transcript includes a subagent card |
+| `plan` | A plan approval request |
+| `access` | An access request on a waiting session |
+| `ended` | An ended session's read-only transcript |
+| `outofreach` | One computer out of reach with its last seen time |
+| `longnames` | Long computer, project and session names |
+
+`computer.send` adds a user message to the fixture transcript and `computer.answer` removes the
+request, moves the session to working and adds a notice, so the screens can be tried end to end
+in a tab.
+
+## Structure
+
+| Path | What |
+|---|---|
+| `src/app.js` | The web host, the dark theme, the dev stand-in and the resume key |
+| `src/controllers/sessions.js` | The computers, sessions, requests, open session's polled transcript, send and answer, and the open row/panel state |
+| `src/lib/sessions.js` | Parsing the host's answers, labels, grouping, transcript rows, diffs, todos, subagents, routes and the send/answer bodies |
+| `src/lib/dev.js` | The development stand-in host and fixtures for each `?state=` scenario |
+| `src/lib/icons.js` | The icon names built at run time and the verb/category mappings |
+| `src/views/lightcode-root.js` | The wide list-and-detail layout and the narrow app container |
+| `src/views/lightcode-sessions.js` | The grouped sessions list, its states, subtitle and sync time |
+| `src/views/lightcode-session.js` | The session header, transcript rows and tool wells, composer and waiting sheet |
+| `src/routes.js` | `/` and `/session/:computer/:key` |
+| `src/styles.css` | The dark carlOS look, the wide two-pane and narrow layouts |
+| `check/sleep.json` | Opens a session for `light carlos:check --sleep` |
+| `test/sessions.test.js` | The pure helpers, parsing, labels and the dev stand-in's level 9 answers |
+| `test/app.browser.test.js` | The list, states, transcript, requests, send and answer in headless Chromium |
+| `app.json` | The catalogue record: kind `light`, `uses: ["computer:sessions"]`, `api: 9`, version and entry `bundle/` |
+| `@carlos/build` | `light build` writes `bundle/` and `files.json` |
+
+## Tests
+
+```sh
+pnpm test
+pnpm verify
+```
+
+`pnpm test` runs `test/sessions.test.js` under node and `test/app.browser.test.js` in headless
+Chromium (install Chromium once with `pnpm exec playwright install chromium`); `pnpm verify` runs
+`light check`, lint, typecheck and the tests. `light carlos:check apps/lightcode --sleep` runs the
+sleep check using `check/sleep.json`.
+
+## Build
+
+The app links a Light checkout (see `package.json`), so install once with `pnpm install`, then:
+
+```sh
+pnpm exec light build
+```
+
+`pnpm exec light build` builds through [`@carlos/build`](../../packages/carlos-build/README.md): it replaces
+`bundle/` with the build's files and writes `bundle/files.json`, the version from `app.json` and
+every file with its size and SHA-256, sorted by path. `bundle/` is committed so the catalogue can
+serve it from GitHub. Raise `version` in `app.json` on every change before rebuilding.
