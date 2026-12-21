@@ -32,8 +32,9 @@ why. On a narrow window (under 600 px) the two panes become one screen with a Ba
 wider window the list stays beside the selected session. The look follows carlOS's system theme:
 the person's chosen palette and scheme arrive as `system.theme`, and `@carlos/ui`'s
 `followSystemTheme` applies it through `lightThemeOf` (Night is the build-time fallback in a tab
-with no carlOS), with the theme's mono face for folders, commands, diffs and figures and its status
-roles for waiting, failed and done; the app's own icons come from the lucide set.
+with no carlOS), and its app colour is the palette's teal so its tile and bars match the look, with
+the theme's mono face for folders, commands, diffs and figures and its status roles for waiting,
+failed and done; the app's own icons come from the lucide set.
 
 The route holds what is open: `/` is the sessions list and `/session/:computer/:key` is one
 session's transcript. `defineApp({ focusOnNavigate: false })` leaves focus where it is when a
@@ -72,7 +73,7 @@ in a tab.
 
 | Path | What |
 |---|---|
-| `src/app.js` | The web host, the dark theme, the dev stand-in and the resume key |
+| `src/app.js` | The web host, the build-time fallback theme, the dev stand-in and the resume key |
 | `src/controllers/sessions.js` | The computers, sessions, requests, open session's polled transcript, send and answer, and the open row/panel state |
 | `src/lib/sessions.js` | Parsing the host's answers, rate-limit windows and their labels, grouping, transcript rows, diffs, todos, subagents, routes and the send/answer bodies |
 | `src/lib/dev.js` | The development stand-in host and fixtures for each `?state=` scenario |

@@ -1,6 +1,6 @@
 @import "../.light/components.css";
 
-/* Lightcode: carlOS's own terminal scrollback, with Cobalt on the phone and Night on the desktop.
+/* Lightcode: carlOS's own terminal scrollback, following the system palette (`followSystemTheme`).
    Square surfaces, theme tokens only; the mono face for folders, commands, diffs and figures. */
 
 html,
