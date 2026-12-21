@@ -16,19 +16,25 @@ its context, so its header shows no meter.
 
 It runs at its own origin, `http://lightcode.apps.localhost:8471/` in carlOS. carlOS ships it as a
 system app (`"system": true`, built into the page and the phone image beside the other system
-apps), so it updates with carlOS and is not in the Store catalogue. It declares one use,
-`computer:sessions`; like carlOS's other system apps it is granted every use it declares at
-install and on each system update, so it does not prompt the first time. A developer install of
+apps), so it updates with carlOS and is not in the Store catalogue. It declares two uses,
+`computer:sessions` and `computer:start`; like carlOS's other system apps it is granted every use
+it declares at install and on each system update, so it does not prompt the first time. A developer install of
 the same id is refused because the app is part of the system, and an older developer record is
 replaced by the system row when the system app appears. It talks to carlOS through `@carlos/host`'s
-`computer.computers`, `computer.sessions`, `computer.transcript`, `computer.send` and
-`computer.answer` host API calls, and refreshes when carlOS mirrors a `computer.sessions` change;
+`computer.computers`, `computer.sessions`, `computer.transcript`, `computer.send`,
+`computer.answer` and `computer.start` host API calls, and refreshes when carlOS mirrors a `computer.sessions` change;
 `apps.open` opens Settings › AI from the Pair a computer and Settings buttons. It needs carlOS API
 level 9.
 
-The list refreshes every five seconds and the open session's transcript every second; an ended
-session is read-only and a computer that is out of reach keeps its last known sessions and shows
-why. On a narrow window (under 600 px) the two panes become one screen with a Back button; on a
+The list refreshes every five seconds and the open session's transcript every second. Under each
+computer an Assistant row opens the live assistant or starts it (`computer.start` with
+`assistant: true`), and New session opens a sheet on the phone (a 480 px dialog on the desktop) to
+pick a saved or recent folder or type a path, pick the agent (claude, codex, opencode, light-agent;
+the last used is the default) and write the first message. A folder can be saved from that sheet or
+a session's header ("Save this folder"); saved folders are kept per computer in the app's own
+storage and removed in the sheet's edit mode. An ended session's composer continues it by resuming
+its agent session with `computer.start`. A computer that is out of reach keeps its last known
+sessions and shows why. On a narrow window (under 600 px) the two panes become one screen with a Back button; on a
 wider window the list stays beside the selected session. The look follows carlOS's system theme:
 the person's chosen palette and scheme arrive as `system.theme`, and `@carlos/ui`'s
 `followSystemTheme` applies it through `lightThemeOf` (Night is the build-time fallback in a tab
@@ -66,8 +72,9 @@ none, and opencode at 85% on the other computer). `?state=<name>` picks a state:
 | `longnames` | Long computer, project and session names |
 
 `computer.send` adds a user message to the fixture transcript and `computer.answer` removes the
-request, moves the session to working and adds a notice, so the screens can be tried end to end
-in a tab.
+request, moves the session to working and adds a notice. `computer.start` starts the fixture
+assistant, adds a new session in the chosen folder with its first message, or makes an ended
+session live again with the continuation prompt, so the screens can be tried end to end in a tab.
 
 ## Structure
 
@@ -86,7 +93,7 @@ in a tab.
 | `check/sleep.json` | Opens a session for `light carlos:check --sleep` |
 | `test/sessions.test.js` | The pure helpers, parsing, labels and the dev stand-in's level 9 answers |
 | `test/app.browser.test.js` | The list, states, transcript, requests, send and answer in headless Chromium |
-| `app.json` | The catalogue record: kind `light`, `uses: ["computer:sessions"]`, `api: 9`, version and entry `bundle/` |
+| `app.json` | The catalogue record: kind `light`, `uses: ["computer:sessions", "computer:start"]`, `api: 9`, version and entry `bundle/` |
 | `@carlos/build` | `light build` writes `bundle/` and `files.json` |
 
 ## Tests

@@ -796,3 +796,182 @@ export const computerMeta = (computer) => {
 
 /** @param {Computer | null} computer @returns {string} */
 export const computerLabel = (computer) => (computer === null ? "" : computer.name);
+
+/** The agents a New session sheet may pick, in the order it lists them. */
+export const START_AGENTS = Object.freeze(["claude", "codex", "opencode", "light-agent"]);
+
+/** The display name of a start agent id. @param {string} agent @returns {string} */
+export const startAgentName = (agent) => {
+  if (agent === "claude") return "Claude";
+  if (agent === "codex") return "Codex";
+  if (agent === "opencode") return "opencode";
+  if (agent === "light-agent") return "light agent";
+  return agentName(agent);
+};
+
+/** The last path part of a folder, for a folder row's name. @param {string} path @returns {string} */
+export const folderName = (path) => {
+  const value = path.trim().replace(/\/+$/, "");
+  if (value.length === 0) return path.trim();
+  const parts = value.split("/").filter((part) => part.length > 0);
+  return parts.length > 0 ? parts[parts.length - 1] : value;
+};
+
+/**
+ * Read the saved folders storage object: a map from computer id to folder paths.
+ * @param {unknown} value
+ * @returns {Record<string, string[]>}
+ */
+export const parseSavedFolders = (value) => {
+  const record = recordOf(value);
+  if (record === null) return {};
+  /** @type {Record<string, string[]>} */
+  const out = {};
+  for (const computer of Object.keys(record)) {
+    /** @type {string[]} */
+    const list = listOf(record[computer]).filter(
+      (entry) => typeof entry === "string" && entry.trim().length > 0,
+    ).map((entry) => String(entry));
+    /** @type {string[]} */
+    const clean = [];
+    for (const path of list) if (!clean.includes(path)) clean.push(path);
+    if (clean.length > 0) out[computer] = clean;
+  }
+  return out;
+};
+
+/**
+ * Add a folder to a computer's saved list without duplicates.
+ * @param {Record<string, string[]>} all
+ * @param {string} computer
+ * @param {string} folder
+ * @returns {Record<string, string[]>}
+ */
+export const addSavedFolder = (all, computer, folder) => {
+  const path = folder.trim();
+  if (computer.length === 0 || path.length === 0) return all;
+  const current = all[computer] ?? [];
+  if (current.includes(path)) return all;
+  return { ...all, [computer]: [...current, path] };
+};
+
+/**
+ * Remove a folder from a computer's saved list.
+ * @param {Record<string, string[]>} all
+ * @param {string} computer
+ * @param {string} folder
+ * @returns {Record<string, string[]>}
+ */
+export const removeSavedFolder = (all, computer, folder) => {
+  const current = all[computer] ?? [];
+  if (!current.includes(folder)) return all;
+  const next = current.filter((entry) => entry !== folder);
+  /** @type {Record<string, string[]>} */
+  const out = { ...all };
+  if (next.length > 0) out[computer] = next;
+  else delete out[computer];
+  return out;
+};
+
+/**
+ * The folders a computer's sessions used, newest first, without duplicates.
+ * @param {SessionSummary[]} sessions
+ * @param {string} computer
+ * @returns {string[]}
+ */
+export const recentFolders = (sessions, computer) => {
+  const ordered = sessions
+    .filter((session) => session.computer === computer && session.folder.trim().length > 0)
+    .slice()
+    .sort((left, right) => {
+      const leftTime = left.updatedMs || left.startedMs || left.endedMs;
+      const rightTime = right.updatedMs || right.startedMs || right.endedMs;
+      if (leftTime !== rightTime) return rightTime - leftTime;
+      return left.key.localeCompare(right.key);
+    });
+  /** @type {string[]} */
+  const out = [];
+  for (const session of ordered) {
+    const folder = session.folder.trim();
+    if (!out.includes(folder)) out.push(folder);
+  }
+  return out;
+};
+
+/**
+ * The folder choices a New session sheet shows: saved folders first, then recent folders from a
+ * computer's sessions newest first, deduped, each with its name (last path part).
+ * @param {Record<string, string[]>} saved
+ * @param {SessionSummary[]} sessions
+ * @param {string} computer
+ * @returns {{ saved: Array<{ path: string, name: string }>, recent: Array<{ path: string, name: string }> }}
+ */
+export const folderChoices = (saved, sessions, computer) => {
+  const savedPaths = saved[computer] ?? [];
+  const savedChoices = savedPaths.map((path) => ({ path, name: folderName(path) }));
+  const recentChoices = recentFolders(sessions, computer)
+    .filter((path) => !savedPaths.includes(path))
+    .map((path) => ({ path, name: folderName(path) }));
+  return { saved: savedChoices, recent: recentChoices };
+};
+
+/**
+ * The `computer.start` arguments for a new session, the assistant, or a resumed one.
+ * @param {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }} input
+ * @returns {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }}
+ */
+export const startBody = (input) => {
+  /** @type {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }} */
+  const body = { computer: input.computer };
+  if (input.assistant === true) body.assistant = true;
+  else if (input.folder !== undefined && input.folder.trim().length > 0) body.folder = input.folder.trim();
+  if (input.prompt !== undefined && input.prompt.length > 0) body.prompt = input.prompt;
+  if (input.agent !== undefined && input.agent.length > 0) body.agent = input.agent;
+  if (input.resume !== undefined && input.resume.length > 0) body.resume = input.resume;
+  return body;
+};
+
+/** @param {unknown} value @returns {{ started: boolean, pid: number, why: string }} */
+export const parseStartAnswer = (value) => {
+  const record = recordOf(value);
+  if (record === null) return { started: false, pid: 0, why: "" };
+  return {
+    started: record["started"] === true,
+    pid: numberOf(record["pid"]),
+    why: stringOf(record["why"]),
+  };
+};
+
+/** @param {SessionSummary} session @returns {boolean} */
+export const isAssistantSession = (session) => session.assistant === true;
+
+/**
+ * Whether a session is the live session a start was waiting for.
+ * @param {SessionSummary[]} sessions
+ * @param {string} computer
+ * @param {{ assistant?: boolean, folder?: string, agent?: string, resume?: string, key?: string, existing?: string[] }} pending
+ * @returns {SessionSummary | null}
+ */
+export const matchStartedSession = (sessions, computer, pending) => {
+  const live = sessions.filter((session) => session.computer === computer && !isEnded(session));
+  if (pending.assistant === true) return live.find((session) => session.assistant) ?? null;
+  if (pending.resume !== undefined && pending.resume.length > 0)
+    return (
+      live.find(
+        (session) => session.session === pending.resume || (pending.key !== undefined && session.key === pending.key),
+      ) ?? null
+    );
+  const folder = (pending.folder ?? "").trim();
+  if (folder.length === 0) return null;
+  const existing = new Set(pending.existing ?? []);
+  const wantedAgent = agentKey(pending.agent ?? "");
+  const matches = live
+    .filter((session) => {
+      if (session.folder.trim() !== folder) return false;
+      if (wantedAgent.length > 0 && agentKey(session.agent) !== wantedAgent) return false;
+      if (existing.has(session.key)) return false;
+      return !session.assistant;
+    })
+    .sort((left, right) => (right.updatedMs || right.startedMs) - (left.updatedMs || left.startedMs));
+  return matches[0] ?? null;
+};

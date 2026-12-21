@@ -523,27 +523,40 @@ describe("one live session and its transcript", () => {
     await opened.shows("system/shell/src/views/carlos-settings.js");
   });
 
-  it("shows an ended session read-only with its transcript", async () => {
+  it("shows an ended session with its transcript and a composer to continue it", async () => {
     setDevScenario("ended");
     const opened = await openAt("/session/linux/ssh", 390);
     await opened.shows("Rotate the SSH config include");
     await opened.shows("Ended");
     await opened.shows("This session ended at");
-    await opened.shows("The transcript is read-only.");
-    assert.equal(document.querySelector("lightcode-session .lc-composer"), null);
-    assert.ok(document.querySelector("lightcode-session .lc-endedbar"));
+    await opened.shows("Continue this session");
+    assert.ok(document.querySelector("lightcode-session .lc-continuewrap"));
+    const host = devHost();
+    host.calls.length = 0;
+    setInput(document.querySelector("lightcode-session .lc-continuewrap lc-textarea") ?? document.body, "Rotate it again");
+    await opened.settle();
+    click(document.querySelector("lightcode-session lc-button.lc-continue") ?? document.body);
+    await until(() => host.calls.some((call) => call.method === "computer.start"));
+    assert.deepEqual(lastCall("computer.start", host.calls).args, [
+      {
+        computer: "linux",
+        folder: "/home/alan/dotfiles",
+        agent: "light-agent",
+        resume: "ssh-session",
+        prompt: "Rotate it again",
+      },
+    ]);
+    await opened.shows("Rotate it again");
+    assert.equal(document.querySelector("lightcode-session .lc-continuewrap"), null, "the resumed session is live again");
     const run = [...document.querySelectorAll("lightcode-session .lc-tool")].find((tool) => tool.textContent?.includes("ssh-add -l"));
     assert.ok(run);
     click(run.querySelector("lc-button") ?? run);
     await opened.shows("4096 SHA256");
 
     await opened.navigate("/");
-    await opened.shows("Earlier · 1");
-    assert.equal(document.querySelector("lightcode-sessions .lc-sub"), null);
-    assert.equal(document.querySelectorAll("lightcode-sessions .lc-srow").length, 0);
-    click(document.querySelector("lightcode-sessions lc-button.lc-earlier") ?? document.body);
     await opened.shows("Rotate the SSH config include");
     assert.equal(document.querySelectorAll("lightcode-sessions .lc-srow").length, 1);
+    assert.equal(document.querySelector("lightcode-sessions lc-button.lc-earlier"), null, "the resumed session is live in the list");
   });
 
   it("keeps the last transcript and disables sending when the computer is out of reach", async () => {
@@ -919,5 +932,94 @@ describe("the desktop window layout", () => {
     await opened.shows("Pair a computer to see its sessions");
     assert.ok(document.querySelector(".lc-list-pane lc-empty-state"));
     assert.match(document.querySelector(".lc-detail-pane")?.textContent ?? "", /Pair a computer to see its sessions/);
+  });
+});
+
+describe("starting sessions, the assistant and saved folders", () => {
+  it("starts a live assistant from the pinned row and opens it", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("Start the assistant");
+    const host = devHost();
+    host.calls.length = 0;
+    const buttons = [...document.querySelectorAll("lightcode-sessions .lc-arow lc-button.lc-startassistant")];
+    assert.equal(buttons.length, 2, "one assistant row per computer");
+    click(buttons[0] ?? document.body);
+    await until(() => host.calls.some((call) => call.method === "computer.start"));
+    assert.deepEqual(lastCall("computer.start", host.calls).args, [{ computer: "studio", assistant: true }]);
+    await opened.find("lightcode-session");
+    await opened.shows("Assistant");
+  });
+
+  it("opens the New session sheet, picks a folder and agent, and starts a session", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("New session");
+    click(document.querySelector("lightcode-sessions .lc-newbtn") ?? document.body);
+    await opened.find("carlos-sheet.lc-startpanel[open]");
+    const sheet = await opened.find("carlos-sheet.lc-startpanel[open]");
+    assert.match(sheet.textContent ?? "", /Recent folders/);
+    assert.match(sheet.textContent ?? "", /website/);
+    setInput(sheet.querySelector("lc-input.lc-startinput") ?? document.body, "/home/alan/Projects/website");
+    await opened.settle();
+    const radios = [...sheet.querySelectorAll("lc-radio")];
+    assert.equal(radios.length, 4);
+    clickRadio(radios[1] ?? document.body);
+    setInput(sheet.querySelector("lc-textarea.lc-startprompt") ?? document.body, "Add a new test");
+    await opened.settle();
+    const host = devHost();
+    host.calls.length = 0;
+    click(document.querySelector("carlos-sheet.lc-startpanel[open] lc-button.lc-startgo") ?? document.body);
+    await until(() => host.calls.some((call) => call.method === "computer.start"));
+    assert.deepEqual(lastCall("computer.start", host.calls).args, [
+      { computer: "studio", folder: "/home/alan/Projects/website", prompt: "Add a new test", agent: "codex" },
+    ]);
+    await opened.find("lightcode-session");
+    await opened.shows("Add a new test");
+  });
+
+  it("saves a folder from the sheet and a session header, lists it by name with its path, and removes it in edit mode", async () => {
+    localStorage.clear();
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Save this folder");
+    click(document.querySelector("lightcode-session lc-button.lc-savefolder") ?? document.body);
+    await until(() => (localStorage.getItem("lightcode.savedFolders") ?? "").includes("lightos"));
+    await opened.navigate("/");
+    await opened.shows("New session");
+    click(document.querySelector("lightcode-sessions .lc-newbtn") ?? document.body);
+    await opened.find("carlos-sheet.lc-startpanel[open]");
+    let sheet = await opened.find("carlos-sheet.lc-startpanel[open]");
+    await opened.shows("Saved folders");
+    const savedRow = [...sheet.querySelectorAll(".lc-folderrow")].find((row) => row.textContent?.includes("lightos"));
+    assert.ok(savedRow);
+    assert.match(savedRow.querySelector(".lc-folderpath")?.textContent ?? "", /\/home\/alan\/Projects\/lightos/);
+    click(savedRow.querySelector("lc-button.lc-folderchoice") ?? savedRow);
+    await opened.settle();
+    assert.ok(document.querySelector("carlos-sheet.lc-startpanel[open] .lc-folderchoice.sel"));
+
+    setInput(document.querySelector("carlos-sheet.lc-startpanel[open] lc-input.lc-startinput") ?? document.body, "/home/me/custom");
+    await opened.settle();
+    click(document.querySelector("carlos-sheet.lc-startpanel[open] lc-button.lc-savefolderbtn") ?? document.body);
+    await until(() => (localStorage.getItem("lightcode.savedFolders") ?? "").includes("custom"));
+    sheet = await opened.find("carlos-sheet.lc-startpanel[open]");
+    const customRow = [...sheet.querySelectorAll(".lc-folderrow")].find((row) => row.textContent?.includes("custom"));
+    assert.ok(customRow);
+    assert.equal(customRow.querySelector(".lc-foldername")?.textContent, "custom");
+    assert.equal(customRow.querySelector(".lc-folderpath")?.textContent, "/home/me/custom");
+
+    click(document.querySelector("carlos-sheet.lc-startpanel[open] lc-button.lc-folderedit") ?? document.body);
+    await opened.find("carlos-sheet.lc-startpanel[open] lc-button.lc-folderremove");
+    const remove = document.querySelector('carlos-sheet.lc-startpanel[open] lc-button.lc-folderremove[aria-label="Remove custom"]');
+    assert.ok(remove);
+    click(remove);
+    await until(() => !(localStorage.getItem("lightcode.savedFolders") ?? "").includes("custom"));
+    await opened.settle();
+    const removed = [...document.querySelectorAll("carlos-sheet.lc-startpanel[open] .lc-folderrow")].find((row) =>
+      row.textContent?.includes("custom"),
+    );
+    assert.equal(removed?.querySelector(".lc-folderremove") ?? null, null);
   });
 });

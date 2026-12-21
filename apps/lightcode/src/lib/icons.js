@@ -15,6 +15,7 @@ export const icons = [
   "search",
   "send",
   "terminal",
+  "trash-2",
   "user",
   "x",
 ];

@@ -36,7 +36,9 @@ import {
   parsePlanSteps,
   parseQuestions,
   parseRequest,
+  parseSavedFolders,
   parseSendAnswer,
+  parseStartAnswer,
   permissionChoices,
   pickLabels,
   parseSession,
@@ -51,6 +53,15 @@ import {
   safeDecode,
   sessionRoute,
   sessionTitle,
+  folderChoices,
+  folderName,
+  addSavedFolder,
+  removeSavedFolder,
+  recentFolders,
+  startBody,
+  matchStartedSession,
+  startAgentName,
+  START_AGENTS,
   subagentOf,
   toolInputText,
   toolResultFlags,
@@ -713,5 +724,118 @@ describe("the dev stand-in's answers match the host API", () => {
     const ended = await host.request("computer.send", [{ computer: "linux", target: "ssh", text: "Hello" }]);
     assert.equal(/** @type {Record<string, unknown>} */ (ended)["delivered"], false);
     assert.match(String(/** @type {Record<string, unknown>} */ (ended)["why"]), /ended/);
+  });
+});
+
+describe("starting sessions, saved folders and the dev stand-in's start", () => {
+  it("names folders, keeps saved folders per computer and lists saved before recent", () => {
+    assert.equal(folderName("/home/me/projects/lightcode/"), "lightcode");
+    assert.equal(folderName("/"), "/");
+    const parsed = parseSavedFolders({ studio: ["/home/me/a", "/home/me/a", 5], linux: [] });
+    assert.deepEqual(parsed, { studio: ["/home/me/a"] });
+    let saved = addSavedFolder({}, "studio", "/home/me/a");
+    saved = addSavedFolder(saved, "studio", "/home/me/a");
+    saved = addSavedFolder(saved, "studio", "/home/me/b");
+    assert.deepEqual(saved, { studio: ["/home/me/a", "/home/me/b"] });
+    assert.deepEqual(removeSavedFolder(saved, "studio", "/home/me/a"), { studio: ["/home/me/b"] });
+    assert.deepEqual(removeSavedFolder({ studio: ["/x"] }, "studio", "/x"), {});
+    const sessions = [
+      session("older", "studio", { folder: "/home/me/shared", updatedMs: at(30 * MIN) }),
+      session("newer", "studio", { folder: "/home/me/fresh", updatedMs: at(MIN) }),
+      session("other", "linux", { folder: "/home/me/other", updatedMs: at(0) }),
+      session("shared2", "studio", { folder: "/home/me/shared", updatedMs: at(2 * MIN) }),
+      session("nofolder", "studio", { folder: "" }),
+    ];
+    assert.deepEqual(recentFolders(sessions, "studio"), ["/home/me/fresh", "/home/me/shared"]);
+    const choices = folderChoices({ studio: ["/home/me/shared"] }, sessions, "studio");
+    assert.deepEqual(choices.saved, [{ path: "/home/me/shared", name: "shared" }]);
+    assert.deepEqual(choices.recent, [{ path: "/home/me/fresh", name: "fresh" }]);
+  });
+
+  it("builds start bodies, reads their answers and matches the started session", () => {
+    assert.deepEqual(START_AGENTS, ["claude", "codex", "opencode", "light-agent"]);
+    assert.equal(startAgentName("light-agent"), "light agent");
+    assert.deepEqual(startBody({ computer: "c1", folder: "/home/me/app", prompt: "Hi", agent: "codex" }), {
+      computer: "c1",
+      folder: "/home/me/app",
+      prompt: "Hi",
+      agent: "codex",
+    });
+    assert.deepEqual(startBody({ computer: "c1", assistant: true, prompt: "Hello" }), {
+      computer: "c1",
+      assistant: true,
+      prompt: "Hello",
+    });
+    assert.deepEqual(startBody({ computer: "c1", folder: "/home/me/app", resume: "s1", agent: "" }), {
+      computer: "c1",
+      folder: "/home/me/app",
+      resume: "s1",
+    });
+    assert.deepEqual(parseStartAnswer({ ok: true, started: true, pid: 42, why: "" }), { started: true, pid: 42, why: "" });
+    assert.deepEqual(parseStartAnswer(null), { started: false, pid: 0, why: "" });
+
+    const liveAssistant = session("assistant", "studio", { assistant: true, title: "Assistant" });
+    const liveNew = session("claude-s2", "studio", { folder: "/home/me/app", agent: "Claude Code" });
+    const endedOld = session("old", "studio", { folder: "/home/me/app", ended: true, state: "ended" });
+    const all = [endedOld, liveAssistant, liveNew];
+    assert.equal(matchStartedSession(all, "studio", { assistant: true }), liveAssistant);
+    assert.equal(matchStartedSession(all, "studio", { folder: "/home/me/app", agent: "claude", existing: ["old"] }), liveNew);
+    assert.equal(matchStartedSession(all, "studio", { folder: "/home/me/app", agent: "claude", existing: ["old", "claude-s2"] }), null);
+    assert.equal(matchStartedSession(all, "studio", { folder: "/home/me/app", resume: "s0", key: "old" }), null);
+    assert.equal(
+      matchStartedSession([session("old", "studio", { folder: "/home/me/app", ended: true })], "studio", { resume: "s0", key: "old" }),
+      null,
+    );
+    const resumed = session("old", "studio", { folder: "/home/me/app", session: "s0" });
+    assert.equal(matchStartedSession([resumed], "studio", { resume: "s0", key: "old" }), resumed);
+  });
+
+  it("starts the assistant, a new session and an ended session in the dev stand-in", async () => {
+    setDevScenario("default");
+    const host = createDevHost();
+    const assistant = await host.request("computer.start", [{ computer: "studio", assistant: true, prompt: "Hello" }]);
+    assert.equal(/** @type {Record<string, unknown>} */ (assistant)["started"], true);
+    const snapshot = /** @type {Record<string, unknown>} */ (await host.request("computer.sessions", [{}]));
+    const studio = /** @type {Array<Record<string, unknown>>} */ (snapshot["computers"]).find((entry) => entry["id"] === "studio");
+    const assistantRow = /** @type {Array<Record<string, unknown>>} */ (studio?.["sessions"]).find((entry) => entry["assistant"] === true);
+    assert.equal(assistantRow?.["key"], "assistant");
+    assert.match(String(assistantRow?.["title"]), /Assistant/);
+    const assistantTranscript = /** @type {{ rows: Array<Record<string, unknown>> }} */ (
+      await host.request("computer.transcript", [{ computer: "studio", target: "assistant" }])
+    );
+    assert.equal(assistantTranscript.rows[0]?.["text"], "Hello");
+
+    const started = await host.request("computer.start", [
+      { computer: "studio", folder: "/home/me/newapp", agent: "codex", prompt: "Build it" },
+    ]);
+    assert.equal(/** @type {Record<string, unknown>} */ (started)["started"], true);
+    const startedSnapshot = /** @type {Record<string, unknown>} */ (
+      await host.request("computer.sessions", [{ computer: "studio" }])
+    );
+    const startedStudio = /** @type {Array<Record<string, unknown>>} */ (startedSnapshot["computers"])[0];
+    const newRow = /** @type {Array<Record<string, unknown>>} */ (startedStudio?.["sessions"]).find(
+      (entry) => entry["folder"] === "/home/me/newapp",
+    );
+    assert.ok(newRow);
+    const after = /** @type {{ rows: Array<Record<string, unknown>> }} */ (
+      await host.request("computer.transcript", [{ computer: "studio", target: newRow["key"] }])
+    );
+    assert.equal(after.rows[0]?.["text"], "Build it");
+
+    const resumed = await host.request("computer.start", [
+      { computer: "linux", folder: "/home/alan/dotfiles", agent: "light-agent", resume: "ssh-session", prompt: "Again" },
+    ]);
+    assert.equal(/** @type {Record<string, unknown>} */ (resumed)["started"], true);
+    const linuxSnapshot = /** @type {Record<string, unknown>} */ (
+      await host.request("computer.sessions", [{ computer: "linux" }])
+    );
+    const linux = /** @type {Array<Record<string, unknown>>} */ (linuxSnapshot["computers"])[0];
+    const ssh = /** @type {Array<Record<string, unknown>>} */ (linux?.["sessions"]).find((entry) => entry["key"] === "ssh");
+    assert.equal(ssh?.["ended"], false);
+    assert.equal(ssh?.["live"], true);
+
+    await assert.rejects(host.request("computer.start", [{ computer: "studio", folder: "relative" }]), /absolute path/);
+    await assert.rejects(host.request("computer.start", [{ computer: "studio", folder: "/home/me/a", agent: "bogus" }]), /agent is/);
+    await assert.rejects(host.request("computer.start", [{ computer: "missing", assistant: true }]), /no paired computer/);
   });
 });

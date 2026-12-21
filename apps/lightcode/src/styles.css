@@ -1661,3 +1661,299 @@ body {
   flex: none;
   color: var(--text-secondary);
 }
+
+/* The assistant row pinned first under each computer, and the New session button. */
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-newbtn {
+  --lc-button-height: 44px;
+  --lc-button-background: transparent;
+  --lc-button-color: var(--color-primary);
+  --lc-button-hover-background: var(--color-hover);
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+  --lc-button-font-weight: 600;
+  --lc-button-font-size: 12px;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) .lc-arow {
+  position: relative;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) .lc-arow.off .lc-rtitle,
+:where(lightcode-sessions, lightcode-sessions *) .lc-arow.off .lc-rmeta {
+  color: var(--text-secondary);
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-startassistant {
+  display: block;
+  width: 100%;
+  --lc-button-height: 44px;
+  --lc-button-background: transparent;
+  --lc-button-color: var(--text-color);
+  --lc-button-hover-background: var(--color-hover);
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+  --lc-button-font-weight: 400;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-startassistant [part~=lc-link-anchor] {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  justify-content: flex-start;
+  gap: 0;
+  background: transparent;
+  color: var(--text-color);
+  text-align: left;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-startassistant [part~=lc-link-anchor]:hover {
+  background: var(--color-hover);
+}
+
+/* The New session sheet and its folder choices, agents and first message. */
+:where(lightcode-sessions, lightcode-sessions *).lc-startpanel {
+  --carlos-sheet-width: 480px;
+  --carlos-sheet-padding: 22px 24px 20px;
+  --carlos-sheet-border-radius: 0;
+  --carlos-sheet-shadow: var(--shadow-4, none);
+  --carlos-sheet-background: var(--color-layer);
+  --carlos-sheet-padding-compact: 0 20px 16px;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) .lc-startpanel [part~=carlos-sheet-overlay] {
+  position: fixed;
+  inset: 0;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) .lc-startsheet {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+:where(lightcode-sessions, lightcode-sessions *).lc-slabel {
+  margin: 14px 0 4px;
+  font: 600 12px/1.25 var(--lc-font);
+  color: var(--text-secondary);
+}
+
+:where(lightcode-sessions, lightcode-sessions *).lc-foldergroup {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+:where(lightcode-sessions, lightcode-sessions *).lc-folderhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  font: 600 12px/1.25 var(--lc-font);
+  color: var(--text-secondary);
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-folderedit {
+  --lc-button-height: 44px;
+  --lc-button-background: transparent;
+  --lc-button-color: var(--color-primary);
+  --lc-button-hover-background: var(--color-hover);
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+  --lc-button-font-size: 12px;
+}
+
+:where(lightcode-sessions, lightcode-sessions *).lc-folderrow {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-folderchoice {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  --lc-button-height: 44px;
+  --lc-button-background: transparent;
+  --lc-button-color: var(--text-color);
+  --lc-button-hover-background: var(--color-hover);
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+  --lc-button-font-weight: 400;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-folderchoice.sel {
+  background: var(--color-primary-soft);
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-folderchoice [part~=lc-link-anchor] {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  justify-content: flex-start;
+  gap: 8px;
+  background: transparent;
+  color: var(--text-color);
+  text-align: left;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-folderchoice [part~=lc-link-anchor]:hover {
+  background: var(--color-hover);
+}
+
+:where(lightcode-sessions, lightcode-sessions *).lc-foldertext {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+:where(lightcode-sessions, lightcode-sessions *).lc-foldername {
+  font: 400 15px/1.25 var(--lc-font);
+  color: var(--text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(lightcode-sessions, lightcode-sessions *).lc-folderpath {
+  font: 400 12px/1.25 var(--lc-mono);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-folderremove {
+  flex: none;
+  --lc-button-height: 44px;
+  --lc-button-background: transparent;
+  --lc-button-color: var(--color-danger);
+  --lc-button-hover-background: var(--color-hover);
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-input.lc-startinput {
+  margin-top: 8px;
+  --lc-input-width: 100%;
+  --lc-input-height: 44px;
+  --lc-input-font-size: 16px;
+  --lc-input-background: var(--color-field);
+  --lc-input-color: var(--text-color);
+  --lc-input-placeholder-color: var(--text-secondary);
+  --lc-input-border-radius: 0;
+  --lc-input-shadow: none;
+  --lc-input-focus-shadow: none;
+  --lc-input-readonly-background: var(--color-field);
+  --lc-input-disabled-opacity: 1;
+  --lc-input-disabled-background: var(--color-field);
+  --lc-input-disabled-color: var(--text-secondary);
+}
+
+:where(lightcode-sessions, lightcode-sessions *).lc-savefolderrow {
+  display: flex;
+  margin-top: 4px;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-button.lc-savefolderbtn {
+  --lc-button-height: 44px;
+  --lc-button-background: transparent;
+  --lc-button-color: var(--color-primary);
+  --lc-button-hover-background: var(--color-hover);
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+  --lc-button-font-size: 13px;
+}
+
+:where(lightcode-sessions, lightcode-sessions *).lc-agentopts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  --lc-radio-group-gap: 2px;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) .lc-agentopts lc-radio {
+  --lc-radio-size: 18px;
+  --lc-radio-border-color: var(--text-secondary);
+  --lc-radio-background-color: transparent;
+  --lc-radio-label-color: var(--text-color);
+  --lc-radio-label-font-size: 15px;
+  min-height: 44px;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) lc-textarea.lc-startprompt {
+  --lc-textarea-width: 100%;
+  --lc-textarea-min-height: 64px;
+  --lc-textarea-font-size: 16px;
+  --lc-textarea-background: var(--color-field);
+  --lc-textarea-color: var(--text-color);
+  --lc-textarea-placeholder-color: var(--text-secondary);
+  --lc-textarea-border-radius: 0;
+  --lc-textarea-shadow: none;
+  --lc-textarea-focus-shadow: none;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) .lc-startsheet lc-button {
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+  --lc-button-primary-background: var(--color-primary);
+  --lc-button-primary-color: var(--color-on-primary);
+  --lc-button-font-weight: 600;
+  --lc-button-font-size: 14px;
+  --lc-button-disabled-opacity: 0.7;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) .lc-startsheet lc-button.lc-startgo {
+  --lc-button-height: 44px;
+  width: 100%;
+}
+
+:where(lightcode-sessions, lightcode-sessions *) .lc-startsheet lc-button.lc-startcancel {
+  --lc-button-height: 44px;
+  --lc-button-background: var(--color-field);
+  --lc-button-color: var(--text-color);
+  width: 100%;
+}
+
+:where(lightcode-sessions, lightcode-sessions *).lc-sacts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* Saving the open session's folder from the header, and continuing an ended session. */
+:where(lightcode-session, lightcode-session *).lc-shacts {
+  display: flex;
+  padding: 2px 16px 0;
+}
+
+:where(lightcode-session, lightcode-session *) lc-button.lc-savefolder {
+  --lc-button-height: 44px;
+  --lc-button-background: transparent;
+  --lc-button-color: var(--color-primary);
+  --lc-button-hover-background: var(--color-hover);
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+  --lc-button-font-size: 12px;
+  --lc-button-font-weight: 600;
+}
+
+:where(lightcode-session, lightcode-session *).lc-session.desk lc-button.lc-savefolder {
+  --lc-button-height: 36px;
+}
+
+:where(lightcode-session, lightcode-session *).lc-continuewrap {
+  border-top: 1px solid var(--border-color);
+}
+
+:where(lightcode-session, lightcode-session *) lc-button.lc-continue {
+  flex: none;
+  white-space: nowrap;
+}

@@ -452,10 +452,11 @@ const baseSessions = () => {
   });
   const ssh = session(linux.id, {
     key: "ssh",
+    session: "ssh-session",
     project: "dotfiles",
     folder: "/home/alan/dotfiles",
     title: "Rotate the SSH config include",
-    agent: "light",
+    agent: "light-agent",
     model: "light-1",
     state: "ended",
     ended: true,
@@ -1004,6 +1005,73 @@ const readDevComputerAnswer = (args) => {
   return { value };
 };
 
+/**
+ * A `computer.start` call's arguments as the shell's `readComputerStart` checks them.
+ * @param {unknown[] | undefined} args
+ * @returns {{ value: { computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean } } | { error: string }}
+ */
+const readDevComputerStart = (args) => {
+  if (!Array.isArray(args) || args.length !== 1 || !isRecord(args[0])) return { error: "computer.start takes one object" };
+  const record = args[0];
+  const computer = record["computer"];
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.start's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  let assistant = false;
+  if (record["assistant"] !== undefined) {
+    if (typeof record["assistant"] !== "boolean") return { error: "computer.start's assistant is true or false" };
+    assistant = record["assistant"];
+  }
+  /** @type {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }} */
+  const value = { computer };
+  if (record["folder"] !== undefined) {
+    const folder = record["folder"];
+    if (typeof folder !== "string" || folder.length < 1 || folder.length > 4096 || folder.includes("\u0000"))
+      return { error: "computer.start's folder is 1 to 4096 characters, with no NUL" };
+    if (!folder.startsWith("/")) return { error: "computer.start's folder must be an absolute path" };
+    if (assistant) return { error: "computer.start takes no folder for the assistant" };
+    value.folder = folder;
+  } else if (!assistant) return { error: "computer.start's folder is 1 to 4096 characters, with no NUL" };
+  if (assistant) value.assistant = true;
+  if (record["prompt"] !== undefined) {
+    const prompt = record["prompt"];
+    if (typeof prompt !== "string" || prompt.length > MAX_SESSION_TEXT)
+      return { error: "computer.start's prompt is text of at most " + String(MAX_SESSION_TEXT) + " characters" };
+    value.prompt = prompt;
+  }
+  const agents = ["claude", "codex", "opencode", "light-agent"];
+  if (record["agent"] !== undefined) {
+    const agent = record["agent"];
+    if (typeof agent !== "string") return { error: "computer.start's agent must be a string" };
+    if (agent.length > 0 && !agents.includes(agent))
+      return { error: "computer.start's agent is claude, codex, opencode, light-agent or empty" };
+    value.agent = agent;
+  }
+  if (record["resume"] !== undefined) {
+    const resume = record["resume"];
+    if (typeof resume !== "string" || resume.length > MAX_SESSION_TARGET)
+      return { error: "computer.start's resume is at most " + String(MAX_SESSION_TARGET) + " characters" };
+    value.resume = resume;
+  }
+  return { value };
+};
+
+/** @param {string} agent @returns {string} */
+const startAgentDisplay = (agent) => {
+  if (agent === "claude") return "Claude Code";
+  if (agent === "codex") return "Codex";
+  if (agent === "opencode") return "opencode";
+  if (agent === "light-agent" || agent === "light") return "light";
+  return agent;
+};
+
+/** @param {string} agent @returns {string} */
+const startAgentModel = (agent) => {
+  if (agent === "claude") return "Opus 4.5";
+  if (agent === "codex") return "GPT-5.2 Codex";
+  if (agent === "opencode") return "Qwen3 Coder";
+  return "light-1";
+};
+
 /** @param {Computer[]} computers @returns {Record<string, unknown>[]} */
 const computersAnswer = (computers) =>
   computers.map((computer) => ({
@@ -1111,6 +1179,88 @@ export const createDevHost = () => {
         });
         found.updatedMs = now;
         return Promise.resolve({ delivered: true, queued: false, why: "" });
+      }
+      if (method === "computer.start") {
+        const read = readDevComputerStart(args);
+        if ("error" in read) return Promise.reject(new Error(read.error));
+        const { computer, folder = "", prompt = "", agent = "", resume = "", assistant } = read.value;
+        const row = data.computers.find((entry) => entry.id === computer);
+        if (row === undefined) return Promise.reject(new Error("no paired computer " + computer));
+        if (!row.online) return Promise.reject(new Error(row.name + " is out of reach"));
+        const now = Date.now();
+        const run = "dev-start-" + String(nextRow++);
+        if (assistant) {
+          let live = data.sessions.find((entry) => entry.computer === computer && entry.assistant === true && !entry.ended);
+          if (live === undefined) {
+            live = session(computer, {
+              key: "assistant",
+              session: "assistant-session",
+              title: "Assistant",
+              assistant: true,
+              agent: startAgentDisplay(agent || "claude"),
+              model: startAgentModel(agent || "claude"),
+              state: "idle",
+              project: "assistant",
+              projectName: "Assistant",
+              folder: "",
+              startedMs: now,
+              updatedMs: now,
+            });
+            data.sessions.push(live);
+            data.transcripts[computer + "/assistant"] = windowOf(prompt.trim().length > 0 ? [userRow(run, now, prompt)] : []);
+          } else {
+            live.updatedMs = now;
+            live.state = "idle";
+            if (!data.transcripts[computer + "/" + live.key]) data.transcripts[computer + "/" + live.key] = windowOf([]);
+            if (prompt.trim().length > 0) pushRow(data, computer, live.key, userRow(run, now, prompt));
+          }
+          return Promise.resolve({ started: true, pid: 9001, why: "" });
+        }
+        if (resume.length > 0) {
+          let found = data.sessions.find(
+            (entry) => entry.computer === computer && !entry.ended && (entry.session === resume || entry.key === resume),
+          );
+          if (found === undefined)
+            found = data.sessions.find(
+              (entry) => entry.computer === computer && entry.ended && entry.session === resume,
+            );
+          if (found === undefined)
+            found = data.sessions.find(
+              (entry) => entry.computer === computer && entry.ended && entry.folder === folder && (agent.length === 0 || startAgentDisplay(agent) === entry.agent),
+            );
+          if (found === undefined) return Promise.resolve({ started: false, pid: 0, why: "No session to resume." });
+          found.ended = false;
+          found.live = true;
+          found.state = "idle";
+          found.endedMs = 0;
+          found.updatedMs = now;
+          found.activity = "";
+          if (!found.session) found.session = resume;
+          if (!data.transcripts[computer + "/" + found.key]) data.transcripts[computer + "/" + found.key] = windowOf([]);
+          if (prompt.trim().length > 0) pushRow(data, computer, found.key, userRow(run, now, prompt));
+          return Promise.resolve({ started: true, pid: 9002, why: "" });
+        }
+        const parts = folder.replace(/\/+$/, "").split("/").filter((part) => part.length > 0);
+        const name = parts.length > 0 ? parts[parts.length - 1] : folder;
+        const chosen = agent.length > 0 ? agent : "claude";
+        const titleLine = prompt.trim().split(/\r?\n/)[0].trim();
+        const created = session(computer, {
+          key: "started-" + String(nextRow),
+          session: "started-session-" + String(nextRow),
+          folder,
+          project: name,
+          projectName: name,
+          title: titleLine.length > 0 ? titleLine.slice(0, 80) : "",
+          agent: startAgentDisplay(chosen),
+          model: startAgentModel(chosen),
+          state: prompt.trim().length > 0 ? "working" : "idle",
+          startedMs: now,
+          updatedMs: now,
+          live: true,
+        });
+        data.sessions.push(created);
+        data.transcripts[computer + "/" + created.key] = windowOf(prompt.trim().length > 0 ? [userRow(run, now, prompt)] : []);
+        return Promise.resolve({ started: true, pid: 9003, why: "" });
       }
       if (method === "computer.answer") {
         const read = readDevComputerAnswer(args);

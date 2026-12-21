@@ -200,6 +200,19 @@ class LightcodeSession extends View.props({
     return limit === null ? [] : limitParts(limit);
   }
 
+  /** @param {SessionSummary} session */
+  _saveButton(session) {
+    const folder = session.folder.trim();
+    if (folder.length === 0) return nothing;
+    const saved = sessions.isFolderSaved(session.computer, folder);
+    return html`<lc-button
+      class="lc-savefolder"
+      flat
+      ?disabled=${saved}
+      @click=${() => sessions.saveFolder(session.computer, folder)}
+    >${saved ? "Folder saved" : "Save this folder"}</lc-button>`;
+  }
+
   /** @param {SessionSummary} session @param {Computer | null} computer @param {boolean} offline */
   _phoneHeader(session, computer, offline) {
     const request = sessions.requestFor(session);
@@ -221,6 +234,7 @@ class LightcodeSession extends View.props({
         <span class="lc-ag">${agentLine(session)}${where.length > 0 ? " · " + where : ""}</span>
         <span class="lc-shstats">${this._stats(session)}</span>
       </div>
+      ${this._saveButton(session) !== nothing ? html`<div class="lc-shacts">${this._saveButton(session)}</div>` : nothing}
       ${limits.length > 0 ? html`<div class="lc-shlimits">${this._limitParts(limits)}</div>` : nothing}
     </header>`;
   }
@@ -249,6 +263,7 @@ class LightcodeSession extends View.props({
       <div class="lc-dhside">
         <span class="lc-state">${waiting && !offline ? html`<span class="lc-wdot"></span>` : nothing}${stateLabel}</span>
         <span class="lc-dhstats">${this._stats(session)}</span>
+        ${this._saveButton(session)}
       </div>
     </header>`;
   }
@@ -394,7 +409,40 @@ class LightcodeSession extends View.props({
   _composer(session, computer, request, offline, ended, compact) {
     if (ended) {
       const at = formatClock(session.endedMs) || formatClock(session.updatedMs);
-      return html`<div class="lc-endedbar">This session ended at ${at}. The transcript is read-only.</div>`;
+      const starting = sessions.starting.value;
+      const text = sessions.composerText.value;
+      const error = sessions.startError.value;
+      const disabled = offline || starting;
+      const placeholder = "Write a message to continue this session…";
+      return html`<div class="lc-composerwrap lc-continuewrap">
+        <div class=${"lc-reason" + (error.length > 0 ? " error" : "")}>
+          ${error.length > 0 ? error : "This session ended at " + at + ". Write a message to continue it."}
+        </div>
+        <div class="lc-composer">
+          <lc-textarea
+            class="lc-composer-input"
+            rows="1"
+            resize="none"
+            placeholder=${placeholder}
+            aria-label=${placeholder}
+            .value=${text}
+            ?disabled=${offline || starting}
+            @input=${(event) => {
+              const detail = recordOf(/** @type {CustomEvent<{ value: string }>} */ (/** @type {unknown} */ (event)).detail);
+              sessions.setComposerText(detail !== null ? stringOf(detail["value"]) : "");
+              this._growComposer();
+            }}
+          ></lc-textarea>
+          <lc-button
+            primary
+            class="lc-send lc-continue"
+            size=${compact ? "lg" : "md"}
+            icon="send"
+            ?disabled=${disabled}
+            @click=${() => void sessions.continueSession()}
+          >${starting ? "Starting…" : "Continue this session"}</lc-button>
+        </div>
+      </div>`;
     }
     const error = sessions.sendError.value;
     const notice = sessions.sendNotice.value;
