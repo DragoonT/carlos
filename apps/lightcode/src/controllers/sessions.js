@@ -19,6 +19,7 @@ import {
   numberOf,
   parseAnswer,
   parseComputer,
+  parseLimits,
   parseRequest,
   parseSendAnswer,
   parseSession,
@@ -260,7 +261,9 @@ class Sessions extends Controller {
         const online = computer.online && (fromSnapshot === null ? true : fromSnapshot["online"] !== false);
         const lastSeenMs = numberOf(fromSnapshot?.["lastSeenMs"]) || computer.lastSeenMs;
         const error = stringOf(fromSnapshot?.["error"]) || computer.error;
-        mergedComputers.push({ ...computer, online, lastSeenMs, error });
+        const previousComputer = this.computers.value.find((entry) => entry.id === computer.id);
+        const limits = fromSnapshot === null ? previousComputer?.limits ?? [] : parseLimits(fromSnapshot["limits"]);
+        mergedComputers.push({ ...computer, online, lastSeenMs, error, limits });
         const previousSessions = this.sessions.value.filter((entry) => entry.computer === computer.id);
         const previousRequests = this.requests.value.filter((entry) => entry.computer === computer.id);
         if (fromSnapshot === null && !online) {

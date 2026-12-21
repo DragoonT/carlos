@@ -303,10 +303,48 @@ const snapshotOf = (computers, sessions, requests) => ({
   generatedMs: Date.now(),
 });
 
-const studios = () => ({
-  studio: { id: "studio", name: "Studio", online: true, lastSeenMs: Date.now() - 5000, error: "" },
-  linux: { id: "linux", name: "alanleal-730QDA", online: true, lastSeenMs: Date.now() - 5000, error: "" },
-});
+const studios = () => {
+  const nowMs = Date.now();
+  const nowSec = Math.floor(nowMs / 1000);
+  return {
+    studio: {
+      id: "studio",
+      name: "Studio",
+      online: true,
+      lastSeenMs: nowMs - 5000,
+      error: "",
+      limits: [
+        {
+          agent: "claude",
+          fiveHour: { usedPercent: 44, resetsAt: nowSec + 3 * HOUR / 1000 },
+          sevenDay: { usedPercent: 24, resetsAt: nowSec + 3 * 24 * HOUR / 1000 },
+          updatedMs: nowMs - MIN,
+        },
+        {
+          agent: "codex",
+          fiveHour: { usedPercent: -1, resetsAt: 0 },
+          sevenDay: { usedPercent: -1, resetsAt: 0 },
+          updatedMs: nowMs - MIN,
+        },
+      ],
+    },
+    linux: {
+      id: "linux",
+      name: "alanleal-730QDA",
+      online: true,
+      lastSeenMs: nowMs - 5000,
+      error: "",
+      limits: [
+        {
+          agent: "opencode",
+          fiveHour: { usedPercent: 85, resetsAt: nowSec + 2 * HOUR / 1000 },
+          sevenDay: { usedPercent: 40, resetsAt: nowSec + 2 * 24 * HOUR / 1000 },
+          updatedMs: nowMs - MIN,
+        },
+      ],
+    },
+  };
+};
 
 const baseSessions = () => {
   const { studio, linux } = studios();
@@ -763,6 +801,7 @@ const dataFor = (name) => {
       online: true,
       lastSeenMs: Date.now() - 5000,
       error: "",
+      limits: [],
     };
     const longSession = session(long.id, {
       key: "long",

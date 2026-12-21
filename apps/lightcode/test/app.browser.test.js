@@ -131,6 +131,80 @@ describe("the computers and their sessions list", () => {
     assert.equal(first.getAttribute("href"), "/session/studio/web");
   });
 
+  it("shows each computer's compact rate-limit windows in its heading and marks 85% as a warning", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.shows("Write the release notes for v0.7");
+    const heads = [...document.querySelectorAll("lightcode-sessions .lc-comphead")];
+    assert.equal(heads.length, 2);
+    const studio = heads[0]?.querySelector(".lc-complimits")?.textContent ?? "";
+    assert.match(studio, /Claude\s+5h 44%\s*·\s*week 24%/);
+    assert.equal(studio.includes("resets"), false, "the heading shows the compact form");
+    assert.equal(studio.includes("Codex"), false, "an agent with no known windows is left out");
+    const linux = heads[1]?.querySelector(".lc-complimits")?.textContent ?? "";
+    assert.match(linux, /opencode\s+5h 85%\s*·\s*week 40%/);
+    assert.ok(heads[1]?.querySelector(".lc-complimits .lc-limit.warning"), "85% uses the warning colour");
+  });
+
+  it("shows the session agent's windows in the header, and none for an agent without them", async () => {
+    setDevScenario("default");
+    let opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const limits = document.querySelector("lightcode-session .lc-shlimits");
+    assert.ok(limits);
+    assert.match(limits.textContent ?? "", /5h 44%/);
+    assert.match(limits.textContent ?? "", /resets/);
+    assert.match(limits.textContent ?? "", /week 24%/);
+    assert.equal(limits.querySelector(".warning"), null);
+    await stopPage();
+
+    setDevScenario("default");
+    opened = await openAt("/session/linux/cli", 390);
+    await opened.shows("Split the design CLI renderer");
+    const warned = document.querySelector("lightcode-session .lc-shlimits");
+    assert.match(warned?.textContent ?? "", /5h 85%/);
+    assert.ok(warned?.querySelector(".lc-limit.warning"), "85% uses the warning colour");
+    await stopPage();
+
+    setDevScenario("default");
+    opened = await openAt("/session/studio/web", 390);
+    await opened.shows("Write the release notes for v0.7");
+    assert.equal(document.querySelector("lightcode-session .lc-shlimits"), null, "Codex has no known windows");
+    await stopPage();
+
+    setDevScenario("default");
+    opened = await openAt("/session/studio/unix", 1440);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    assert.match(document.querySelector("lightcode-session .lc-dhlimits")?.textContent ?? "", /5h 44%/);
+  });
+
+  it("shows no context meter when the session has not reported its context", async () => {
+    setDevScenario("default");
+    const host = devHost();
+    const original = host.request.bind(host);
+    host.request = async (method, args) => {
+      const answer = await original(method, args);
+      if (method === "computer.sessions") {
+        const snapshot = /** @type {{ computers: Array<{ sessions: Array<Record<string, unknown>> }> }} */ (structuredClone(answer));
+        for (const computer of snapshot.computers)
+          for (const session of computer.sessions) {
+            session["contextUsed"] = 0;
+            session["contextSize"] = 200000;
+          }
+        return snapshot;
+      }
+      return answer;
+    };
+    try {
+      const opened = await openAt("/session/studio/unix", 390);
+      await opened.shows("Fix the Backend e2e on the phone build");
+      assert.equal(document.querySelector("lightcode-session .lc-ctx"), null, "contextUsed 0 shows no meter");
+      assert.match(document.querySelector("lightcode-session .lc-shstats")?.textContent ?? "", /\$0\.42/);
+    } finally {
+      host.request = original;
+    }
+  });
+
   it("collapses ended sessions into an Earlier row that opens and closes in place", async () => {
     setDevScenario("default");
     const opened = await openAt("/", 390);

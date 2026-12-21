@@ -17,6 +17,8 @@ import {
   headerStateLabel,
   isEnded,
   isWaiting,
+  limitForAgent,
+  limitParts,
   parsePatch,
   parsePlanSteps,
   parseQuestions,
@@ -40,7 +42,7 @@ import {
   verbOf,
 } from "../lib/sessions.js";
 
-/** @import { Computer, OpenRequest, SessionSummary, TranscriptRow, Question, PatchHunk, Todo } from "../lib/sessions.js" */
+/** @import { Computer, LimitPart, OpenRequest, SessionSummary, TranscriptRow, Question, PatchHunk, Todo } from "../lib/sessions.js" */
 
 class LightcodeSession extends View.props({
   computer: T.string({ defaultValue: "" }),
@@ -153,9 +155,23 @@ class LightcodeSession extends View.props({
   _stats(session) {
     const percent = contextPercent(session);
     return html`<span class="lc-num">${formatCost(session.costUsd)}</span>
-      ${session.contextSize > 0
+      ${session.contextUsed > 0 && session.contextSize > 0
         ? html`<span class="lc-ctx">Context <b class="lc-num">${percent}%</b><span class="lc-meter"><lc-progress-bar .value=${percent} max="100"></lc-progress-bar></span></span>`
         : nothing}`;
+  }
+
+  /** @param {LimitPart[]} parts */
+  _limitParts(parts) {
+    return parts.map(
+      (part, index) =>
+        html`${index > 0 ? html`<span class="lc-limitsep"> · </span>` : nothing}<span class=${"lc-limit" + (part.tone.length > 0 ? " " + part.tone : "")}>${part.text}</span>`,
+    );
+  }
+
+  /** @param {SessionSummary} session @param {Computer | null} computer @returns {LimitPart[]} */
+  _sessionLimits(session, computer) {
+    const limit = computer === null ? null : limitForAgent(computer.limits ?? [], session.agent);
+    return limit === null ? [] : limitParts(limit);
   }
 
   /** @param {SessionSummary} session @param {Computer | null} computer @param {boolean} offline */
@@ -164,6 +180,7 @@ class LightcodeSession extends View.props({
     const waiting = isWaiting(session, request);
     const stateLabel = headerStateLabel(session, request, offline);
     const where = computer === null ? session.computer : computer.name;
+    const limits = this._sessionLimits(session, computer);
     return html`<header class="lc-shead">
       <div class="lc-shtop">
         <div class="lc-shmain">
@@ -178,6 +195,7 @@ class LightcodeSession extends View.props({
         <span class="lc-ag">${agentLine(session)}${where.length > 0 ? " · " + where : ""}</span>
         <span class="lc-shstats">${this._stats(session)}</span>
       </div>
+      ${limits.length > 0 ? html`<div class="lc-shlimits">${this._limitParts(limits)}</div>` : nothing}
     </header>`;
   }
 
@@ -188,6 +206,7 @@ class LightcodeSession extends View.props({
     const stateLabel = headerStateLabel(session, request, offline);
     const where = computer === null ? session.computer : computer.name;
     const age = formatAge(session.updatedMs || session.endedMs || session.startedMs);
+    const limits = this._sessionLimits(session, computer);
     return html`<header class="lc-dhead">
       <div class="lc-dhmain">
         <div class="lc-dhtop">
@@ -199,6 +218,7 @@ class LightcodeSession extends View.props({
           ${where.length > 0 ? html`<span>on ${where}</span>` : nothing}
           <span>${age}</span>
         </div>
+        ${limits.length > 0 ? html`<div class="lc-dhlimits">${this._limitParts(limits)}</div>` : nothing}
       </div>
       <div class="lc-dhside">
         <span class="lc-state">${waiting && !offline ? html`<span class="lc-wdot"></span>` : nothing}${stateLabel}</span>

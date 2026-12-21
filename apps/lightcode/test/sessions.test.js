@@ -17,14 +17,21 @@ import {
   formatClock,
   formatCost,
   formatDuration,
+  formatLimitTime,
   formatSync,
   groupSessions,
   headerStateLabel,
   isGrantRefusal,
   isWaiting,
+  computerLimits,
+  limitForAgent,
+  limitParts,
+  limitTone,
   listSubtitle,
   parseAnswer,
   parseComputer,
+  parseLimit,
+  parseLimits,
   parsePatch,
   parsePlanSteps,
   parseQuestions,
@@ -64,6 +71,7 @@ const computer = (id, patch = {}) => ({
   online: true,
   lastSeenMs: at(5000),
   error: "",
+  limits: [],
   ...patch,
 });
 
@@ -144,7 +152,7 @@ describe("the times, costs and meters the sessions show", () => {
 
 describe("parsing the host's answers", () => {
   it("keeps a computer, a session and an open request, dropping malformed ones", () => {
-    assert.deepEqual(parseComputer({ id: "studio", name: "Studio", online: true }), { id: "studio", name: "Studio", online: true, lastSeenMs: 0, error: "" });
+    assert.deepEqual(parseComputer({ id: "studio", name: "Studio", online: true }), { id: "studio", name: "Studio", online: true, lastSeenMs: 0, error: "", limits: [] });
     assert.equal(parseComputer({ name: "No id" }), null);
     const parsed = parseSession({ key: "web", computer: "studio", state: "waiting", endedMs: 0, contextUsed: 42000, contextSize: 200000 });
     assert.equal(parsed?.key, "web");
@@ -452,6 +460,63 @@ describe("the bodies the panel buttons send", () => {
   });
 });
 
+describe("the agents' rate-limit windows", () => {
+  const limit = (patch = {}) => ({
+    agent: "claude",
+    fiveHour: { usedPercent: 44, resetsAt: 1_800_000_000 },
+    sevenDay: { usedPercent: 24, resetsAt: 1_800_500_000 },
+    updatedMs: 123,
+    ...patch,
+  });
+
+  it("parses and drops malformed limits and unknown fields", () => {
+    const limits = parseLimits([
+      { ...limit(), extra: "dropped" },
+      limit({ agent: "" }),
+      limit({ fiveHour: { usedPercent: "x", resetsAt: 0 } }),
+      limit({ sevenDay: { usedPercent: 1 } }),
+      limit({ updatedMs: "soon" }),
+      null,
+    ]);
+    assert.deepEqual(limits, [limit()]);
+    assert.equal(parseLimit(null), null);
+  });
+
+  it("finds the session agent's windows, matching Claude Code to claude and Codex to codex", () => {
+    const limits = [limit(), limit({ agent: "codex", fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 } })];
+    assert.equal(limitForAgent(limits, "Claude Code")?.agent, "claude");
+    assert.equal(limitForAgent(limits, "claude")?.agent, "claude");
+    assert.equal(limitForAgent(limits, "opencode"), null);
+    assert.equal(limitForAgent(limits, ""), null);
+  });
+
+  it("writes known windows, omits unknown ones, and marks 80 and 100 percent", () => {
+    const parts = limitParts(limit());
+    assert.deepEqual(parts.map((part) => part.text), ["5h 44%", "resets " + formatLimitTime(1_800_000_000), "week 24%"]);
+    assert.deepEqual(parts.map((part) => part.tone), ["", "", ""]);
+    assert.deepEqual(limitParts(limit({ fiveHour: { usedPercent: -1, resetsAt: 0 } })).map((part) => part.text), ["week 24%"]);
+    assert.deepEqual(limitParts(limit({ sevenDay: { usedPercent: -1, resetsAt: 0 }, fiveHour: { usedPercent: 85, resetsAt: 0 } })).map((part) => part.text), ["5h 85%"]);
+    assert.deepEqual(limitParts(limit({ fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 } })), []);
+    assert.equal(limitTone(79), "");
+    assert.equal(limitTone(80), "warning");
+    assert.equal(limitTone(99), "warning");
+    assert.equal(limitTone(100), "danger");
+    assert.equal(limitParts(limit({ fiveHour: { usedPercent: 100, resetsAt: 0 } }))[0]?.tone, "danger");
+    assert.equal(limitParts(limit({ fiveHour: { usedPercent: 85, resetsAt: 0 } }))[0]?.tone, "warning");
+  });
+
+  it("lists a computer's compact known agent windows without reset times", () => {
+    const entries = computerLimits([
+      limit(),
+      limit({ agent: "codex", fiveHour: { usedPercent: -1, resetsAt: 0 }, sevenDay: { usedPercent: -1, resetsAt: 0 } }),
+      limit({ agent: "opencode", fiveHour: { usedPercent: 85, resetsAt: 0 }, sevenDay: { usedPercent: 40, resetsAt: 0 } }),
+    ]);
+    assert.deepEqual(entries.map((entry) => entry.agent), ["Claude", "opencode"]);
+    assert.deepEqual(entries.map((entry) => entry.parts.map((part) => part.text).join(" · ")), ["5h 44% · week 24%", "5h 85% · week 40%"]);
+    assert.equal(entries[1]?.parts[0]?.tone, "warning");
+  });
+});
+
 describe("the dev stand-in's answers match the host API", () => {
   it("uses the level 9 computer.* shapes exactly", async () => {
     setDevScenario("default");
@@ -467,7 +532,17 @@ describe("the dev stand-in's answers match the host API", () => {
     const groups = /** @type {Array<Record<string, unknown>>} */ (record["computers"]);
     assert.ok(groups.length > 0);
     for (const group of groups) {
-      assert.deepEqual(Object.keys(group).sort(), ["error", "id", "lastSeenMs", "name", "online", "requests", "sessions"]);
+      assert.deepEqual(Object.keys(group).sort(), ["error", "id", "lastSeenMs", "limits", "name", "online", "requests", "sessions"]);
+      assert.ok(Array.isArray(group["limits"]));
+      for (const limit of /** @type {Array<Record<string, unknown>>} */ (group["limits"])) {
+        assert.ok(typeof limit["agent"] === "string");
+        assert.equal(typeof limit["updatedMs"], "number");
+        for (const windowName of ["fiveHour", "sevenDay"]) {
+          const window = /** @type {Record<string, unknown>} */ (limit[windowName]);
+          assert.equal(typeof window["usedPercent"], "number");
+          assert.equal(typeof window["resetsAt"], "number");
+        }
+      }
       for (const session of /** @type {Array<Record<string, unknown>>} */ (group["sessions"]))
         for (const field of [
           "key",
@@ -507,6 +582,15 @@ describe("the dev stand-in's answers match the host API", () => {
     const allSessions = groups.flatMap((group) => /** @type {Array<Record<string, unknown>>} */ (group["sessions"]));
     assert.ok(allSessions.some((session) => session["title"] === "" && session["project"] === "lightcode"));
     assert.ok(allSessions.filter((session) => session["ended"] === true).length >= 8);
+    const studioGroup = groups.find((group) => group["id"] === "studio");
+    const linuxGroup = groups.find((group) => group["id"] === "linux");
+    /** @typedef {{ agent: string, fiveHour: { usedPercent: number }, sevenDay: { usedPercent: number } }} FixtureLimit */
+    const studioLimits = /** @type {Array<FixtureLimit>} */ (studioGroup?.["limits"]);
+    const linuxLimits = /** @type {Array<FixtureLimit>} */ (linuxGroup?.["limits"]);
+    assert.equal(studioLimits.find((entry) => entry.agent === "claude")?.fiveHour.usedPercent, 44);
+    assert.equal(studioLimits.find((entry) => entry.agent === "claude")?.sevenDay.usedPercent, 24);
+    assert.equal(studioLimits.find((entry) => entry.agent === "codex")?.fiveHour.usedPercent, -1);
+    assert.equal(linuxLimits.find((entry) => entry.agent === "opencode")?.fiveHour.usedPercent, 85);
     const window = await host.request("computer.transcript", [{ computer: "studio", target: "unix", limit: 80 }]);
     const transcript = /** @type {Record<string, unknown>} */ (window);
     assert.deepEqual(Object.keys(transcript).sort(), ["hasMore", "lastRowId", "revision", "rows", "seq"]);

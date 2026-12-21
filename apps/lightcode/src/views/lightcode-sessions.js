@@ -4,6 +4,7 @@ import { html, nothing } from "@lightstart/light/html";
 import sessions from "../controllers/sessions.js";
 import {
   agentName,
+  computerLimits,
   computerMeta,
   computerName,
   formatAge,
@@ -18,7 +19,7 @@ import {
   stateKey,
 } from "../lib/sessions.js";
 
-/** @import { Computer, SessionSummary } from "../lib/sessions.js" */
+/** @import { Computer, LimitPart, SessionSummary } from "../lib/sessions.js" */
 
 class LightcodeSessions extends View.props({
   selected: T.string({ defaultValue: "" }),
@@ -66,12 +67,29 @@ class LightcodeSessions extends View.props({
     return html`<lc-empty-state class="lc-empty" icon="terminal" title="No sessions open" description="Open a lightcode session on a paired computer and it will appear here."></lc-empty-state>`;
   }
 
+  /** @param {LimitPart[]} parts */
+  _limitParts(parts) {
+    return parts.map(
+      (part, index) =>
+        html`${index > 0 ? html`<span class="lc-limitsep"> · </span>` : nothing}<span class=${"lc-limit" + (part.tone.length > 0 ? " " + part.tone : "")}>${part.text}</span>`,
+    );
+  }
+
   /** @param {Computer} computer */
   _groupHead(computer) {
     const meta = computerMeta(computer);
+    const limits = computerLimits(computer.limits ?? []);
     return html`<div class=${"lc-comphead" + (computer.online ? "" : " off")} data-computer=${computer.id}>
       <span class="lc-compname">${computerName(computer)}</span>
-      ${meta.length > 0 ? html`<span class="lc-compmeta">${meta}</span>` : nothing}
+      <span class="lc-compends">
+        ${limits.length > 0
+          ? html`<span class="lc-complimits">${limits.map(
+              (entry, index) =>
+                html`${index > 0 ? html`<span class="lc-limitsep"> · </span>` : nothing}<span class="lc-limitagent">${entry.agent}</span> ${this._limitParts(entry.parts)}`,
+            )}</span>`
+          : nothing}
+        ${meta.length > 0 ? html`<span class="lc-compmeta">${meta}</span>` : nothing}
+      </span>
     </div>`;
   }
 

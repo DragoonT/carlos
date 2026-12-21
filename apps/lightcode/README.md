@@ -8,6 +8,12 @@ live — your messages and the agent's, tool calls you can expand into results, 
 todos, plans, and subagent cards — and lets you message the agent or answer the permission,
 question, plan and access requests it is waiting on.
 
+Each computer's heading shows a compact line of its agents' known rate-limit windows, and a
+session's header shows the windows reported for that session's agent ("5h 44% · resets 13:00 ·
+week 24%"), omitting unknown windows, with 80% and over in the warning colour and 100% in the
+danger colour; times use the person's locale. A session whose `contextUsed` is 0 has not reported
+its context, so its header shows no meter.
+
 It runs at its own origin, `http://lightcode.apps.localhost:8471/` in carlOS. carlOS ships it as a
 system app (`"system": true`, built into the page and the phone image beside the other system
 apps), so it updates with carlOS and is not in the Store catalogue. It declares one use,
@@ -38,7 +44,8 @@ With no carlOS client on the page, `src/app.js` installs `@carlos/host/dev`'s `i
 and `src/lib/dev.js`'s `createDevHost`, exposed on `window.__lightcodeDev`; the controller talks to
 that stand-in for `computer.*`. Its fixtures have two paired computers with live, waiting,
 out-of-reach and ended sessions, open requests of every kind, transcripts with tools, diffs,
-plans, subagents and todos. `?state=<name>` picks a state:
+plans, subagents and todos, and rate-limit windows (Claude with both windows on Studio, Codex with
+none, and opencode at 85% on the other computer). `?state=<name>` picks a state:
 
 | `?state=` | Shows |
 |---|---|
@@ -64,7 +71,7 @@ in a tab.
 |---|---|
 | `src/app.js` | The web host, the dark theme, the dev stand-in and the resume key |
 | `src/controllers/sessions.js` | The computers, sessions, requests, open session's polled transcript, send and answer, and the open row/panel state |
-| `src/lib/sessions.js` | Parsing the host's answers, labels, grouping, transcript rows, diffs, todos, subagents, routes and the send/answer bodies |
+| `src/lib/sessions.js` | Parsing the host's answers, rate-limit windows and their labels, grouping, transcript rows, diffs, todos, subagents, routes and the send/answer bodies |
 | `src/lib/dev.js` | The development stand-in host and fixtures for each `?state=` scenario |
 | `src/lib/icons.js` | The icon names built at run time and the verb/category mappings |
 | `src/views/lightcode-root.js` | The wide list-and-detail layout and the narrow app container |

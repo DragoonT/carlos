@@ -5,7 +5,10 @@
  */
 
 /**
- * @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string }} Computer
+ * @typedef {{ usedPercent: number, resetsAt: number }} LimitWindow
+ * @typedef {{ agent: string, fiveHour: LimitWindow, sevenDay: LimitWindow, updatedMs: number }} AgentLimit
+ * @typedef {{ text: string, tone: "" | "warning" | "danger" }} LimitPart
+ * @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string, limits: AgentLimit[] }} Computer
  * @typedef {{ key: string, computer: string, live: boolean, pid: number, folder: string, project: string, projectName: string, agent: string, harness: string, session: string, device: string, state: string, title: string, task: string, turns: number, outcome: string, assistant: boolean, model: string, costUsd: number, contextUsed: number, contextSize: number, activity: string, activitySince: number, lastActivity: string, startedMs: number, updatedMs: number, endedMs: number, ended: boolean }} SessionSummary
  * @typedef {{ session: string, computer: string, id: string, category: string, name: string, summary: string, detail: string, questions: string, choices: string[], openedMs: number }} OpenRequest
  * @typedef {{ id: string, kind: string, at: number, [key: string]: unknown }} TranscriptRow
@@ -87,6 +90,119 @@ export const contextPercent = (session) => {
   return Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
 };
 
+/** @param {unknown} value @returns {LimitWindow | null} */
+const parseLimitWindow = (value) => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const usedPercent = record["usedPercent"];
+  const resetsAt = record["resetsAt"];
+  if (typeof usedPercent !== "number" || !Number.isFinite(usedPercent)) return null;
+  if (typeof resetsAt !== "number" || !Number.isFinite(resetsAt)) return null;
+  return { usedPercent, resetsAt };
+};
+
+/** @param {unknown} value @returns {AgentLimit | null} */
+export const parseLimit = (value) => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const agent = stringOf(record["agent"]);
+  if (agent.length === 0) return null;
+  const fiveHour = parseLimitWindow(record["fiveHour"]);
+  const sevenDay = parseLimitWindow(record["sevenDay"]);
+  const updatedMs = record["updatedMs"];
+  if (fiveHour === null || sevenDay === null || typeof updatedMs !== "number" || !Number.isFinite(updatedMs)) return null;
+  return { agent, fiveHour, sevenDay, updatedMs };
+};
+
+/** @param {unknown} value @returns {AgentLimit[]} */
+export const parseLimits = (value) => {
+  /** @type {AgentLimit[]} */
+  const limits = [];
+  for (const entry of listOf(value)) {
+    const limit = parseLimit(entry);
+    if (limit !== null) limits.push(limit);
+  }
+  return limits;
+};
+
+/** @param {string} agent @returns {string} */
+export const agentKey = (agent) => {
+  const value = agent.trim().toLowerCase();
+  if (value.length === 0) return "";
+  if (value.startsWith("claude")) return "claude";
+  if (value.startsWith("opencode")) return "opencode";
+  if (value.startsWith("codex")) return "codex";
+  if (value === "light" || value === "light-agent" || value.startsWith("light ")) return "light";
+  return value;
+};
+
+/** @param {AgentLimit[]} limits @param {string} agent @returns {AgentLimit | null} */
+export const limitForAgent = (limits, agent) => {
+  const wanted = agentKey(agent);
+  if (wanted.length === 0) return null;
+  const entries = /** @type {AgentLimit[]} */ (listOf(limits));
+  return entries.find((limit) => agentKey(limit.agent) === wanted) ?? null;
+};
+
+/** @param {number} usedPercent @returns {"" | "warning" | "danger"} */
+export const limitTone = (usedPercent) => {
+  if (usedPercent >= 100) return "danger";
+  if (usedPercent >= 80) return "warning";
+  return "";
+};
+
+/** @param {number} seconds @returns {string} */
+export const formatLimitTime = (seconds) => {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const date = new Date(seconds * 1000);
+  if (Number.isNaN(date.getTime())) return "";
+  try {
+    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  } catch {
+    return String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0");
+  }
+};
+
+/**
+ * The known windows of one agent's limit as display parts; unknown windows are left out.
+ * @param {AgentLimit} limit
+ * @param {{ resets?: boolean }} [options]
+ * @returns {LimitPart[]}
+ */
+export const limitParts = (limit, options = {}) => {
+  const resets = options.resets !== false;
+  /** @type {LimitPart[]} */
+  const parts = [];
+  const five = limit.fiveHour.usedPercent;
+  if (Number.isFinite(five) && five >= 0) {
+    parts.push({ text: "5h " + String(Math.round(five)) + "%", tone: limitTone(five) });
+    if (resets) {
+      const time = formatLimitTime(limit.fiveHour.resetsAt);
+      if (time.length > 0) parts.push({ text: "resets " + time, tone: "" });
+    }
+  }
+  const week = limit.sevenDay.usedPercent;
+  if (Number.isFinite(week) && week >= 0)
+    parts.push({ text: "week " + String(Math.round(week)) + "%", tone: limitTone(week) });
+  return parts;
+};
+
+/**
+ * Each agent on a computer that has at least one known window, with its compact parts.
+ * @param {AgentLimit[]} limits
+ * @returns {Array<{ agent: string, parts: LimitPart[] }>}
+ */
+export const computerLimits = (limits) => {
+  /** @type {Array<{ agent: string, parts: LimitPart[] }>} */
+  const entries = [];
+  for (const limit of /** @type {AgentLimit[]} */ (listOf(limits))) {
+    const parts = limitParts(limit, { resets: false });
+    if (parts.length === 0) continue;
+    entries.push({ agent: agentName(limit.agent), parts });
+  }
+  return entries;
+};
+
 /** @param {unknown} value @returns {Computer | null} */
 export const parseComputer = (value) => {
   const record = recordOf(value);
@@ -100,6 +216,7 @@ export const parseComputer = (value) => {
     online: record["online"] !== false,
     lastSeenMs: numberOf(record["lastSeenMs"]),
     error: stringOf(record["error"]),
+    limits: [],
   };
 };
 
