@@ -8,13 +8,15 @@ import { signal } from "@lightstart/light/signals";
 import { pairWithHost, pairWithLink } from "@carlos/ai/pairing";
 import { parsePairLink } from "@carlos/pair";
 import carlos from "./carlos.js";
-import { phoneKey, savePairing } from "../lib/carlos-keys.js";
+import { forgetPairingRecord, pairedComputers, phoneKey, savePairing } from "../lib/carlos-keys.js";
 import { backend, isNative } from "../lib/backend/index.js";
 import { relayFetch } from "../lib/carlos-relay.js";
 import { startScan } from "../lib/carlos-scan.js";
+import { NOTIFY_FINISHED_KEY } from "../lib/computer-sessions.js";
 
 /** @import { ScanCall } from "../lib/carlos-scan.js" */
 /** @import { PairWithLinkOptions, PairedHost } from "@carlos/ai/pairing" */
+/** @import { PairingRecord } from "../lib/carlos-keys.js" */
 
 /** @typedef {"choose" | "working" | "code" | "paired" | "error"} PairStep */
 /** @typedef {"scan" | "paste" | "address"} PairMethod */
@@ -45,6 +47,10 @@ class CarlosAi extends Controller {
   enabled = signal(stored("carlos.enabled") === "on");
   /** What may run behind the lock. @type {import("@lightstart/light/signals").Signal<BehindLock>} */
   behindLock = signal(/** @type {BehindLock} */ (stored("carlos.behindLock") === "voice" ? "voice" : stored("carlos.behindLock") === "off" ? "off" : "alarms"));
+  /** Whether the shell notifies when a lightcode turn finishes. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  notifyFinished = signal(stored(NOTIFY_FINISHED_KEY) === "on");
+  /** Bumped when a computer is paired or forgotten, so the sessions poller and other controllers follow. @type {import("@lightstart/light/signals").Signal<number>} */
+  pairingsVersion = signal(0);
 
   /** Whether the pairing flow is open. @type {import("@lightstart/light/signals").Signal<boolean>} */
   pairingOpen = signal(false);
@@ -65,6 +71,8 @@ class CarlosAi extends Controller {
   pairError = signal("");
   pairBusy = signal(false);
   pairedHostName = signal("");
+  /** Every paired computer, for Settings › AI's list. @type {import("@lightstart/light/signals").Signal<PairingRecord[]>} */
+  computers = signal(/** @type {PairingRecord[]} */ ([]));
 
   /** @type {AbortController | null} */
   _abort = null;
@@ -93,10 +101,38 @@ class CarlosAi extends Controller {
     return this;
   }
 
+  connected() {
+    void this.refreshComputers();
+    return null;
+  }
+
+  /** Read the paired computers again for the Settings list. @returns {Promise<void>} */
+  async refreshComputers() {
+    try {
+      this.computers.value = await pairedComputers();
+    } catch {
+      this.computers.value = [];
+    }
+  }
+
+  /** Forget one paired computer and refresh the list and Carlos's active pairing. @param {string} id @returns {Promise<void>} */
+  async forgetComputer(id) {
+    await forgetPairingRecord(id);
+    await carlos.refreshPairing();
+    await this.refreshComputers();
+    this.pairingsVersion.value += 1;
+  }
+
   /** @param {boolean} on @returns {void} */
   setEnabled(on) {
     this.enabled.value = on;
     store("carlos.enabled", on ? "on" : "off");
+  }
+
+  /** @param {boolean} on @returns {void} */
+  setNotifyFinished(on) {
+    this.notifyFinished.value = on;
+    store(NOTIFY_FINISHED_KEY, on ? "on" : "off");
   }
 
   /** @param {string} value @returns {void} */
@@ -233,6 +269,8 @@ class CarlosAi extends Controller {
         pairedAt: new Date().toISOString(),
       });
       await carlos.refreshPairing();
+      await this.refreshComputers();
+      this.pairingsVersion.value += 1;
       this.pairedHostName.value = paired.hostName;
       this.pairStep.value = "paired";
     } catch (error) {
@@ -273,6 +311,8 @@ class CarlosAi extends Controller {
         pairedAt: new Date().toISOString(),
       });
       await carlos.refreshPairing();
+      await this.refreshComputers();
+      this.pairingsVersion.value += 1;
       this.pairedHostName.value = paired.hostName;
       this.pairStep.value = "paired";
     } catch (error) {

@@ -51,7 +51,7 @@ const COLOR = /^#[0-9a-f]{6}$/;
 const KINDS = new Set(["shell", "site", "pwa", "light", "lockscreen", "home", "keyboard"]);
 const SOURCES = new Set(["shell", "catalogue", "site", "made", "developer"]);
 /** The app API levels: the highest this backend serves and the catalogue's floor, copied from `system/shell/src/lib/host-api.js` (`API_LEVEL`, `API_FLOOR`). */
-const API_LEVEL = 8;
+const API_LEVEL = 9;
 const API_FLOOR = 1;
 const HASH = /^[a-f0-9]{64}$/;
 const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;

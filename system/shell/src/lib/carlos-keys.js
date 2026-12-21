@@ -9,13 +9,18 @@
 import { generateKeyPair } from "@carlos/pair";
 
 /** @import { KeyPair } from "@carlos/pair" */
-/** @import { HostProject, HostTask } from "@carlos/ai" */
+/** @import { HostProject, HostRequest, HostRow, HostSessionSummary, HostTask } from "@carlos/ai" */
 /** @import { HostLink } from "./links.js" */
 
-/** @typedef {{ url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string }} PairingRecord */
+/** @typedef {{ id: string, url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string }} PairingRecord */
 /** @typedef {{ projects: HostProject[], tasks: HostTask[], syncedAt: number }} ComputerTasksCache */
 /** @typedef {{ links: HostLink[], syncedAt: number }} ComputerLinksCache */
 /** @typedef {Record<string, Blob>} ComputerCoversCache */
+/** @typedef {{ pairingId: string, sessions: HostSessionSummary[], requests: HostRequest[], lastSeenMs: number, syncedAt: number }} ComputerSessionsCache */
+/** @typedef {{ revision: number, seq: number, rows: HostRow[], hasMore: boolean, lastRowId: string, syncedAt: number }} ComputerRowsWindow */
+/** @typedef {Record<string, ComputerRowsWindow>} ComputerRowsCache */
+/** @typedef {Record<string, ComputerSessionsCache>} ComputerSessionsMap */
+/** @typedef {Record<string, ComputerRowsCache>} ComputerRowsMap */
 
 /**
  * A store of the two records, `phoneKey` and `pairing`; the page's is IndexedDB, a test's is memory.
@@ -116,6 +121,101 @@ const isPairing = (value) =>
   typeof Reflect.get(value, "url") === "string" &&
   typeof Reflect.get(value, "hostKey") === "string";
 
+/** The most rows kept in a cached transcript for one session. */
+export const MAX_CACHED_ROWS = 200;
+/** The most sessions whose transcript rows are kept for one computer. */
+export const MAX_CACHED_SESSIONS = 8;
+
+/** A deterministic, non-reversible id for a pairing, from its host key and name. @param {string} text @returns {string} */
+const hashId = (text) => {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ code, 0x85ebca6b) >>> 0;
+  }
+  return "c" + h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+};
+
+/**
+ * The stable id a pairing record is known by to apps and the shell's caches, derived from its
+ * host key and host name; never the address or the key itself.
+ * @param {{ id?: string, hostKey: string, hostName?: string }} record
+ * @returns {Promise<string>}
+ */
+export const pairingIdOf = async (record) => {
+  if (typeof record.id === "string" && record.id.length > 0) return record.id;
+  const text = record.hostKey + "\n" + (record.hostName ?? "");
+  try {
+    const subtle = globalThis.crypto?.subtle;
+    if (subtle !== undefined) {
+      const bytes = new Uint8Array(await subtle.digest("SHA-256", new TextEncoder().encode(text)));
+      return "c" + Array.from(bytes.slice(0, 12), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+  } catch {}
+  return hashId(text);
+};
+
+/** @param {unknown} value @returns {Promise<PairingRecord | null>} */
+const normalizePairing = async (value) => {
+  if (!isPairing(value)) return null;
+  const record = /** @type {Record<string, unknown>} */ (value);
+  const id = typeof record["id"] === "string" && record["id"].length > 0
+    ? record["id"]
+    : await pairingIdOf({
+        hostKey: String(record["hostKey"]),
+        hostName: typeof record["hostName"] === "string" ? record["hostName"] : "",
+      });
+  return {
+    id,
+    url: String(record["url"]),
+    hostKey: String(record["hostKey"]),
+    hostName: typeof record["hostName"] === "string" ? record["hostName"] : "",
+    phoneId: typeof record["phoneId"] === "string" ? record["phoneId"] : "",
+    pairedAt: typeof record["pairedAt"] === "string" ? record["pairedAt"] : "",
+  };
+};
+
+/** @type {WeakMap<KeyStorage, Promise<PairingRecord[]>>} */
+const readingPairings = new WeakMap();
+
+/**
+ * The stored list of pairings, migrating the old single `pairing` record once.
+ * @param {KeyStorage} storage
+ * @returns {Promise<PairingRecord[]>}
+ */
+const readPairings = (storage) => {
+  const known = readingPairings.get(storage);
+  if (known !== undefined) return known;
+  const read = (async () => {
+    const stored = await storage.get("pairings");
+    if (Array.isArray(stored)) {
+      const list = [];
+      for (const entry of stored) {
+        const record = await normalizePairing(entry);
+        if (record !== null) list.push(record);
+      }
+      return list;
+    }
+    const old = await storage.get("pairing");
+    const record = await normalizePairing(old);
+    if (record === null) return [];
+    await storage.set("pairings", [record]);
+    await storage.remove("pairing");
+    return [record];
+  })();
+  readingPairings.set(storage, read);
+  read.catch(() => readingPairings.delete(storage));
+  return read;
+};
+
+/** @param {KeyStorage} storage @param {PairingRecord[]} list @returns {Promise<void>} */
+const writePairings = async (storage, list) => {
+  readingPairings.set(storage, Promise.resolve(list));
+  await storage.set("pairings", list);
+};
+
 /**
  * The phone's static X25519 key pair, made once and kept; the private key cannot be exported.
  * @param {KeyStorage} [storage]
@@ -137,41 +237,109 @@ export const phoneKey = (storage = defaultStorage()) => {
 };
 
 /**
- * The computer this phone was paired with, or null until one is.
+ * The list of paired computers the phone keeps, oldest first; an old single `pairing` record is
+ * migrated into it on first read.
+ * @param {KeyStorage} [storage]
+ * @returns {Promise<PairingRecord[]>}
+ */
+export const pairedComputers = async (storage = defaultStorage()) => {
+  const list = await readPairings(storage);
+  return list.map((record) => ({ ...record }));
+};
+
+/**
+ * The computer this phone was paired with first, or null until one is. Existing Tasks and Links
+ * use it until they gain a computer picker.
  * @param {KeyStorage} [storage]
  * @returns {Promise<PairingRecord | null>}
  */
 export const pairedComputer = async (storage = defaultStorage()) => {
-  const stored = await storage.get("pairing");
-  return isPairing(stored) ? /** @type {PairingRecord} */ (stored) : null;
+  const [first] = await readPairings(storage);
+  return first === undefined ? null : { ...first };
 };
 
 /**
- * Keep the pairing the host accepted, dropping the tasks, links and covers a computer paired
- * before kept here.
- * @param {PairingRecord} record
+ * Add or replace one pairing record, keeping every other computer's records, and clear only that
+ * computer's cached sessions. Other computers' caches stay.
+ * @param {PairingRecord | { url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string, id?: string }} record
+ * @param {KeyStorage} [storage]
+ * @param {KeyStorage} [cacheStorage]
+ * @returns {Promise<PairingRecord>}
+ */
+export const savePairingRecord = async (record, storage = defaultStorage(), cacheStorage) => {
+  const cache = cacheStorage ?? storage ?? defaultTaskStorage();
+  const normalized = await normalizePairing(record);
+  if (normalized === null) throw new Error("The pairing record has no address or host key.");
+  const list = await readPairings(storage);
+  const at = list.findIndex((entry) => entry.id === normalized.id);
+  const next = at >= 0 ? list.map((entry, index) => (index === at ? normalized : entry)) : [...list, normalized];
+  await writePairings(storage, next);
+  await forgetComputerSessions(normalized.id, cache);
+  return { ...normalized };
+};
+
+/**
+ * Keep a pairing the host accepted: adds or replaces the matching computer, clears only that
+ * computer's cached sessions and answers the stored record. Tasks and Links caches are cleared
+ * only when the active (first) pairing changed, so pairing another computer leaves them alone.
+ * @param {PairingRecord | { url: string, hostKey: string, hostName: string, phoneId: string, pairedAt: string, id?: string }} record
+ * @param {KeyStorage} [storage]
+ * @param {KeyStorage} [cacheStorage]
+ * @returns {Promise<PairingRecord>}
+ */
+export const savePairing = async (record, storage, cacheStorage) => {
+  const cache = cacheStorage ?? storage ?? defaultTaskStorage();
+  const before = await pairedComputer(storage);
+  const saved = await savePairingRecord(record, storage ?? defaultStorage(), cache);
+  const activeChanged =
+    before === null ||
+    before.id !== saved.id ||
+    before.url !== saved.url ||
+    before.hostKey !== saved.hostKey ||
+    before.phoneId !== saved.phoneId;
+  if (activeChanged) {
+    await forgetComputerTasks(cache);
+    await forgetComputerLinks(cache);
+    await forgetComputerCovers(cache);
+  }
+  return saved;
+};
+
+/**
+ * Forget one paired computer and its cached sessions and rows; if it was the active pairing, or
+ * no computer remains, the single-computer Tasks and Links caches go too. The phone's own key
+ * stays, for the next pairing.
+ * @param {string} id
  * @param {KeyStorage} [storage]
  * @param {KeyStorage} [cacheStorage]
  * @returns {Promise<void>}
  */
-export const savePairing = async (record, storage, cacheStorage) => {
+export const forgetPairingRecord = async (id, storage = defaultStorage(), cacheStorage) => {
   const cache = cacheStorage ?? storage ?? defaultTaskStorage();
-  await (storage ?? defaultStorage()).set("pairing", record);
-  await forgetComputerTasks(cache);
-  await forgetComputerLinks(cache);
-  await forgetComputerCovers(cache);
+  const list = await readPairings(storage);
+  const active = list[0];
+  const next = list.filter((entry) => entry.id !== id);
+  if (next.length !== list.length) await writePairings(storage, next);
+  await forgetComputerSessions(id, cache);
+  if (active?.id === id || next.length === 0) {
+    await forgetComputerTasks(cache);
+    await forgetComputerLinks(cache);
+    await forgetComputerCovers(cache);
+  }
 };
 
 /**
- * Forget the computer and its cached tasks, links and covers; the phone's own key stays, for the
- * next pairing.
+ * Forget every paired computer and their caches; the phone's own key stays, for the next pairing.
  * @param {KeyStorage} [storage]
  * @param {KeyStorage} [cacheStorage]
  * @returns {Promise<void>}
  */
 export const forgetPairing = async (storage, cacheStorage) => {
   const cache = cacheStorage ?? storage ?? defaultTaskStorage();
+  const list = await readPairings(storage ?? defaultStorage());
+  await writePairings(storage ?? defaultStorage(), []);
   await (storage ?? defaultStorage()).remove("pairing");
+  for (const record of list) await forgetComputerSessions(record.id, cache);
   await forgetComputerTasks(cache);
   await forgetComputerLinks(cache);
   await forgetComputerCovers(cache);
@@ -261,3 +429,134 @@ export const cachedComputerCovers = async (storage = defaultTaskStorage()) => {
  * @returns {Promise<void>}
  */
 export const saveComputerCovers = (value, storage = defaultTaskStorage()) => storage.set("computerCovers", value);
+
+/** Whether a value looks like a sessions cache entry. @param {unknown} value */
+const isSessionsCache = (value) => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const record = /** @type {Record<string, unknown>} */ (value);
+  return (
+    typeof record["pairingId"] === "string" &&
+    Array.isArray(record["sessions"]) &&
+    Array.isArray(record["requests"]) &&
+    typeof record["lastSeenMs"] === "number" &&
+    Number.isFinite(record["lastSeenMs"]) &&
+    typeof record["syncedAt"] === "number" &&
+    Number.isFinite(record["syncedAt"])
+  );
+};
+
+/** @param {KeyStorage} storage @returns {Promise<ComputerSessionsMap>} */
+const readSessionsMap = async (storage) => {
+  const stored = await storage.get("computerSessions");
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return {};
+  /** @type {ComputerSessionsMap} */
+  const map = {};
+  for (const [id, value] of Object.entries(/** @type {Record<string, unknown>} */ (stored)))
+    if (isSessionsCache(value)) map[id] = /** @type {ComputerSessionsCache} */ (value);
+  return map;
+};
+
+/** @param {KeyStorage} storage @returns {Promise<ComputerRowsMap>} */
+const readRowsMap = async (storage) => {
+  const stored = await storage.get("computerSessionRows");
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return {};
+  /** @type {ComputerRowsMap} */
+  const map = {};
+  for (const [id, value] of Object.entries(/** @type {Record<string, unknown>} */ (stored)))
+    if (typeof value === "object" && value !== null && !Array.isArray(value)) map[id] = /** @type {ComputerRowsCache} */ (value);
+  return map;
+};
+
+/**
+ * The cached sessions and requests of one paired computer, or null until one is kept.
+ * @param {string} id
+ * @param {KeyStorage} [storage]
+ * @returns {Promise<ComputerSessionsCache | null>}
+ */
+export const cachedComputerSessions = async (id, storage = defaultTaskStorage()) => {
+  const map = await readSessionsMap(storage);
+  const entry = map[id];
+  return entry === undefined ? null : { ...entry, sessions: [...entry.sessions], requests: [...entry.requests] };
+};
+
+/**
+ * Keep one computer's cached sessions, requests and when they were last seen and synced.
+ * @param {ComputerSessionsCache} value
+ * @param {KeyStorage} [storage]
+ * @returns {Promise<void>}
+ */
+export const saveComputerSessions = async (value, storage = defaultTaskStorage()) => {
+  const map = await readSessionsMap(storage);
+  map[value.pairingId] = value;
+  await storage.set("computerSessions", map);
+};
+
+/**
+ * Update when a computer was last counted as seen, creating its empty cache entry when needed.
+ * @param {string} id
+ * @param {number} ms
+ * @param {KeyStorage} [storage]
+ * @returns {Promise<void>}
+ */
+export const touchComputer = async (id, ms, storage = defaultTaskStorage()) => {
+  const map = await readSessionsMap(storage);
+  const current = map[id] ?? { pairingId: id, sessions: [], requests: [], lastSeenMs: 0, syncedAt: 0 };
+  map[id] = { ...current, lastSeenMs: ms };
+  await storage.set("computerSessions", map);
+};
+
+/**
+ * Drop one computer's cached sessions and transcript rows.
+ * @param {string} id
+ * @param {KeyStorage} [storage]
+ * @returns {Promise<void>}
+ */
+export const forgetComputerSessions = async (id, storage = defaultTaskStorage()) => {
+  const sessions = await readSessionsMap(storage);
+  if (id in sessions) {
+    delete sessions[id];
+    await storage.set("computerSessions", sessions);
+  }
+  const rows = await readRowsMap(storage);
+  if (id in rows) {
+    delete rows[id];
+    await storage.set("computerSessionRows", rows);
+  }
+};
+
+/**
+ * The cached transcript rows of one computer, by session target, or null until one is kept.
+ * @param {string} id
+ * @param {KeyStorage} [storage]
+ * @returns {Promise<ComputerRowsCache | null>}
+ */
+export const cachedComputerSessionRows = async (id, storage = defaultTaskStorage()) => {
+  const map = await readRowsMap(storage);
+  const entry = map[id];
+  return entry === undefined ? null : { ...entry };
+};
+
+/**
+ * Keep one computer's cached transcript rows, bounded to the last `MAX_CACHED_ROWS` rows of at
+ * most `MAX_CACHED_SESSIONS` most recently synced sessions.
+ * @param {string} id
+ * @param {ComputerRowsCache} rows
+ * @param {KeyStorage} [storage]
+ * @returns {Promise<void>}
+ */
+export const saveComputerSessionRows = async (id, rows, storage = defaultTaskStorage()) => {
+  /** @type {ComputerRowsCache} */
+  const bounded = {};
+  const entries = Object.entries(rows)
+    .filter(([, value]) => typeof value === "object" && value !== null && Array.isArray(value.rows))
+    .sort(([, a], [, b]) => (Number(b.syncedAt) || 0) - (Number(a.syncedAt) || 0))
+    .slice(0, MAX_CACHED_SESSIONS);
+  for (const [target, value] of entries)
+    bounded[target] = {
+      ...value,
+      rows: value.rows.slice(Math.max(0, value.rows.length - MAX_CACHED_ROWS)),
+    };
+  const map = await readRowsMap(storage);
+  map[id] = bounded;
+  await storage.set("computerSessionRows", map);
+};

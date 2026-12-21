@@ -73,6 +73,23 @@ export const MAX_CONTRIBUTED = 200;
 export const MAX_CONTRIBUTED_ID = 80;
 export const MAX_CONTRIBUTED_TITLE = 120;
 export const MAX_CONTRIBUTED_NOTE = 280;
+/** The longest paired-computer id, session target or row cursor an app may name. */
+export const MAX_COMPUTER_ID = 100;
+export const MAX_SESSION_TARGET = 300;
+export const MAX_SESSION_CURSOR = 300;
+/** The most transcript rows one `computer.transcript` call may ask for. */
+export const MAX_SESSION_LIMIT = 200;
+/** The longest session request id, choice or answer label an app may name. */
+export const MAX_SESSION_ID = 300;
+/** The longest text a `computer.send` message or answer may carry. */
+export const MAX_SESSION_TEXT = 16000;
+/** The longest choice or answer text an app may send. */
+export const MAX_SESSION_CHOICE = 300;
+/** The longest question text in an answer entry. */
+export const MAX_SESSION_QUESTION = 2000;
+/** The most answers one `computer.answer` may carry, and labels per answer. */
+export const MAX_SESSION_ANSWERS = 50;
+export const MAX_SESSION_LABELS = 32;
 
 /** The kinds of asset the media picker and the library hold. */
 export const MEDIA_KINDS = Object.freeze(["image", "video", "audio"]);
@@ -94,7 +111,7 @@ export const WORKOUT_CONTROLS = Object.freeze(["pause", "resume", "lap"]);
 export const CAPTURE_AUDIO = Object.freeze(["none", "mic", "system"]);
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 8;
+export const API_LEVEL = 9;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -135,6 +152,10 @@ export const LEVELS = Object.freeze({
   8: Object.freeze({
     released: "0.6.10",
     summary: "Fullscreen and keeping the screen on, for any app (a game, a presentation, a workout).",
+  }),
+  9: Object.freeze({
+    released: null,
+    summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message and answering an open request, behind the asked `computer:sessions` permission.",
   }),
 });
 
@@ -295,6 +316,11 @@ export const CAPABILITIES = Object.freeze({
   "library.transcribeState": "library:write",
   "tasks.contribute": "tasks:contribute",
   "tasks.contributed": "tasks:contribute",
+  "computer.computers": "computer:sessions",
+  "computer.sessions": "computer:sessions",
+  "computer.transcript": "computer:sessions",
+  "computer.send": "computer:sessions",
+  "computer.answer": "computer:sessions",
 });
 
 /**
@@ -430,6 +456,11 @@ export const METHOD_LEVELS = Object.freeze({
   "library.transcribeState": 6,
   "tasks.contribute": 6,
   "tasks.contributed": 6,
+  "computer.computers": 9,
+  "computer.sessions": 9,
+  "computer.transcript": 9,
+  "computer.send": 9,
+  "computer.answer": 9,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -1874,6 +1905,155 @@ const isFilePath = (value) => typeof value === "string" && value.length >= 1 && 
 const isFilePaths = (value) => Array.isArray(value) && value.length >= 1 && value.length <= MAX_FILE_BATCH && value.every(isFilePath);
 
 /**
+ * A `computer.sessions` call's optional argument: either none, or one object with an optional
+ * paired computer id. Unknown fields are dropped.
+ * @param {unknown[]} args
+ * @returns {{ value: { computer?: string } } | { error: string }}
+ */
+export const readComputerSessions = (args) => {
+  if (args.length === 0) return { value: {} };
+  if (args.length !== 1) return { error: "computer.sessions takes no arguments or one object" };
+  const input = args[0];
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { error: "computer.sessions takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (input);
+  /** @type {{ computer?: string }} */
+  const value = {};
+  if (record.computer !== undefined) {
+    if (typeof record.computer !== "string" || record.computer.length < 1 || record.computer.length > MAX_COMPUTER_ID)
+      return { error: "computer.sessions's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+    value.computer = record.computer;
+  }
+  return { value };
+};
+
+/**
+ * A `computer.transcript` call's one argument, checked: the paired computer id, the session
+ * target, an optional older-row cursor and an optional limit up to `MAX_SESSION_LIMIT`.
+ * @param {unknown[]} args
+ * @returns {{ value: { computer: string, target: string, before?: string, limit?: number } } | { error: string }}
+ */
+export const readComputerTranscript = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "computer.transcript takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const computer = record.computer;
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.transcript's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  const target = record.target;
+  if (typeof target !== "string" || target.length < 1 || target.length > MAX_SESSION_TARGET)
+    return { error: "computer.transcript's target is 1 to " + String(MAX_SESSION_TARGET) + " characters" };
+  /** @type {{ computer: string, target: string, before?: string, limit?: number }} */
+  const value = { computer, target };
+  if (record.before !== undefined) {
+    const before = record.before;
+    if (typeof before !== "string" || before.length < 1 || before.length > MAX_SESSION_CURSOR)
+      return { error: "computer.transcript's before is 1 to " + String(MAX_SESSION_CURSOR) + " characters" };
+    value.before = before;
+  }
+  if (record.limit !== undefined) {
+    const limit = record.limit;
+    if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > MAX_SESSION_LIMIT)
+      return { error: "computer.transcript's limit is a whole number from 1 to " + String(MAX_SESSION_LIMIT) };
+    value.limit = limit;
+  }
+  return { value };
+};
+
+/**
+ * A `computer.send` call's one argument: the paired computer, the session target and the message.
+ * @param {unknown[]} args
+ * @returns {{ value: { computer: string, target: string, text: string } } | { error: string }}
+ */
+export const readComputerSend = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "computer.send takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const computer = record.computer;
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.send's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  const target = record.target;
+  if (typeof target !== "string" || target.length < 1 || target.length > MAX_SESSION_TARGET)
+    return { error: "computer.send's target is 1 to " + String(MAX_SESSION_TARGET) + " characters" };
+  const text = record.text;
+  if (typeof text !== "string" || text.trim().length < 1 || text.length > MAX_SESSION_TEXT)
+    return { error: "computer.send's text is 1 to " + String(MAX_SESSION_TEXT) + " characters" };
+  return { value: { computer, target, text } };
+};
+
+/**
+ * A `computer.answer` call's one argument: the paired computer, session target, request id, and
+ * the optional state, choice, question answers and message.
+ * @param {unknown[]} args
+ * @returns {{ value: { computer: string, target: string, id: string, state?: "answered" | "cancelled", choice?: string, answers?: Array<{ question: string, labels: string[], text: string }>, message?: string } } | { error: string }}
+ */
+export const readComputerAnswer = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "computer.answer takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const computer = record.computer;
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.answer's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  const target = record.target;
+  if (typeof target !== "string" || target.length < 1 || target.length > MAX_SESSION_TARGET)
+    return { error: "computer.answer's target is 1 to " + String(MAX_SESSION_TARGET) + " characters" };
+  const id = record.id;
+  if (typeof id !== "string" || id.length < 1 || id.length > MAX_SESSION_ID)
+    return { error: "computer.answer's id is 1 to " + String(MAX_SESSION_ID) + " characters" };
+  /** @type {{ computer: string, target: string, id: string, state?: "answered" | "cancelled", choice?: string, answers?: Array<{ question: string, labels: string[], text: string }>, message?: string }} */
+  const value = { computer, target, id };
+  if (record.state !== undefined) {
+    const state = record.state;
+    if (state !== "answered" && state !== "cancelled")
+      return { error: "computer.answer's state is answered or cancelled" };
+    value.state = state;
+  }
+  if (record.choice !== undefined) {
+    const choice = record.choice;
+    if (typeof choice !== "string" || choice.length > MAX_SESSION_CHOICE)
+      return { error: "computer.answer's choice is text of at most " + String(MAX_SESSION_CHOICE) + " characters" };
+    value.choice = choice;
+  }
+  if (record.message !== undefined) {
+    const message = record.message;
+    if (typeof message !== "string" || message.length > MAX_SESSION_TEXT)
+      return { error: "computer.answer's message is text of at most " + String(MAX_SESSION_TEXT) + " characters" };
+    value.message = message;
+  }
+  if (record.answers !== undefined) {
+    const raw = record.answers;
+    if (!Array.isArray(raw) || raw.length > MAX_SESSION_ANSWERS)
+      return { error: "computer.answer's answers is an array of at most " + String(MAX_SESSION_ANSWERS) + " answers" };
+    /** @type {Array<{ question: string, labels: string[], text: string }>} */
+    const answers = [];
+    for (const entry of raw) {
+      if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+        return { error: "computer.answer's answers are objects with question, labels and text" };
+      const item = /** @type {Record<string, unknown>} */ (entry);
+      const question = item.question;
+      if (typeof question !== "string" || question.length > MAX_SESSION_QUESTION)
+        return { error: "computer.answer's answer question is text of at most " + String(MAX_SESSION_QUESTION) + " characters" };
+      const labels = [];
+      if (item.labels !== undefined) {
+        if (!Array.isArray(item.labels) || item.labels.length > MAX_SESSION_LABELS)
+          return { error: "computer.answer's answer labels are at most " + String(MAX_SESSION_LABELS) + " strings" };
+        for (const label of item.labels) {
+          if (typeof label !== "string" || label.length > MAX_SESSION_ID)
+            return { error: "computer.answer's answer labels are strings of at most " + String(MAX_SESSION_ID) + " characters" };
+          labels.push(label);
+        }
+      }
+      const text = item.text === undefined ? "" : item.text;
+      if (typeof text !== "string" || text.length > MAX_SESSION_TEXT)
+        return { error: "computer.answer's answer text is text of at most " + String(MAX_SESSION_TEXT) + " characters" };
+      answers.push({ question, labels, text });
+    }
+    value.answers = answers;
+  }
+  return { value };
+};
+
+/**
  * Why the method's arguments are wrong, or null when they are right. Methods other than notify,
  * home.open, apps.open, the keyboard's, the terminal's, the camera's, the photos', the files', the
  * media's and the music's take none.
@@ -2107,6 +2287,22 @@ export const argumentError = (method, args) => {
     return "error" in read ? read.error : null;
   }
   if (method === "library.transcribeState") return args.length === 0 ? null : "library.transcribeState takes no arguments";
+  if (method === "computer.sessions") {
+    const read = readComputerSessions(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "computer.transcript") {
+    const read = readComputerTranscript(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "computer.send") {
+    const read = readComputerSend(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "computer.answer") {
+    const read = readComputerAnswer(args);
+    return "error" in read ? read.error : null;
+  }
   if (method === "notify") {
     const read = readNotify(args);
     return "error" in read ? read.error : null;

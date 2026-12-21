@@ -24,7 +24,7 @@ carlOS relays. See [making.md](../apps/making.md).
 The Since column is the level a method was added at. An app's record names the lowest level it
 needs (`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not
 serve. An app may call only the methods up to the level it names: a newer method is refused with
-`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 8 or
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 9 or
 below its floor, level 1.
 
 ## app
@@ -361,6 +361,18 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `window.keepAwake` | 8 | None | One boolean: on to keep the screen on, off to let it sleep again. | `true`: the screen stays on while on; released when the app leaves the front, closes or the phone locks. |
 | `window.setTitle` | 3 | None | One string: 1 to 200 characters after trimming. | `null`: the app's window title is set in its title bar and the switcher. |
 
+## computer.*
+
+Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). Your paired computers' agent sessions, sending a message and answering a request, behind the asked `computer:sessions` permission.
+
+| Method | Since | Permission | Arguments | Answers |
+|---|---|---|---|---|
+| `computer.answer` | 9 | `computer:sessions` — Your computers' sessions (asked; prompted the first time it is needed) | One object, `{ computer, target, id, state?, choice?, answers?, message? }`: a paired computer's id of 1 to 100 characters, the session target key of 1 to 300 characters, the open request's id of 1 to 300 characters, `state` `answered` (the default) or `cancelled`, a `choice` label of at most 300 characters (a permission's choice label, or `approve` or `reject` for a plan), `answers`, at most 50 objects `{ question, labels, text }` with a question of at most 2000 characters, at most 32 labels of at most 300 characters each and text of at most 16000 characters, and a `message` of at most 16000 characters (a plan's rejection text). | `{ ok, why }`: whether the session accepted the answer to its open request, and why not when it did not (an unknown request, a missing choice or answers, a permission label not among its choices, a plan without `approve` or `reject`); the host's refusals throw their message. |
+| `computer.computers` | 9 | `computer:sessions` — Your computers' sessions (asked; prompted the first time it is needed) | Takes no arguments. | An array of `{ id, name, online, lastSeenMs, error }`: every paired computer the shell knows, the id apps address it by, its name, whether it answered last, when it was last seen and its last error line. |
+| `computer.send` | 9 | `computer:sessions` — Your computers' sessions (asked; prompted the first time it is needed) | One object, `{ computer, target, text }`: a paired computer's id of 1 to 100 characters, the session target key of 1 to 300 characters, and the message text of 1 to 16000 characters. | `{ delivered, queued, why }`: whether the message was sent as a turn now (`delivered`) or queued behind the running turn (`queued`), and why not when neither. |
+| `computer.sessions` | 9 | `computer:sessions` — Your computers' sessions (asked; prompted the first time it is needed) | No arguments, or one object, `{ computer? }`: a paired computer's id of 1 to 100 characters; every paired computer when omitted. | `{ computers: [{ id, name, online, lastSeenMs, error, sessions, requests }], generatedMs }`: the cached sessions and open requests for every paired computer or the one named; each session has the hub summary's fields plus `computer`, and each request carries `computer` too. |
+| `computer.transcript` | 9 | `computer:sessions` — Your computers' sessions (asked; prompted the first time it is needed) | One object, `{ computer, target, before?, limit? }`: a paired computer's id of 1 to 100 characters, the session target key of 1 to 300 characters, an optional older-row cursor of 1 to 300 characters, and an optional limit of 1 to 200 rows. | `{ revision, seq, rows, hasMore, lastRowId }`: a bounded page of the session's normalized transcript rows, newest last, with the hub's revision and event sequence so the app knows when to repaint. |
+
 ## terminal.*
 
 Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). A privileged capability: only a `system` app the catalogue lists may use it.
@@ -409,6 +421,12 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 | Event | Since | Kinds | Values |
 |---|---|---|---|
 | `capture.state` | 6 | `shell`, `site`, `pwa`, `light` | A screen recording `{ id, path, audio, startedAt, seconds, state, reason? }`, or its end: `state` is `recording`, `stopped` or `failed`. |
+
+### computer
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `computer.sessions` | 9 | `shell`, `site`, `pwa`, `light` | `{ changed: true }`: the shell's cached paired-computer sessions, requests or transcript rows changed; to an app that declares and holds `computer:sessions`. |
 
 ### heart
 
@@ -634,6 +652,7 @@ never use what it does not declare.
 | `library:write` | Your media library | asked | Yes, at first use | No | change titles, tags and notes in your media library |
 | `library:all` | All your media | install | No, on at install | No | read and change every item in your media library |
 | `tasks:contribute` | Tasks | install | No, on at install | No | add its tasks to your Tasks |
+| `computer:sessions` | Your computers' sessions | asked | Yes, at first use | No | see and answer the agent sessions on your paired computers |
 
 An `install` permission is low risk: it is a switch on the install sheet, on by default and
 changeable after. An `asked` permission touches the person: the install sheet lists it as

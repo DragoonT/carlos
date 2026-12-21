@@ -226,6 +226,23 @@ After that, inside the session, `seal`/`open` are the session's Channels (phone'
 - `POST /v2/result` `{ session, m: seal(JSON { id, text, isError }) }` → `{ m: seal(JSON { ok: true }) }`
 - `POST /v2/cancel` `{ session, m: seal("cancel") }` → `{ m: seal(JSON { ok: true }) }`
 - `POST /v2/close` `{ session, m: seal("close") }` → `{ m: seal(JSON { ok: true }) }`
+- `POST /v2/sessions` `{ session, m: seal(JSON { op: "snapshot", ended?, limit? }) }` →
+  `{ m: seal(JSON { ok: true, computer: { name }, sessions, requests, generatedMs }) }`, or
+  `{ op: "rows", target, before?, limit? }` → `{ m: seal(JSON { ok: true, revision, seq, rows, hasMore, lastRowId }) }`,
+  or `{ op: "send", target, text }` → `{ m: seal(JSON { ok: true, delivered, queued, why }) }`, or
+  `{ op: "answer", target, id, state?, choice?, answers?, message? }` →
+  `{ m: seal(JSON { ok: true, answer: { ok, why } }) }`, where `answers` is the array of
+  `{ question, labels, text }` and the host serializes it to JSON text for the hub.
+  The host forwards snapshot to lightcode's hub `/api/sessions` and `/api/requests`, rows to
+  `/api/session/rows` (live) or its recorded transcript (ended), send to `/api/user` and answer to
+  `/api/answer` on the computer's loopback, never sending the hub token to the phone or accepting
+  one from it; a hub refusal keeps its status and message. `POST /v1/sessions` on loopback with
+  the token takes the same bodies and answers the same JSON, unsealed.
+  On the phone, the shell's `computer-sessions` controller polls each paired computer's snapshot
+  over `/v2/sessions` and, while at least one computer is paired and the lightcode app holds
+  `computer:sessions`, keeps a 30 s background snapshot poll running with the app closed; it
+  raises shell notices for a new open request and a failed turn (and a finished turn when enabled
+  in Settings › AI), with an Open action that lands on `/session/<computer>/<key>`.
 
 Changing the tools while a turn runs, as a page registers or removes WebMCP tools (point 3 under
 "Proposal" in `docs/webmcp.md`):

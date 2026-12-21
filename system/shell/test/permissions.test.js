@@ -58,7 +58,7 @@ const system = (changes = {}) => ({
 
 describe("the permissions table", () => {
   it("names every permission carlOS offers, in the person's words", () => {
-    assert.equal(Object.keys(PERMISSIONS).length, 42);
+    assert.equal(Object.keys(PERMISSIONS).length, 43);
     assert.deepEqual(PERMISSIONS.camera, {
       id: "camera",
       name: "Camera",
@@ -92,6 +92,14 @@ describe("the permissions table", () => {
     assert.deepEqual(PERMISSIONS["fitness:read"], { id: "fitness:read", name: "Your fitness record", sentence: "read your workouts, routes or heart rate", kind: "asked", sign: false });
     assert.deepEqual(PERMISSIONS["fitness:write"], { id: "fitness:write", name: "Your fitness record", sentence: "add workouts, routes or heart rate", kind: "asked", sign: false });
     assert.deepEqual(PERMISSIONS.live, { id: "live", name: "Live state", sentence: "show what it is doing on your home and lock, with one action", kind: "install", sign: false });
+    assert.deepEqual(PERMISSIONS["computer:sessions"], {
+      id: "computer:sessions",
+      name: "Your computers' sessions",
+      sentence: "see and answer the agent sessions on your paired computers",
+      kind: "asked",
+      sign: false,
+    });
+    assert.equal(PRIVILEGED.has("computer:sessions"), false, "a normal Store app may declare it");
     assert.deepEqual(PERMISSIONS["library:read"], { id: "library:read", name: "Your media library", sentence: "see your photos, videos and sounds", kind: "asked", sign: false });
     assert.deepEqual(PERMISSIONS["library:write"], { id: "library:write", name: "Your media library", sentence: "change titles, tags and notes in your media library", kind: "asked", sign: false });
     assert.deepEqual(PERMISSIONS["library:all"], { id: "library:all", name: "All your media", sentence: "read and change every item in your media library", kind: "install", sign: false });

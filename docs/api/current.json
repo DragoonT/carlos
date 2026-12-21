@@ -1,6 +1,6 @@
 {
   "API_FLOOR": 1,
-  "API_LEVEL": 8,
+  "API_LEVEL": 9,
   "capabilities": {
     "activity:read": {
       "kind": "asked",
@@ -25,6 +25,11 @@
     "camera": {
       "kind": "asked",
       "level": 2,
+      "privileged": false
+    },
+    "computer:sessions": {
+      "kind": "asked",
+      "level": 9,
       "privileged": false
     },
     "files:all": {
@@ -252,6 +257,15 @@
       ],
       "level": 6
     },
+    "computer.sessions": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
+    },
     "heart.rate": {
       "kinds": [
         "shell",
@@ -400,6 +414,7 @@
     "MAX_ANNOUNCE": 80,
     "MAX_BODY": 300,
     "MAX_CAMERA_ID": 100,
+    "MAX_COMPUTER_ID": 100,
     "MAX_CONTRIBUTED": 200,
     "MAX_CONTRIBUTED_ID": 80,
     "MAX_CONTRIBUTED_NOTE": 280,
@@ -434,6 +449,15 @@
     "MAX_PHOTO_NAME": 255,
     "MAX_PHOTO_NAMES": 60,
     "MAX_ROUTE": 300,
+    "MAX_SESSION_ANSWERS": 50,
+    "MAX_SESSION_CHOICE": 300,
+    "MAX_SESSION_CURSOR": 300,
+    "MAX_SESSION_ID": 300,
+    "MAX_SESSION_LABELS": 32,
+    "MAX_SESSION_LIMIT": 200,
+    "MAX_SESSION_QUESTION": 2000,
+    "MAX_SESSION_TARGET": 300,
+    "MAX_SESSION_TEXT": 16000,
     "MAX_TERMINAL_DATA": 65536,
     "MAX_TERMINAL_SIZE": 1000,
     "MAX_TILE_TEXT": 60,
@@ -685,6 +709,56 @@
         "light"
       ],
       "level": 6
+    },
+    "computer.answer": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
+    },
+    "computer.computers": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
+    },
+    "computer.send": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
+    },
+    "computer.sessions": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
+    },
+    "computer.transcript": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
     },
     "files.copy": {
       "capability": "files:all",
@@ -2096,6 +2170,7 @@
     "calls:provide",
     "camera",
     "clipboard-read",
+    "computer:sessions",
     "contacts:read",
     "contacts:write",
     "files:all",

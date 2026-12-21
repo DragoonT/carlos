@@ -29,6 +29,10 @@ import {
   readCaptureStart,
   readChannelFrame,
   readCompose,
+  readComputerAnswer,
+  readComputerSessions,
+  readComputerSend,
+  readComputerTranscript,
   readContribute,
   readDial,
   readGameProgress,
@@ -105,6 +109,7 @@ import personModel from "../models/person.js";
 import contributedModel from "../models/contributed.js";
 import recordModel from "../models/record.js";
 import appearance from "./appearance.js";
+import computerSessions from "./computer-sessions.js";
 import { compose, confirmDial, pickPeople } from "./people-sheets.js";
 import system from "./system.js";
 import apps from "./apps.js";
@@ -151,7 +156,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -436,6 +441,17 @@ class HostApi extends Controller {
     });
     this.$own(() => contributedDone());
 
+    let computerSessionsStarted = false;
+    const computerSessionsChanged = effect(() => {
+      computerSessions.changed.value;
+      if (!computerSessionsStarted) {
+        computerSessionsStarted = true;
+        return;
+      }
+      this._computerSessionsChanged({ changed: true });
+    });
+    this.$own(() => computerSessionsChanged.dispose());
+
     const pinChanges = effect(() => {
       const value = lock.pinEvent.value;
       if (value === null) return;
@@ -603,6 +619,18 @@ class HostApi extends Controller {
       session.events = { ...(session.events ?? {}), fullscreen };
       session.stops.push(relay(port, { "window.fullscreen": fullscreen }));
     }
+    if (
+      record.kind !== "lockscreen" &&
+      record.kind !== "home" &&
+      record.kind !== "keyboard" &&
+      apiOf(record) >= 9 &&
+      record.uses.includes("computer:sessions")
+    ) {
+      const computer = /** @type {Emitter<unknown>} */ (event());
+      session.events = { ...(session.events ?? {}), computerSessions: computer };
+      session.stops.push(relay(port, { "computer.sessions": computer }));
+      computerSessions.frameOpened();
+    }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
       const wake = /** @type {Emitter<unknown>} */ (event());
@@ -624,6 +652,7 @@ class HostApi extends Controller {
     this._releaseKeepAwake(id);
     if (windows.fullscreen.peek() === windowId(id)) windows.exitFullscreen("app");
     this._sessions.delete(id);
+    if (session.events?.computerSessions !== undefined) computerSessions.frameClosed();
     for (const stop of session.stops) try {
       stop.dispose();
     } catch {}
@@ -1826,6 +1855,35 @@ class HostApi extends Controller {
           done: row.done === true,
         })),
       };
+    } else if (method === "computer.computers") value = await computerSessions.listComputers();
+    else if (method === "computer.sessions") {
+      const read = readComputerSessions(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.sessions(read.value.computer);
+    } else if (method === "computer.transcript") {
+      const read = readComputerTranscript(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.transcript(read.value);
+    } else if (method === "computer.send") {
+      const read = readComputerSend(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.send(read.value);
+    } else if (method === "computer.answer") {
+      const read = readComputerAnswer(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.answer(read.value);
     } else if (method === "system.battery") value = device.now("battery");
     else if (method === "system.network") value = { online: device.online.value, wifi: device.wifi.value, cell: device.cell.value };
     else if (method === "window.setTitle") {
@@ -2002,6 +2060,20 @@ class HostApi extends Controller {
     if (record === null) return;
     const media = Array.isArray(record.media) ? record.media : [];
     await backend().call.libraryGrants(id, libraryGrantHashes(record.granted, media));
+  }
+
+  /**
+   * Pass a sessions-cache change to the apps that declare `computer:sessions` and hold it.
+   * @param {unknown} value
+   */
+  _computerSessionsChanged(value) {
+    for (const session of this._sessions.values()) {
+      if (apiOf(session.record) < 9) continue;
+      if (!session.record.uses.includes("computer:sessions")) continue;
+      const granted = apps.byId(session.record.id)?.granted ?? session.record.granted;
+      if (!granted.includes("computer:sessions")) continue;
+      session.events?.computerSessions?.emit(value);
+    }
   }
 
   /**

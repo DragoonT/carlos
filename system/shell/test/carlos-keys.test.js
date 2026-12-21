@@ -1,16 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  MAX_CACHED_ROWS,
+  MAX_CACHED_SESSIONS,
   cachedComputerCovers,
   cachedComputerLinks,
+  cachedComputerSessionRows,
+  cachedComputerSessions,
   cachedComputerTasks,
   forgetPairing,
+  forgetPairingRecord,
   pairedComputer,
+  pairedComputers,
+  pairingIdOf,
   phoneKey,
   saveComputerCovers,
   saveComputerLinks,
-  savePairing,
+  saveComputerSessionRows,
+  saveComputerSessions,
   saveComputerTasks,
+  savePairing,
+  savePairingRecord,
+  touchComputer,
 } from "../src/lib/carlos-keys.js";
 
 const memory = () => {
@@ -32,6 +43,16 @@ const memory = () => {
   };
 };
 
+/** @param {string} hostKey @param {string} hostName @param {string} [url] @returns {import("../src/lib/carlos-keys.js").PairingRecord} */
+const makePairing = (hostKey, hostName, url = "http://192.168.1.20:8765") => ({
+  id: "",
+  url,
+  hostKey,
+  hostName,
+  phoneId: "phone-1",
+  pairedAt: "2026-12-10T12:00:00.000Z",
+});
+
 test("the phone's key is made once and kept", async () => {
   const storage = memory();
   const first = await phoneKey(storage);
@@ -41,7 +62,7 @@ test("the phone's key is made once and kept", async () => {
   assert.equal(first.privateKey.extractable, false, "the private key cannot be exported");
 });
 
-test("a pairing is saved, read back and forgotten", async () => {
+test("a pairing is saved with a stable id, read back and forgotten", async () => {
   const storage = memory();
   assert.equal(await pairedComputer(storage), null);
 
@@ -52,11 +73,82 @@ test("a pairing is saved, read back and forgotten", async () => {
     phoneId: "phone-1",
     pairedAt: "2026-12-10T12:00:00.000Z",
   };
+  const expectedId = await pairingIdOf(record);
   await savePairing(record, storage);
-  assert.deepEqual(await pairedComputer(storage), record);
+  const saved = await pairedComputer(storage);
+  assert.deepEqual(saved, { ...record, id: expectedId });
+  assert.notEqual(saved?.id, record.url);
+  assert.notEqual(saved?.id, record.hostKey);
+  assert.deepEqual(await pairedComputers(storage), [saved]);
 
   await forgetPairing(storage);
   assert.equal(await pairedComputer(storage), null);
+  assert.deepEqual(await pairedComputers(storage), []);
+});
+
+test("the old single pairing record migrates into the list once", async () => {
+  const storage = memory();
+  const legacy = {
+    url: "http://192.168.15.57:8765",
+    hostKey: "aG9zdA==",
+    hostName: "Studio",
+    phoneId: "phone-1",
+    pairedAt: "2026-12-10T12:00:00.000Z",
+  };
+  storage.rows.set("pairing", legacy);
+  const list = await pairedComputers(storage);
+  assert.equal(list.length, 1);
+  assert.equal(list[0]?.url, legacy.url);
+  assert.equal(list[0]?.id, await pairingIdOf(legacy));
+  assert.equal(storage.rows.has("pairing"), false, "the old record is gone");
+  assert.deepEqual(storage.rows.get("pairings"), list);
+  assert.deepEqual(await pairedComputer(storage), list[0]);
+});
+
+test("several computers are kept apart, replaced by id, and forgotten one at a time", async () => {
+  const keys = memory();
+  const cache = memory();
+  const first = makePairing("aG9zdDE=", "Studio");
+  const second = makePairing("aG9zdDI=", "Mac", "http://192.168.1.21:8765");
+  const savedFirst = await savePairingRecord(first, keys, cache);
+  const savedSecond = await savePairingRecord(second, keys, cache);
+  assert.deepEqual((await pairedComputers(keys)).map((pair) => pair.hostName), ["Studio", "Mac"]);
+  assert.equal((await pairedComputer(keys))?.hostName, "Studio", "the first stays the active computer");
+
+  const s1 = { pairingId: savedFirst.id, sessions: [], requests: [], lastSeenMs: 100, syncedAt: 100 };
+  const s2 = { pairingId: savedSecond.id, sessions: [], requests: [], lastSeenMs: 200, syncedAt: 200 };
+  await saveComputerSessions(s1, cache);
+  await saveComputerSessions(s2, cache);
+  await saveComputerTasks({ projects: [], tasks: [], syncedAt: 100 }, cache);
+
+  const replacedSecond = await savePairingRecord({ ...second, url: "http://192.168.1.22:8765" }, keys, cache);
+  assert.equal(replacedSecond.id, savedSecond.id);
+  assert.deepEqual((await pairedComputers(keys)).map((pair) => pair.url), [first.url, "http://192.168.1.22:8765"]);
+  assert.deepEqual(await cachedComputerSessions(savedFirst.id, cache), s1, "the other computer's session cache stays");
+  assert.equal(await cachedComputerSessions(savedSecond.id, cache), null, "the replaced computer's session cache is cleared");
+  assert.ok(await cachedComputerTasks(cache), "pairing another computer leaves the active tasks cache");
+
+  const addedAgain = await savePairingRecord({ ...first, url: "http://192.168.1.23:8765" }, keys, cache);
+  assert.equal(addedAgain.id, savedFirst.id);
+  assert.equal((await pairedComputers(keys)).length, 2, "an existing computer is replaced, not duplicated");
+  assert.equal(await cachedComputerSessions(savedFirst.id, cache), null);
+
+  await forgetPairingRecord(savedSecond.id, keys, cache);
+  assert.deepEqual((await pairedComputers(keys)).map((pair) => pair.hostName), ["Studio"]);
+  await forgetPairingRecord(savedFirst.id, keys, cache);
+  assert.deepEqual(await pairedComputers(keys), []);
+  assert.equal(await cachedComputerTasks(cache), null, "forgetting the last computer clears the single-computer caches");
+});
+
+test("saving another computer through savePairing does not touch the first computer's session cache", async () => {
+  const keys = memory();
+  const cache = memory();
+  const first = await savePairing(makePairing("aG9zdDE=", "Studio"), keys, cache);
+  const cacheValue = { pairingId: first.id, sessions: [], requests: [], lastSeenMs: 10, syncedAt: 10 };
+  await saveComputerSessions(cacheValue, cache);
+  await savePairing(makePairing("aG9zdDI=", "Mac", "http://192.168.1.21:8765"), keys, cache);
+  assert.deepEqual(await cachedComputerSessions(first.id, cache), cacheValue);
+  assert.equal((await pairedComputers(keys)).length, 2);
 });
 
 test("the computer's tasks cache is kept and read back", async () => {
@@ -119,5 +211,79 @@ test("forgetting the computer or pairing another drops its cached tasks, links a
   assert.equal(await cachedComputerTasks(cache), null);
   assert.equal(await cachedComputerLinks(cache), null);
   assert.equal(await cachedComputerCovers(cache), null);
-  assert.deepEqual(await pairedComputer(keys), record);
+  assert.equal((await pairedComputer(keys))?.hostName, "laptop");
+});
+
+test("a computer's sessions cache is kept by id, touched, and its rows are bounded", async () => {
+  const storage = memory();
+  assert.equal(await cachedComputerSessions("c1", storage), null);
+  const summary = {
+    key: "claude-s1",
+    live: true,
+    pid: 1,
+    folder: "/p",
+    project: "p",
+    projectName: "P",
+    agent: "claude",
+    harness: "",
+    session: "s1",
+    device: "",
+    state: "working",
+    title: "T",
+    task: "",
+    turns: 1,
+    outcome: "",
+    assistant: false,
+    model: "M",
+    costUsd: 0,
+    contextUsed: 0,
+    contextSize: 0,
+    activity: "",
+    activitySince: 0,
+    lastActivity: "",
+    startedMs: 0,
+    updatedMs: 0,
+    endedMs: 0,
+    ended: false,
+  };
+  const value = { pairingId: "c1", sessions: [summary], requests: [], lastSeenMs: 100, syncedAt: 100 };
+  await saveComputerSessions(value, storage);
+  assert.deepEqual(await cachedComputerSessions("c1", storage), value);
+  await touchComputer("c1", 250, storage);
+  assert.equal((await cachedComputerSessions("c1", storage))?.lastSeenMs, 250);
+  assert.deepEqual((await cachedComputerSessions("c1", storage))?.sessions, [summary]);
+
+  const rows = Array.from({ length: MAX_CACHED_ROWS + 20 }, (_, index) => ({
+    id: "r" + String(index),
+    kind: "message",
+    at: index,
+    role: "agent",
+    text: "t",
+    done: true,
+    call: "",
+    name: "",
+    category: "",
+    summary: "",
+    status: "",
+    input: null,
+    result: null,
+    patch: [],
+    todos: [],
+    steps: [],
+    state: "",
+    subagent: null,
+    children: [],
+    request: null,
+  }));
+  /** @type {Record<string, { revision: number, seq: number, rows: import("@carlos/ai").HostRow[], hasMore: boolean, lastRowId: string, syncedAt: number }>} */
+  const all = {};
+  for (let i = 0; i < MAX_CACHED_SESSIONS + 3; i += 1)
+    all["s" + String(i)] = { revision: 1, seq: 1, rows, hasMore: true, lastRowId: "r", syncedAt: 100 + i };
+  await saveComputerSessionRows("c1", all, storage);
+  const stored = /** @type {NonNullable<Awaited<ReturnType<typeof cachedComputerSessionRows>>>} */ (await cachedComputerSessionRows("c1", storage));
+  assert.equal(Object.keys(stored).length, MAX_CACHED_SESSIONS);
+  const kept = Object.values(stored)[0];
+  assert.equal(kept?.rows.length, MAX_CACHED_ROWS);
+  assert.equal(kept?.rows[0]?.id, "r20");
+  assert.ok(stored["s" + String(MAX_CACHED_SESSIONS + 2)], "the most recently synced sessions stay");
 });

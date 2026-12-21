@@ -48,4 +48,5 @@ export default {
   "library:write": { name: "Your media library", sentence: "change titles, tags and notes in your media library" },
   "library:all": { name: "All your media", sentence: "read and change every item in your media library" },
   "tasks:contribute": { name: "Tasks", sentence: "add its tasks to your Tasks" },
+  "computer:sessions": { name: "Your computers' sessions", sentence: "see and answer the agent sessions on your paired computers" },
 };

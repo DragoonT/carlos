@@ -252,8 +252,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   is drawn, rebuilding each with a fresh runtime id and token in `persist:web`; private tabs stay
   in memory and are never written.
 - **Tasks and the paired computer.** Tasks shows carlOS's own projects from the device store and,
-  when the phone is paired with a computer (`src/lib/carlos-keys.js`), that computer's lightcode
-  projects and tasks under the computer's name (`carlos-tasks-computer`,
+  when the phone is paired with a computer (`src/lib/carlos-keys.js` keeps the list of pairings,
+  migrating the old single `pairing` record), the first paired computer's lightcode projects and
+  tasks under the computer's name (`carlos-tasks-computer`,
   `controllers/computer-tasks.js`). The page asks the paired AI host for them over a sealed
   `POST /v2/tasks` (Noise KK, through the backend's AI relay on the phone or plain `fetch` in a
   tab), and the host forwards the request to lightcode's hub on the computer's loopback
@@ -261,7 +262,7 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   is open, sends ticks and new tasks the same way while the host answers, and keeps the last good
   answer with its time in the page's IndexedDB (`carlos-ai` database, `tasks` store, separated
   from the keys) for when the computer is out of reach; offline ticks and adds are disabled.
-- **Links and the paired computer.** Links shows the links saved on the paired computer
+- **Links and the paired computer.** Links shows the links saved on the first paired computer
   (`carlos-app-links`, `controllers/links.js`). The page asks the paired AI host for them over a
   sealed `POST /v2/links` (Noise KK, through the backend's AI relay on the phone or plain `fetch`
   in a tab), and sends state changes, tags, lists, new links, note edits and removed links the
@@ -271,6 +272,37 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   site. It fetches when Links opens and every five minutes while it is open, and keeps the last
   good answer with its time in the `tasks` store; offline the cached links and covers are read
   only.
+- **Sessions and the paired computers.** An app declaring the asked `computer:sessions`
+  permission may call `computer.computers`, `computer.sessions`, `computer.transcript`,
+  `computer.send` and `computer.answer` at API level 9 (`src/lib/host-api.js`, `docs/api/`). Each paired computer is known by a stable id
+  derived from its host key and name, never its address or keys; Settings › AI lists every pairing
+  with a Forget button and a Pair another computer row (`controllers/carlos-ai.js`,
+  `views/carlos-settings-ai.js`). The shell's `controllers/computer-sessions.js` keeps one sealed
+  `@carlos/ai` `hostSessions` client per pairing over the backend's AI relay (or plain `fetch` in a
+  tab), polls each computer's snapshot in the foreground (2 s while a session view is open, 5 s for
+  the list, with a single flight per computer and 5/15/30 s backoff on failure) and polls an open
+  session's transcript rows (1 s while running or waiting, 3 s while idle, reading ended sessions
+  once); a failure keeps the last cached sessions and rows for the out-of-reach view. The
+  `hostSessions.snapshot()`, `rows()`, `send()` and `answer()` calls are sealed `POST /v2/sessions`
+  (`system/ai/host`) forwarded by the AI host to lightcode's hub `/api/sessions`, `/api/requests`,
+  `/api/session/rows`, `/api/user` and `/api/answer` on the computer's loopback, so no hub port or
+  token reaches the phone and the hub fills its own token for user messages and answers. `send`
+  and `answer` refuse an out-of-reach computer with "`<name>` is out of reach", and after an action
+  the controller invalidates and refreshes that computer's snapshot and the session's row window. The
+  shell caches each computer's sessions and requests in IndexedDB (`carlos-ai` database, `tasks`
+  store), bounded to the last 200 rows of the last 8 viewed sessions (`lib/carlos-keys.js`), and
+  emits the relayed `computer.sessions` event (`{ changed: true }`) to sessions of apps that
+  declare and hold the permission when the cache changes (`controllers/host-api.js`). While at
+  least one computer is paired and an installed app declaring and holding `computer:sessions`
+  (currently lightcode) is present, the same controller runs a 30 s background snapshot poll,
+  refreshing summaries and open requests only and backing off an out-of-reach computer as the
+  foreground does. Fresh snapshots raise shell notices as `lightcode` (title `agent · project`)
+  for a new open request and a failed turn, and for a finished turn only when Settings › AI's
+  "Finished turns" switch is on (`carlos.notifyFinished`); deduplication keys per request id and
+  turn persist in a bounded shell storage list (`carlos.computerSessions.notified`), so a
+  restart stays quiet. Each notice's Open action and tap call `apps.open("lightcode",
+  "/session/<computer>/<key>")`; the lightcode app's `uses` stays `["computer:sessions"]`
+  because the shell raises these notices on its behalf, not the app.
 - **The page and the controllers.** `carlos-root` is the one view that binds the document: the size
   class and the zoom, the theme (`applyTheme`), the appearance, the body's classes, the long-press
   menu, and the document's events (activity, the power key, visibility, the fields' focus for the

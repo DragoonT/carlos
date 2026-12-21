@@ -34,6 +34,7 @@ const environment = () => ({
 const config = { url: "http://127.0.0.1:8765", token: "test-token", agent: /** @type {"claude"} */ ("claude") };
 
 const pairing = {
+  id: "c-test",
   url: "http://192.168.15.57:8765",
   hostKey: "aG9zdA==",
   hostName: "Studio",

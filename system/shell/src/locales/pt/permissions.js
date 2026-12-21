@@ -48,4 +48,5 @@ export default {
   "library:write": { name: "Sua biblioteca de mídia", sentence: "alterar títulos, tags e notas na sua biblioteca de mídia" },
   "library:all": { name: "Toda a sua mídia", sentence: "ler e alterar cada item da sua biblioteca de mídia" },
   "tasks:contribute": { name: "Tarefas", sentence: "adicionar as tarefas dele às suas Tarefas" },
+  "computer:sessions": { name: "As sessões dos seus computadores", sentence: "ver e responder às sessões de agentes nos computadores pareados" },
 };

@@ -16,6 +16,7 @@ import hostTerminal from "../src/controllers/host-terminal.js";
 import mediaPicker from "../src/controllers/media-picker.js";
 import photoModel from "../src/models/photo.js";
 import notifications from "../src/controllers/notifications.js";
+import computerSessions from "../src/controllers/computer-sessions.js";
 import permissions from "../src/controllers/permissions.js";
 import settings from "../src/controllers/settings.js";
 import system from "../src/controllers/system.js";
@@ -755,6 +756,172 @@ describe("a Light app's window", () => {
     } finally {
       host.forget("rows-demo");
       await act("apps.uninstall", { id: "rows-demo" });
+    }
+  });
+
+  it("serves computer.computers, sessions and transcript behind computer:sessions and relays the event", async () => {
+    /** @type {import("@carlos/ai").HostSessionSummary} */
+    const summary = {
+      key: "claude-live",
+      live: true,
+      pid: 12,
+      folder: "/home/me/app",
+      project: "p1",
+      projectName: "App",
+      agent: "claude",
+      harness: "claude-code",
+      session: "live",
+      device: "",
+      state: "working",
+      title: "Fix the tests",
+      task: "",
+      turns: 1,
+      outcome: "",
+      assistant: false,
+      model: "Claude Code · Opus 4.5",
+      costUsd: 0.1,
+      contextUsed: 10,
+      contextSize: 100,
+      activity: "",
+      activitySince: 0,
+      lastActivity: "",
+      startedMs: 1,
+      updatedMs: 2,
+      endedMs: 0,
+      ended: false,
+    };
+    /** @type {Array<{ method: string, target: string, text?: string, request?: unknown }>} */
+    const actionCalls = [];
+    let snapshotCount = 0;
+    let rowsCount = 0;
+    /** @type {import("@carlos/ai").HostSessions} */
+    const client = {
+      async snapshot() {
+        snapshotCount += 1;
+        return { computer: { name: "Studio" }, sessions: [summary], requests: [], generatedMs: 10 };
+      },
+      async rows() {
+        rowsCount += 1;
+        return { revision: 1 + rowsCount, seq: 2 + rowsCount, rows: [], hasMore: false, lastRowId: "" };
+      },
+      async send(target, text) {
+        actionCalls.push({ method: "send", target, text });
+        return { delivered: true, queued: false, why: "" };
+      },
+      async answer(target, request) {
+        actionCalls.push({ method: "answer", target, request });
+        return { ok: true, why: "" };
+      },
+      async close() {},
+    };
+    const timers = new Map();
+    let nextTimer = 0;
+    computerSessions.use({
+      pairings: async () => [{ id: "c1", url: "http://192.168.1.10:8765", hostKey: "aG9zdA==", hostName: "Studio", phoneId: "phone-1", pairedAt: "2026-12-20" }],
+      phoneKey: async () => /** @type {import("@carlos/pair").KeyPair} */ ({ publicKey: {}, privateKey: {} }),
+      makeClient: () => client,
+      stores: {
+        sessions: { read: async () => null, save: async () => {}, touch: async () => {} },
+        rows: { read: async () => null, save: async () => {} },
+      },
+      timers: {
+        setTimeout: (fn, ms) => {
+          const id = ++nextTimer;
+          timers.set(id, { fn, ms });
+          return id;
+        },
+        clearTimeout: (id) => {
+          timers.delete(id);
+        },
+        now: () => 100,
+      },
+    });
+    const allowed = /** @type {import("../../backend/contract.ts").Installed} */ (/** @type {unknown} */ ({
+      ...hosted("sessions-demo", ["computer:sessions"]),
+      uses: ["computer:sessions"],
+      api: 9,
+    }));
+    const refused = /** @type {import("../../backend/contract.ts").Installed} */ (/** @type {unknown} */ ({
+      ...hosted("sessions-refused", []),
+      uses: [],
+      api: 9,
+    }));
+    for (const record of [allowed, refused]) {
+      await act("apps.install", {
+        app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (record)),
+        choice: { granted: record.id === "sessions-demo" ? ["computer:sessions"] : [], refused: [], start: false, notifications: false },
+      });
+      await until(() => apps.byId(record.id) !== null);
+    }
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const session = host.open(allowed, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    /** @param {string} id @param {string} name @param {unknown[]} args */
+    const ask = (id, name, args) => host.accept(allowed.id, session.token + JSON.stringify({ kind: "request", id, name, payload: args }));
+    /** @type {Array<Record<string, unknown>>} */
+    const refusedSent = [];
+    const deniedSession = host.open(refused, fakeFrame(), "https://example.com/", (message) => refusedSent.push(/** @type {Record<string, unknown>} */ (message)));
+    try {
+      host.accept(refused.id, deniedSession.token + JSON.stringify({ kind: "request", id: "d1", name: "computer.computers", payload: [] }));
+      await until(() => refusedSent.some((message) => message.id === "d1" && message.kind === "response"));
+      const denied = refusedSent.find((message) => message.id === "d1");
+      assert.equal(denied?.ok, false);
+      assert.match(String(/** @type {Record<string, unknown>} */ (denied?.error).message), /may not use computer:sessions/);
+
+      ask("q1", "computer.computers", []);
+      await until(() => sent.some((message) => message.id === "q1" && message.kind === "response"));
+      const computers = /** @type {Array<Record<string, unknown>>} */ (sent.find((message) => message.id === "q1")?.value);
+      assert.equal(computers[0]?.["id"], "c1");
+      assert.equal(computers[0]?.["name"], "Studio");
+
+      ask("q2", "computer.sessions", [{ computer: "c1" }]);
+      await until(() => sent.some((message) => message.id === "q2" && message.kind === "response"));
+      const snapshot = /** @type {{ computers: Array<{ id: string, online: boolean, sessions: Array<{ computer: string, key: string }>, requests: unknown[] }>, generatedMs: number }} */ (sent.find((message) => message.id === "q2")?.value);
+      assert.equal(snapshot.computers.length, 1);
+      assert.equal(snapshot.computers[0]?.online, true);
+      assert.equal(snapshot.computers[0]?.sessions[0]?.computer, "c1");
+      assert.equal(snapshot.computers[0]?.sessions[0]?.key, "claude-live");
+
+      ask("q3", "computer.transcript", [{ computer: "c1", target: "claude-live", limit: 20 }]);
+      await until(() => sent.some((message) => message.id === "q3" && message.kind === "response"));
+      const transcript = /** @type {{ revision: number, seq: number, rows: unknown[] }} */ (sent.find((message) => message.id === "q3")?.value);
+      assert.equal(transcript.revision, 2);
+      assert.equal(transcript.seq, 3);
+      assert.deepEqual(transcript.rows, []);
+
+      const snapshotsBefore = snapshotCount;
+      const rowsBefore = rowsCount;
+      ask("q4", "computer.send", [{ computer: "c1", target: "claude-live", text: "Please fix it" }]);
+      await until(() => sent.some((message) => message.id === "q4" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "q4")?.value, { delivered: true, queued: false, why: "" });
+      assert.deepEqual(actionCalls[0], { method: "send", target: "claude-live", text: "Please fix it" });
+      assert.ok(snapshotCount > snapshotsBefore, "send refreshes the snapshot");
+      assert.ok(rowsCount > rowsBefore, "send refreshes the session rows");
+
+      const snapshotsBeforeAnswer = snapshotCount;
+      const rowsBeforeAnswer = rowsCount;
+      ask("q5", "computer.answer", [{ computer: "c1", target: "claude-live", id: "r1", choice: "Allow once" }]);
+      await until(() => sent.some((message) => message.id === "q5" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "q5")?.value, { ok: true, why: "" });
+      assert.deepEqual(actionCalls[1], { method: "answer", target: "claude-live", request: { id: "r1", choice: "Allow once" } });
+      assert.ok(snapshotCount > snapshotsBeforeAnswer, "answer refreshes the snapshot");
+      assert.ok(rowsCount > rowsBeforeAnswer, "answer refreshes the session rows");
+
+      const invalidSend = "q6";
+      host.accept(allowed.id, session.token + JSON.stringify({ kind: "request", id: invalidSend, name: "computer.send", payload: [{ computer: "c1", target: "claude-live", text: "" }] }));
+      await until(() => sent.some((message) => message.id === invalidSend && message.kind === "response"));
+      assert.equal(sent.find((message) => message.id === invalidSend)?.ok, false);
+
+      computerSessions.changed.value += 1;
+      await until(() => sent.some((message) => message.kind === "event" && message.event === "computer.sessions"));
+      assert.deepEqual(sent.find((message) => message.kind === "event" && message.event === "computer.sessions")?.value, { changed: true });
+      assert.equal(refusedSent.some((message) => message.kind === "event" && message.event === "computer.sessions"), false, "an app without the permission does not hear it");
+    } finally {
+      host.forget(allowed.id);
+      host.forget(refused.id);
+      await computerSessions.forgetComputer("c1");
+      computerSessions.deactivate();
+      for (const id of ["sessions-demo", "sessions-refused"]) if (apps.byId(id) !== null) await act("apps.uninstall", { id });
     }
   });
 

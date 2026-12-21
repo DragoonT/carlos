@@ -6,6 +6,18 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
+## Level 9 — not released yet
+
+Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message and answering an open request, behind the asked `computer:sessions` permission.
+
+Added:
+
+- Methods: `computer.answer`, `computer.computers`, `computer.send`, `computer.sessions`, `computer.transcript`.
+- Events: `computer.sessions`.
+- Mirrored values: none.
+- Models: none.
+- Capabilities: `computer:sessions` (asked).
+
 ## Level 8 — carlOS 0.6.10
 
 Fullscreen and keeping the screen on, for any app (a game, a presentation, a workout).

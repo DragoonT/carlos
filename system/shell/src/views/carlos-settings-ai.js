@@ -17,23 +17,36 @@ import { actionItem, button, choices, group, item, toggle, valueText } from "./c
 class SettingsAi extends View {
   connected() {
     void carlosSpeech.refresh();
+    void carlosAi.refreshComputers();
     return null;
   }
 
-  computer() {
-    const name = carlos.paired.value;
-    if (name.length === 0)
-      return actionItem(
-        t("settings.ai.pair"),
-        t("settings.ai.pairCaption"),
+  computers() {
+    const list = carlosAi.computers.value;
+    if (list.length === 0)
+      return [
+        actionItem(
+          t("settings.ai.pair"),
+          t("settings.ai.pairCaption"),
+          html`<lc-icon name="os-chevron"></lc-icon>`,
+          () => carlosAi.openPairing(),
+        ),
+      ];
+    return [
+      ...list.map((record) =>
+        item(
+          record.hostName,
+          t("settings.ai.pairedCaption"),
+          html`${valueText(t("settings.ai.yourComputer"))}${button(t("settings.ai.forget"), () => void carlosAi.forgetComputer(record.id))}`,
+        ),
+      ),
+      actionItem(
+        t("settings.ai.pairAnother"),
+        t("settings.ai.pairAnotherCaption"),
         html`<lc-icon name="os-chevron"></lc-icon>`,
         () => carlosAi.openPairing(),
-      );
-    return item(
-      t("settings.ai.yourComputer"),
-      t("settings.ai.pairedCaption"),
-      html`${valueText(name)}${button(t("settings.ai.forget"), () => void carlos.forgetComputer())}`,
-    );
+      ),
+    ];
   }
 
   render() {
@@ -54,6 +67,11 @@ class SettingsAi extends View {
           toggle(carlosSpeech.speaks.value, t("settings.ai.speaks"), false, () => carlosSpeech.setSpeaks(!carlosSpeech.speaks.value)),
         ),
         item(
+          t("settings.ai.notifyFinished"),
+          t("settings.ai.notifyFinishedCaption"),
+          toggle(carlosAi.notifyFinished.value, t("settings.ai.notifyFinished"), false, () => carlosAi.setNotifyFinished(!carlosAi.notifyFinished.value)),
+        ),
+        item(
           t("settings.ai.answersWith"),
           t("settings.ai.answersCaption"),
           choices(
@@ -66,7 +84,7 @@ class SettingsAi extends View {
             (value) => carlos.setAgent(value),
           ),
         ),
-        this.computer(),
+        ...this.computers(),
         actionItem(
           t("settings.ai.language"),
           t("settings.ai.languageCaption"),

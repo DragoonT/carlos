@@ -114,10 +114,16 @@ ways it can be asked for.
 | `system:network` | host API `system.network` | install | no |
 | `files:pictures`, `files:downloads`, `files:videos`, `files:music` | host API, a folder and everything under it | asked | no |
 | `contacts:read`, `contacts:write` | host API, later | asked | no |
+| `computer:sessions` | host API `computer.*`: the paired computers' agent sessions, their transcript rows, sending messages and answering requests | asked | no |
+
+The shell may raise notices about those sessions on a lightcode app's behalf under
+`computer:sessions`; the app itself does not declare `notifications`, so it has no separate app
+notification switch (the finished-turn notice is the switch in Settings › AI).
 
 - **install**: low risk; shown on the install sheet as a switch, on by default, changeable after.
   Never prompted.
-- **asked**: what touches the person (their face, voice, place, words, people, files). **Never
+- **asked**: what touches the person (their face, voice, place, words, people, files, the agent
+  sessions on their paired computers). **Never
   granted at install**: the install sheet lists them as "may ask for", and the app asks the first
   time it needs one, when the person can see why.
 - **Always allowed, logged**: downloads (into Home › Downloads), fullscreen, writing to the
