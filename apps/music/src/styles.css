@@ -1,8 +1,7 @@
 @import "../.light/components.css";
 
-/* Music: the collection's covers in a grid with the mini player under it, an album's tracks, and
-   now playing's cover, title, scrubber and controls. Magenta is the app's colour: the play
-   button, the progress and the active control. */
+/* Music: one layout at every width. The crate, a record, the songs and now playing; the ground,
+   the ink and the play block are the theme's, only the drawn sleeves carry their own colours. */
 
 html,
 body {
@@ -11,9 +10,9 @@ body {
 
 body {
   margin: 0;
-  background: var(--canvas-background, #0b0e14);
-  color: var(--text-color, #eef0f4);
-  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--canvas-background);
+  color: var(--text-color);
+  font-family: "Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -26,646 +25,804 @@ body {
 :where(music-root) {
   display: block;
   height: 100%;
+  --carlos-music-font: var(--font-family-base, "Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif);
+  --carlos-music-paper: #f3ead8;
+  --carlos-music-press: #2a2320;
 }
 
-:where(music-collection, music-album, music-now) {
+:where(music-collection, music-artist, music-record, music-now) {
   display: block;
   height: 100%;
   min-height: 0;
 }
 
-.music-app {
+:where(music-root) .music-app {
   position: relative;
   display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--canvas-background, #0b0e14);
-  color: var(--text-color, #eef0f4);
+  overflow: hidden;
+  background: var(--canvas-background);
+  color: var(--text-color);
+  font-family: var(--carlos-music-font);
 }
 
-.music-main {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
+:where(music-root) .music-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
-.music-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px var(--layout-margin, 16px) 0;
+:where(music-root) .music-live:empty {
+  display: none;
 }
 
-.music-back {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  margin-left: -8px;
+:where(music-root) :is(.back, .rec, .artist-name, .song-row, .strip-main, .strip-control, .ctl, .go, .also, .next) {
+  appearance: none;
+  margin: 0;
   padding: 0;
   border: 0;
-  background: transparent;
-  color: var(--text-secondary, #9aa0aa);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
   cursor: default;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.music-eyebrow {
-  font: var(--font-eyebrow, 600 11px/1.2 inherit);
-  letter-spacing: var(--font-eyebrow-tracking, 0.08em);
-  text-transform: uppercase;
-  color: var(--text-secondary, #9aa0aa);
+:where(music-root) :is(.back, .rec, .artist-name, .song-row, .strip-main, .strip-control, .ctl, .go, .also, .next):focus-visible,
+:where(music-root) :is(.scrub .line, .az):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
-.music-search {
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--color-raised, #20242c);
-  color: var(--text-color, #eef0f4);
-  font: 400 14px/1.2 var(--font-family-base, inherit);
-  outline: none;
-}
-
-.music-search:focus {
-  box-shadow: 0 0 0 2px var(--color-app-music, #d80073);
-}
-
-.music-results {
-  display: flex;
-  flex-direction: column;
-  padding: 12px var(--layout-margin, 16px) 24px;
-}
-
-.music-result {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 12px 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-color, #eef0f4);
-  text-align: left;
-  cursor: default;
-  box-shadow: inset 0 -1px 0 var(--music-line, rgba(255, 255, 255, 0.08));
-}
-
-.music-result-title {
-  flex: 1;
-  min-width: 0;
-  font: var(--font-label, 600 14px/1.2 inherit);
-  white-space: nowrap;
+:where(music-root) .clip {
+  display: block;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.music-result-hint {
-  flex: none;
-  color: var(--text-secondary, #9aa0aa);
-  font: var(--font-caption, 400 13px/1.3 inherit);
-  font-variant-numeric: tabular-nums;
+:where(music-root) .num {
+  font-feature-settings: "tnum";
 }
 
-.music-scroll {
+:where(music-root) .places {
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px 16px 0;
+}
+
+:where(music-collection) lc-segmented.pivots {
+  --lc-segmented-track-background: transparent;
+  --lc-segmented-track-padding: 0;
+  --lc-segmented-border-radius: 0;
+  --lc-segmented-gap: 20px;
+  --lc-segmented-option-flex: none;
+  --lc-segmented-option-padding: 0;
+  --lc-segmented-option-min-height: auto;
+  --lc-segmented-font-size: 38px;
+  --lc-segmented-font-weight: 300;
+  --lc-segmented-line-height: 1.1;
+  --lc-segmented-letter-spacing: -0.01em;
+  --lc-segmented-text-transform: lowercase;
+  --lc-segmented-color: var(--text-muted);
+  --lc-segmented-hover-color: var(--text-muted);
+  --lc-segmented-hover-background: transparent;
+  --lc-segmented-selected-color: var(--text-color);
+  --lc-segmented-selected-background: transparent;
+  --lc-segmented-selected-font-weight: 300;
+}
+
+:where(music-collection) lc-segmented.pivots .segmented-option:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+:where(music-songs) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+:where(music-artist, music-record) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+:where(music-collection, music-artist, music-record) > .music-app > .body,
+:where(music-root) .body {
   flex: 1;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding-bottom: var(--layout-navbar-clear, 0px);
+  scrollbar-width: none;
 }
 
-.music-scroll::-webkit-scrollbar {
+:where(music-root) .body::-webkit-scrollbar {
   display: none;
 }
 
-/* The collection: covers in a grid, name and artist under each. */
-.music-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 22px 18px;
-  padding: 12px var(--layout-margin, 16px) 20px;
+:where(music-root) .back {
+  display: none;
 }
 
-.music-album {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-color, #eef0f4);
-  text-align: left;
-  cursor: default;
-}
-
-.music-album-cover {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
-  background-color: var(--color-surface, #20242c);
-  background-position: center;
-  background-size: cover;
-  color: var(--text-muted, #6d7480);
-}
-
-.music-album-name {
-  margin-top: 8px;
-  font: var(--font-label, 600 14px/1.2 inherit);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.music-album-artist {
-  margin-top: 2px;
-  color: var(--text-secondary, #9aa0aa);
-  font: var(--font-caption, 400 13px/1.3 inherit);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.music-album-cover.empty lc-icon,
-.music-cover.empty lc-icon,
-.music-mini-cover.empty lc-icon {
-  width: 48px;
-  height: 48px;
-}
-
-/* The player as a strip at the foot of the collection; a tap goes to now playing. */
-.music-mini {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin: 0 auto 20px;
-  padding: 8px var(--layout-margin, 16px);
-  border: 0;
-  background: var(--color-bar, #151920);
-  color: var(--text-color, #eef0f4);
-  text-align: left;
-  cursor: default;
-}
-
-.music-mini-cover {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  background-color: var(--color-surface, #20242c);
-  background-position: center;
-  background-size: cover;
-  color: var(--text-muted, #6d7480);
-}
-
-.music-mini-text {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.music-mini-title {
-  font: var(--font-label, 600 14px/1.2 inherit);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.music-mini-artist {
-  color: var(--text-secondary, #9aa0aa);
-  font: var(--font-caption, 400 13px/1.3 inherit);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.music-mini-play {
+:root:not([data-size="compact"]) :where(music-artist, music-record, music-now) .back {
   display: grid;
   place-items: center;
   flex: none;
   width: 44px;
   height: 44px;
-  color: var(--color-app-music, #d80073);
+  color: var(--text-color);
 }
 
-/* An album: its cover and name, then its tracks. */
-.music-album-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 12px var(--layout-margin, 16px) 18px;
-  text-align: center;
+:where(music-root) .page-head {
+  display: contents;
 }
 
-.music-cover {
-  width: min(100%, 360px);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  background-color: var(--color-surface, #20242c);
-  background-position: center;
-  background-size: cover;
-  color: var(--text-muted, #6d7480);
-  box-shadow: var(--shadow-3, 0 12px 32px rgba(0, 0, 0, 0.4));
-}
-
-.music-cover.small {
-  width: min(60%, 220px);
-}
-
-.music-album-title {
-  width: 100%;
-  margin-top: 18px;
-  font: 300 30px/1.1 var(--font-family-base, inherit);
-  overflow-wrap: anywhere;
-}
-
-.music-album-by {
-  width: 100%;
-  margin-top: 6px;
-  color: var(--text-secondary, #9aa0aa);
-  font: var(--font-caption, 400 13px/1.35 inherit);
-}
-
-.music-tracks {
-  display: flex;
-  flex-direction: column;
-  padding: 0 var(--layout-margin, 16px) 24px;
-}
-
-.music-track {
+:root:not([data-size="compact"]) :where(music-artist, music-record) .page-head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 11px 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-color, #eef0f4);
-  text-align: left;
-  cursor: default;
-  box-shadow: inset 0 -1px 0 var(--music-line, rgba(255, 255, 255, 0.08));
-}
-
-.music-track-index {
+  gap: 8px;
   flex: none;
-  width: 22px;
-  color: var(--text-secondary, #9aa0aa);
-  font: var(--font-caption, 400 13px/1.3 inherit);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  padding: 4px 16px 0;
 }
 
-.music-track-title {
+:root:not([data-size="compact"]) :where(music-artist, music-record) .page-head .name {
   flex: 1;
   min-width: 0;
-  font: var(--font-label, 600 14px/1.2 inherit);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.music-track-time {
-  flex: none;
-  color: var(--text-secondary, #9aa0aa);
-  font: var(--font-caption, 400 13px/1.3 inherit);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Now playing: the cover, the title in the display weight, the artist and year, the bar, the player. */
-.music-now {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 20px var(--layout-margin, 16px) 32px;
-}
-
-.music-title {
-  width: 100%;
-  margin-top: 22px;
-  font: 300 40px/1.05 var(--font-family-base, inherit);
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-
-.music-now .music-eyebrow {
-  width: 100%;
-  margin-top: 8px;
-}
-
-.music-scrub {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  margin-top: 22px;
-}
-
-.music-time {
-  flex: none;
-  min-width: 34px;
-  color: var(--text-secondary, #9aa0aa);
-  font: var(--font-caption, 400 13px/1.3 inherit);
-  font-variant-numeric: tabular-nums;
-}
-
-.music-time:last-child {
-  text-align: right;
-}
-
-.music-progress {
-  position: relative;
-  flex: 1;
-  height: 4px;
   padding: 0;
-  border: 0;
-  background: var(--color-surface, #20242c);
-  cursor: default;
 }
 
-.music-progress-fill {
+/* The field filters the list under it: the component's own results never open over it. */
+:where(music-songs) lc-search .search-dropdown {
+  display: none;
+}
+
+:where(music-sleeve) {
   display: block;
-  height: 100%;
-  width: 0;
-  background: var(--color-app-music, #d80073);
+  width: 100%;
+  flex: none;
 }
 
-.music-controls {
+:where(music-root) .sleeve {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  font-family: var(--carlos-music-font);
+  object-fit: cover;
+}
+
+/* The player's controls: the glyphs of the home's music line, larger; play is the one solid block. */
+:where(music-root) .controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  max-width: 420px;
-  margin-top: 24px;
 }
 
-.music-control {
+:where(music-root) .controls .ctl {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary, #9aa0aa);
-  cursor: default;
+  width: 48px;
+  height: 56px;
+  color: var(--text-color);
 }
 
-.music-control.on {
-  color: var(--color-app-music, #d80073);
+:where(music-root) .controls .ctl.off {
+  color: var(--text-muted);
 }
 
-.music-control.primary {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: var(--color-app-music, #d80073);
-  color: var(--color-on-primary, #fff);
+:where(music-root) .go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  background: var(--text-color);
+  color: var(--canvas-background);
 }
 
-.music-control.primary lc-icon {
-  width: 28px;
-  height: 28px;
+:where(music-root) .go.opening {
+  position: relative;
 }
 
-.music-mini-play lc-icon,
-.music-back lc-icon {
-  width: 20px;
-  height: 20px;
+:where(music-root) .go.opening::before,
+:where(music-root) .go.opening::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  height: 4px;
 }
 
-:where(music-collection, music-album, music-now) lc-empty-state {
-  --lc-empty-state-padding: 30px 16px;
-  --lc-empty-state-desc-size: 14px;
-  --lc-empty-state-desc-line-height: 1.45;
-  --lc-empty-state-text-align: center;
+:where(music-root) .go.opening::before {
+  width: 48px;
+  background: color-mix(in srgb, var(--canvas-background) 30%, transparent);
 }
 
-/* Compact: the collection is two columns and now playing fills the width. */
-:where(html)[data-size="compact"] .music-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 12px;
+:where(music-root) .go.opening::after {
+  width: 22px;
+  background: var(--canvas-background);
 }
 
-:where(html)[data-size="compact"] .music-now {
-  padding: 14px var(--layout-margin, 16px) 26px;
+:where(music-root) .scrub {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 10px;
+  font: 400 14px/1 var(--carlos-music-font);
+  color: var(--text-secondary);
 }
 
-:where(html)[data-size="compact"] .music-cover {
+:where(music-root) .scrub .line {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 4px;
+  background: color-mix(in srgb, var(--text-color) 30%, transparent);
+  touch-action: none;
+}
+
+:where(music-root) .scrub .line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  bottom: -14px;
+}
+
+:where(music-root) .scrub .line i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--text-color);
+}
+
+:where(music-root) .scrub .line b {
+  position: absolute;
+  top: -6px;
+  width: 4px;
+  height: 16px;
+  background: var(--text-color);
+}
+
+/* The strip: what plays, over the list, above the bar. */
+:where(music-root) .strip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  margin-bottom: var(--layout-navbar-clear, 0px);
+  padding-right: 8px;
+  background: var(--color-field);
+}
+
+:where(music-root) .strip-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  height: 64px;
+  color: var(--text-color);
+}
+
+:where(music-root) .strip music-sleeve {
+  width: 64px;
+  flex: none;
+}
+
+:where(music-root) .strip .sleeve {
+  width: 64px;
+}
+
+:where(music-root) .strip .t {
+  flex: 1;
+  min-width: 0;
+  font: 400 16px/1.25 var(--carlos-music-font);
+}
+
+:where(music-root) .strip .t small {
+  display: block;
+  font: 400 13px/1.3 var(--carlos-music-font);
+}
+
+:where(music-root) .strip-control {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  color: var(--text-color);
+}
+
+/* The crate: an artist's name on the divider, the records standing behind it. */
+:where(music-root) .crate {
+  padding: 16px 0 0 16px;
+}
+
+:where(music-root) .crate h2 {
+  padding-right: 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font: 300 28px/1.15 var(--carlos-music-font);
+  letter-spacing: -0.01em;
+}
+
+:where(music-root) .crate h2 small {
+  flex: none;
+  font: 400 14px/1 var(--carlos-music-font);
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+:where(music-root) .crate .artist-name {
+  color: inherit;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+:where(music-root) .crate .stand {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+:where(music-root) .crate .stand::-webkit-scrollbar {
+  display: none;
+}
+
+:where(music-root) .crate .rec {
+  display: block;
+  flex: none;
+  width: 128px;
+}
+
+:where(music-root) .crate.first .rec {
+  width: 184px;
+}
+
+/* Now playing. */
+:where(music-root) .now-layout {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+:where(music-root) .now-side {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+:where(music-root) .now1 {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 16px 6px;
+}
+
+:where(music-root) .song {
+  margin: 0;
+  font: 300 38px/1.08 var(--carlos-music-font);
+  letter-spacing: -0.015em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+:where(music-root) .song.small {
+  font-size: 30px;
+}
+
+:where(music-root) .from {
+  margin-top: 6px;
+  font: 400 17px/1.35 var(--carlos-music-font);
+  color: var(--text-secondary);
+}
+
+:where(music-root) .next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  min-height: 48px;
+  margin-bottom: var(--layout-navbar-clear, 0px);
+  font: 400 16px/1.3 var(--carlos-music-font);
+}
+
+:where(music-root) .next small {
+  font: inherit;
+  color: var(--text-secondary);
+}
+
+:where(music-root) .now-back {
+  display: none;
+}
+
+:root:not([data-size="compact"]) :where(music-now) .now-back {
+  display: grid;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  background: var(--color-field);
+  color: var(--text-color);
+}
+
+/* A page inside the app: its name, then what it holds. */
+:where(music-root) .name {
+  margin: 0;
+  padding: 4px 16px 0;
+  font: 300 34px/1.12 var(--carlos-music-font);
+  letter-spacing: -0.01em;
+}
+
+:where(music-root) .under {
+  padding: 4px 16px 0;
+  font: 400 15px/1.4 var(--carlos-music-font);
+  color: var(--text-secondary);
+}
+
+:where(music-root) .top {
+  display: flex;
+  gap: 16px;
+  padding: 14px 16px 12px;
+  flex: none;
+}
+
+:where(music-root) .top .rec {
+  width: 184px;
+  flex: none;
+}
+
+:where(music-root) .top .side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+:where(music-root) .top .side p {
+  margin: 0;
+  font: 400 16px/1.4 var(--carlos-music-font);
+  color: var(--text-secondary);
+}
+
+:where(music-root) .acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:where(music-artist) .acts {
+  padding: 14px 16px 16px;
+}
+
+:where(music-root) .acts .also {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  color: var(--text-color);
+}
+
+/* A song's row: its number or its artist, its name, its length. */
+:where(music-root) .song-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  color: var(--text-color);
+  font: 400 17px/1.25 var(--carlos-music-font);
+}
+
+:where(music-root) .song-row .no {
+  width: 24px;
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+:where(music-root) .song-row .what {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+
+:where(music-root) .song-row .what small {
+  display: block;
+  font: 400 13px/1.35 var(--carlos-music-font);
+  color: var(--text-secondary);
+}
+
+:where(music-root) .song-row .len {
+  flex: none;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+:where(music-root) .song-row.on {
+  background: var(--color-field);
+}
+
+:where(music-root) .song-row.on::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--color-primary);
+}
+
+:where(music-root) .song-row.on .no,
+:where(music-root) .song-row.on .len {
+  color: var(--text-color);
+}
+
+:where(music-root) .tall .song-row {
+  min-height: 60px;
+}
+
+/* Records in a grid: the sleeves carry their own names. */
+:where(music-root) .shelf {
+  display: grid;
+  gap: 6px;
+}
+
+:where(music-root) .shelf.three {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 14px;
+}
+
+:where(music-root) .shelf.two {
+  grid-template-columns: repeat(2, 1fr);
+  padding: 0 16px;
+  gap: 12px 6px;
+}
+
+:where(music-root) .shelf .rec {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  width: 100%;
+  color: var(--text-color);
+}
+
+:where(music-root) .shelf .yr {
+  margin-top: 6px;
+  font: 400 14px/1.3 var(--carlos-music-font);
+  color: var(--text-secondary);
+}
+
+/* Songs by name: the letter stands large, and the alphabet runs down the edge under the thumb. */
+:where(music-root) .find {
+  padding: 12px 16px 4px;
+  flex: none;
+}
+
+:where(music-root) .find .fieldadd,
+:where(music-root) .find lc-search {
+  display: block;
   width: 100%;
   max-width: none;
 }
 
-:where(html)[data-size="compact"] .music-cover.small {
-  width: min(70%, 240px);
+:where(music-root) .find input {
+  font-size: 16px;
 }
 
-:where(html)[data-size="compact"] .music-title {
-  font-size: 36px;
+:where(music-root) .letter {
+  margin: 0;
+  padding: 10px 16px 0;
+  box-sizing: border-box;
+  font: 300 34px/1.1 var(--carlos-music-font);
 }
 
-:where(html)[data-size="compact"] .music-controls {
-  margin-top: 20px;
-}
-
-:where(html)[data-size="compact"] .music-control {
-  width: 48px;
-  height: 48px;
-}
-
-:where(html)[data-size="compact"] .music-control.primary {
-  width: 72px;
-  height: 72px;
-}
-
-/* Pointer niceties: tiles, rows and controls lift under a pointer and ring for the keyboard. */
-.music-album:focus-visible,
-.music-track:focus-visible,
-.music-mini:focus-visible,
-.music-hero:focus-visible,
-.music-player-now:focus-visible,
-.music-control:focus-visible,
-.music-back:focus-visible {
-  outline: 2px solid var(--color-primary, #d80073);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .music-album:hover .music-album-cover {
-    filter: brightness(1.12);
-  }
-
-  .music-track:hover {
-    background: var(--color-hover, #2b2f39);
-  }
-
-  .music-mini:hover {
-    background: var(--color-hover, #2b2f39);
-  }
-
-  .music-hero:hover {
-    background: var(--color-hover, #2b2f39);
-  }
-
-  .music-player-now:hover {
-    background: var(--color-hover, #2b2f39);
-  }
-
-  .music-control:hover {
-    color: var(--text-color, #eef0f4);
-  }
-}
-
-/* The desktop home: the album playing at the top, recently added under it, the player at the foot. */
-.music-section-title {
-  margin: 22px 0 0;
-  padding: 0 var(--layout-margin, 16px);
-  font: var(--font-title, 350 22px/1.25 inherit);
-}
-
-.music-hero {
+:where(music-root) .az {
+  position: absolute;
+  right: 0;
+  top: 88px;
+  bottom: 8px;
+  width: 44px;
   display: flex;
+  flex-direction: column;
   align-items: flex-end;
-  gap: 28px;
+  justify-content: space-between;
+  padding-right: 10px;
+  font: 600 12px/1 var(--carlos-music-font);
+  color: var(--text-secondary);
+  z-index: 3;
+  touch-action: none;
+}
+
+:where(music-root) .az b {
+  color: var(--text-color);
+}
+
+:where(music-root) .withaz {
+  padding-right: 30px;
+}
+
+:where(music-root) .song-list {
+  position: relative;
   width: 100%;
-  padding: 28px var(--layout-margin, 16px) 24px;
-  border: 0;
-  background: var(--color-raised, #262a35);
-  color: var(--text-color, #eef0f4);
-  text-align: left;
-  cursor: default;
+  max-width: 720px;
 }
 
-.music-hero-cover {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 200px;
-  height: 200px;
-  background-color: var(--color-surface, #20242c);
-  background-position: center;
-  background-size: cover;
-  color: var(--text-muted, #6d7480);
-  box-shadow: var(--shadow-3, 0 12px 32px rgba(0, 0, 0, 0.4));
+:where(music-root) .song-list .under {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding-bottom: 6px;
+  box-sizing: border-box;
 }
 
-.music-hero-text {
+/* The words under the song while it opens, or when it cannot be played. */
+:where(music-root) .say {
+  min-height: 28px;
+  font: 400 16px/1.4 var(--carlos-music-font);
+}
+
+:where(music-root) .say.t {
+  color: var(--text-secondary);
+}
+
+:where(music-root) .acts2 {
   display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  gap: 6px;
-}
-
-.music-hero-title {
-  font: 200 46px/1.05 var(--font-family-base, inherit);
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-
-.music-hero-by {
-  color: var(--text-secondary, #9aa0aa);
-  font: var(--font-caption, 400 13px/1.35 inherit);
-}
-
-.music-hero-play {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--color-app-music, #d80073);
-  color: var(--color-on-primary, #fff);
-}
-
-.music-player {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  flex: none;
-  height: 86px;
-  padding: 0 20px;
-  background: var(--color-bar, #121419);
-}
-
-.music-player-now {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
-  padding: 8px;
-  border: 0;
-  background: transparent;
-  color: var(--text-color, #eef0f4);
-  text-align: left;
-  cursor: default;
-}
-
-.music-player-cover {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  background-color: var(--color-surface, #20242c);
-  background-position: center;
-  background-size: cover;
-  color: var(--text-muted, #6d7480);
-}
-
-.music-player-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.music-player-title {
-  font: var(--font-label, 600 14px/1.2 inherit);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.music-player-artist {
-  color: var(--text-secondary, #9aa0aa);
-  font: var(--font-caption, 400 13px/1.3 inherit);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.music-player-controls {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex: none;
-}
-
-.music-player-progress {
-  display: flex;
-  align-items: center;
   gap: 10px;
-  flex: 1;
-  min-width: 160px;
-  max-width: 480px;
 }
 
-.music-player-progress .music-progress {
+/* Up next: a sheet in the theme's second colour. */
+:where(music-queue) carlos-sheet.queue {
+  --carlos-sheet-width: 480px;
+  --carlos-sheet-max-width: 480px;
+  --carlos-sheet-padding: 10px 0 4px;
+  --carlos-sheet-padding-compact: 10px 0 calc(var(--layout-navbar-clear, 0px) + 4px);
+  --carlos-sheet-gap: 0;
+  --carlos-sheet-shadow: var(--shadow-4);
+  --carlos-sheet-grip-width: 36px;
+  --carlos-sheet-grip-height: 4px;
+  --carlos-sheet-grip-margin: 0 auto 12px;
+  --carlos-sheet-grip-background: var(--color-layer-text-secondary);
+  --carlos-sheet-title-font: 300 28px/1.15 var(--carlos-music-font);
+  --carlos-sheet-title-color: var(--color-layer-text);
+  --text-color: var(--color-layer-text);
+  --text-secondary: var(--color-layer-text-secondary);
+  --text-muted: var(--color-layer-text-secondary);
+  --color-primary: var(--color-layer-text);
+  --color-field: var(--color-layer-quiet);
+}
+
+:where(music-queue) carlos-sheet.queue [part~=carlos-sheet-title] {
+  margin: 0 16px 8px;
+}
+
+/* While the folder is read, and when it is empty. */
+:where(music-root) .reading {
+  padding: 14px 16px 0;
+  flex: none;
+  font: 400 15px/1.4 var(--carlos-music-font);
+}
+
+:where(music-root) .reading .line {
+  height: 4px;
+  margin-top: 8px;
+  background: color-mix(in srgb, var(--text-color) 30%, transparent);
+}
+
+:where(music-root) .reading .line i {
   display: block;
+  height: 100%;
+  background: var(--text-color);
+}
+
+:where(music-root) .bare {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 16px 40px;
+}
+
+:where(music-root) .bare h1 {
+  margin: 0;
+  font: 300 44px/1.05 var(--carlos-music-font);
+  letter-spacing: -0.02em;
+}
+
+:where(music-root) .bare p {
+  margin: 0;
+  font: 400 17px/1.45 var(--carlos-music-font);
+  color: var(--text-secondary);
+}
+
+:where(music-root) .bare .fan {
+  display: flex;
+  gap: 6px;
+  margin: 0 -16px 18px 0;
+}
+
+:where(music-root) .bare .fan i {
+  flex: none;
+  width: 128px;
+  height: 128px;
+  background: var(--color-field);
+}
+
+:where(music-root) .bare-action {
+  margin-top: 8px;
+  align-self: flex-start;
+}
+
+/* A wide window: the same layout, only its room changes. */
+:root:not([data-size="compact"]) :where(music-root) .find {
+  max-width: 720px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+:root:not([data-size="compact"]) :where(music-root) .shelf.three,
+:root:not([data-size="compact"]) :where(music-root) .shelf.two {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+:root:not([data-size="compact"]) :where(music-root) .az {
+  right: max(0px, calc(100% - 720px));
+}
+
+:root:not([data-size="compact"]) :where(music-now) .now-layout {
+  flex-direction: row;
+  gap: 24px;
+  padding: 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+:root:not([data-size="compact"]) :where(music-now) .now-sleeve {
+  width: min(50vw, calc(100vh - 48px));
+  height: auto;
+  align-self: flex-start;
+}
+
+:root:not([data-size="compact"]) :where(music-now) .now1 {
+  padding: 0 0 6px;
+}
+
+:root:not([data-size="compact"]) :where(music-now) .next {
+  padding: 0;
 }

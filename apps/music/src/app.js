@@ -9,7 +9,7 @@ import { lightThemeOf, themeOf } from "@carlos/ui/theme/theme.js";
 
 const dev = typeof window === "undefined"
   ? null
-  : installDevCarlos({ id: "music", name: "Music" });
+  : installDevCarlos({ id: "music", name: "Music", answers: Reflect.get(globalThis, "__carlosDev")?.answers });
 
 if (dev !== null) Reflect.set(window, "__dev", dev);
 

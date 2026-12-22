@@ -986,3 +986,19 @@ a run of Backspace keys and an insert, one edit after another (in a frame, each 
 every frame of the page). They are one edit now (`{ text, replace }`): taking "hello" for "Hel" was
 three Backspaces and an insert, and is one replacement (`test/keyboard.browser.test.js`, "types a
 suggestion tapped in the strip": 3 key presses recorded before, 0 after).
+
+## Music with 1,246 songs (2026-12-22)
+
+The Redmi Note 9 Pro Max with 1,246 songs in `~/Music`. Music read a song's tags by starting
+`gst-discoverer-1.0` for it; it now reads them from the file's own header
+(`system/backend/src/audio-tags.ts`), and the app (2.0.0) is new.
+
+| | Before | After |
+|---|---|---|
+| Reading every song's tags for the first time | about 217 s (14 songs took 2.44 s) | under 8 s |
+| Music opened soon after a start: its first paint | 28.3 s | 0.4 s |
+| Music opened soon after a start: its first records drawn | | 1.3 s |
+
+The first row's "before" is 174 ms a song times 1,246, not a whole run. Its "after" is the time from
+the backend's start to the finished index on disk, so it holds the rest of the start too. Each of the
+other rows is one opening, over the DevTools protocol.

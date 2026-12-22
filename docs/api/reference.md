@@ -160,6 +160,7 @@ Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`
 | `media.pick` | 6 | None | One optional object, `{ kinds?, multiple?, max? }`: the kinds to show (any of `image`, `video`, `audio`, all when omitted), whether more than one may be picked, and how many at most (1 to 50). | `{ items }`: each item the person picked, `{ hash, kind, mime, name, title, width?, height?, duration?, url }`, where `url` is on the app's own origin and streams the file while it holds the grant. |
 | `media.play` | 2 | `media` — Your music (install; allowed at install, not prompted) | One array: 1 to 1000 track ids, each 1 to 200 characters; then an index, a whole number from 0 to one less than the array's length. | `null`: the queue of library tracks plays from the index. Also mirrored as `media.now`. |
 | `media.previous` | 2 | `media` — Your music (install; allowed at install, not prompted) | Takes no arguments. | `null`: the player moves to the previous track. Also mirrored as `media.now`. |
+| `media.queue` | 10 | `media` — Your music (install; allowed at install, not prompted) | One array: 1 to 1000 track ids, each 1 to 200 characters; then an index, a whole number from 0 to one less than the array's length. The track at the index must be the one playing now. | `null`: what is up next is replaced without interrupting the song; refused when the track at the index is not the current one. |
 | `media.repeat` | 2 | `media` — Your music (install; allowed at install, not prompted) | One boolean: on or off. | `null`: repeat is turned on or off. Also mirrored as `media.now`. |
 | `media.seek` | 2 | `media` — Your music (install; allowed at install, not prompted) | One number: a ratio from 0 to 1. | `null`: the player seeks to the ratio of the track. Also mirrored as `media.now`. |
 | `media.shuffle` | 2 | `media` — Your music (install; allowed at install, not prompted) | One boolean: on or off. | `null`: shuffle is turned on or off. Also mirrored as `media.now`. |
@@ -562,6 +563,13 @@ The values carlOS owns and keeps current; follow one with `follow(name, signal)`
 | Value | Since | Kinds | Values |
 |---|---|---|---|
 | `media.now` | 2 | `shell`, `site`, `pwa`, `light` | The player `{ trackId, albumId, title, artist, album, year, cover, playing, position, duration, at, shuffle, repeat, index, queue }`, or `null`. |
+| `media.status` | 10 | `shell`, `site`, `pwa`, `light` | The player `{ state, trackId, problem }`: `state` is `idle`, `opening`, `playing`, `paused` or `failed`; `trackId` is the song it concerns and `problem` is empty, `missing`, `damaged` or `slow`. |
+
+### music
+
+| Value | Since | Kinds | Values |
+|---|---|---|---|
+| `music.reading` | 10 | `shell`, `site`, `pwa`, `light` | `{ done, total }`: how far a music scan has got, or `null` when none is running or it finished. |
 
 ### system
 

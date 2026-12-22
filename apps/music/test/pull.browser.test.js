@@ -3,22 +3,7 @@ import { afterEach, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import manifest from "../.light/app.js";
 import music from "../src/controllers/music.js";
-
-/** @param {number} width */
-const setWidth = (width) => Object.defineProperty(globalThis, "innerWidth", { configurable: true, value: width });
-const restoreWidth = () => Reflect.deleteProperty(globalThis, "innerWidth");
-
-/** @param {() => boolean} check @param {number} [timeout] */
-const until = async (check, timeout = 4000) => {
-  const end = Date.now() + timeout;
-  for (;;) {
-    if (check()) return;
-    if (Date.now() >= end) throw new Error("timed out waiting");
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-};
-
-const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+import { installHost, restoreWidth, setWidth, until } from "./helpers.js";
 
 /** @param {Element} target @param {string} type @param {number} y */
 const touch = (target, type, y) => {
@@ -30,19 +15,26 @@ const touch = (target, type, y) => {
   }));
 };
 
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+
 describe("Music's pull to refresh", () => {
   afterEach(() => restoreWidth());
 
-  it("refreshes once on a pull from the top of a compact collection, and from its Refresh command", async () => {
+  it("refreshes on a pull from the top of the artists place, and not on songs", async () => {
     setWidth(390);
+    const host = installHost();
     const page = await openPage(manifest, { path: "/" });
-    const original = music.refresh;
-    let calls = 0;
-    music.refresh = async () => { calls += 1; };
     try {
-      globalThis.dispatchEvent(new Event("resize"));
-      await until(() => document.documentElement.dataset.size === "compact");
+      const original = music.refresh;
+      let calls = 0;
+      music.refresh = async () => {
+        calls += 1;
+      };
       await page.shows("No music yet");
+      const { seedRecords } = await import("./fixture.js");
+      await seedRecords(["lamina"]);
+      await Promise.all([music.albumRows.refresh(), music.trackRows.refresh()]);
+      await page.shows("Zé Ramalho");
       const scroll = await page.find(".music-scroll");
       scroll.scrollTop = 0;
       touch(scroll, "touchstart", 0);
@@ -52,13 +44,22 @@ describe("Music's pull to refresh", () => {
       await until(() => calls === 1);
       assert.equal(calls, 1, "the pull refreshed once");
 
-      const command = await page.find('music-collection carlos-command-bar button[aria-label="Refresh"]');
-      command.click();
-      await until(() => calls === 2);
-      assert.equal(calls, 2, "the Refresh command refreshed too");
-    } finally {
+      music.setPlace("songs");
+      await until(() => document.querySelector("music-songs .music-scroll") !== null);
+      calls = 0;
+      const songsScroll = await page.find("music-songs .music-scroll");
+      songsScroll.scrollTop = 0;
+      touch(songsScroll, "touchstart", 0);
+      touch(songsScroll, "touchmove", 220);
+      await frame();
+      touch(songsScroll, "touchend", 220);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      assert.equal(calls, 0, "pulling the songs place refreshes nothing");
       music.refresh = original;
+      assert.ok(host.callsOf("music.scan").length >= 1);
+    } finally {
       await page.stop();
+      host.restore();
     }
   });
 });

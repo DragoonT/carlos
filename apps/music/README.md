@@ -1,76 +1,64 @@
 # Music
 
-Music is carlOS's music as a Light app of its own: the collection of albums, an album's tracks, and
-now playing as a remote for the system's player. It replaces, in a later step, the Music drawn
-inside the shell's page.
+Music is carlOS's music as a Light app of its own: the crate of artists with their records, every
+record as a grid, every song by letter with a field that finds them, and now playing as a remote for
+the system's player. It is drawn in `design/music`; one set of views serves every width.
 
-It asks carlOS for `music:read`, `media`, and, as a system app at level 6, `library:all`. The
-`album` and `track` rows come over the host API's channel as Light's own stores
-(`@carlos/host/stores`), so `liveRows` and the models work exactly as they do in the shell.
-`music.scan` reads the library, `music.covers` answers up to 60 albums' covers per call, and the
-player is the shell's: `media.play`, `media.toggle`, `media.next`, `media.previous`, `media.seek`,
-`media.shuffle` and `media.repeat`. What plays arrives as the mirrored value `media.now`, followed
-into a signal; the app advances the shown time by its own clock while the track plays, because
-`media.now` carries the position as of `at`.
+It asks carlOS for `music:read` and `media`, at API level 10. The `album` and `track` rows come over
+the host API's channel as Light's own stores (`@carlos/host/stores`). `music.scan` brings them in
+step with the folder, `music.covers` answers up to 60 records' covers per call, and the player is the
+shell's: `media.play`, `media.queue`, `media.toggle`, `media.next`, `media.previous`, `media.seek`,
+`media.shuffle` and `media.repeat`. Three mirrored values say what happens:
 
-On carlOS API level 6 the collection has a search field over titles, tags and transcripts: it asks
-`library.search`, keeps the sounds, and a result plays through the player as the Music track it is.
-A track's title and tags are not editable here: Music has no details view for them.
+| Value | What |
+|---|---|
+| `media.now` | The song, its record, its place in the queue and the position as of `at`; the app advances the shown time by its own clock |
+| `media.status` | `opening`, `playing`, `paused` or `failed`, for which song, and the problem (`missing`, `damaged`, `slow`) |
+| `music.reading` | How many songs of how many are read while the folder is read for the first time, else null |
 
-**A sound the tracks do not name cannot play.** A library item is mapped to a track by its title or
-file name, after `library.get({ path })` resolves the item under `~/Music`; the `track` rows carry
-no path of their own, so a full match by path needs a path on the track row (the gap).
+**A folder is a record.** The backend decides what a record is, its name, artist and year
+(`system/backend/src/music-records.ts`); the app only draws the rows it gets. A record with an empty
+artist is one of many artists, and shows each song's own.
 
-**Playback is not the app's to keep.** Songs play on with the app closed or asleep; the app only
-asks and follows, so a woken app learns what plays from `media.now`.
+**A press answers at once.** The song pressed shows as opening before the player has answered, and a
+song that cannot play says why, with the next song and another try as the two ways on.
+
+**The rows show before the scan answers.** The app draws what the stores hold and never waits for
+`music.scan`; "No music yet" shows only once a scan has answered and there is nothing.
+
+**Playback is not the app's to keep.** Songs play on with the app closed or asleep; a woken app
+learns what plays from `media.now`.
 
 ## Routes
 
-The route is the state. `/` is the collection; `/album/:id` is an album's tracks; `/now` is now
-playing. Tapping an album opens its route; tapping a track calls `media.play(the album's track ids,
-its index)` and goes to `/now`; the mini player in the collection shows `media.now` and opens `/now`.
+`/` is the collection (artists, records or songs), `/artist/:key` an artist's records, `/album/:id` a
+record's songs, `/now` now playing. The queue is a sheet over now playing.
 
 ## Sleeping
 
-The collection's scroll is a prop bound to the `resume` adapter, so an app carlOS puts to sleep comes
-back with its collection where it was. The route carries the rest, and `media.now` tells the app on
-waking what plays. `setResumeKey(info.window)` runs before the controllers bind, and a window that is
-not a resume (`info.resumed` is false) clears its stale keys.
+The collection's place and scroll are props bound to the `resume` adapter, so an app carlOS puts to
+sleep comes back where it was; the route carries the rest. `setResumeKey(info.window)` runs before the
+controllers bind, and a window that is not a resume clears its stale keys.
 
-**A tab has no music.** The host API's stand-in serves no `album`/`track` rows and no `music.*` or
-`media.*`, so the app keeps its rows in the generated worker's memory stores and shows "No music
-yet." The one exception is the sleep check, which sets `window.__carlosDev`: `src/seed.js` then
-answers demo albums and tracks so the check can scroll the collection and open an album.
+## Icons
+
+The build packs an icon only when a template writes its name as a literal (`name="shuffle"`). A name
+worked out at run time draws nothing, which is how the play button once vanished: the player's glyphs
+are drawn in `src/lib/glyphs.js`, and `test/icons.test.js` keeps every other name literal.
 
 ## Structure
 
 | Path | What |
 |---|---|
-| `src/app.js` | The web host, the theme, the root view, the dev stand-in, and the resume key |
-| `src/connect.js` | The shell's stores in carlOS, the worker's memory stores in a tab |
-| `src/controllers/music.js` | The rows (`liveRows`), the covers, `media.now`, the library search and the player's calls |
-| `src/controllers/music-state.js` | The collection's scroll, bound to `resume` |
-| `src/views/music-collection.js` | The album grid, the empty state and the mini player |
-| `src/views/music-album.js` | An album's cover, name and tracks |
-| `src/views/music-now.js` | The cover, title, scrubber and controls |
-| `src/lib/music.js` | Time and year text, track order, the shown position, cover batches, routes, the library's sounds and their tracks |
-| `src/locales/en.js`, `src/locales/pt.js` | The app's words, English and Portuguese |
-| `check/sleep.json` | Scrolls the collection, opens an album, for `light carlos:check --sleep` |
-| `test/music.test.js` | Time, year, track order, the shown position, covers and routes |
-| `test/empty.browser.test.js` | The app in a tab, with no rows and no `music.*` |
-| `test/search.browser.test.js` | The library search and a result played in a tab |
-| `app.json` | The catalogue record: kind `light`, `system`, `uses: ["music:read", "media", "library:all"]`, `api: 6`, `version: 1.3.0` |
-| `@carlos/build` | `light build` writes `bundle/` and `files.json` |
+| `src/controllers/music.js` | The rows, the covers, the mirrored values, the queue and the player's calls |
+| `src/controllers/music-state.js` | The collection's place and scroll, bound to `resume` |
+| `src/lib/music.js` | Pure: the crate, the orders, the letters, the rows in sight, the drawn sleeve, time text |
+| `src/lib/format.js` | Counts and lines in the person's language |
+| `src/views/music-collection.js` | The three places, the reading line and the empty crate |
+| `src/views/music-crate.js`, `music-artist.js`, `music-record.js`, `music-songs.js` | Each place and page |
+| `src/views/music-now.js`, `music-queue.js`, `music-strip.js` | Now playing, up next, and the line at the foot |
+| `src/views/music-sleeve.js` | A record's cover, or the sleeve drawn for one without |
+| `test/shots.mjs` | A picture of every state from the built bundle, named after the design's boards |
 
-## Build
-
-The app links a Light checkout (see `package.json`), so install once with `pnpm install`, then:
-
-```sh
-pnpm exec light build
-```
-
-`pnpm exec light build` builds through [`@carlos/build`](../../packages/carlos-build/README.md): it replaces
-`bundle/` with the build's files and writes `bundle/files.json`, the version from `app.json` and
-every file with its size and SHA-256, sorted by path. It touches only this folder. Raise `version`
-in `app.json` on every change before rebuilding.
+In a browser tab the host API's stand-in has no music, so the app shows "No music yet";
+`window.__carlosDev` (the sleep check and `test/shots.mjs`) fills it with demo rows.

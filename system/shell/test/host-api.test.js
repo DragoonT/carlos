@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { describe, it } from "node:test";
+import * as permissions from "../src/lib/permissions.js";
+import * as hostRows from "../src/lib/host-rows.js";
 import { CLIENT_CODE, hostScripts } from "../src/lib/host-scripts.js";
 import {
   API_FLOOR,
@@ -430,7 +434,7 @@ describe("the host API's methods and capabilities", () => {
     const level6 = new Set(["media.pick", "media.transcode", "library.list", "library.search", "library.get", "library.thumbs", "library.update", "library.scan", "library.transcript", "library.transcribe", "library.transcribeState", "files.read", "files.write", "files.stat", "capture.screenshot", "capture.start", "capture.stop", "capture.state", "tasks.contribute", "tasks.contributed"]);
     const level8 = new Set(["window.fullscreen", "window.keepAwake"]);
     const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval", "computer.start"]);
-    const level10 = new Set(["home.live.open", "page.open", "page.send", "page.close"]);
+    const level10 = new Set(["home.live.open", "media.queue", "page.open", "page.send", "page.close"]);
     assert.equal(API_LEVEL, 10);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
@@ -802,6 +806,16 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("media.play", [["x".repeat(MAX_MEDIA_TRACK_ID + 1)], 0]), idsError);
     assert.equal(argumentError("media.play", [Array.from({ length: MAX_MEDIA_TRACKS + 1 }, (_, i) => String(i)), 0]), idsError);
     assert.equal(argumentError("media.play", ["a", 0]), idsError);
+    const queueIdsError = "media.queue takes 1 to " + String(MAX_MEDIA_TRACKS) + " track ids, each 1 to " + String(MAX_MEDIA_TRACK_ID) + " characters, and an index";
+    assert.equal(argumentError("media.queue", [["a", "b"], 0]), null);
+    assert.equal(argumentError("media.queue", [["a", "b"], 1]), null);
+    assert.equal(argumentError("media.queue", [[], 0]), queueIdsError);
+    assert.equal(argumentError("media.queue", [["a", "b"], 2]), "media.queue's index is a whole number from 0 to 1");
+    assert.equal(argumentError("media.queue", [["a", "b"], 0.5]), "media.queue's index is a whole number from 0 to 1");
+    assert.equal(argumentError("media.queue", [["a", "b"], "0"]), "media.queue's index is a whole number from 0 to 1");
+    assert.equal(argumentError("media.queue", [["a", "b"]]), queueIdsError);
+    assert.equal(argumentError("media.queue", [[""], 0]), queueIdsError);
+    assert.equal(argumentError("media.queue", ["a", 0]), queueIdsError);
     assert.equal(argumentError("media.seek", [0]), null);
     assert.equal(argumentError("media.seek", [0.5]), null);
     assert.equal(argumentError("media.seek", [1]), null);
@@ -1288,5 +1302,24 @@ describe("the client in the app's main world", () => {
     respond(window, { kind: "mirror", signal: "lock.lines", value: [] });
     assert.deepEqual(seen, [[{ kind: "messages", label: "Messages", text: "2 new", detail: "" }], []]);
     off();
+  });
+});
+
+describe("the player's level 10 mirrors", () => {
+  it("declares media.status and music.reading at level 10 with their kinds", async () => {
+    const require = createRequire(import.meta.url);
+    const script = new URL("../../../scripts/host-api-reference", import.meta.url).pathname;
+    const { buildSurface } = require(script);
+    const api = { ...(await import("../src/lib/host-api.js")) };
+    const surface = buildSurface(api, permissions, hostRows.MODEL_CAPS);
+    assert.equal(surface.mirrors["media.status"].level, 10);
+    assert.deepEqual(surface.mirrors["media.status"].kinds, surface.mirrors["media.now"].kinds);
+    assert.equal(surface.mirrors["music.reading"].level, 10);
+    assert.deepEqual(surface.mirrors["music.reading"].kinds, surface.mirrors["media.now"].kinds);
+    assert.equal(surface.methods["media.queue"].level, 10);
+    assert.equal(surface.methods["media.queue"].capability, "media");
+    const current = JSON.parse(readFileSync(new URL("../../../docs/api/current.json", import.meta.url), "utf8"));
+    assert.equal(current.mirrors["media.status"].level, 10);
+    assert.equal(current.mirrors["music.reading"].level, 10);
   });
 });

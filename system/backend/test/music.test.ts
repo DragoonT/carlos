@@ -11,6 +11,8 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
+  readdirSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -18,7 +20,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { describe, it } from "node:test";
 import { Music, musicService, parseDiscoverer, parseEmbeddedArt } from "../src/music.ts";
 import { createLoopbackServer, type LoopbackServer } from "../src/loopback.ts";
@@ -34,6 +36,71 @@ const jpeg = (): Buffer => {
     0xff, 0xd9,
   );
   return Buffer.from(bytes);
+};
+
+const concat = (...parts: Uint8Array[]): Buffer => Buffer.concat(parts.map((part) => Buffer.from(part)));
+const le32 = (value: number): Buffer =>
+  Buffer.from([value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff]);
+const be32 = (value: number): Buffer =>
+  Buffer.from([(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff]);
+const u24 = (value: number): Buffer => Buffer.from([(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff]);
+const png = (): Buffer => Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1]);
+
+interface FlacOptions {
+  title?: string;
+  artist?: string;
+  albumArtist?: string;
+  album?: string;
+  year?: string;
+  track?: string;
+  picture?: Buffer;
+}
+
+/** A small real FLAC file: STREAMINFO, VORBIS_COMMENT and optionally a PICTURE. */
+const flacSong = (options: FlacOptions = {}): Buffer => {
+  const comments: Array<[string, string]> = [];
+  if (options.title !== undefined) comments.push(["TITLE", options.title]);
+  if (options.artist !== undefined) comments.push(["ARTIST", options.artist]);
+  if (options.albumArtist !== undefined) comments.push(["ALBUMARTIST", options.albumArtist]);
+  if (options.album !== undefined) comments.push(["ALBUM", options.album]);
+  if (options.year !== undefined) comments.push(["DATE", options.year]);
+  if (options.track !== undefined) comments.push(["TRACKNUMBER", options.track]);
+  const info = Buffer.alloc(34);
+  info[10] = 0x0a;
+  info[11] = 0xc4;
+  info[12] = 0x42;
+  info[13] = 0xf0;
+  be32(44100).copy(info, 14);
+  const bodyParts: Uint8Array[] = [le32(4), Buffer.from("test", "latin1"), le32(comments.length)];
+  for (const [key, value] of comments) {
+    const entry = Buffer.from(key + "=" + value, "utf8");
+    bodyParts.push(le32(entry.length), entry);
+  }
+  const commentBlock = concat(...bodyParts);
+  const block = (type: number, payload: Buffer, last: boolean): Buffer =>
+    concat(Buffer.from([(last ? 0x80 : 0) | type]), u24(payload.length), payload);
+  if (options.picture !== undefined) {
+    const mime = Buffer.from("image/png", "latin1");
+    const picture = concat(
+      be32(3),
+      be32(mime.length),
+      mime,
+      be32(0),
+      be32(16),
+      be32(16),
+      be32(24),
+      be32(0),
+      be32(options.picture.length),
+      options.picture,
+    );
+    return concat(
+      Buffer.from("fLaC", "latin1"),
+      block(0, info, false),
+      block(4, commentBlock, false),
+      block(6, picture, true),
+    );
+  }
+  return concat(Buffer.from("fLaC", "latin1"), block(0, info, false), block(4, commentBlock, true));
 };
 
 interface Tags {
@@ -142,7 +209,7 @@ describe("music", () => {
     assert.deepEqual([...art], [0x89, 0x50, 0x4e, 0x47]);
   });
 
-  it("groups files into albums by album, album artist and year, in track order", async () => {
+  it("groups files into records by folder, with the tags a folder shares", async () => {
     await withHome(async (home) => {
       const one = file(home, "Fields/02-second.flac");
       const two = file(home, "Fields/01-first.flac");
@@ -171,38 +238,174 @@ describe("music", () => {
     });
   });
 
-  it("finds a cover beside the files first and caches the small JPEG", async () => {
+  it("answers a small JPEG or PNG sidecar as it is without starting a program", async () => {
     await withHome(async (home) => {
-      const track = file(home, "Fields/01-first.flac");
-      file(home, "Fields/cover.jpg", jpeg());
-      const table = new Map([[track, discoverer({ title: "First", album: "Fields" })]]);
-      const run = coverRun(table);
+      const track = file(home, "Fields/01-first.flac", flacSong({ title: "First", artist: "A Band", albumArtist: "A Band", album: "Fields" }));
+      const coverBytes = jpeg();
+      file(home, "Fields/cover.jpg", coverBytes);
+      const run = coverRun(new Map());
       const music = new Music(home, { run });
       const [album] = await music.library();
       assert.ok(album !== undefined);
       const covers = await music.covers([album.id]);
       assert.equal(covers.length, 1);
       assert.ok(covers[0]?.data.startsWith("data:image/jpeg;base64,"));
-      const launches = launchCount(run);
-      assert.equal(launches, 1);
-      await music.covers([album.id]);
-      assert.equal(launchCount(run), launches, "the cached cover is used again");
+      assert.deepEqual([...Buffer.from((covers[0]?.data ?? "").split(",")[1] ?? "", "base64")], [...coverBytes]);
+      assert.equal(launchCount(run), 0, "the small JPEG was answered without gst-launch");
       const mtime = Math.round(statSync(join(home, "Music/Fields/cover.jpg")).mtimeMs);
-      assert.equal(existsSync(join(home, ".cache/carlos/music/" + album.id + "-" + String(mtime) + ".jpg")), true);
+      assert.equal(existsSync(join(home, ".cache/carlos/music/" + album.id + "-" + String(mtime) + ".jpg")), false);
+      await music.covers([album.id]);
+      assert.equal(launchCount(run), 0);
+      assert.ok(track.length > 0);
     });
   });
 
-  it("falls back to art embedded in the first track", async () => {
+  it("passes over the empty pictures a broken copy leaves", async () => {
     await withHome(async (home) => {
-      const track = file(home, "Fields/01-first.flac");
-      const table = new Map([[track, discoverer({ title: "First", album: "Fields", image: true })]]);
-      const run = coverRun(table, "image\\=\\(sample\\)89504e470d0a1a0a:__");
+      file(home, "Fields/01-first.flac", flacSong({ title: "First", artist: "A Band", albumArtist: "A Band", album: "Fields", picture: png() }));
+      file(home, "Fields/Folder.jpg", Buffer.alloc(0));
+      file(home, "Fields/AlbumArtSmall.jpg", Buffer.alloc(0));
+      const music = new Music(home, { run: coverRun(new Map()) });
+      const [album] = await music.library();
+      assert.ok(album !== undefined);
+      const covers = await music.covers([album.id]);
+      assert.ok(covers[0]?.data.startsWith("data:image/png;base64,"), "the song's own picture is the cover");
+    });
+  });
+
+  it("sends a larger or other sidecar through gst-launch and caches the JPEG", async () => {
+    await withHome(async (home) => {
+      file(home, "Other/01.flac", flacSong({ title: "One", artist: "A Band", album: "Other" }));
+      file(home, "Other/cover.jpg", Buffer.from("not a jpeg"));
+      file(home, "Large/01.flac", flacSong({ title: "Two", artist: "A Band", album: "Large" }));
+      file(home, "Large/cover.jpg", concat(jpeg(), Buffer.alloc(500 * 1024)));
+      const run = coverRun(new Map());
+      const music = new Music(home, { run });
+      const albums = await music.library();
+      const covers = await music.covers(albums.map((album) => album.id));
+      assert.equal(covers.length, 2);
+      assert.ok(covers.every((cover) => cover.data.startsWith("data:image/jpeg;base64,")));
+      assert.equal(launchCount(run), 2);
+      for (const album of albums) {
+        const folder = album.name === "Other" ? "Other" : "Large";
+        const mtime = Math.round(statSync(join(home, "Music", folder, "cover.jpg")).mtimeMs);
+        assert.equal(existsSync(join(home, ".cache/carlos/music/" + album.id + "-" + String(mtime) + ".jpg")), true);
+      }
+    });
+  });
+
+  it("makes a cover again when a session that ended half way left an empty one, and keeps no half made file", async () => {
+    await withHome(async (home) => {
+      file(home, "Large/01.flac", flacSong({ title: "Two", artist: "A Band", album: "Large" }));
+      file(home, "Large/cover.jpg", concat(jpeg(), Buffer.alloc(500 * 1024)));
+      const folder = join(home, ".cache/carlos/music");
+      const failing: Runner = async (command, args) => {
+        const made = await coverRun(new Map())(command, args);
+        return command === "gst-launch-1.0" ? new RunResult(1, "", "stopped", false) : made;
+      };
+      const first = new Music(home, { run: failing });
+      const id = (await first.library())[0]?.id ?? "";
+      assert.deepEqual(await first.covers([id]), []);
+      assert.deepEqual(readdirSync(folder).filter((name) => name.endsWith(".jpg")), [], "a failed conversion leaves nothing behind");
+      const cached = join(folder, id + "-" + String(Math.round(statSync(join(home, "Music/Large/cover.jpg")).mtimeMs)) + ".jpg");
+      writeFileSync(cached, "");
+      const second = new Music(home, { run: coverRun(new Map()) });
+      await second.library();
+      const covers = await second.covers([id]);
+      assert.equal(covers.length, 1);
+      assert.ok((covers[0]?.data ?? "").length > "data:image/jpeg;base64,".length);
+      assert.deepEqual(readdirSync(folder).filter((name) => name.endsWith(".jpg")), [basename(cached)]);
+    });
+  });
+
+  it("falls back to the first song with embedded art, answered directly when it is a small PNG", async () => {
+    await withHome(async (home) => {
+      file(home, "Fields/01-first.flac", flacSong({ title: "First", artist: "A Band", albumArtist: "A Band", album: "Fields", track: "1" }));
+      file(home, "Fields/02-second.flac", flacSong({ title: "Second", artist: "A Band", albumArtist: "A Band", album: "Fields", track: "2", picture: png() }));
+      const run = coverRun(new Map());
       const music = new Music(home, { run });
       const [album] = await music.library();
       assert.ok(album !== undefined);
       const covers = await music.covers([album.id]);
       assert.equal(covers.length, 1);
-      assert.ok(covers[0]?.data.startsWith("data:image/jpeg;base64,"));
+      assert.ok(covers[0]?.data.startsWith("data:image/png;base64,"));
+      assert.equal(launchCount(run), 0, "the embedded PNG needed no program");
+    });
+  });
+
+  it("uses only a sidecar for a record of many artists", async () => {
+    await withHome(async (home) => {
+      file(home, "Mixed/01.flac", flacSong({ title: "One", artist: "First Artist", albumArtist: "First Artist", album: "Mixed", picture: png() }));
+      file(home, "Mixed/02.flac", flacSong({ title: "Two", artist: "Second Artist", albumArtist: "Second Artist", album: "Mixed", track: "2" }));
+      const music = new Music(home, { run: coverRun(new Map()) });
+      const [album] = await music.library();
+      assert.ok(album !== undefined);
+      assert.equal(album.artist, "");
+      assert.deepEqual(await music.covers([album.id]), []);
+      file(home, "Mixed/front.png", png());
+      const again = new Music(home, { run: coverRun(new Map()), now: () => 1_700_000_000_000 });
+      const [reloaded] = await again.library();
+      assert.ok(reloaded !== undefined);
+      const covers = await again.covers([reloaded.id]);
+      assert.equal(covers.length, 1);
+      assert.ok(covers[0]?.data.startsWith("data:image/png;base64,"));
+    });
+  });
+
+  it("chooses sidecars by cover, folder, front, album*, then the largest JPEG/PNG at least 20 KB", async () => {
+    await withHome(async (home) => {
+      file(home, "Names/01.flac", flacSong({ title: "One", artist: "A Band", album: "Names" }));
+      file(home, "Names/front.png", concat(png(), Buffer.from([1])));
+      file(home, "Names/folder.jpg", jpeg());
+      file(home, "Names/cover.jpg", concat(jpeg(), Buffer.from([1])));
+      file(home, "Names/albumart.jpg", jpeg());
+      file(home, "AlbumPrefix/01.flac", flacSong({ title: "Two", artist: "A Band", album: "AlbumPrefix" }));
+      file(home, "AlbumPrefix/albumart.png", concat(png(), Buffer.from([2])));
+      file(home, "AlbumPrefix/cover.flac", flacSong({ title: "No", artist: "A Band" }));
+      file(home, "Largest/01.flac", flacSong({ title: "Three", artist: "A Band", album: "Largest" }));
+      file(home, "Largest/small.jpg", jpeg());
+      file(home, "Largest/bigger.jpg", concat(jpeg(), Buffer.alloc(20 * 1024)));
+      file(home, "Largest/huge.png", concat(png(), Buffer.alloc(30 * 1024)));
+      const music = new Music(home, { run: coverRun(new Map()) });
+      const albums = await music.library();
+      const byName = new Map(albums.map((album) => [album.name, album]));
+      const namesCover = byName.get("Names");
+      const albumPrefix = byName.get("AlbumPrefix");
+      const largest = byName.get("Largest");
+      assert.ok(namesCover !== undefined && albumPrefix !== undefined && largest !== undefined);
+      const [namesData] = await music.covers([namesCover.id]);
+      assert.ok(namesData?.data.startsWith("data:image/jpeg;base64,"));
+      assert.deepEqual([...Buffer.from((namesData?.data ?? "").split(",")[1] ?? "", "base64")], [...concat(jpeg(), Buffer.from([1]))]);
+      const [albumData] = await music.covers([albumPrefix.id]);
+      assert.ok(albumData?.data.startsWith("data:image/png;base64,"));
+      assert.deepEqual([...Buffer.from((albumData?.data ?? "").split(",")[1] ?? "", "base64")], [...concat(png(), Buffer.from([2]))]);
+      const [largestData] = await music.covers([largest.id]);
+      assert.ok(largestData?.data.startsWith("data:image/png;base64,"));
+      assert.equal(Buffer.from((largestData?.data ?? "").split(",")[1] ?? "", "base64").length, png().length + 30 * 1024);
+    });
+  });
+
+  it("finds a cover in the parent of a disc folder, and remembers the chosen source", async () => {
+    await withHome(async (home) => {
+      file(home, "Discs/CD1/01.flac", flacSong({ title: "One", artist: "A Band", albumArtist: "A Band", album: "Discs", track: "1" }));
+      file(home, "Discs/CD2/01.flac", flacSong({ title: "Two", artist: "A Band", albumArtist: "A Band", album: "Discs", track: "2" }));
+      file(home, "Discs/cover.jpg", jpeg());
+      let now = 1_700_000_000_000;
+      const music = new Music(home, { run: coverRun(new Map()), now: () => now });
+      const albums = await music.library();
+      assert.equal(albums.length, 1);
+      const album = albums[0];
+      assert.ok(album !== undefined);
+      const first = await music.covers([album.id]);
+      assert.equal(first.length, 1);
+      file(home, "Discs/cover.jpg", png());
+      const second = await music.covers([album.id]);
+      assert.deepEqual(second, first, "the chosen cover is remembered until a scan");
+      now += 11000;
+      await music.library();
+      const third = await music.covers([album.id]);
+      assert.equal(third.length, 1);
+      assert.ok(third[0]?.data.startsWith("data:image/png;base64,"), "a new scan sees the new cover");
     });
   });
 
@@ -221,21 +424,29 @@ describe("music", () => {
     });
   });
 
-  it("rescans only when the Music folder's mtime changes", async () => {
+  it("walks at most every ten seconds once loaded, then reads only changed files", async () => {
     await withHome(async (home) => {
       const track = file(home, "Fields/01-first.flac");
       const table = new Map([[track, discoverer({ title: "First", album: "Fields" })]]);
       const run = runFor(table);
-      const music = new Music(home, { run });
+      let now = 1_700_000_000_000;
+      const music = new Music(home, { run, now: () => now });
       await music.library();
       const first = count(run);
       assert.ok(first > 0);
       await music.library();
-      assert.equal(count(run), first);
-      const root = join(home, "Music");
-      utimesSync(root, new Date(), new Date(Date.now() + 5000));
+      assert.equal(count(run), first, "an unchanged file is not read again");
+      utimesSync(track, new Date(now + 1000), new Date(now + 1000));
       await music.library();
-      assert.equal(count(run), first * 2);
+      assert.equal(count(run), first, "a walk within ten seconds is skipped");
+      now += 11000;
+      await music.library();
+      assert.equal(count(run), first * 2, "a changed file is read again");
+      now += 11000;
+      const root = join(home, "Music");
+      utimesSync(root, new Date(now), new Date(now));
+      await music.library();
+      assert.equal(count(run), first * 2, "only a file's own size and mtime matter");
     });
   });
 
@@ -247,15 +458,17 @@ describe("music", () => {
         [one, discoverer({ title: "First", albumArtist: "A Band", album: "Fields", year: "2021", track: "1" })],
         [two, discoverer({ title: "Second", albumArtist: "A Band", album: "Fields", year: "2021", track: "2" })],
       ]);
-      const music = new Music(home, { run: runFor(table) });
+      let now = 1_700_000_000_000;
+      const music = new Music(home, { run: runFor(table), now: () => now });
       const albums = await music.library();
       const albumRows = await albumModel.getAll({});
       assert.deepEqual(albumRows.map((row) => [row["id"], row["name"], row["year"]]), [[albums[0]?.id, "Fields", 2021]]);
       assert.deepEqual((await trackModel.getAll({})).map((row) => row["title"]).sort(), ["First", "Second"]);
 
       rmSync(two);
-      utimesSync(join(home, "Music", "Fields"), new Date(), new Date(Date.now() + 5000));
-      utimesSync(join(home, "Music"), new Date(), new Date(Date.now() + 5000));
+      utimesSync(join(home, "Music", "Fields"), new Date(now + 5000), new Date(now + 5000));
+      utimesSync(join(home, "Music"), new Date(now + 5000), new Date(now + 5000));
+      now += 11000;
       await music.library();
       assert.deepEqual((await trackModel.getAll({})).map((row) => row["title"]), ["First"], "a track gone from the folder leaves its row");
       assert.equal(String((await trackModel.getAll({}))[0]?.["album"]), albums[0]?.id);
@@ -360,7 +573,7 @@ describe("music", () => {
     });
   });
 
-  it("rescans when the system folder's mtime changes", async () => {
+  it("rescans a changed file in the system folder", async () => {
     await withHome(async (home) => {
       const system = mkdtempSync(join(tmpdir(), "os-music-system-"));
       try {
@@ -371,15 +584,17 @@ describe("music", () => {
           [theirs, discoverer({ title: "First", album: "Zoo" })],
         ]);
         const run = runFor(table);
-        const music = new Music(home, { system, run });
+        let now = 1_700_000_000_000;
+        const music = new Music(home, { system, run, now: () => now });
         await music.library();
         const first = count(run);
         assert.equal(first, 2);
         await music.library();
         assert.equal(count(run), first);
-        utimesSync(system, new Date(), new Date(Date.now() + 5000));
+        utimesSync(theirs, new Date(now + 5000), new Date(now + 5000));
+        now += 11000;
         await music.library();
-        assert.equal(count(run), first * 2);
+        assert.equal(count(run), first + 1, "only the changed system file is read again");
       } finally {
         rmSync(system, { recursive: true, force: true });
       }
@@ -390,17 +605,17 @@ describe("music", () => {
     await withHome(async (home) => {
       const system = mkdtempSync(join(tmpdir(), "os-music-system-"));
       try {
-        const track = systemFile(system, "Zoo/01-first.flac");
+        const track = systemFile(system, "Zoo/01-first.flac", flacSong({ title: "First", artist: "A Band", album: "Zoo" }));
         systemFile(system, "Zoo/cover.jpg", jpeg());
-        const table = new Map<string, string>([[track, discoverer({ title: "First", album: "Zoo" })]]);
-        const music = new Music(home, { system, run: coverRun(table) });
+        const run = coverRun(new Map());
+        const music = new Music(home, { system, run });
         const [album] = await music.library();
         assert.ok(album !== undefined);
         const covers = await music.covers([album.id]);
         assert.equal(covers.length, 1);
         assert.ok(covers[0]?.data.startsWith("data:image/jpeg;base64,"));
-        const mtime = Math.round(statSync(join(system, "Zoo/cover.jpg")).mtimeMs);
-        assert.equal(existsSync(join(home, ".cache/carlos/music/" + album.id + "-" + String(mtime) + ".jpg")), true);
+        assert.equal(launchCount(run), 0);
+        assert.ok(track.length > 0);
       } finally {
         rmSync(system, { recursive: true, force: true });
       }
@@ -466,6 +681,250 @@ describe("music", () => {
       const url = await music.url(id, "http://127.0.0.1:1234");
       assert.match(url, /^http:\/\/127\.0\.0\.1:1234\/music\/[0-9a-f]+\?k=/);
       assert.equal(await music.url("missing", "http://127.0.0.1:1234"), "");
+    });
+  });
+
+  it("starts a second time from the index without reading a file or starting a program", async () => {
+    await withHome(async (home) => {
+      const track = file(home, "Fields/01-first.flac", "not really a flac");
+      const table = new Map([[track, discoverer({ title: "First", artist: "A Band", albumArtist: "A Band", album: "Fields", year: "2021", track: "1" })]]);
+      const firstRun = runFor(table);
+      const first = new Music(home, { run: firstRun });
+      const albums = await first.library();
+      assert.ok(count(firstRun) > 0, "the first start read the unparseable file with the discoverer");
+      assert.equal(albums[0]?.tracks[0]?.title, "First");
+      const indexFile = join(home, ".cache/carlos/music/index.json");
+      assert.equal(existsSync(indexFile), true);
+      const index = JSON.parse(readFileSync(indexFile, "utf8")) as { version: number; files: Array<{ relative: string }> };
+      assert.equal(index.version, 2);
+      assert.equal(index.files[0]?.relative, "Fields/01-first.flac");
+
+      const secondRun = runFor(new Map());
+      const second = new Music(home, { run: secondRun, now: () => 1_700_000_000_000 });
+      const loaded = await second.library();
+      assert.equal(loaded[0]?.tracks[0]?.title, "First", "the tags came from the index");
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      assert.equal(count(secondRun), 0, "neither a read nor a program ran on the second start");
+    });
+  });
+
+  it("reads again when the index is broken", async () => {
+    await withHome(async (home) => {
+      const track = file(home, "Fields/01-first.flac");
+      const table = new Map([[track, discoverer({ title: "First", album: "Fields" })]]);
+      const indexFile = join(home, ".cache/carlos/music/index.json");
+      mkdirSync(join(home, ".cache/carlos/music"), { recursive: true });
+      writeFileSync(indexFile, "{not json");
+      const run = runFor(table);
+      const music = new Music(home, { run });
+      const albums = await music.library();
+      assert.equal(albums[0]?.name, "Fields");
+      assert.ok(count(run) > 0);
+    });
+  });
+
+  it("answers track() for a known id while a scan is held open", async () => {
+    await withHome(async (home) => {
+      const known = file(home, "Fields/01-first.flac", "old bytes");
+      const table = new Map([[known, discoverer({ title: "First", artist: "A Band", albumArtist: "A Band", album: "Fields" })]]);
+      let waiting = "";
+      let release: (result: RunResult) => void = () => undefined;
+      const gate = new Promise<RunResult>((resolve) => {
+        release = resolve;
+      });
+      let started: () => void = () => undefined;
+      const began = new Promise<void>((resolve) => {
+        started = resolve;
+      });
+      let now = 1_700_000_000_000;
+      const base = runFor(table);
+      const run: Runner = async (command, args, options) => {
+        if (args[args.length - 1] === waiting) {
+          started();
+          return gate;
+        }
+        return base(command, args, options);
+      };
+      const music = new Music(home, { run, now: () => now });
+      const albums = await music.library();
+      const id = albums[0]?.tracks.find((track) => track.title === "First")?.id ?? "";
+      assert.ok(id.length > 0);
+      waiting = file(home, "Fields/02-second.flac", "new bytes");
+      now += 11000;
+      const scanning = music.library();
+      await began;
+      const data = await music.track(id);
+      assert.equal(data.type, "audio/flac");
+      assert.equal(Buffer.from(data.data, "base64").toString("utf8"), "old bytes");
+      release(new RunResult(0, discoverer({ title: "Second", artist: "A Band", albumArtist: "A Band", album: "Fields" }), "", false));
+      await scanning;
+      assert.equal((await trackModel.getAll({})).length, 2);
+    });
+  });
+
+  it("finds a song added inside an existing album folder without the top folder changing", async () => {
+    await withHome(async (home) => {
+      const one = file(home, "Fields/01-first.flac");
+      const table = new Map([[one, discoverer({ title: "First", artist: "A Band", albumArtist: "A Band", album: "Fields", track: "1" })]]);
+      let now = 1_700_000_000_000;
+      const run = runFor(table);
+      const music = new Music(home, { run, now: () => now });
+      await music.library();
+      const two = file(home, "Fields/02-second.flac");
+      table.set(two, discoverer({ title: "Second", artist: "A Band", albumArtist: "A Band", album: "Fields", track: "2" }));
+      now += 11000;
+      const albums = await music.library();
+      assert.deepEqual(albums[0]?.tracks.map((track) => track.title), ["First", "Second"]);
+      assert.deepEqual((await trackModel.getAll({})).map((row) => row["title"]).sort(), ["First", "Second"]);
+    });
+  });
+
+  it("adds 1,250 new tracks in one bulk write", async () => {
+    await withHome(async (home) => {
+      const wav = (): Buffer => {
+        const le16 = (n: number): Buffer => Buffer.from([n & 0xff, (n >> 8) & 0xff]);
+        const le32 = (n: number): Buffer => Buffer.from([n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >> 24) & 0xff]);
+        const chunk = (id: string, payload: Buffer): Buffer => Buffer.concat([Buffer.from(id, "latin1"), le32(payload.length), payload]);
+        const fmt = Buffer.concat([le16(1), le16(1), le32(8000), le32(16000), le16(2), le16(16)]);
+        const chunks = Buffer.concat([chunk("fmt ", fmt), chunk("data", Buffer.alloc(16))]);
+        return Buffer.concat([Buffer.from("RIFF", "latin1"), le32(4 + chunks.length), Buffer.from("WAVE", "latin1"), chunks]);
+      };
+      const bytes = wav();
+      for (let i = 0; i < 1250; i += 1) file(home, "Big/" + String(i).padStart(4, "0") + ".wav", bytes);
+      let trackAdds = 0;
+      let trackAddMany = 0;
+      let bulkRows = 0;
+      const originalAdd = trackModel.add;
+      const originalAddMany = trackModel.addMany;
+      trackModel.add = async (row, opts) => {
+        trackAdds += 1;
+        return originalAdd(row, opts);
+      };
+      trackModel.addMany = async (rows, opts) => {
+        trackAddMany += 1;
+        bulkRows += rows.length;
+        return originalAddMany(rows, opts);
+      };
+      try {
+        const music = new Music(home, { run: runFor(new Map()) });
+        const albums = await music.library();
+        assert.equal(albums.length, 1);
+        assert.equal(albums[0]?.tracks.length, 1250);
+        assert.equal(trackAdds, 0, "no track row was added one at a time");
+        assert.equal(trackAddMany, 1, "all new tracks arrived in one addMany");
+        assert.equal(bulkRows, 1250);
+        assert.equal((await trackModel.getAll({})).length, 1250);
+      } finally {
+        trackModel.add = originalAdd;
+        trackModel.addMany = originalAddMany;
+      }
+    });
+  });
+
+  it("emits musicReading for a scan reading more than 40 files, not for a small one", async () => {
+    await withHome(async (home) => {
+      const smallHome = mkdtempSync(join(tmpdir(), "os-music-small-"));
+      try {
+        for (let i = 0; i < 40; i += 1) {
+          const path = join(smallHome, "Music", "Big", String(i).padStart(3, "0") + ".flac");
+          mkdirSync(join(smallHome, "Music", "Big"), { recursive: true });
+          writeFileSync(path, "audio");
+        }
+        const smallEvents: unknown[] = [];
+        const smallRun: Runner = async (command) =>
+          command === "gst-discoverer-1.0"
+            ? new RunResult(0, discoverer({ title: "S", artist: "A", albumArtist: "A", album: "Big" }), "", false)
+            : new RunResult(0, "", "", false);
+        const small = new Music(smallHome, { run: smallRun, emit: (_event, value) => smallEvents.push(value) });
+        await small.library();
+        assert.deepEqual(smallEvents, [], "40 files is not more than 40");
+      } finally {
+        rmSync(smallHome, { recursive: true, force: true });
+      }
+
+      const table = new Map<string, string>();
+      for (let i = 0; i < 41; i += 1) {
+        const path = file(home, "Big/" + String(i).padStart(3, "0") + ".flac");
+        table.set(path, discoverer({ title: "Song " + String(i), artist: "A Band", albumArtist: "A Band", album: "Big", track: String(i + 1) }));
+      }
+      let now = 1_700_000_000_000;
+      const base = runFor(table);
+      const run: Runner = async (command, args, options) => {
+        now += 250;
+        return base(command, args, options);
+      };
+      const events: Array<{ done: number; total: number }> = [];
+      const music = new Music(home, {
+        run,
+        now: () => now,
+        emit: (event, value) => {
+          if (event === "musicReading" && typeof value === "object" && value !== null) {
+            const reading = value as { done?: unknown; total?: unknown };
+            if (typeof reading.done === "number" && typeof reading.total === "number") {
+              events.push({ done: reading.done, total: reading.total });
+            }
+          }
+        },
+      });
+      await music.library();
+      assert.ok(events.length >= 3, "start, progress and end were reported");
+      assert.deepEqual(events[0], { done: 0, total: 41 });
+      assert.deepEqual(events[events.length - 1], { done: 41, total: 41 });
+      for (let i = 1; i < events.length; i += 1) {
+        assert.ok((events[i]?.done ?? -1) >= (events[i - 1]?.done ?? -1));
+      }
+      assert.equal(events.some((event) => event.done > 0 && event.done < 41), true);
+    });
+  });
+
+  it("brings the first scan's rows in step every 1.5 s and serves a song read so far while the rest is held", async () => {
+    await withHome(async (home) => {
+      const first = file(home, "Album/a.flac", "first bytes");
+      const second = file(home, "Album/b.flac", "second bytes");
+      const table = new Map<string, string>([
+        [first, discoverer({ title: "First", artist: "A Band", albumArtist: "A Band", album: "Album", track: "1" })],
+        [second, discoverer({ title: "Second", artist: "A Band", albumArtist: "A Band", album: "Album", track: "2" })],
+      ]);
+      const secondId = idOf("Album/b.flac");
+      await trackModel.add({ id: secondId, album: "old", title: "Old Second", artist: "Old", track: 0, duration: 0 });
+      let now = 1_700_000_000_000;
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let started: () => void = () => undefined;
+      const began = new Promise<void>((resolve) => {
+        started = resolve;
+      });
+      const base = runFor(table);
+      const run: Runner = async (command, args, options) => {
+        const path = args[args.length - 1] ?? "";
+        if (path === first) {
+          now += 1600;
+          return base(command, args, options);
+        }
+        if (path === second) {
+          started();
+          await gate;
+          return base(command, args, options);
+        }
+        return base(command, args, options);
+      };
+      const music = new Music(home, { run, now: () => now });
+      const scanning = music.library();
+      await began;
+      const rows = await trackModel.getAll({});
+      const ids = rows.map((row) => String(row["id"]));
+      assert.ok(ids.includes(idOf("Album/a.flac")), "the row of the song already read is there");
+      assert.ok(ids.includes(secondId), "the row of a song still to be read was not deleted");
+      assert.equal(rows.find((row) => String(row["id"]) === secondId)?.["title"], "Old Second");
+      const data = await music.track(idOf("Album/a.flac"));
+      assert.equal(data.type, "audio/flac");
+      assert.equal(Buffer.from(data.data, "base64").toString("utf8"), "first bytes");
+      release();
+      await scanning;
+      const finalRows = await trackModel.getAll({});
+      assert.equal(finalRows.find((row) => String(row["id"]) === secondId)?.["title"], "Second");
     });
   });
 

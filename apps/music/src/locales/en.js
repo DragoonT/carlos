@@ -1,37 +1,71 @@
 export default {
   music: {
-    eyebrow: "Music",
-    home: {
-      nowPlaying: "Now playing",
-      recentlyAdded: "recently added",
-    },
     back: "Back",
-    command: {
-      refresh: "Refresh",
+    places: {
+      label: "Places",
+      artists: "artists",
+      records: "records",
+      songs: "songs",
     },
-    search: {
-      placeholder: "Search titles, tags and transcripts",
-      empty: "No sounds in your library match.",
+    manyArtists: "Many artists",
+    counts: {
+      records: { one: "{total} record", other: "{total} records" },
+      songs: { one: "{total} song", other: "{total} songs" },
+    },
+    duration: {
+      hoursMinutes: "{hours} h {minutes} min",
+      hours: "{hours} h",
+      minutes: "{minutes} min",
+    },
+    reading: {
+      line: {
+        one: "Reading your music, {done} of {total} song",
+        other: "Reading your music, {done} of {total} songs",
+      },
     },
     empty: {
-      loading: "Looking in Music…",
-      none: "No music yet. Put albums in the Music folder.",
+      title: "No music yet",
+      body: "Copy songs to the Music folder, from a computer or in Files. They show up here on their own, a record for each folder.",
+      open: "Open the Music folder",
     },
-    album: {
+    find: {
+      placeholder: "Find a song, artist or record",
+    },
+    artist: {
+      playAll: "Play all",
+      shuffleAll: "Shuffle all",
+    },
+    record: {
       play: "Play {name}",
+      pause: "Pause {name}",
+      shuffle: "Shuffle {name}",
     },
     now: {
       nothing: "Nothing playing",
-      pick: "Pick an album from the collection",
+      opening: "Opening the song",
       seek: "Seek",
+      next: "Next",
+      playNext: "Play the next song",
+      retry: "Try again",
+    },
+    problem: {
+      missing: "This song's file is not there any more.",
+      damaged: "This song's file is damaged and cannot be played.",
+      slow: "The song took too long to open.",
     },
     controls: {
       shuffle: "Shuffle",
+      repeat: "Repeat",
       previous: "Previous",
       play: "Play",
       pause: "Pause",
       next: "Next",
-      repeat: "Repeat",
+      opening: "Opening",
+      on: "on",
+      off: "off",
+    },
+    queue: {
+      title: "Up next",
     },
   },
 };

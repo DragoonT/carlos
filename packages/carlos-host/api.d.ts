@@ -51,6 +51,17 @@ export interface MediaNow {
   queue: string[];
 }
 
+export interface MediaStatus {
+  state: "idle" | "opening" | "playing" | "paused" | "failed";
+  trackId: string;
+  problem: "" | "missing" | "damaged" | "slow";
+}
+
+export interface MusicReading {
+  done: number;
+  total: number;
+}
+
 export type MediaKind = "image" | "video" | "audio";
 
 export interface MediaPick {
@@ -558,6 +569,7 @@ export interface CarlosRequest {
   "tile.set": { args: [tile: GameTile | null]; answer: true };
   "system.vibrate": { args: [effect: "tap" | "drop" | "win"]; answer: true };
   "media.play": { args: [trackIds: string[], index: number]; answer: null };
+  "media.queue": { args: [trackIds: string[], index: number]; answer: null };
   "media.toggle": { args: []; answer: null };
   "media.next": { args: []; answer: null };
   "media.previous": { args: []; answer: null };
@@ -678,6 +690,8 @@ export interface CarlosMirror {
   "system.theme": SystemTheme;
   "system.window": WindowMirror;
   "media.now": MediaNow | null;
+  "media.status": MediaStatus;
+  "music.reading": MusicReading | null;
 }
 
 export interface Carlos {

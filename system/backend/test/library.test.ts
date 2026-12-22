@@ -568,6 +568,30 @@ describe("the library's media facts", () => {
     });
   });
 
+  it("reads a sound's duration from its own tags without starting the discoverer", async () => {
+    await withLibrary(async (home, dir) => {
+      const le16 = (n: number): Buffer => Buffer.from([n & 0xff, (n >> 8) & 0xff]);
+      const le32 = (n: number): Buffer => Buffer.from([n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >> 24) & 0xff]);
+      const chunk = (id: string, payload: Buffer): Buffer => Buffer.concat([Buffer.from(id, "latin1"), le32(payload.length), payload]);
+      const fmt = Buffer.concat([le16(1), le16(2), le32(8000), le32(16000), le16(4), le16(16)]);
+      const chunks = Buffer.concat([chunk("fmt ", fmt), chunk("data", Buffer.alloc(32000))]);
+      const wav = Buffer.concat([Buffer.from("RIFF", "latin1"), le32(4 + chunks.length), Buffer.from("WAVE", "latin1"), chunks]);
+      put(home, "Music/song.wav", wav);
+      let discovers = 0;
+      const run = async (command: string): Promise<RunResult> => {
+        if (command === "gst-discoverer-1.0") discovers += 1;
+        return new RunResult(0, "", "", false);
+      };
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000, run });
+      await library.scan();
+      await library.probe();
+      const audio = library.list({ kind: "audio" }).items[0];
+      assert.ok(audio !== undefined);
+      assert.equal(audio.duration, 2000);
+      assert.equal(discovers, 0, "the sound's own tags answered its duration");
+    });
+  });
+
   it("leaves the facts absent when the discoverer is not installed", async () => {
     await withLibrary(async (home, dir) => {
       put(home, "Videos/clip.mp4", "a video");

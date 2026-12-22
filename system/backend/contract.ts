@@ -1271,6 +1271,12 @@ export interface MusicCover {
   data: string;
 }
 
+/** A music scan's progress: how many items are done out of the total; done === total when it finished. */
+export interface MusicReading {
+  done: number;
+  total: number;
+}
+
 /** What a library asset is. */
 export type LibraryKind = "image" | "video" | "audio";
 
@@ -1895,6 +1901,8 @@ export interface Events {
   activity: ActivityToday;
   /** A scan changed the library: how many items it added, dropped or changed. */
   libraryChanged: LibraryChange;
+  /** A music scan's progress: how many items are done out of the total; done === total when it finished. */
+  musicReading: MusicReading;
   /** A transcription job's progress: queued, running, done or failed. */
   transcribe: TranscribeJob;
   /** A speech model download's progress, or its end. */

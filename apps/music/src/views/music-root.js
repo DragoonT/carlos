@@ -1,3 +1,7 @@
+/**
+ * @file The app's root: the route's view, the size class on the page, the space key toggling play
+ * (away from fields and buttons) and the live region that says when a song opens or fails.
+ */
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import music from "../controllers/music.js";
@@ -11,6 +15,7 @@ class MusicRoot extends View {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select, button, a, [role=button]"))) return;
+      if (target instanceof Element && target.closest("lc-search, lc-segmented") !== null) return;
       event.preventDefault();
       music.toggle();
     };
@@ -30,7 +35,8 @@ class MusicRoot extends View {
 
   render() {
     const size = music.compact.value ? "compact" : "expanded";
-    return html`<app-container data-size=${size}></app-container>`;
+    return html`<app-container data-size=${size}></app-container>
+      <div class="music-live" role="status" aria-live="polite">${music.liveMessage.value}</div>`;
   }
 }
 

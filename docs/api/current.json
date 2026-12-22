@@ -1372,6 +1372,16 @@
       ],
       "level": 2
     },
+    "media.queue": {
+      "capability": "media",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 10
+    },
     "media.repeat": {
       "capability": "media",
       "kinds": [
@@ -2096,6 +2106,24 @@
         "light"
       ],
       "level": 2
+    },
+    "media.status": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 10
+    },
+    "music.reading": {
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 10
     },
     "system.battery": {
       "kinds": [

@@ -290,6 +290,8 @@ class HostApi extends Controller {
     "system.battery": signal(/** @type {unknown} */ (null)),
     "system.theme": signal(/** @type {unknown} */ (null)),
     "media.now": signal(/** @type {unknown} */ (null)),
+    "media.status": signal(/** @type {unknown} */ ({ state: "idle", trackId: "", problem: "" })),
+    "music.reading": signal(/** @type {unknown} */ (null)),
     "activity.today": signal(/** @type {unknown} */ (null)),
   };
 
@@ -347,6 +349,8 @@ class HostApi extends Controller {
       mono: monoFontFacesOf(appearance.monoFont.value),
     }));
     watch("media.now", () => this._mediaNowValue(), (last, next) => mediaChanged(/** @type {Record<string, unknown> | null} */ (last), /** @type {Record<string, unknown> | null} */ (next)));
+    watch("media.status", () => player.status.value);
+    watch("music.reading", () => player.reading.value);
 
     const callRequests = backend().on("callProvider", (value) => this._providerRequest(value, "calls"));
     const messageRequests = backend().on("messageProvider", (value) => this._providerRequest(value, "messages"));
@@ -952,7 +956,8 @@ class HostApi extends Controller {
   _appMirrors(record) {
     const names = ["system.theme"];
     if (refusal(record, "system.battery") === null && record.granted.includes("system:battery")) names.push("system.battery");
-    if (record.granted.includes("media")) names.push("media.now");
+    if (record.granted.includes("media")) names.push("media.now", "media.status");
+    if (record.granted.includes("music:read")) names.push("music.reading");
     if (record.granted.includes("activity:read")) names.push("activity.today");
     return names;
   }
@@ -1458,6 +1463,15 @@ class HostApi extends Controller {
       value = true;
     } else if (method === "media.play") {
       await player.playQueue(/** @type {string[]} */ (args[0]), /** @type {number} */ (args[1]));
+      value = null;
+    } else if (method === "media.queue") {
+      try {
+        player.setQueue(/** @type {string[]} */ (args[0]), /** @type {number} */ (args[1]));
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
       value = null;
     } else if (method === "media.toggle") {
       await player.toggle();

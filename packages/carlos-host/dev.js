@@ -79,6 +79,16 @@ const METHODS = [
   "files.read",
   "files.write",
   "files.stat",
+  "media.play",
+  "media.queue",
+  "media.toggle",
+  "media.next",
+  "media.previous",
+  "media.seek",
+  "media.shuffle",
+  "media.repeat",
+  "music.scan",
+  "music.covers",
   "media.pick",
   "media.transcode",
   "library.list",
@@ -511,7 +521,7 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     "tasks.contributed": () => ({ tasks: contributed.map((task) => ({ ...task })) }),
   };
 
-  const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery", "system.theme", "system.window"];
+  const names = kind === "home" ? HOME_MIRRORS : kind === "lockscreen" ? LOCK_MIRRORS : ["system.battery", "system.theme", "system.window", "media.now", "media.status", "music.reading"];
   const values = /** @type {Record<string, import("@lightstart/rpc").MirrorSignal<unknown>>} */ ({});
   const initial = /** @type {Record<string, unknown>} */ ({
     "lock.theme": theme,
@@ -529,6 +539,9 @@ export const installDevCarlos = ({ id, name, kind = kindOf(id), answers = {} }) 
     "system.battery": battery,
     "system.theme": SYSTEM_THEME,
     "system.window": windowValue(),
+    "media.now": null,
+    "media.status": { state: "idle", trackId: "", problem: "" },
+    "music.reading": null,
   });
   for (const mirrorName of names) {
     const answer = answers[mirrorName];
