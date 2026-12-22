@@ -125,19 +125,35 @@ Nothing on screen yet; everything after stands on it.
    (`packages/carlos-models/things.ts`): for each type that can be pointed at, its words ("a
    message"), the field that names it, and what it is part of. `thingContext(chain)` writes the
    lines the model reads: each level in words, the innermost's text as marked data, cut at a
-   size, the outer levels by name and id only.
+   size, the outer levels by name and id only. A type is said to the model outside any quotes, so
+   it must be a name in lower case, or `app.name` for an app's own (`thingTypeOk`); anything else
+   is a page's text and is said as "a thing".
 2. **What is under a point** (`system/shell/src/lib/thing-script.js`, written once and used both
    as the frame's script and on the shell's own document): from the element at the point up
    through its ancestors, a declared thing at each level that has one, else what the structure
    says (decision 4), each with its rectangle; `secret` for a password, a card number, a one-time
    code and anything under `data-carlos-type="none"`, with no text read. The sketch showed the
    order of the rules is the work: a paragraph with links in it is a text, not a list of four
-   alike, so each rule gets its fixture.
+   alike, so each rule gets its fixture. Settled while writing it:
+   - A small declared thing stands for the plain text, rows and lists inside it, so pointing
+     anywhere in a message gives the message; a link, a picture or a field inside it stays its
+     own level, and a declared thing that fills the screen (a note, a conversation) keeps the
+     paragraphs inside it. A declared button is what it declares; an undeclared one is no thing.
+   - A part marked `data-carlos-type="none"` is left out of the words of whatever holds it.
+   - Only carlOS's own screens declare. On a website the attributes are a stranger's text: a
+     site that wrote `data-carlos-type="message"` with an id would put Messages' actions in the
+     card with an id of its choosing. There only the asking not to be read is honoured
+     (`thingScript(token, false)`), and the shell refuses a site's answer that declares.
+   - A declared type that is not a type, an id over 128 characters and a `javascript:` or `data:`
+     address are dropped by the reader, and the shell checks the sizes again on what a frame
+     answers (`thingMessage`): the reader is carlOS's code, the page it reads is not.
 3. **The gesture's rules** (`lib/carry.js`): the aim 64 px above the finger, the bar as the cancel
    zone, when a new thing counts as changed, as a reducer over pointer events.
 4. **Where the card goes** (`lib/card.js`): under the thing when there is room, else over it;
-   over the bar with no thing; on the keyboard when it is up; never under the status bar.
-5. **Which actions, in which order** (`lib/actions.js`): from the chain, the front frame's live
+   over the bar with no thing; on the keyboard when it is up; never under the status bar. The
+   mark on its seam sits under the thing's own start, so the card stays tied to a thing on the
+   right of the screen.
+5. **Which actions, in which order** (`lib/quick-actions.js`): from the chain, the front frame's live
    tools, the records' `takes` and Carlos's own: the innermost level's first, then each level
    out, then other apps', six at most, the rest grouped by level for More; and the narrowing as
    words are typed.
@@ -333,4 +349,9 @@ docs say it is built.
 
 ## Where it stands (2026-12-22)
 
-Drawn (`design/ai`) and planned (this file). Nothing of it is built; Step 0 is next.
+Drawn (`design/ai`) and planned (this file). Step 1 is written and tested, with nothing on screen
+yet: the thing and its words (`packages/carlos-ai/thing.ts`, 19 tests), the types that can be
+pointed at (`packages/carlos-models/things.ts`, 5), the reader (`lib/thing-script.js`, 23 in a
+browser), the gesture (`lib/carry.js`, 14), the card's place (`lib/card.js`, 12) and the quick
+actions (`lib/quick-actions.js`, 10). Step 0's seven answers need the phone and come next, then
+Step 2.
