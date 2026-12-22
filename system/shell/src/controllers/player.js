@@ -63,11 +63,20 @@ class Player extends Controller {
     super("player");
   }
 
-  async connected() {
+  connected() {
+    void this._loadLibrary();
+    return null;
+  }
+
+  /** The library as it is kept, then as a scan finds it. The page never waits for either: a scan of new music takes minutes. */
+  async _loadLibrary() {
+    await this.refresh();
     try {
       await this.scan();
-    } catch {}
-    return this.refresh();
+    } catch {
+      return;
+    }
+    await this.refresh();
   }
 
   /** The queue's track ids, as `media.now` carries them. @returns {string[]} */
