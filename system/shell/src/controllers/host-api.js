@@ -165,8 +165,8 @@ import windows from "./windows.js";
  * }} HostSession
  */
 
-const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.glance", "lock.theme"];
-const HOME_MIRRORS = ["home.info", "home.lines", "home.apps", "home.music"];
+const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.glance", "lock.theme", "lock.workout", "lock.live"];
+const HOME_MIRRORS = ["home.info", "home.lines", "home.apps", "home.music", "home.workout", "home.live"];
 const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
 /** High-frequency polled calls and a keyboard's keys go unlogged on success: a poll is noise, and typing is private. */
 const UNLOGGED = new Set(["keyboard.type", "keyboard.key", "computer.computers", "computer.sessions", "computer.transcript", "page.send"]);
