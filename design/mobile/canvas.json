@@ -2905,7 +2905,7 @@
       "x": 0,
       "y": 40889,
       "w": 900,
-      "text": "The keyboard after Gboard's ideas, in carlOS's own shapes: keys edge to edge so each is as large as the screen allows, a line in the keyboard for the text being typed, a row of tools, translation, a spelling fix while typing and Carlos to correct or reword the whole text. In the shell today: the keys, each letter's second option, the line and the spelling fix; the tools, translation and Carlos's rewrite are drawn ahead of it."
+      "text": "The keyboard after Gboard's ideas, in carlOS's own shapes: keys edge to edge so each is as large as the screen allows, a line in the keyboard for the text being typed, a row of tools, translation, a spelling fix while typing and Carlos to correct or reword the whole text. In the shell today: all of it but three of the tools; the clipboard, the caret and the microphone are drawn ahead of it."
     },
     "KeyboardNew": {
       "x": 0,
@@ -2923,7 +2923,7 @@
       "x": 1020,
       "y": 41941,
       "w": 390,
-      "text": "With translate on, the line keeps what the person writes and the app's field gets the translation, replaced whole as it changes. The chip names the two languages: a tap swaps them, a hold chooses others. Tapping the lit tool ends it and leaves the field as it is. Nothing is translated in a password field."
+      "text": "With translate on, the line keeps what the person writes and the app's field gets the translation, replaced whole as it changes. The chip names the two languages, the phone's own and English or Portuguese to start: a tap swaps them. The translation is asked for after a rest in the typing and written in place of the one before; the chip is quieter while it is on its way. Tapping the lit tool ends it and leaves the field as it is. Nothing is translated in a password field."
     },
     "KeyboardFix": {
       "x": 1530,
@@ -2935,7 +2935,7 @@
       "x": 2040,
       "y": 41941,
       "w": 390,
-      "text": "Carlos reads the whole text of the field and offers it corrected, in the keys' place, so the keyboard keeps its height. Fix corrects spelling, accents and grammar and changes nothing else; Shorter, Friendlier and Formal reword it. Use this version replaces the field's text and brings the keys back; Keep mine leaves it. It is asked for, never automatic, and never offered in a password field."
+      "text": "Carlos reads the whole text of the field and offers it corrected, in the keys' place, so the keyboard keeps its height. Fix corrects spelling, accents and grammar and changes nothing else; Shorter, Friendlier and Formal reword it. Use this version replaces the field's text and brings the keys back; Keep mine leaves it. It is asked for, never automatic, and never offered in a password field. A rewrite that changes nothing says so and offers nothing to take; the text goes to the model chosen in Settings › AI only on that tap."
     }
   },
   "designSystems": []

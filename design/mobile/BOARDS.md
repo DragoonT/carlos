@@ -313,7 +313,7 @@ Carlos's drafts say what they know and what they do not (docs/feed.md, Drafts). 
 
 ## The keyboard, reworked · Dec 22
 
-The keyboard after Gboard's ideas, in carlOS's own shapes: keys edge to edge so each is as large as the screen allows, a line in the keyboard for the text being typed, a row of tools, translation, a spelling fix while typing and Carlos to correct or reword the whole text. In the shell today: the keys, each letter's second option, the line and the spelling fix; the tools, translation and Carlos's rewrite are drawn ahead of it.
+The keyboard after Gboard's ideas, in carlOS's own shapes: keys edge to edge so each is as large as the screen allows, a line in the keyboard for the text being typed, a row of tools, translation, a spelling fix while typing and Carlos to correct or reword the whole text. In the shell today: all of it but three of the tools; the clipboard, the caret and the microphone are drawn ahead of it.
 
 - KeyboardNew: The keyboard: keys edge to edge, the line being typed, the tools
 - KeyboardTyping: Typing: the word's suggestions take the tools' place
