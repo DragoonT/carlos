@@ -104,17 +104,19 @@ catalogue URL is the `CATALOGUE_URL` constant and a provider factory lets tests 
 
 ## Offline loading and refresh
 
-The last good catalogue is kept in IndexedDB (database `streaming-catalogues`, store
-`catalogues`), keyed by provider id. On load the provider reads the stored copy first, so the
-shelves, search and film pages open instantly and work offline. It fetches the catalogue when
-there is no stored copy, and otherwise refreshes in the background only when the stored copy is
-older than a day. A failed request or an invalid file leaves the last good copy in place.
+The last good catalogue is kept in the `catalogue` Light model (IndexedDB store `catalogue`),
+keyed by provider id. On load the provider reads the stored copy first, so the shelves, search
+and film pages open instantly and work offline. It fetches the catalogue when there is no stored
+copy, and otherwise refreshes in the background only when the stored copy is older than a day. A
+failed request or an invalid file leaves the last good copy in place. The model is only a cache:
+a full or blocked store loses the copy, never playback.
 
 ## Saved progress
 
-`src/store/progress.ts` saves each film's position in IndexedDB (database `streaming`, store
-`progress`), keyed `providerId:filmId`. The continue-watching list is the started, unfinished films
-(within the last ten seconds of the end counts as finished), most recent first.
+`src/store/progress.ts` saves each film's position in the `watched` Light model, keyed
+`providerId:filmId`. The continue-watching list is the started,
+unfinished films (within the last ten seconds of the end counts as finished), most recent first,
+read from the `updated` index.
 
 ## Limits
 

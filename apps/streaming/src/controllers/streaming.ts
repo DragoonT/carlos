@@ -9,7 +9,8 @@ import { env } from "@lightstart/light/env";
 import { language } from "@lightstart/i18n";
 import { archiveProvider } from "../providers/archive.ts";
 import { providers, providerById, registry, searchAll, setProviderEnabled } from "../providers/index.ts";
-import { continueWatching, getProgress } from "../store/progress.ts";
+import { carryOverProgress, continueWatching, getProgress } from "../store/progress.ts";
+import { discardCatalogueCache } from "../providers/cache.ts";
 import type { ProgressEntry } from "../store/progress.ts";
 import type { Film, FilmDetails, FilmPage, Provider, Shelf } from "../providers/types.ts";
 import { browserOnline, isOffline } from "../lib/offline.ts";
@@ -57,6 +58,13 @@ class Streaming extends Controller {
         window.removeEventListener("offline", onConnection);
       });
     }
+    return this._start();
+  }
+
+  /** Carry the old hand-written data over, then load the catalogue and progress. */
+  private async _start(): Promise<void> {
+    await carryOverProgress();
+    await discardCatalogueCache();
     return this.load();
   }
 

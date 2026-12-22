@@ -1,90 +1,29 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { configureModel } from "@lightstart/light/model";
+import { createStore, storeRequest } from "@lightstart/light/model/store";
+import { createAdapter, hasAdapter, registerStorageAdapter } from "@lightstart/light/model/adapter";
+import { MemoryAdapter } from "@lightstart/app/memory.ts";
+import watched from "../src/models/watched.ts";
 import { createProgressStore, progressKey } from "../src/store/progress.ts";
+import type { ProgressStore } from "../src/store/progress.ts";
 
-interface FakeRequest {
-  result: unknown;
-  error: unknown;
-  onsuccess: (() => void) | null;
-  onerror: (() => void) | null;
-}
+if (!hasAdapter("memory")) registerStorageAdapter("memory", MemoryAdapter);
 
-const fakeIndexedDb = (): IDBFactory => {
-  const stores = new Map<string, Map<string, unknown>>();
-  const db = {
-    version: 1,
-    objectStoreNames: { contains: (name: string) => stores.has(name) },
-    createObjectStore: (name: string) => {
-      if (!stores.has(name)) stores.set(name, new Map());
-      return {};
-    },
-    transaction: (name: string) => {
-      if (!stores.has(name)) stores.set(name, new Map());
-      const data = stores.get(name) as Map<string, unknown>;
-      const tx: Record<string, unknown> = {};
-      const run = (compute: () => unknown): FakeRequest => {
-        const request: FakeRequest = { result: undefined, error: null, onsuccess: null, onerror: null };
-        queueMicrotask(() => {
-          try {
-            request.result = compute();
-            request.onsuccess?.();
-            queueMicrotask(() => {
-              const done = tx["oncomplete"];
-              if (typeof done === "function") done();
-            });
-          } catch (error) {
-            request.error = error;
-            request.onerror?.();
-          }
-        });
-        return request;
-      };
-      tx["objectStore"] = () => ({
-        put: (entry: { key: string }) =>
-          run(() => {
-            data.set(entry.key, structuredClone(entry));
-            return entry.key;
-          }),
-        get: (key: string) => run(() => data.get(key)),
-        delete: (key: string) =>
-          run(() => {
-            data.delete(key);
-            return undefined;
-          }),
-        getAll: () => run(() => [...data.values()].map((value) => structuredClone(value))),
-        clear: () =>
-          run(() => {
-            data.clear();
-            return undefined;
-          }),
-      });
-      return tx;
-    },
-  };
-  const factory = {
-    open: () => {
-      const request = {
-        result: db,
-        error: null,
-        onsuccess: null as (() => void) | null,
-        onerror: null as (() => void) | null,
-        onupgradeneeded: null as (() => void) | null,
-      };
-      queueMicrotask(() => {
-        if (!stores.has("progress")) {
-          request.onupgradeneeded?.();
-        }
-        request.onsuccess?.();
-      });
-      return request;
-    },
-  };
-  return factory as unknown as IDBFactory;
+const freshStore = async (): Promise<ProgressStore> => {
+  const schema = watched.schema;
+  if (schema === undefined) throw new Error("the model has no schema");
+  const models = { watched: schema };
+  const db = createAdapter("memory", { name: "progress-test", models, isDefaultAdapter: true });
+  await db.init();
+  const store = createStore({ models, databases: { memory: db }, defaultAdapter: "memory" });
+  configureModel({ request: storeRequest(store) });
+  return createProgressStore();
 };
 
 describe("progress store", () => {
   it("saves and reads a position under providerId:filmId", async () => {
-    const store = createProgressStore(fakeIndexedDb());
+    const store = await freshStore();
     const saved = await store.save({
       providerId: "archive",
       filmId: "suddenly",
@@ -104,7 +43,7 @@ describe("progress store", () => {
   });
 
   it("orders continue watching most recent first and skips unstarted films", async () => {
-    const store = createProgressStore(fakeIndexedDb());
+    const store = await freshStore();
     await store.save({ providerId: "archive", filmId: "old", position: 30, duration: 100, updated: 1000 });
     await store.save({ providerId: "archive", filmId: "new", position: 40, duration: 100, updated: 2000 });
     await store.save({ providerId: "archive", filmId: "zero", position: 0, duration: 100, updated: 3000 });
@@ -122,7 +61,7 @@ describe("progress store", () => {
   });
 
   it("drops a film from continue watching once it is finished, and clears it on request", async () => {
-    const store = createProgressStore(fakeIndexedDb());
+    const store = await freshStore();
     await store.save({ providerId: "archive", filmId: "a", position: 30, duration: 100, updated: 1000 });
     await store.save({ providerId: "archive", filmId: "b", position: 95, duration: 100, updated: 2000 });
     let list = await store.continueWatching();
@@ -137,8 +76,17 @@ describe("progress store", () => {
   });
 
   it("clamps a position to the film's duration", async () => {
-    const store = createProgressStore(fakeIndexedDb());
+    const store = await freshStore();
     const saved = await store.save({ providerId: "archive", filmId: "long", position: 200, duration: 150, updated: 1 });
     assert.equal(saved.position, 150);
+  });
+
+  it("lists every saved position and clears them all", async () => {
+    const store = await freshStore();
+    await store.save({ providerId: "archive", filmId: "a", position: 30, duration: 100, updated: 1000 });
+    await store.save({ providerId: "archive", filmId: "b", position: 40, duration: 100, updated: 2000 });
+    assert.equal((await store.list()).length, 2);
+    await store.clearAll();
+    assert.deepEqual(await store.list(), []);
   });
 });

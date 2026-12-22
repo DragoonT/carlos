@@ -4,7 +4,7 @@
  * it refreshes in the background at most once a day. Searching is local and needs no network.
  */
 import type { CachedCatalogue, CatalogueCache } from "./cache.ts";
-import { indexedDbCatalogueCache } from "./cache.ts";
+import { modelCatalogueCache } from "./cache.ts";
 import type { Film, FilmDetails, FilmPage, FilmPart, Playback, Provider, Shelf } from "./types.ts";
 
 export const ARCHIVE_ID = "archive";
@@ -415,7 +415,7 @@ export interface ArchiveProvider extends Provider {
  */
 export const createArchiveProvider = (options: ArchiveProviderOptions = {}): ArchiveProvider => {
   const url = options.catalogueUrl ?? resolveCatalogueUrl();
-  const cache = options.cache ?? indexedDbCatalogueCache(ARCHIVE_ID);
+  const cache = options.cache ?? modelCatalogueCache(ARCHIVE_ID);
   const now = options.now ?? (() => Date.now());
   const pageSize = options.pageSize ?? PAGE_SIZE;
   const fetchImpl: typeof fetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init));

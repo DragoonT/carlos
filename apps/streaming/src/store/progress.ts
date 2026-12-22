@@ -1,13 +1,12 @@
 /**
- * @file Where each film was left, kept in IndexedDB under one record per film, keyed
- * `providerId:filmId`. The continue-watching list is the started, unfinished films, most recently
- * updated first. Under node, where there is no IndexedDB, a small in-memory map stands in so the
- * logic still runs in tests.
+ * @file Where each film was left, kept in the `watched` model under one row per film,
+ * keyed `providerId:filmId`. The continue-watching list is the started, unfinished films, most
+ * recently updated first.
  */
+import { carryOver } from "@carlos/host/carry-over";
+import type { ModelRow } from "@lightstart/light/model";
+import watched from "../models/watched.ts";
 
-export const DB_NAME = "streaming";
-export const DB_VERSION = 1;
-export const STORE_NAME = "progress";
 export const FINISH_MARGIN = 10;
 export const START_MARGIN = 0;
 
@@ -52,7 +51,7 @@ export const progressKey = (providerId: string, filmId: string): string => provi
 /** Alias for progressKey. */
 export const keyOf = progressKey;
 
-/** @param {unknown} value @returns {number} */
+/** @param {unknown} value @returns {number | null} */
 const finiteNumber = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
@@ -110,126 +109,52 @@ export const filterContinueWatching = (entries: readonly ProgressEntry[]): Progr
       return left.key < right.key ? -1 : left.key > right.key ? 1 : 0;
     });
 
-/** @type {WeakMap<IDBFactory, Promise<IDBDatabase>>} */
-const databases = new WeakMap();
-
-/**
- * Open the progress database once per factory.
- * @param {IDBFactory} factory
- * @returns {Promise<IDBDatabase>}
- */
-const openDatabase = (factory: IDBFactory): Promise<IDBDatabase> => {
-  const cached = databases.get(factory);
-  if (cached !== undefined) return cached;
-  const opening = new Promise<IDBDatabase>((resolve, reject) => {
-    const request = factory.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "key" });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("could not open the progress database"));
-    request.onblocked = () => reject(new Error("the progress database is blocked"));
-  });
-  databases.set(factory, opening);
-  opening.catch(() => databases.delete(factory));
-  return opening;
+const entryOf = (row: ModelRow<typeof watched>): ProgressEntry => {
+  const { id, ...kept } = row as unknown as Omit<ProgressEntry, "key"> & { id: string };
+  return { key: id, ...kept };
 };
 
-/**
- * Run one request in a transaction and answer its result once the transaction commits.
- * @param {IDBFactory} factory
- * @param {IDBTransactionMode} mode
- * @param {(store: IDBObjectStore) => IDBRequest} action
- * @returns {Promise<unknown>}
- */
-const run = async (factory: IDBFactory, mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest): Promise<unknown> => {
-  const db = await openDatabase(factory);
-  return await new Promise<unknown>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, mode);
-    const store = tx.objectStore(STORE_NAME);
-    let result: unknown;
-    let request: IDBRequest;
-    try {
-      request = action(store);
-    } catch (error) {
-      reject(error);
-      return;
-    }
-    request.onsuccess = () => {
-      result = request.result;
-    };
-    request.onerror = () => reject(request.error ?? new Error("progress request failed"));
-    tx.oncomplete = () => resolve(result);
-    tx.onerror = () => reject(tx.error ?? new Error("progress transaction failed"));
-    tx.onabort = () => reject(tx.error ?? new Error("progress transaction aborted"));
-  });
-};
+const rowOf = ({ key, ...kept }: ProgressEntry): Record<string, unknown> => ({ id: key, ...kept });
 
-/**
- * Make a progress store over IndexedDB (or a small in-memory map when there is no IndexedDB or
- * factory given, as under node).
- * @param {IDBFactory | null} [factory]
- * @returns {ProgressStore}
- */
-export const createProgressStore = (factory: IDBFactory | null = null): ProgressStore => {
-  const idb =
-    factory ??
-    (typeof globalThis.indexedDB !== "undefined" && globalThis.indexedDB !== null
-      ? globalThis.indexedDB
-      : null);
-  if (idb === null) {
-    const memory = new Map<string, ProgressEntry>();
-    return {
-      async save(input) {
-        const entry = normalizeProgress(input);
-        memory.set(entry.key, entry);
-        return entry;
-      },
-      async get(providerId, filmId) {
-        return memory.get(progressKey(providerId, filmId)) ?? null;
-      },
-      async clear(providerId, filmId) {
-        memory.delete(progressKey(providerId, filmId));
-      },
-      async list() {
-        return [...memory.values()];
-      },
-      async continueWatching() {
-        return filterContinueWatching([...memory.values()]);
-      },
-      async clearAll() {
-        memory.clear();
-      },
-    };
+/** A row of the `progress` object store earlier versions kept, as the model's; null when it names no film. */
+export const progressRow = (_key: IDBValidKey, value: unknown): Record<string, unknown> | null => {
+  try {
+    return rowOf(normalizeProgress(value as ProgressInput));
+  } catch {
+    return null;
   }
-
-  return {
-    async save(input) {
-      const entry = normalizeProgress(input);
-      await run(idb, "readwrite", (store) => store.put(entry));
-      return entry;
-    },
-    async get(providerId, filmId) {
-      const value = await run(idb, "readonly", (store) => store.get(progressKey(providerId, filmId)));
-      return value !== undefined && value !== null ? (value as ProgressEntry) : null;
-    },
-    async clear(providerId, filmId) {
-      await run(idb, "readwrite", (store) => store.delete(progressKey(providerId, filmId)));
-    },
-    async list() {
-      const values = await run(idb, "readonly", (store) => store.getAll());
-      return Array.isArray(values) ? (values as ProgressEntry[]) : [];
-    },
-    async continueWatching() {
-      const values = await run(idb, "readonly", (store) => store.getAll());
-      return filterContinueWatching(Array.isArray(values) ? (values as ProgressEntry[]) : []);
-    },
-    async clearAll() {
-      await run(idb, "readwrite", (store) => store.clear());
-    },
-  };
 };
+
+/** Bring over, once, the positions earlier versions kept in an object store of their own. */
+export const carryOverProgress = (): Promise<number> =>
+  carryOver({ database: "streaming", store: "progress", model: watched, toRow: progressRow });
+
+/** Make a progress store over the `watched` model. @returns {ProgressStore} */
+export const createProgressStore = (): ProgressStore => ({
+  async save(input) {
+    const entry = normalizeProgress(input);
+    const { key, ...kept } = entry;
+    if (await watched.get(key, { fields: ["id"] })) await watched.edit(key, kept);
+    else await watched.add(rowOf(entry));
+    return entry;
+  },
+  async get(providerId, filmId) {
+    const row = await watched.get(progressKey(providerId, filmId));
+    return row === null || row === undefined ? null : entryOf(row);
+  },
+  async clear(providerId, filmId) {
+    await watched.remove(progressKey(providerId, filmId));
+  },
+  async list() {
+    return (await watched.getAll()).map(entryOf);
+  },
+  async continueWatching() {
+    return filterContinueWatching((await watched.getAll({ order: "-updated" })).map(entryOf));
+  },
+  async clearAll() {
+    await watched.removeAll({});
+  },
+});
 
 const defaultStore = createProgressStore();
 
