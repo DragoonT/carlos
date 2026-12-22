@@ -1885,7 +1885,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
 
 
   // Quick settings: fixed values, so the phone's panel is filled, and live toggles.
-  let screenSettings: { screenOffSeconds: number, sleepAfterSeconds: number, sleepBlocked: string, screenOffAuto: boolean, lockOn: "screen-off" | "power-key", mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "power-key", mode: "auto" };
+  let screenSettings: { screenOffSeconds: number, sleepAfterSeconds: number, sleepBlocked: string, screenOffAuto: boolean, lockOn: "screen-off" | "power-key", mode: "auto" | "phone" | "desktop" } = { screenOffSeconds: 0, sleepAfterSeconds: 30, sleepBlocked: "", screenOffAuto: false, lockOn: "screen-off", mode: "auto" };
   app.handle("screenSettings", () => Promise.resolve({ ...screenSettings }));
   app.handle("setScreenOffSeconds", (args: unknown[]) => {
     const seconds = typeof args[0] === "number" ? args[0] : Number(args[0]);

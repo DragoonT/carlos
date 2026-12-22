@@ -148,7 +148,7 @@ class SettingsDisplay extends View {
             actionItem(
               t("settings.display.lockOn"),
               t("settings.display.lockOnCaption"),
-              valueText(choiceLabel(LOCK_CHOICES, screen.lockOn, t("settings.choices.lock.powerKey"))),
+              valueText(choiceLabel(LOCK_CHOICES, screen.lockOn, t("settings.choices.lock.screenOff"))),
               () => settings.openChoice(t("settings.display.lockOn"), choiceOptions(LOCK_CHOICES), screen.lockOn, (value) => { void settings.changeLockOn(String(value)); }),
               settings.screenBusy.value,
             ),

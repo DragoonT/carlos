@@ -252,8 +252,8 @@ export const isScreenOffAuto = (row: Record<string, unknown>): boolean => {
 /** The person's one `setting` row (the page's preferences keep the same). */
 const SETTINGS_ID = "device";
 
-/** Locking is the power key's unless the settings file says otherwise. */
-const DEFAULT_LOCK_ON: ScreenSettings["lockOn"] = "power-key";
+/** The phone locks when its screen turns off unless the settings file says otherwise: the safer choice. */
+const DEFAULT_LOCK_ON: ScreenSettings["lockOn"] = "screen-off";
 
 /** The interface follows the machine's form unless the person pins one. */
 const DEFAULT_MODE: ScreenSettings["mode"] = "auto";

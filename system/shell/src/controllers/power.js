@@ -42,7 +42,7 @@ class Power extends Controller {
   _screenOffSeconds = 60;
   _screenOffAuto = true;
   /** @type {"screen-off" | "power-key"} */
-  _lockOn = "power-key";
+  _lockOn = "screen-off";
   _askedOff = false;
   _held = false;
   /** @type {Set<string>} */

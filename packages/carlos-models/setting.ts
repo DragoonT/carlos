@@ -81,7 +81,7 @@ const setting = defineModel("setting", {
    */
   screenOffAuto: T.boolean({ defaultValue: true }),
   /** When the phone locks itself: "screen-off" or only "power-key". */
-  lockOn: T.string({ defaultValue: "power-key" }),
+  lockOn: T.string({ defaultValue: "screen-off" }),
   /** What the interface is for: "auto" (the machine's form), "phone" or "desktop". */
   mode: T.string({ defaultValue: "auto" }),
   /** The gap between tiled windows on a desktop, in pixels (0, 8 or 16). */
