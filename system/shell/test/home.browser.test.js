@@ -115,6 +115,17 @@ describe("a home package on Start, on the demo backend", () => {
     windows.home();
   });
 
+  it("draws what is ready as one line with no button, which opens Today", async () => {
+    const doc = /** @type {Document} */ (homeDocument());
+    await until(() => windows.front.value === null);
+    const line = () => /** @type {HTMLElement | undefined} */ ([...doc.querySelectorAll(".mh-live")].find((entry) => entry.previousElementSibling?.textContent === "Ready"));
+    await until(() => line() !== undefined);
+    assert.equal(line()?.querySelectorAll("button").length, 1);
+    line()?.querySelector("button")?.click();
+    await until(() => windows.front.value === "today");
+    windows.home();
+  });
+
   it("follows a setting at once, and gives way to the tiles when chosen", async () => {
     await homeLook.setOption("layout", "words");
     const doc = /** @type {Document} */ (homeDocument());
