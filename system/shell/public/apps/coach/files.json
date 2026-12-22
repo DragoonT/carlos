@@ -1,65 +1,15 @@
 {
-  "version": "0.1.9",
+  "version": "0.1.11",
   "files": [
     {
-      "path": "404.html",
-      "size": 389,
-      "sha256": "eb22f11e1ae0da4c78089b0b4e20e1db87338b03b03d554c72fa7f0fcf46fb45"
-    },
-    {
-      "path": "_headers",
-      "size": 795,
-      "sha256": "5837f2c8c4bfc177ab19534227fa436a68d78e9a6f7ce656554b5e5ca14b0d78"
-    },
-    {
-      "path": "chunk-ASRH4ISF.js",
-      "size": 4455,
-      "sha256": "b35f24b56bb8bcba4ee90ad6199a1b48613022526c4419f9d8c362f2a684c380"
-    },
-    {
-      "path": "daisy-TXHTI5SQ.js",
-      "size": 2931,
-      "sha256": "45338cb6c9c93f9d436bb29e87c2a465bdc447d3bf83c1c8aef89bafc5d57c01"
-    },
-    {
-      "path": "default-LDBT72XO.js",
-      "size": 2866,
-      "sha256": "9d5a41f6a038b41398cfdba840c5197464b292250de74c08b1bc56c8683a9a81"
-    },
-    {
-      "path": "gruvbox-dark-KQETGJI4.js",
-      "size": 4996,
-      "sha256": "c57b2840455536baa320590d751ded29e6ee7b5d457e56370ed08c750dd2943f"
-    },
-    {
-      "path": "gruvbox-light-PZQFSRQ3.js",
-      "size": 2203,
-      "sha256": "3fe72f3577f9637753aae2671acd0fda18f0ec408e8006c7e3cbe68e83f2cc87"
-    },
-    {
       "path": "index.html",
-      "size": 389,
-      "sha256": "eb22f11e1ae0da4c78089b0b4e20e1db87338b03b03d554c72fa7f0fcf46fb45"
+      "size": 667,
+      "sha256": "f70a1d89e0bd990ed7b0b6798f70767cc0174075dda573706752854ee6a1999f"
     },
     {
-      "path": "indexeddb-6FDXDM3I.js",
-      "size": 5770,
-      "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
-    },
-    {
-      "path": "module-0-TRJBVT6V.js",
-      "size": 327744,
-      "sha256": "b9dbbaca241c5f26297b3e662291dea5bce657916904c902e6317ed67d4ee0c7"
-    },
-    {
-      "path": "neobrutalist-NH7X4JL6.js",
-      "size": 2708,
-      "sha256": "044a8f064c453ef865dde768b1dd283fad9692e0e64b33ed775c2bf6b30d0427"
-    },
-    {
-      "path": "robots.txt",
-      "size": 23,
-      "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95"
+      "path": "module-0-HOI3QIXO.js",
+      "size": 345616,
+      "sha256": "e1517e2d68690fd184a2f9628fd3f1506f4d78b8c613bfb685562c8790d1662f"
     },
     {
       "path": "style-0-5JZTWLNW.css",

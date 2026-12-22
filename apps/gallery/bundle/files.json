@@ -1,65 +1,15 @@
 {
-  "version": "1.4.1",
+  "version": "1.4.2",
   "files": [
-    {
-      "path": "404.html",
-      "size": 347,
-      "sha256": "79e47a02cd219c7d9134f85b279c7dee661fe82aa88e21f60cf6de1ead89f357"
-    },
-    {
-      "path": "_headers",
-      "size": 795,
-      "sha256": "16cf8d23c5bf42a9c6ebd791a4eae00edfbcc2c658f7a29016646fe82190aa14"
-    },
-    {
-      "path": "chunk-ASRH4ISF.js",
-      "size": 4455,
-      "sha256": "b35f24b56bb8bcba4ee90ad6199a1b48613022526c4419f9d8c362f2a684c380"
-    },
-    {
-      "path": "daisy-TXHTI5SQ.js",
-      "size": 2931,
-      "sha256": "45338cb6c9c93f9d436bb29e87c2a465bdc447d3bf83c1c8aef89bafc5d57c01"
-    },
-    {
-      "path": "default-LDBT72XO.js",
-      "size": 2866,
-      "sha256": "9d5a41f6a038b41398cfdba840c5197464b292250de74c08b1bc56c8683a9a81"
-    },
-    {
-      "path": "gruvbox-dark-KQETGJI4.js",
-      "size": 4996,
-      "sha256": "c57b2840455536baa320590d751ded29e6ee7b5d457e56370ed08c750dd2943f"
-    },
-    {
-      "path": "gruvbox-light-PZQFSRQ3.js",
-      "size": 2203,
-      "sha256": "3fe72f3577f9637753aae2671acd0fda18f0ec408e8006c7e3cbe68e83f2cc87"
-    },
     {
       "path": "index.html",
       "size": 347,
-      "sha256": "79e47a02cd219c7d9134f85b279c7dee661fe82aa88e21f60cf6de1ead89f357"
+      "sha256": "db7d95dc2b7f59d8842f2285c3d87d3de0d1f57c289fe022ad0275fc3a3977df"
     },
     {
-      "path": "indexeddb-6FDXDM3I.js",
-      "size": 5770,
-      "sha256": "6557fae4c9f656fbd41fbc38449634aa4cd3dbae1d2c76724dad419d51b53190"
-    },
-    {
-      "path": "module-0-TJEN43MC.js",
-      "size": 247270,
-      "sha256": "e2ea80f7efed923e50a133359f982f9c5a2dcf80e9fe00b41b9f4396022c5752"
-    },
-    {
-      "path": "neobrutalist-NH7X4JL6.js",
-      "size": 2708,
-      "sha256": "044a8f064c453ef865dde768b1dd283fad9692e0e64b33ed775c2bf6b30d0427"
-    },
-    {
-      "path": "robots.txt",
-      "size": 23,
-      "sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95"
+      "path": "module-0-YZWUL4J4.js",
+      "size": 249164,
+      "sha256": "5f66ead9e6cbceb2e87da34b653fce2aa8e858a55d19052e80886c71600089aa"
     },
     {
       "path": "style-0-P4CXNVVD.css",
@@ -68,8 +18,8 @@
     },
     {
       "path": "worker.js",
-      "size": 82753,
-      "sha256": "e17693ac1e8df0683b3285eb6f0f0be23b22769d3527de6abde430f5e0c8b8eb"
+      "size": 96136,
+      "sha256": "a7535e9e0b838a3239a478c8a9839b78b4e9162695fd1a0df9e46ae0edf9d22a"
     }
   ]
 }
