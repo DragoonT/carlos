@@ -2,7 +2,7 @@
  * @file The channel between an installed Light app and the shell (ARCHITECTURE.md, "The host API").
  * The app dispatches `carlos-request` CustomEvents carrying `@lightstart/rpc` frames; a
  * document-start content script in an isolated world holds a per-frame token and relays each one
- * through the console; the shell answers, mirrors a value or relays an event by `executeScript`
+ * through the console; the shell answers, mirrors a value or relays an event by running a script
  * code that dispatches `carlos-message`. This module builds the pieces of code, reads
  * token-prefixed frames, and holds the method and capability tables. The arguments themselves are
  * checked here too, so no app value reaches the backend unchecked.
@@ -2514,7 +2514,7 @@ export const wireCode = (name, detail) =>
   "window.dispatchEvent(new CustomEvent(" + JSON.stringify(name) + ",{detail:" + JSON.stringify(detail) + "}))";
 
 /**
- * An rpc frame to the app, as `executeScript` code.
+ * An rpc frame to the app, as code the frame runs.
  * @param {unknown} frame
  * @returns {string}
  */

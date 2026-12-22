@@ -23,6 +23,11 @@ export interface Api {
   filters(from: number): string;
   /** The page's scriptlets for controlled frames' main world, by page host. */
   setPageScripts(scripts: PageScript[]): boolean;
+  /**
+   * The page's main-world layers, installed in every controlled frame before its first document;
+   * the page sends them at start and whenever they change.
+   */
+  setFrameLayers(layers: FrameLayer[]): boolean;
   /** The Chrome identities frames may present: the machine's default and both phone/desktop variants. */
   frameIdentities(): FrameIdentities;
   /** Set a controlled frame's identity (by its shell frame marker) before the shell navigates it. */
@@ -985,6 +990,12 @@ export interface AdapterCode {
 /** One main-world page script (a filtered scriptlet) that runs on `domains` (or all pages when "*"). */
 export interface PageScript {
   domains: string[];
+  code: string;
+}
+
+/** One main-world layer the page gives the backend's frames, in delivery order. */
+export interface FrameLayer {
+  name: string;
   code: string;
 }
 

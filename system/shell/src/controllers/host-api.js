@@ -19,7 +19,6 @@ import {
   apiOf,
   argumentError,
   capabilityOf,
-  messageCode,
   newToken,
   pickRows,
   readCallPlace,
@@ -500,32 +499,26 @@ class HostApi extends Controller {
   }
 
   /**
-   * Starts a frame's channel: a new token, its content script, and a Port over its transport. A
-   * controlled frame answers through `executeScript`; a browser tab's iframe gives its own send,
-   * which dispatches the frame in the page directly.
+   * Starts a frame's channel: a new token, its content script, and a Port over the transport the
+   * caller gives: a controlled frame's runs a script in it (`frameSender`), a browser tab's iframe
+   * dispatches the frame in the page directly.
    * @param {Installed} record
    * @param {FrameElement} frame
    * @param {string} origin
-   * @param {(frame: unknown) => void} [send]
+   * @param {(frame: unknown) => void} send
    * @param {boolean} [resumed] the frame started by waking an asleep window
    * @param {boolean} [preview] the frame plays a game's preview: it changes nothing
    * @returns {{ token: string, scripts: unknown[] }}
    */
   open(record, frame, origin, send, resumed = false, preview = false) {
     const token = newToken();
-    const post = send ?? ((message) => {
-      if (typeof frame.executeScript !== "function") return;
-      try {
-        Promise.resolve(frame.executeScript({ code: messageCode(message) })).catch(() => {});
-      } catch {}
-    });
     /** @type {Set<(event: { data: unknown }) => void>} */
     const listeners = new Set();
     /** @type {Port} */
     const port = {
       postMessage: (message) => {
         try {
-          post(message);
+          send(message);
         } catch {}
       },
       addEventListener: (type, listener) => {

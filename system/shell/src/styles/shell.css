@@ -248,7 +248,7 @@ body.covered #wallpaper,
 body.covered #desktop-icons {
   display: none;
 }
-body.dragging controlledframe {
+body.dragging .carlos-frame {
   pointer-events: none;
 }
 

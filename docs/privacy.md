@@ -373,7 +373,7 @@ about 150 KiB per boot:
 | Extension and crash-report endpoints | clients2.google.com | the resolver |
 
 The resolver rule covers only hosts that serve Chromium itself, never a page. With all of it
-(`system/backend/src/app.ts`), the same capture shows no request to Google, and none to anyone but the
+(`system/backend/engine/chromium/engine.ts`), the same capture shows no request to Google, and none to anyone but the
 time servers. Chromium's crash handler stays: a Chromium-branded build like Alpine's keeps crash
 dumps on the device and has no address to upload them to, and on Linux the same process handles
 WebAssembly's memory traps. The on-device AI model is never downloaded; Chromium still starts its

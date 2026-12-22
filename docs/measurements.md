@@ -863,3 +863,28 @@ The same work found the player freezing about one run in twenty on the Redmi (a 
 one, read with gdb: the main loop read the Wayland connection on GLib's stale readiness and waited
 for a GStreamer thread's next read). After the fix, none in 72 runs of pause, seek while paused,
 play and seek while playing, across the hardware decoder, `waylandsink` and `glimagesink`.
+
+## A Light app's first open through `<carlos-frame>` (2026-12-21)
+
+For [docs/engine.md](engine.md), step 4: whether moving the frames behind the frame's handle,
+`<carlos-frame>` and the layers' registry made a framed app slower to open. On the Redmi Note 9 Pro
+Max (5.6 GB), each build as a development build (`platforms/phone/dev`) in a fresh session, over
+Chromium's debugging port through ssh: each app opened once by the automation hook
+(`__shell.open`), timed in the page from the call to its controlled frame's `loadstop`. The build
+before is `main` with Lightcode's battery fix (17ec8f9a), whose frames sit in `<carlos-app-site>`;
+the build after is the branch `engine-boundary` (d4f7b071), whose frames sit in `<carlos-frame>`.
+
+| App, first open | Before | After |
+|---|---|---|
+| Lightcode | 560 ms | 683 ms |
+| Posts | 725 ms | 567 ms |
+| Deals | 705 ms | 650 ms |
+| Coach | 707 ms | 733 ms |
+| Mean | 674 ms | 658 ms |
+
+The difference is inside a run's spread: the boundary costs a framed app nothing measurable to
+open. The frame is made 154 to 206 ms after the call on both. Both builds give a site the same
+identity (`navigator.webdriver` false, no ControlledFrame brand, Android Chrome's user agent), and
+no frame started without the page's layers on the branch. A tab opened by the automation hook
+(`__browser.openTab`) while the Browser was open never loaded on either build, while the tab a
+session restores did: left to check by hand.

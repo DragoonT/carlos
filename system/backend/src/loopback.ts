@@ -1,9 +1,10 @@
 /**
- * @file Serve the shell as an Isolated Web App: its page and light's client at the root of a
- * loopback origin, where Chromium's developer-mode installer looks for the manifest at
- * `/.well-known/manifest.webmanifest`. Also serve each installed Light app's bundle on
- * `<id>.apps.localhost`. Only Gallery may POST a request to open a granted original; otherwise only
- * GET and HEAD are answered.
+ * @file Serve the shell and the apps on loopback: the shell's page and light's client at the root,
+ * each installed Light app's bundle on `<id>.apps.localhost`, the camera's and music's streams, and
+ * each app's `/.carlos/` assets. Its manifest route (`/.well-known/manifest.webmanifest`) stays in
+ * the server: Chromium's developer-mode installer looks there for the shell's Isolated Web App.
+ * Only Gallery may POST a request to open a granted original; otherwise only GET and HEAD are
+ * answered.
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -411,8 +412,8 @@ const mediaFile = async (c: Context, id: string, library: Library | null): Promi
     .header("cache-control", "no-store");
 };
 
-/** The handle `createIwaServer` answers: the origin to install from and a way to stop. */
-export class IwaServer {
+/** The handle `createLoopbackServer` answers: the origin to install from and a way to stop. */
+export class LoopbackServer {
   port: number;
   node: NodeServer | null;
   closed: boolean;
@@ -513,14 +514,14 @@ const track = async (c: Context, music: Music): Promise<Reply> => {
     .header("cache-control", "no-store");
 };
 
-export const createIwaServer = (webDir: string, lightDir: string, port: number, listening: (server: IwaServer) => void, camera?: Camera, music?: Music, apps?: LightApps): IwaServer => {
+export const createLoopbackServer = (webDir: string, lightDir: string, port: number, listening: (server: LoopbackServer) => void, camera?: Camera, music?: Music, apps?: LightApps): LoopbackServer => {
   const manifest = (): Reply => {
     const file = join(webDir, "manifest.webmanifest");
     if (!existsSync(file)) return text("not found", 404);
     const body = new Uint8Array(readFileSync(file));
     return bytes(body, "application/manifest+json; charset=utf-8").header("cache-control", "no-store");
   };
-  const handle = new IwaServer();
+  const handle = new LoopbackServer();
   const media = (c: Context): Promise<Reply> => {
     const host = c.header("host") ?? "";
     const id = host.startsWith("127.0.0.1:") ? "" : appIdOf(host, handle.port);
