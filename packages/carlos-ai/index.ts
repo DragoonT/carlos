@@ -8,6 +8,8 @@ export { frameTools, mergeTools } from "./webmcp.ts";
 export type { CarlosChoice, FrameTools, FrameToolsOptions, SkippedFrameTool, WebMcpCall, WebMcpOwner, WebMcpResult, WebMcpTool } from "./webmcp.ts";
 export { gate } from "./policy.ts";
 export type { Gate } from "./policy.ts";
+export { THING_LABEL_MAX, THING_TEXT_MAX, levelTaking, thingContext, thingTypeOk, thingWords } from "./thing.ts";
+export type { Pointed, Thing, ThingOwner, ThingWords } from "./thing.ts";
 export { SYSTEM_PROMPT, chatModel, hostModel, pairedHostModel, toolsNow } from "./models.ts";
 export type { ChatModelOptions, Fetch, HostModelOptions, Model, ModelEvent, PairedHostModelOptions, RunTool, ToolList } from "./models.ts";
 export { PairedSession, pairedEndpoints } from "./session.ts";

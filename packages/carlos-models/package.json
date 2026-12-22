@@ -7,6 +7,9 @@
   "exports": {
     "./*": "./*"
   },
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  },
   "dependencies": {
     "@lightstart/light": "link:../../../light/packages/light",
     "@lightstart/app": "link:../../../light/packages/app"
