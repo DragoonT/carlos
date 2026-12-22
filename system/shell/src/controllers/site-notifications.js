@@ -12,6 +12,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { computed, effect } from "@lightstart/light/signals";
 import { backend } from "../lib/backend/index.js";
 import { appForSiteNotification, notifyHostsOf } from "../lib/browser.js";
+import { noticeRoute } from "../lib/companion.js";
 import { backendLayers } from "../lib/layers/index.js";
 import apps from "./apps.js";
 import lock from "./lock.js";
@@ -76,12 +77,13 @@ class SiteNotifications extends Controller {
     const record = value.app.length > 0 ? apps.byId(value.app) : appForSiteNotification(value.origin, apps.installed.value);
     if (record === null || (value.app.length > 0 && this._watched(record.id))) return;
     if (!(await permissions.request({ app: record.id, permission: "notifications" }))) return;
+    const route = value.app.length > 0 ? noticeRoute(record, value.tag) : undefined;
     notifications.notify({
       app: record.id,
       appName: record.name,
       title: value.title,
       text: value.body,
-      onOpen: () => void apps.open(record.id),
+      onOpen: () => void (route === undefined ? apps.open(record.id) : apps.open(record.id, route)),
       record,
     });
   }

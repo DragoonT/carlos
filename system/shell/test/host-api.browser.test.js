@@ -969,6 +969,57 @@ describe("a Light app's window", () => {
     }
   });
 
+  it("opens the newest waiting notice of an app from a home's line, else opens the app", async () => {
+    const target = { ...lightApp, id: "notify-line", name: "Notify Line", entry: "https://example.com/notify-line/", uses: [], api: 2 };
+    await act("apps.install", {
+      app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (target)),
+      choice: { granted: [], start: false, notifications: false },
+    });
+    await until(() => apps.byId("notify-line") !== null);
+    const homeRecord = /** @type {import("../../backend/contract.ts").Installed} */ (/** @type {unknown} */ ({
+      ...lightApp,
+      id: "home-line-test",
+      kind: "home",
+      name: "Home Line Test",
+      entry: "bundle/",
+      uses: [],
+      api: 10,
+      granted: [],
+      start: false,
+      notifications: false,
+      addedAt: 0,
+      updatedAt: 0,
+    }));
+    /** @type {Array<Record<string, unknown>>} */
+    const sent = [];
+    const session = host.open(homeRecord, fakeFrame(), "https://example.com/", (message) => sent.push(/** @type {Record<string, unknown>} */ (message)));
+    /** @param {string} id @param {unknown[]} args */
+    const ask = (id, args) => host.accept(homeRecord.id, session.token + JSON.stringify({ kind: "request", id, name: "home.live.open", payload: args }));
+    try {
+      windows.close(apps.windowId(target.id));
+      notifications.clear();
+      notifications.notify({ app: target.id, appName: target.name, title: "Old", text: "One", onOpen: () => void apps.open(target.id, "/notice/old"), record: apps.byId(target.id) });
+      notifications.notify({ app: target.id, appName: target.name, title: "New", text: "Two", onOpen: () => void apps.open(target.id, "/notice/new"), record: apps.byId(target.id) });
+      ask("n1", [target.id]);
+      await until(() => sent.some((message) => message.id === "n1" && message.kind === "response"));
+      await until(() => windows.list.value.some((win) => win.id === apps.windowId(target.id) && win.route === "/notice/new"));
+      assert.equal(notifications.items.value.some((item) => item.title === "New"), false, "the opened notice went");
+      assert.equal(notifications.items.value.some((item) => item.title === "Old"), true, "the older one stays");
+
+      windows.close(apps.windowId(target.id));
+      notifications.clear();
+      ask("n2", [target.id]);
+      await until(() => sent.some((message) => message.id === "n2" && message.kind === "response"));
+      await until(() => windows.list.value.some((win) => win.id === apps.windowId(target.id)));
+      assert.equal(windows.list.value.find((win) => win.id === apps.windowId(target.id))?.route, undefined);
+    } finally {
+      host.forget(homeRecord.id);
+      notifications.clear();
+      windows.close(apps.windowId(target.id));
+      await act("apps.uninstall", { id: target.id });
+    }
+  });
+
   it("carries a request and its response over window.carlos.port", async () => {
     const fake = new EventTarget();
     const api = /** @type {{ carlos: { port: { postMessage: (frame: unknown) => void, addEventListener: (type: string, fn: (event: { data: unknown }) => void) => void } } }} */ (/** @type {unknown} */ (fake));

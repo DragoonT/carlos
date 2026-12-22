@@ -699,7 +699,11 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   telling the site it is hidden: a site that thinks it is watched shows the person online and holds
   its notifications back.
   What the script says is the site's word, so an app treats it as untrusted. The page's notifications
-  are its app's (`siteNotification`'s `app`), and none shows while that app is in front.
+  are its app's (`siteNotification`'s `app`), and none shows while that app is in front. `page.opens`
+  is a path with `{tag}` in it (e.g. `/chat/{tag}`): a tap opens the app at that route with the
+  notification's tag filled in, or at its first page when the record names none. Every route given
+  to an open window is sent to its frame again, even when it is the route last sent, so an app that
+  went back to its own list goes to the place the notification names.
 - **Building an app outside this repository.** The app template (`carlos-app-template-<VERSION>.tar.gz`)
   and the packages an app builds with (`@carlos/host`, `@carlos/ui`, `@carlos/build`) are attached as
   tarballs to every GitHub release `vVERSION`, so no npm publish is needed. Each package carries
@@ -759,7 +763,9 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   it has to say, and whether the mark rule draws it in the ink, `src/lib/home-apps.js`),
   `home.music` with its controls, `home.workout` and `home.workout.control` (the running workout),
   `home.live` and `home.live.action` (each app's live line, then a line for each of up to three apps
-  with notifications waiting, Do not disturb or not: a tap opens the app, which clears them), `home.open(id)`, `home.search` and
+  with notifications waiting, marked `notice: true`, Do not disturb or not) with `home.live.open(id)`
+  (a notice line opens that app's newest waiting notice, at the place its tag names when it has one,
+  and clears it, or opens the app when none waits), `home.open(id)`, `home.search` and
   `home.shown`. A home picked
   apart from the layout and its settings are the `setting` row's `home*` fields (the `home-look`
   controller); `home` and `homeOptions` (`layout:words,marks:glyph`) in the address bar try them

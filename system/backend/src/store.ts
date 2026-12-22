@@ -365,6 +365,18 @@ const PAGE_ENTRY_MAX = 300;
 const PAGE_HOST_MAX = 253;
 const PAGE_HOSTS_MAX = 20;
 const PAGE_HOST = /^(\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
+const PAGE_OPENS_MAX = 200;
+const PAGE_OPENS_CHARS = /^[A-Za-z0-9/_.~-]*$/;
+
+/** Whether a companion page's opens template is a path with "{tag}" once. */
+const pageOpensValid = (opens: string): boolean => {
+  if (opens.length < 1 || opens.length > PAGE_OPENS_MAX) return false;
+  if (!opens.startsWith("/") || opens.startsWith("//")) return false;
+  const at = opens.indexOf("{tag}");
+  if (at < 0 || opens.indexOf("{tag}", at + 5) >= 0) return false;
+  if (opens.includes("..")) return false;
+  return PAGE_OPENS_CHARS.test(opens.slice(0, at) + opens.slice(at + 5));
+};
 
 /** Whether a host name matches one of a companion page's allowed hosts ("example.com" or "*.example.com"). */
 const pageHostAllowed = (hosts: string[], hostname: string): boolean => {
@@ -403,7 +415,10 @@ const pageOf = (value: unknown, kind: App["kind"]): AppPage | null => {
     return null;
   }
   if (!pageHostAllowed(hosts, hostname)) return null;
-  return { entry, script, hosts };
+  if (item["opens"] === undefined) return { entry, script, hosts };
+  const rawOpens = item["opens"];
+  if (typeof rawOpens !== "string" || !pageOpensValid(rawOpens)) return null;
+  return { entry, script, hosts, opens: rawOpens };
 };
 
 /** The system theme a look suggests: an id, or "" for none (a look draws in whichever is chosen). */
@@ -1596,7 +1611,9 @@ export class Store {
     const installed = this.apps.find((entry) => entry.id === id);
     const app = installed ?? this.systemApp(id);
     if (app === undefined || app.kind !== "light" || app.page === undefined) return null;
-    return { entry: app.page.entry, script: app.page.script, hosts: [...app.page.hosts] };
+    const page: AppPage = { entry: app.page.entry, script: app.page.script, hosts: [...app.page.hosts] };
+    if (app.page.opens !== undefined) page.opens = app.page.opens;
+    return page;
   }
 
   /** Whether an installed or system bundle (a Light app, a lock screen, a home) has a current version on disk. */

@@ -12,7 +12,7 @@ import { t } from "@lightstart/i18n";
 
 const APPS = 3;
 
-/** @typedef {{ app: string, appName: string, label: string, text: string }} NoticeLine a live line of the home or the lock */
+/** @typedef {{ app: string, appName: string, label: string, text: string, notice?: boolean }} NoticeLine a live line of the home or the lock */
 
 /**
  * @param {readonly Notice[]} notices the newest first
@@ -53,7 +53,7 @@ const fresh = (count) => {
 export const noticeLines = (notices, opens) => linesOf(notices, opens, (newest, count) => {
   const said = [newest.title, newest.text].filter((part) => part.length > 0).join(": ");
   return count > 1 ? said + " · +" + String(count - 1) : said;
-});
+}).map((line) => ({ ...line, notice: true }));
 
 /**
  * @param {readonly Notice[]} notices the newest first

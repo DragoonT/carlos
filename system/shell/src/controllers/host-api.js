@@ -877,6 +877,31 @@ class HostApi extends Controller {
   }
 
   /**
+   * Opens an app from a home as `home.open` does; throws when there is no such app or it needs a
+   * newer API.
+   * @param {HostSession} session
+   * @param {string} method
+   * @param {string} id
+   */
+  _homeOpen(session, method, id) {
+    const record = apps.installed.value.find((candidate) => candidate.id === id && candidate.kind !== "lockscreen" && candidate.kind !== "home");
+    if (appById(id) !== null) start.launch(id);
+    else if (record !== undefined) {
+      if (!servesApi(record)) {
+        const reason = record.name + " needs api " + String(apiOf(record)) + ", but this carlOS serves api " + String(API_LEVEL);
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      // A home's music block shows the song that plays, so its tap opens Music at Now playing.
+      if (id === "music") void apps.open(id, "/now");
+      else void apps.launch(id);
+    } else {
+      this._log(session, method, "no app " + id);
+      throw new Error("carlOS has no app " + id);
+    }
+  }
+
+  /**
    * The person tapped an app's live action: it reaches the app, waking its frame as another relayed
    * event does.
    * @param {string} app
@@ -1251,23 +1276,14 @@ class HostApi extends Controller {
     else if (method === "home.live.action") {
       this.liveAction(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
       value = null;
-    } else if (method === "home.open") {
+    } else if (method === "home.live.open") {
       const id = /** @type {string} */ (args[0]);
-      const record = apps.installed.value.find((candidate) => candidate.id === id && candidate.kind !== "lockscreen" && candidate.kind !== "home");
-      if (appById(id) !== null) start.launch(id);
-      else if (record !== undefined) {
-        if (!servesApi(record)) {
-          const reason = record.name + " needs api " + String(apiOf(record)) + ", but this carlOS serves api " + String(API_LEVEL);
-          this._log(session, method, reason);
-          throw new Error(reason);
-        }
-        // A home's music block shows the song that plays, so its tap opens Music at Now playing.
-        if (id === "music") void apps.open(id, "/now");
-        else void apps.launch(id);
-      } else {
-        this._log(session, method, "no app " + id);
-        throw new Error("carlOS has no app " + id);
-      }
+      const notice = notifications.items.value.find((item) => item.app === id && !item.answer);
+      if (notice !== undefined && notice.onOpen !== null) notifications.open(notice);
+      else this._homeOpen(session, method, id);
+      value = null;
+    } else if (method === "home.open") {
+      this._homeOpen(session, method, /** @type {string} */ (args[0]));
       value = null;
     } else if (method === "apps.open") {
       const id = /** @type {string} */ (args[0]);
