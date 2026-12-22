@@ -99,6 +99,7 @@ const fakeFrame = (id: string, sent: SentPosition[]): Frame => ({
   binding: () => Promise.resolve(),
   evaluate: () => Promise.resolve(undefined),
   setIdentity: () => Promise.resolve(),
+  keepAwake: () => Promise.resolve(),
   setPosition: (position) => {
     if (position === null) {
       sent.push({ session: id, method: "Emulation.clearGeolocationOverride", params: {} });

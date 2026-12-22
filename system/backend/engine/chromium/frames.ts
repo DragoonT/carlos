@@ -86,6 +86,10 @@ class ChromiumFrame implements Frame {
     await this.cdp.send("Emulation.setUserAgentOverride", { userAgent: identity.userAgent, userAgentMetadata: identity.hints }, this.id);
   }
 
+  async keepAwake(): Promise<void> {
+    await this.cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }, this.id);
+  }
+
   async setPosition(position: Position | null): Promise<void> {
     if (position === null) {
       await this.cdp.send("Emulation.clearGeolocationOverride", {}, this.id);

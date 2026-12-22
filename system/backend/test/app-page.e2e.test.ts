@@ -128,7 +128,18 @@ describe("a companion page end to end", () => {
     const other = await serveHttps(cert, key, () => "<!doctype html><title>other site</title><p>other</p>");
     const pageScript = [
       'page.send({ type: "ready" });',
+      "let heard = 0;",
+      'for (const name of ["visibilitychange", "focus", "blur"]) { window.addEventListener(name, () => { heard += 1; }); document.addEventListener(name, () => { heard += 1; }); }',
+      "const rest = async function () {",
+      "  const start = performance.now();",
+      "  for (let i = 0; i < 8; i += 1) await new Promise((next) => setTimeout(next, 50));",
+      "  const timers = Math.round(performance.now() - start);",
+      "  await new Promise((next) => requestAnimationFrame(next));",
+      "  await new Promise((next) => requestIdleCallback(next));",
+      '  page.send({ type: "rested", timers, hidden: document.hidden, state: document.visibilityState, focus: document.hasFocus(), heard });',
+      "};",
       "page.onMessage(function (value) {",
+      '  if (value.type === "rest") { void rest(); return; }',
       '  page.send({ type: "echo", value: value });',
       "});",
     ].join("\n");
@@ -227,6 +238,8 @@ describe("a companion page end to end", () => {
       await app.evaluate(`(() => {
         const frame = document.createElement("controlledframe");
         frame.setAttribute("partition", "persist:app-companion");
+        frame.style.position = "fixed";
+        frame.style.left = "-2000px";
         frame.style.width = "320px";
         frame.style.height = "200px";
         frame.setAttribute("src", "about:blank");
@@ -276,6 +289,16 @@ describe("a companion page end to end", () => {
       const gotReady = await waitFor(async () => (await events()).some((event) => event.text === '{"type":"ready"}'), 30000);
       assert.equal(gotReady, true, "the page script sent its ready message");
       assert.equal((await events()).find((event) => event.text === '{"type":"ready"}')?.app, "companion");
+
+      assert.equal(await app.sendAppPage("companion", '{"type":"rest"}'), true);
+      const restedOf = async (): Promise<Record<string, unknown> | null> => {
+        const found = (await events()).find((event) => event.text.includes('"rested"'));
+        return found === undefined ? null : JSON.parse(found.text) as Record<string, unknown>;
+      };
+      assert.equal(await waitFor(async () => (await restedOf()) !== null, 12000), true, "timers, a frame and idle work run in the hidden page");
+      const rested = await restedOf();
+      assert.equal(Number(rested?.["timers"]) < 2000, true, "eight timers of 50 ms took " + String(rested?.["timers"]) + " ms");
+      assert.deepEqual([rested?.["hidden"], rested?.["state"], rested?.["focus"], rested?.["heard"]], [true, "hidden", false, 0], "the page still sees itself hidden");
 
       assert.equal(await app.sendAppPage("companion", JSON.stringify({ type: "ping", n: 7 })), true);
       const gotEcho = await waitFor(

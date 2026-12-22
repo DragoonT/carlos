@@ -862,6 +862,7 @@ export class ChromiumApp {
       }
       await frame.binding(APP_PAGE_BINDING, (payload) => this.onAppPageBinding(app, frame, origin, payload));
       const scriptId = await frame.addPageScript(appPageSource(origin, script));
+      await frame.keepAwake();
       this.appPageFrames.set(app, { frame, scriptId, origin });
       return true;
     } catch {

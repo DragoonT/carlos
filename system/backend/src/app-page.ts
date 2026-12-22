@@ -57,9 +57,26 @@ export const appPageReceiveExpression = (text: string): string =>
   "(typeof window." + APP_PAGE_RECEIVE + " === \"function\" ? (window." + APP_PAGE_RECEIVE + "(" + appPageJsonString(text) + "), true) : false)";
 
 /**
+ * What keeps the page knowing it is hidden while the engine runs it as if it were in front
+ * (`Frame.keepAwake`): a site that thinks it is watched would say the person is online and hold its
+ * notifications back.
+ */
+const HIDDEN_SOURCE = [
+  "  if (typeof Document === \"function\") {",
+  "    Object.defineProperty(Document.prototype, \"visibilityState\", { get: () => \"hidden\", enumerable: true, configurable: true });",
+  "    Object.defineProperty(Document.prototype, \"hidden\", { get: () => true, enumerable: true, configurable: true });",
+  "    Document.prototype.hasFocus = () => false;",
+  "    const unheard = (event) => {",
+  "      if (event.type === \"visibilitychange\" || event.target === window || event.target === document) event.stopImmediatePropagation();",
+  "    };",
+  "    for (const name of [\"visibilitychange\", \"focus\", \"blur\"]) window.addEventListener(name, unheard, true);",
+  "  }",
+];
+
+/**
  * The main-world source for one companion page: installs `page = { send, onMessage }` and
  * `window.__carlosPageReceive` only in the top document of `origin`, then runs `script` with
- * `page`; an error thrown by the script is sent back as `{ type: "failed", reason }`.
+ * `page`; the page goes on seeing itself hidden; an error thrown by the script is sent back as `{ type: "failed", reason }`.
  */
 export const appPageSource = (origin: string, script: string): string => {
   return [
@@ -72,6 +89,7 @@ export const appPageSource = (origin: string, script: string): string => {
     "  } catch (error) {",
     "    window.__carlosPageInstalled = true;",
     "  }",
+    ...HIDDEN_SOURCE,
     "  const binding = typeof window." + APP_PAGE_BINDING + " === \"function\" ? window." + APP_PAGE_BINDING + " : null;",
     "  try { delete window." + APP_PAGE_BINDING + "; } catch (error) {}",
     "  const pending = [];",

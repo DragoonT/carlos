@@ -235,6 +235,11 @@ export interface Frame {
   evaluate(expression: string): Promise<unknown>;
   /** Set the frame's user agent and client hints. */
   setIdentity(identity: { userAgent: string; hints?: ClientHints }): Promise<void>;
+  /**
+   * Run the frame as one in front though nobody sees it: a hidden page's timers are held to one a
+   * second (one a minute after five), and its idle work and animation frames never run.
+   */
+  keepAwake(): Promise<void>;
   /** Give the frame this position, or clear it with null. */
   setPosition(position: Position | null): Promise<void>;
   /** Print the frame's page to PDF bytes. */

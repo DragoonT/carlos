@@ -692,6 +692,10 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   growing wait. The backend (`system/backend/src/app-page.ts`, `openAppPage`) installs the script in the
   page's main world before its first document, only on the entry's origin, and carries JSON both ways,
   at most 1 MiB a message: `page.send` in, the relayed `page.message` out, to that app's frames only.
+  Chromium holds a hidden page's timers to one a second, then one a minute, and never runs its idle
+  work, so the backend runs this one as if it were in front (`Frame.keepAwake`), and its source keeps
+  telling the site it is hidden: a site that thinks it is watched shows the person online and holds
+  its notifications back.
   What the script says is the site's word, so an app treats it as untrusted. The page's notifications
   are its app's (`siteNotification`'s `app`), and none shows while that app is in front.
 - **Building an app outside this repository.** The app template (`carlos-app-template-<VERSION>.tar.gz`)
