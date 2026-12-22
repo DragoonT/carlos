@@ -1,0 +1,100 @@
+@import "../.light/components.css";
+
+/* The shared chat components in carlOS's square grammar: everything here is their own variables. */
+
+:root {
+  --lc-message-border-radius: 0;
+  --lc-message-shadow: none;
+  --lc-composer-border-radius: 0;
+  --lc-composer-send-border-radius: 0;
+  --lc-message-list-jump-border-radius: 0;
+  --lc-avatar-border: 0;
+  --lc-avatar-border-radius: 0;
+  --lc-avatar-shadow: none;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas-background);
+  color: var(--text-color);
+  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(chats-root, app-container, chats-list, chats-conversation) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.chats-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.chats-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 0 16px;
+}
+
+.chats-head h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 24px;
+  font-weight: 300;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chats-status {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.chats-back {
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.chats-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.chats-thread {
+  flex: 1;
+  min-height: 0;
+}
+
+.chats-day {
+  align-self: center;
+  padding: 12px 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.chats-deleted {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.chats-photo {
+  display: block;
+  max-width: 100%;
+}

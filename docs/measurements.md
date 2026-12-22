@@ -889,3 +889,17 @@ no frame started without the page's layers on the branch. A tab a second DevTool
 to while the backend still holds it paused for its setup never loads; attached once the journal
 says it loaded, a site's pop-up opens as a new tab and a location request brings up carlOS's own
 sheet ("example.net wants to know where you are"), on `main` at 2b3f9de0.
+
+## The newest messages of a long chat, from IndexedDB (2026-12-22)
+
+A chat of 5,000 messages among 20,000, its newest 60 read through Light's IndexedDB adapter, on the
+laptop in headless Chromium with nothing else running (median of 9; the phone is not measured):
+
+| How | Time |
+|---|---|
+| Every message of the chat read, sorted and cut | 211 ms |
+| The `["chat", "at"]` index walked from its end, stopping at 60 | 22 ms |
+
+`$indexes: [{ fields: ["chat", "at"] }]` on the model is what a `where` on the chat, an `order` on
+the time and a `limit` need (`apps/chats/src/models/message.js`). Of the 22 ms, about 5 count the
+rows, for the query's total and to be sure the index holds every row.
