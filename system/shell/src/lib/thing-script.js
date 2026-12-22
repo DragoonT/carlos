@@ -2,9 +2,9 @@
  * @file What is under a point of a document: the element there and, climbing its ancestors, the
  * chain of things, innermost first, each with its box. Apps may declare things with
  * `data-carlos-type`, `data-carlos-id` and `data-carlos-label`; where nothing is declared the reader
- * takes what the page's structure says. The same reader runs in the shell's document and, as a
- * content script, in app frames, where it answers a DOM event with one console line carrying a
- * secret token. Only carlOS's own screens declare: on a website the attributes are a stranger's
+ * takes what the page's structure says. The same reader runs in the shell's document and, kept in
+ * a frame's script world, in app frames and tabs, where the shell calls it by name and its answer
+ * is the call's value. Only carlOS's own screens declare: on a website the attributes are a stranger's
  * text and only `data-carlos-type="none"`, asking not to be read, is honoured. It only reads the
  * document.
  */
@@ -13,7 +13,7 @@ import { THING_LABEL_MAX, THING_TEXT_MAX, thingTypeOk } from "@carlos/ai";
 /** @typedef {{ x: number, y: number, w: number, h: number }} ThingBox */
 /** @typedef {{ type: string, declared: boolean, id?: string, label: string, text?: string, url?: string, box: ThingBox }} ThingLevel */
 /** @typedef {{ secret: boolean, chain: ThingLevel[] }} ThingAnswer */
-/** @typedef {{ n: number, answer: ThingAnswer }} ThingMessage */
+/** @typedef {{ own?: boolean, text?: boolean }} ThingAsk */
 
 /** The most levels an answer holds, the page included. */
 export const THING_LEVELS_MAX = 6;
@@ -28,16 +28,20 @@ export const THING_URL_MAX = 2048;
  * The thing under a point of a document: a secret causes no reading, an undeclared element takes
  * what its structure says, and the page is always the last level. A small declared thing stands
  * for the plain text, rows and lists inside it, so pointing anywhere in a message gives the
- * message; a link, a picture or a field inside it stays its own level. `own` says the screen is
- * carlOS's own: a website's declarations are never taken, only its asking not to be read. It runs
- * in a frame as text, so it uses nothing outside itself.
+ * message; a link, a picture or a field inside it stays its own level. A button is no thing,
+ * unless it is one of a list's rows: then it is the row, and stands for the text inside it. `ask.own` says the screen
+ * is carlOS's own: a website's declarations are never taken, only its asking not to be read.
+ * `ask.text` false leaves the innermost thing's text out, which is all the carry needs while the
+ * finger moves. It runs in a frame as text, so it uses nothing outside itself.
  * @param {Document} doc
  * @param {number} x
  * @param {number} y
- * @param {boolean} [own]
+ * @param {ThingAsk} [ask]
  * @returns {ThingAnswer}
  */
-export const thingsAt = (doc, x, y, own = true) => {
+export const thingsAt = (doc, x, y, ask = {}) => {
+  const own = ask.own !== false;
+  const full = ask.text !== false;
   const LABEL_MAX = 80;
   const TEXT_MAX = 4000;
   const ID_MAX = 128;
@@ -54,6 +58,8 @@ export const thingsAt = (doc, x, y, own = true) => {
   const MEDIA = 'img, picture, video, canvas, svg[role="img"]';
   const CONTROL = 'button, [role="button"], [role="tab"], [role="menuitem"], summary, label, option, iframe, input[type="button"], input[type="submit"], input[type="reset"], input[type="checkbox"], input[type="radio"], input[type="range"], input[type="file"], input[type="color"], input[type="image"]';
   const SECRET_AUTOCOMPLETE = ["current-password", "new-password", "one-time-code", "cc-number", "cc-csc", "cc-exp", "cc-exp-month", "cc-exp-year"];
+
+  const view = doc.defaultView;
 
   /** @param {string} text @returns {string} */
   const short = (text) => {
@@ -83,22 +89,27 @@ export const thingsAt = (doc, x, y, own = true) => {
     return false;
   };
 
-  /** @param {Node} node @returns {string} */
-  const kept = (node) => {
+  /** @param {Node} node @param {number} room @returns {string} */
+  const some = (node, room) => {
     let said = "";
     for (const child of Array.from(node.childNodes)) {
+      if (said.length > room) break;
       if (child.nodeType === 3) said += child.nodeValue || "";
-      else if (child.nodeType === 1 && !optedOut(/** @type {Element} */ (child))) said += kept(child) + " ";
+      if (child.nodeType !== 1) continue;
+      const part = /** @type {Element} */ (child);
+      if (optedOut(part) || part.tagName === "SCRIPT" || part.tagName === "STYLE") continue;
+      const inline = view === null || view.getComputedStyle(part).display.startsWith("inline");
+      said += inline ? some(part, room - said.length) : " " + some(part, room - said.length) + " ";
     }
     return said;
   };
 
   /** @param {Element} el @returns {string} */
-  const words = (el) => (holdsOptedOut(el) ? kept(el) : el.textContent || "");
+  const words = (el) => some(el, LABEL_MAX * 2);
 
   /** @param {Element} el @returns {string} */
   const shown = (el) => {
-    if (holdsOptedOut(el)) return kept(el);
+    if (holdsOptedOut(el)) return some(el, TEXT_MAX * 2);
     return /** @type {HTMLElement} */ (/** @type {unknown} */ (el)).innerText || "";
   };
 
@@ -156,7 +167,6 @@ export const thingsAt = (doc, x, y, own = true) => {
     return "";
   };
 
-  const view = doc.defaultView;
   /** @type {Element | null} */
   let el = doc.elementFromPoint(x, y);
   while (el !== null) {
@@ -203,11 +213,19 @@ export const thingsAt = (doc, x, y, own = true) => {
     return level;
   };
 
+  /** @param {Element} node @returns {number} */
+  const alike = (node) => {
+    const parent = parentOf(node);
+    const mine = shape(node);
+    return parent === null ? 0 : childrenOf(parent).filter((child) => child !== node && shape(child) === mine).length;
+  };
+
   /** @param {Element} node @param {ThingBox} box @returns {ThingLevel | null} */
   const structureLevel = (node, box) => {
-    if (node === doc.documentElement || node === doc.body || node.matches(CONTROL)) return null;
+    if (node === doc.documentElement || node === doc.body) return null;
     const big = box.w * box.h > BIG * vw * vh;
     const empty = (node.textContent || "").trim() === "";
+    if (node.matches(CONTROL)) return !big && !empty && box.h >= ROW_MIN && alike(node) >= ALIKE ? { type: "row", declared: false, label: short(words(node)), box } : null;
     const style = view.getComputedStyle(node);
 
     if (node.matches(MEDIA) || (!big && empty && style.backgroundImage.includes("url("))) {
@@ -233,7 +251,7 @@ export const thingsAt = (doc, x, y, own = true) => {
     if (node.matches("input, textarea, select") || editableHost(node)) {
       /** @type {ThingLevel} */
       const field = { type: "field", declared: false, label: short(fieldLabel(node)), box };
-      const value = fieldValue(node);
+      const value = full ? fieldValue(node) : "";
       if (value.trim() !== "") field.text = long(value);
       return field;
     }
@@ -243,12 +261,7 @@ export const thingsAt = (doc, x, y, own = true) => {
       if (!blocks) return { type: "text", declared: false, label: short(words(node)), box };
     }
 
-    if (!big && box.h >= ROW_MIN && (!empty || hasMedia(node))) {
-      const parent = parentOf(node);
-      const mine = shape(node);
-      const alike = parent === null ? 0 : childrenOf(parent).filter((child) => child !== node && shape(child) === mine).length;
-      if (alike >= ALIKE) return { type: "row", declared: false, label: short(words(node)), box };
-    }
+    if (!big && box.h >= ROW_MIN && (!empty || hasMedia(node)) && alike(node) >= ALIKE) return { type: "row", declared: false, label: short(words(node)), box };
 
     /** @type {Map<string, number>} */
     const counts = new Map();
@@ -279,11 +292,12 @@ export const thingsAt = (doc, x, y, own = true) => {
     if (level === null) continue;
     const last = found[found.length - 1];
     if (last !== undefined && sameBox(last.level.box, box)) continue;
+    if (node.matches(CONTROL)) found = found.filter((item) => item.level.declared || item.level.type !== "text");
     found.push({ level, node });
   }
 
   const first = found[0];
-  if (first !== undefined && first.level.type !== "image" && first.level.text === undefined) {
+  if (full && first !== undefined && first.level.type !== "image" && first.level.text === undefined) {
     const said = shown(first.node);
     if (said.trim() !== "") first.level.text = long(said);
   }
@@ -293,45 +307,33 @@ export const thingsAt = (doc, x, y, own = true) => {
   return { secret: false, chain };
 };
 
-/**
- * The content script for a frame's token: it listens for one event and answers with a console
- * line carrying the token and the thing under the point. `own` is false for a website's frame,
- * whose declarations are not taken.
- * @param {string} token
- * @param {boolean} [own]
- * @returns {string}
- */
-export const thingScript = (token, own = true) => {
-  if (typeof token !== "string" || token.length === 0) return "";
-  return `(() => {
-  const token = ${JSON.stringify(token)};
-  const read = ${thingsAt.toString()};
-  document.addEventListener(${JSON.stringify("carlos-thing-" + token)}, (event) => {
-    const detail = event.detail;
-    if (typeof detail !== "string") return;
-    const parts = detail.split(",");
-    if (parts.length !== 3) return;
-    if (parts[0].trim() === "" || parts[1].trim() === "" || parts[2].trim() === "") return;
-    const n = Number(parts[0]);
-    const x = Number(parts[1]);
-    const y = Number(parts[2]);
-    if (!Number.isFinite(n) || !Number.isFinite(x) || !Number.isFinite(y)) return;
-    const answer = read(document, x, y, ${own ? "true" : "false"});
-    console.log(token + JSON.stringify({ n, answer }));
-  });
-})();`;
-};
+/** The name the reader is kept under in a frame's script world, which the page's own scripts never see. */
+const KEPT = "__carlosThingsAt";
+
+/** What a frame answers when its document is new and holds no reader yet. */
+export const THING_GONE = "gone";
 
 /**
- * The code the shell runs in a frame to ask what is under a point.
- * @param {string} token
- * @param {number} n
- * @param {number} x
- * @param {number} y
+ * The code that keeps the reader in a frame's script world, run once per document. Code the shell
+ * runs in a frame shares one world from call to call and the page's scripts are in another, so
+ * the next call finds the reader by name and no event or console line passes through the page.
  * @returns {string}
  */
-export const thingAsk = (token, n, x, y) =>
-  `document.dispatchEvent(new CustomEvent(${JSON.stringify("carlos-thing-" + token)}, { detail: ${JSON.stringify(`${n},${x},${y}`)} }));`;
+export const thingInstall = () => `globalThis.${KEPT} = ${thingsAt.toString()}; true`;
+
+/**
+ * The code that asks a frame what is under a point of its own pixels: its value is the answer as
+ * JSON, or THING_GONE when the reader must be kept again.
+ * @param {number} x
+ * @param {number} y
+ * @param {ThingAsk} [ask]
+ * @returns {string}
+ */
+export const thingCall = (x, y, ask = {}) => {
+  const at = [x, y].map((value) => (Number.isFinite(value) ? Math.round(value) : -1));
+  const how = JSON.stringify({ own: ask.own !== false, text: ask.text !== false });
+  return `typeof globalThis.${KEPT} === "function" ? JSON.stringify(globalThis.${KEPT}(document, ${at[0]}, ${at[1]}, ${how})) : ${JSON.stringify(THING_GONE)}`;
+};
 
 /**
  * A box from a record, or null when it is not four finite numbers.
@@ -380,38 +382,34 @@ const thingLevel = (value) => {
 };
 
 /**
- * What a frame's console line says about the things under a point; null when the line is not this
- * token's, is malformed, has more levels than the reader answers, or declares a thing on a screen
- * that is not carlOS's own.
- * @param {string} token
- * @param {unknown} message
+ * What a frame answered to `thingCall`: THING_GONE when it holds no reader; null when the answer
+ * is malformed, has more levels than the reader gives, or declares a thing on a screen that is
+ * not carlOS's own.
+ * @param {unknown} result
  * @param {boolean} [own]
- * @returns {ThingMessage | null}
+ * @returns {ThingAnswer | typeof THING_GONE | null}
  */
-export const thingMessage = (token, message, own = true) => {
-  if (typeof token !== "string" || token.length === 0) return null;
-  if (typeof message !== "string" || !message.startsWith(token)) return null;
+export const thingAnswer = (result, own = true) => {
+  const said = Array.isArray(result) ? result[0] : result;
+  if (said === THING_GONE) return THING_GONE;
+  if (typeof said !== "string") return null;
   let value;
   try {
-    value = JSON.parse(message.slice(token.length));
+    value = JSON.parse(said);
   } catch {
     return null;
   }
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const record = /** @type {Record<string, unknown>} */ (value);
-  if (typeof record.n !== "number" || !Number.isFinite(record.n)) return null;
-  const answer = record.answer;
-  if (typeof answer !== "object" || answer === null || Array.isArray(answer)) return null;
-  const answerRecord = /** @type {Record<string, unknown>} */ (answer);
-  if (typeof answerRecord.secret !== "boolean" || !Array.isArray(answerRecord.chain)) return null;
+  if (typeof record.secret !== "boolean" || !Array.isArray(record.chain)) return null;
+  const raw = /** @type {unknown[]} */ (record.chain);
+  if (raw.length > THING_LEVELS_MAX) return null;
   /** @type {ThingLevel[]} */
   const chain = [];
-  const rawChain = /** @type {unknown[]} */ (answerRecord.chain);
-  if (rawChain.length > THING_LEVELS_MAX) return null;
-  for (const item of rawChain) {
+  for (const item of raw) {
     const level = thingLevel(item);
     if (level === null || (level.declared && !own)) return null;
     chain.push(level);
   }
-  return { n: record.n, answer: { secret: answerRecord.secret, chain } };
+  return { secret: record.secret, chain };
 };
