@@ -1421,6 +1421,24 @@ describe("store developer install", () => {
     });
   });
 
+  it("lets a developer's app keep the companion page its record names", async () => {
+    await withStore(async (harness) => {
+      const files = [{ path: "index.html", body: "<h1>one</h1>" }, { path: "page.js", body: "1;" }];
+      const page = { entry: "https://chat.example/", script: "page.js", hosts: ["chat.example"] };
+      const routes = new Map<string, string>(files.map((file) => ["/" + file.path, file.body]));
+      routes.set("/app.json", JSON.stringify(lightRecord({ id: "dev-page", name: "Dev Page", version: "1.0.0", api: 10, uses: ["page", "library:all"], page })));
+      routes.set("/files.json", listing("1.0.0", files));
+      const server = await serveRoutes(routes);
+      try {
+        const answer = await (await harness.store()).installDeveloper(server.url);
+        assert.deepEqual(answer[0]?.page, page);
+        assert.deepEqual(answer[0]?.granted, ["page"]);
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
   it("forces system false for a developer's app that claims it", async () => {
     await withStore(async (harness) => {
       const routes = new Map<string, string>();

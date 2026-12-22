@@ -61,7 +61,7 @@ const USE = /^[a-z]+(-[a-z]+)*(:[a-z*-]+)?$/;
  * system/shell/src/lib/permissions.js, is what names the kinds; this is the backend's copy for the
  * defaults it installs.
  */
-const INSTALL_GRANTS = ["notifications", "system:battery", "system:network", "bluetooth"];
+const INSTALL_GRANTS = ["notifications", "system:battery", "system:network", "bluetooth", "page"];
 /** Fetch a text body over HTTPS, following redirects and refusing anything longer than `limit` bytes. */
 export type FetchText = (url: string, limit: number) => Promise<string>;
 
