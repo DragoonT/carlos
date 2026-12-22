@@ -156,8 +156,8 @@ export const LEVELS = Object.freeze({
     summary: "Fullscreen and keeping the screen on, for any app (a game, a presentation, a workout).",
   }),
   9: Object.freeze({
-    released: null,
-    summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message and answering an open request, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
+    released: "0.6.12",
+    summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message, answering an open request and changing a session's approval mode, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
   }),
 });
 
