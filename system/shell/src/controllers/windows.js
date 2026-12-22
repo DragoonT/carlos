@@ -24,7 +24,7 @@ import { restorePlace, snapRect } from "../lib/snap.js";
  * desktop it is placed, sized, maximised or minimised. `restore` keeps the rectangle from before it
  * snapped or maximised, and `snapped` names the half it takes, so a drag can put it back. Every
  * window belongs to a workspace (1 to `WORKSPACES`).
- * @typedef {{ id: string, title: string, minimized: boolean, maximized: boolean, asleep?: boolean, snapped?: "left" | "right" | null, restore?: { x: number, y: number, width: number, height: number } | null, z: number, x: number, y: number, width: number, height: number, minWidth: number, minHeight: number, resizable: boolean, workspace: number, route?: string | null }} Win
+ * @typedef {{ id: string, title: string, minimized: boolean, maximized: boolean, asleep?: boolean, snapped?: "left" | "right" | null, restore?: { x: number, y: number, width: number, height: number } | null, z: number, x: number, y: number, width: number, height: number, minWidth: number, minHeight: number, resizable: boolean, workspace: number, route?: string | null, routed?: number }} Win
  */
 
 /** @typedef {"back" | "background" | "lock" | "app"} FullscreenExit */
@@ -146,7 +146,7 @@ class Windows extends Controller {
     if (app === null || app === undefined) return false;
     const open = this.list.value.find((win) => win.id === id);
     if (open !== undefined) {
-      if (entry?.route !== undefined) this._edit(id, { route: entry.route });
+      if (entry?.route !== undefined) this._edit(id, { route: entry.route, routed: (open.routed ?? 0) + 1 });
       if (system.mode.peek() === "desktop" && open.workspace !== this.workspace.peek()) this._setWorkspace(open.workspace);
       this.focus(id);
       return true;
@@ -171,6 +171,7 @@ class Windows extends Controller {
       resizable: app.resizable !== false,
       workspace: this.workspace.value,
       route: app.route,
+      routed: 0,
     }];
     this.mru.value = [id, ...this.mru.value.filter((entry) => entry !== id)];
     this.focused.value = id;
