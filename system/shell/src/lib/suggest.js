@@ -2,7 +2,8 @@
  * @file Word suggestions for the keyboard: Portuguese and English by frequency (keyboard/words-*.txt,
  * CC BY-SA 4.0, see keyboard/NOTICE.md) and the person's own words as they type them. A prefix
  * matches without its accents ("nao" finds "não"), so a missing accent is suggested back, and put
- * back at the space where the letters typed are no word themselves (`accented`).
+ * back at the space where the letters typed are no word themselves (`accented`). A word that is in
+ * no list and one edit from a common one gets that word offered back (`correct`).
  */
 
 /**
@@ -20,6 +21,8 @@ const OWN_KEY = "carlos.keyboard.words";
 const OWN_MAX = 2000;
 /** How much commoner an accented word must be than its letters typed bare for the space to put its accents back. */
 export const ACCENT_ODDS = 20;
+/** The floor a correction must score: a Portuguese word in the first 5,000 of its list, or an English word in about the first 3,000. */
+export const CORRECT_FLOOR = 1 / 5020;
 
 /**
  * Without accents and in lower case: what a prefix is compared on.
@@ -52,7 +55,6 @@ export const createSuggest = (options = {}) => {
 
   const load = () => {
     if (loading !== null) return loading;
-    // A layout keyboard's own lists (one word a line, most frequent first) in place of carlOS's.
     const given = options.lists !== undefined && options.lists.length > 0 ? options.lists : null;
     const weights = given !== null ? given.map((_, i) => (i === 0 ? 1 : 0.6)) : LISTS.map((list) => list.weight);
     loading = (given !== null ? Promise.resolve(given) : Promise.all(LISTS.map((list) => fetchText(list.url)))).then((texts) => {
@@ -180,6 +182,68 @@ export const createSuggest = (options = {}) => {
   };
 
   /**
+   * @param {string} key
+   * @returns {Set<string>}
+   */
+  const edits = (key) => {
+    /** @type {Set<string>} */
+    const forms = new Set();
+    /** @param {string} form @param {boolean} swappedFirst */
+    const add = (form, swappedFirst) => {
+      if (form !== key && (swappedFirst || form[0] === key[0])) forms.add(form);
+    };
+    for (let i = 0; i < key.length; i++) add(key.slice(0, i) + key.slice(i + 1), false);
+    for (let i = 0; i < key.length - 1; i++) add(key.slice(0, i) + key[i + 1] + key[i] + key.slice(i + 2), i === 0);
+    for (let i = 0; i < key.length; i++)
+      for (let c = 0; c < 26; c++) add(key.slice(0, i) + String.fromCharCode(97 + c) + key.slice(i + 1), false);
+    for (let i = 0; i <= key.length; i++)
+      for (let c = 0; c < 26; c++) add(key.slice(0, i) + String.fromCharCode(97 + c) + key.slice(i), false);
+    return forms;
+  };
+
+  /**
+   * @param {Iterable<string>} forms
+   * @returns {string | null}
+   */
+  const commonest = (forms) => {
+    /** @type {string | null} */
+    let best = null;
+    let bestScore = 0;
+    for (const form of forms)
+      for (let i = lowerBound(form); i < entries.length && entries[i][0] === form; i++) {
+        const [, word, score] = entries[i];
+        const total = score + ownScore(word);
+        if (total > bestScore) {
+          best = word;
+          bestScore = total;
+        }
+      }
+    return bestScore >= CORRECT_FLOOR ? best : null;
+  };
+
+  /**
+   * What was typed, spelled right, in the case it was typed in: the likeliest word one edit away
+   * ("atrazado" to "atrasado"), or, where the letters are a word's and the accents are not, that
+   * word ("voçe" to "você"). Null when it is under four letters, holds more than letters and
+   * apostrophes, is one of the person's own, is a word as typed or a word's bare letters (the
+   * accents are `accented`'s to put back), or has no such word common enough (CORRECT_FLOOR).
+   * @param {string} typed
+   * @returns {string | null}
+   */
+  const correct = (typed) => {
+    const key = plain(typed);
+    const lower = typed.toLowerCase();
+    if (key.length < 4 || !/^[a-zà-ÿ']+$/.test(lower) || typeof own[lower] === "number") return null;
+    let lettersKnown = false;
+    for (let i = lowerBound(key); i < entries.length && entries[i][0] === key; i++) {
+      if (lower === key || entries[i][1] === lower) return null;
+      lettersKnown = true;
+    }
+    const best = commonest(lettersKnown ? [key] : edits(key));
+    return best === null ? null : shaped(best, typed);
+  };
+
+  /**
    * A word typed whole (letters only, two or more): it counts as the person's own from now on.
    * @param {string} word
    */
@@ -198,5 +262,5 @@ export const createSuggest = (options = {}) => {
     }
   };
 
-  return { load, suggest, learn, accented };
+  return { load, suggest, learn, accented, correct };
 };
