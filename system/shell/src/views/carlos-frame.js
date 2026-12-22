@@ -24,6 +24,7 @@ const EVENTS = [
   ["newWindow", "new-window"],
   ["permission", "permission"],
   ["console", "console"],
+  ["gone", "gone"],
 ];
 
 export class CarlosFrame extends View.props({

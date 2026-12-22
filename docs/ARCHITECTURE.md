@@ -681,6 +681,19 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   `apps/<id>/<version>/` in the state folder and points `apps/<id>/current` at it, keeping the
   previous version; the backend serves it at `http://<id>.apps.localhost:8471/`, and the page opens
   it in its own window and partition like a site. `apps/README.md` has how to make one.
+- **A Light app's companion page.** A record may name one site (`page`: its `entry`, a `script` of the
+  bundle and the `hosts` it may reach) that carlOS keeps out of sight for the app, so an app can draw
+  a site's data its own way (Chats over WhatsApp Web). It needs the `page` permission, asked at the
+  install. `page.open` starts it and the shell keeps the app's id in the `setting` row's `pages`, so
+  it is back after a restart and stays while the app is closed; `page.close`, an uninstall or a
+  refused permission ends it (`controllers/companions.js`, `views/carlos-companions.js`). The frame
+  is a controlled frame off the screen in the app's own partition; requests to other hosts are
+  refused (`confineToHosts`); one that fails to load or whose process ends is made again after a
+  growing wait. The backend (`system/backend/src/app-page.ts`, `openAppPage`) installs the script in the
+  page's main world before its first document, only on the entry's origin, and carries JSON both ways,
+  at most 1 MiB a message: `page.send` in, the relayed `page.message` out, to that app's frames only.
+  What the script says is the site's word, so an app treats it as untrusted. The page's notifications
+  are its app's (`siteNotification`'s `app`), and none shows while that app is in front.
 - **Building an app outside this repository.** The app template (`carlos-app-template-<VERSION>.tar.gz`)
   and the packages an app builds with (`@carlos/host`, `@carlos/ui`, `@carlos/build`) are attached as
   tarballs to every GitHub release `vVERSION`, so no npm publish is needed. Each package carries

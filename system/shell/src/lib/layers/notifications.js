@@ -109,7 +109,7 @@ export const notifications = {
   runAt: "document-start",
   allFrames: true,
   matchAboutBlank: true,
-  kinds: ["tab", "private", "site", "app", "component", "preview"],
+  kinds: ["tab", "private", "site", "app", "component", "companion", "preview"],
   replaces: ["window.Notification", "ServiceWorkerRegistration.prototype.showNotification"],
   wraps: ["navigator.permissions.query"],
   listens: [],

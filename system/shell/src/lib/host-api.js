@@ -90,6 +90,8 @@ export const MAX_SESSION_QUESTION = 2000;
 /** The most answers one `computer.answer` may carry, and labels per answer. */
 export const MAX_SESSION_ANSWERS = 50;
 export const MAX_SESSION_LABELS = 32;
+/** One message to an app's companion page, as JSON. */
+export const MAX_PAGE_MESSAGE = 1024 * 1024;
 /** The approval modes a `computer.approval` call may set. */
 export const APPROVAL_MODES = Object.freeze(["ask", "auto", "plan", "full"]);
 
@@ -113,7 +115,7 @@ export const WORKOUT_CONTROLS = Object.freeze(["pause", "resume", "lap"]);
 export const CAPTURE_AUDIO = Object.freeze(["none", "mic", "system"]);
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 9;
+export const API_LEVEL = 10;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -158,6 +160,10 @@ export const LEVELS = Object.freeze({
   9: Object.freeze({
     released: "0.6.12",
     summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message, answering an open request and changing a session's approval mode, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
+  }),
+  10: Object.freeze({
+    released: null,
+    summary: "A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two.",
   }),
 });
 
@@ -325,6 +331,9 @@ export const CAPABILITIES = Object.freeze({
   "computer.answer": "computer:sessions",
   "computer.approval": "computer:sessions",
   "computer.start": "computer:start",
+  "page.open": "page",
+  "page.send": "page",
+  "page.close": "page",
 });
 
 /**
@@ -334,7 +343,8 @@ export const CAPABILITIES = Object.freeze({
  * level 2, `window.setTitle`, `files.move`, `files.copy`, the games' methods, `tile.set` and
  * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, the
  * workout, activity, heart, bluetooth and live methods at level 5, the media and library methods
- * at level 6, and `window.fullscreen` and `window.keepAwake` at level 8.
+ * at level 6, `window.fullscreen` and `window.keepAwake` at level 8, the paired computers' at level
+ * 9, and the companion page's at level 10.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -467,6 +477,9 @@ export const METHOD_LEVELS = Object.freeze({
   "computer.answer": 9,
   "computer.approval": 9,
   "computer.start": 9,
+  "page.open": 10,
+  "page.send": 10,
+  "page.close": 10,
 });
 
 /** @typedef {{ title: string, body: string }} NotifyInput */
@@ -883,6 +896,19 @@ export const readContribute = (args) => {
     tasks.push({ ref: id.trim(), title: title.trim(), due: /** @type {string | null} */ (due), note: /** @type {string | null} */ (note), route: /** @type {string | null} */ (route), done });
   }
   return { value: tasks };
+};
+
+/**
+ * One message to the app's companion page, checked and as JSON.
+ * @param {unknown[]} args
+ * @returns {{ value: string } | { error: string }}
+ */
+export const readPageSend = (args) => {
+  if (args.length !== 1 || args[0] === undefined) return { error: "page.send takes one value" };
+  const text = JSON.stringify(args[0]);
+  if (typeof text !== "string") return { error: "page.send takes a value JSON can carry" };
+  if (text.length > MAX_PAGE_MESSAGE) return { error: "page.send takes at most " + String(MAX_PAGE_MESSAGE) + " characters of JSON" };
+  return { value: text };
 };
 
 /**
@@ -2167,6 +2193,10 @@ export const argumentError = (method, args) => {
   }
   if (method === "tasks.contribute") {
     const read = readContribute(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "page.send") {
+    const read = readPageSend(args);
     return "error" in read ? read.error : null;
   }
   if (method === "calls.report") {

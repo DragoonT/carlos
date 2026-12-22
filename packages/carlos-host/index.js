@@ -53,6 +53,7 @@ export const RELAYED = Object.freeze([
   "lock.wake",
   "media.transcode",
   "messages.onSend",
+  "page.message",
   "stores.event",
   "assistant.acting",
   "tasks.done",

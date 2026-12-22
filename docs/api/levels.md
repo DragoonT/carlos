@@ -6,6 +6,18 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
+## Level 10 — not released yet
+
+A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two.
+
+Added:
+
+- Methods: `page.close`, `page.open`, `page.send`.
+- Events: `page.message`.
+- Mirrored values: none.
+- Models: none.
+- Capabilities: `page` (install).
+
 ## Level 9 — carlOS 0.6.12
 
 Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message, answering an open request and changing a session's approval mode, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.

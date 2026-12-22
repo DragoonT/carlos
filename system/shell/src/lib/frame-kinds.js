@@ -6,8 +6,8 @@
 import { WEB_PARTITION, privatePartition } from "./browser.js";
 import { LAYERS } from "./layers/index.js";
 
-/** @typedef {"tab" | "private" | "site" | "app" | "component" | "preview"} FrameKind */
-/** @typedef {"blocklist" | "own-origin" | null} FrameInterceptor */
+/** @typedef {"tab" | "private" | "site" | "app" | "component" | "preview" | "companion"} FrameKind */
+/** @typedef {"blocklist" | "own-origin" | "own-hosts" | null} FrameInterceptor */
 /** @typedef {import("./layers/index.js").Layer} Layer */
 /** @typedef {import("./layers/index.js").LayerContext} LayerContext */
 
@@ -73,6 +73,11 @@ export const FRAME_KINDS = Object.freeze({
     layers: Object.freeze([...HOST_LAYERS, "no-menu"]),
     interceptor: null,
     partition: previewPartition,
+  }),
+  companion: Object.freeze({
+    layers: Object.freeze([]),
+    interceptor: "own-hosts",
+    partition: sitePartition,
   }),
 });
 

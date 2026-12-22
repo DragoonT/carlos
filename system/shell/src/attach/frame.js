@@ -15,6 +15,7 @@ import { typeCode } from "./type.js";
 import { descriptorsFor } from "./frame-layers.js";
 import { frameHandle } from "./frame-handle.js";
 import { writeFrameTag } from "./frame-tag.js";
+import { reaches } from "../lib/companion.js";
 import { capabilitiesFor } from "../lib/frame-capabilities.js";
 
 /** @import { Installed } from "../../../backend/contract.ts" */
@@ -213,19 +214,16 @@ export const frameGo = async (frame, direction) => {
 export const frameTarget = (frame) => ({ focus: () => frame.focus(), type: (op) => runInFrames(frame, typeCode(op)) });
 
 /**
- * A component's frame kept to its own origin (ARCHITECTURE.md, "Components", "Trust"): every request to
- * anywhere else, a page's or its parts', a socket's, is refused before it leaves, so a keyboard that
- * sees every character typed, or a lock that sees what waits, has no way to send them out. Each host
- * refused is logged once. False where the frame has no request interceptor (a tab's iframe).
+ * Refuses, before it leaves, every request of a frame that `allowed` does not answer true for; each
+ * host refused is told once. False where the frame has no request interceptor (a tab's iframe).
  * @param {FrameElement} frame
- * @param {string} origin the package's own origin, "http://<id>.apps.localhost:<port>/"
+ * @param {(url: string) => boolean} allowed
  * @param {(host: string) => void} refused
  * @returns {boolean}
  */
-export const confineToOrigin = (frame, origin, refused) => {
+const confine = (frame, allowed, refused) => {
   const handle = frameHandle(frame);
   if (!handle.canIntercept()) return false;
-  const own = origin.endsWith("/") ? origin : origin + "/";
   /** @type {Set<string>} */
   const told = new Set();
   try {
@@ -234,7 +232,7 @@ export const confineToOrigin = (frame, origin, refused) => {
       const value = ev.request;
       if (typeof value !== "object" || value === null) return;
       const url = /** @type {Record<string, unknown>} */ (value).url;
-      if (typeof url !== "string" || url.startsWith(own)) return;
+      if (typeof url !== "string" || allowed(url)) return;
       if (typeof ev.preventDefault === "function") /** @type {() => void} */ (ev.preventDefault)();
       let host = url;
       try {
@@ -249,3 +247,33 @@ export const confineToOrigin = (frame, origin, refused) => {
     return false;
   }
 };
+
+/**
+ * A component's frame kept to its own origin (ARCHITECTURE.md, "Components", "Trust"): every request to
+ * anywhere else, a page's or its parts', a socket's, is refused before it leaves, so a keyboard that
+ * sees every character typed, or a lock that sees what waits, has no way to send them out.
+ * @param {FrameElement} frame
+ * @param {string} origin the package's own origin, "http://<id>.apps.localhost:<port>/"
+ * @param {(host: string) => void} refused
+ * @returns {boolean}
+ */
+export const confineToOrigin = (frame, origin, refused) => {
+  const own = origin.endsWith("/") ? origin : origin + "/";
+  return confine(frame, (url) => url.startsWith(own), refused);
+};
+
+/**
+ * A companion page's frame kept to the hosts its app's record names, over https and wss only.
+ * @param {FrameElement} frame
+ * @param {readonly string[]} hosts
+ * @param {(host: string) => void} refused
+ * @returns {boolean}
+ */
+export const confineToHosts = (frame, hosts, refused) => confine(frame, (url) => {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return (protocol === "https:" || protocol === "wss:") && reaches(hostname, hosts);
+  } catch {
+    return false;
+  }
+}, refused);

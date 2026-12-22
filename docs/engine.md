@@ -188,6 +188,7 @@ table and the views stop building lists.
 | `site` | `carlos-app-site.js` | `persist:app-<id>` | adapter, fields, access relay, no-menu, cosmetics | the block list (`attachFrameBlocking`) |
 | `app` | `carlos-app-site.js` (`light-frame.js`) | `persist:app-<id>` | host client and its capability layers, fields, access relay, no-menu | none |
 | `component` | `carlos-component-frame.js` | `persist:<component>-<id>` | host client, no-menu | its own origin only (`confineToOrigin`) |
+| `companion` | `carlos-companions.js` | `persist:app-<id>` | the app's own page script, by the backend (`openAppPage`) | the hosts its record names (`confineToHosts`) |
 | `preview` | `carlos-games-preview.js` | `persist:preview-<id>` | host client, no-menu | none |
 
 Every kind also gets the main-world layers the backend delivers (notifications, access, the
@@ -205,7 +206,7 @@ export const notifications = {
   world: "main",                 // "main" | "isolated" | "css"
   runAt: "document-start",
   allFrames: true,
-  kinds: ["tab", "private", "site", "app", "component", "preview"],
+  kinds: ["tab", "private", "site", "app", "component", "companion", "preview"],
   replaces: ["window.Notification", "ServiceWorkerRegistration.prototype.showNotification"],
   wraps: ["navigator.permissions.query"],
   listens: [],

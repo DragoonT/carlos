@@ -62,9 +62,9 @@ describe("the layers registry", () => {
   });
 
   it("finds every layer the kinds table names and orders only its kind's layers", () => {
-    assert.deepEqual(Object.keys(FRAME_KINDS).sort(), ["app", "component", "preview", "private", "site", "tab"]);
+    assert.deepEqual(Object.keys(FRAME_KINDS).sort(), ["app", "companion", "component", "preview", "private", "site", "tab"]);
     for (const [kind, definition] of Object.entries(FRAME_KINDS)) {
-      assert.equal(["blocklist", "own-origin", null].includes(definition.interceptor), true, kind + " has an unknown interceptor");
+      assert.equal(["blocklist", "own-origin", "own-hosts", null].includes(definition.interceptor), true, kind + " has an unknown interceptor");
       assert.equal(typeof definition.partition({ id: "one", component: "home", session: 0 }), "string");
       for (const name of definition.layers) assert.notEqual(LAYERS[name], undefined, kind + " names an unknown layer: " + name);
       const layers = layersFor(/** @type {import("../src/lib/frame-kinds.js").FrameKind} */ (kind), { uses: ["bluetooth"] });

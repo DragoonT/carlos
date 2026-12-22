@@ -22,7 +22,7 @@
  * }} FrameElement
  */
 
-/** @typedef {"start" | "load" | "abort" | "commit" | "console" | "newWindow" | "permission" | "error"} FrameEventName */
+/** @typedef {"start" | "load" | "abort" | "commit" | "console" | "newWindow" | "permission" | "error" | "gone"} FrameEventName */
 
 /**
  * @typedef {{
@@ -56,6 +56,7 @@ const FRAME_EVENTS = {
   console: "consolemessage",
   newWindow: "newwindow",
   permission: "permissionrequest",
+  gone: "exit",
 };
 
 /** @type {Record<string, string>} */

@@ -32,6 +32,10 @@ export interface Api {
   frameIdentities(): FrameIdentities;
   /** Set a controlled frame's identity (by its shell frame marker) before the shell navigates it. */
   setFrameAgent(tag: string, mode: "mobile" | "desktop"): boolean;
+  /** Install a Light app's companion page script into the tagged frame while it is still on about:blank; false when anything is missing. */
+  openAppPage(tag: string, app: string): boolean;
+  /** Deliver a message to an app's companion page frame; false when there is none, the text is over 1 MiB, or it throws. */
+  sendAppPage(app: string, text: string): boolean;
   /** The hosts of the sites the person pinned on Start, whose notifications the shell catches. */
   setNotifyHosts(hosts: string[]): boolean;
   /**
@@ -805,6 +809,16 @@ export interface AppAction {
   description: string;
 }
 
+/** A Light app's companion page: a site kept in a hidden frame for it, with a script of its bundle; absent for none. */
+export interface AppPage {
+  /** An https URL, at most 300 characters. */
+  entry: string;
+  /** A path inside the bundle, e.g. "page.js"; relative, no "..", no leading "/", no backslash, ending in ".js", at most 200 characters. */
+  script: string;
+  /** 1 to 20 lowercase host names the page may reach, each "example.com" or "*.example.com"; the entry's host must match one. */
+  hosts: string[];
+}
+
 /** Every app carlOS knows, whatever its kind: the shell's own, a site, a PWA, a Light app. */
 export interface App {
   /** [a-z0-9-]{1,40} */
@@ -822,6 +836,8 @@ export interface App {
   game?: Game;
   /** The actions its page registers as WebMCP tools, when its record declares them; absent otherwise. */
   actions?: AppAction[];
+  /** A Light app's companion page: a site kept in a hidden frame for it, with a script of its bundle; absent for none. */
+  page?: AppPage;
   /** The screens it suits. */
   layouts: ("phone" | "desktop")[];
   /** site, pwa: its https URL. light: its bundle's index, an https URL or a path relative to the catalogue's base. shell: "". */
@@ -1599,6 +1615,8 @@ export interface SiteNotificationEvent {
   tag: string;
   /** Milliseconds since the epoch. */
   at: number;
+  /** The app whose companion page the frame is, or empty for a site's own frame. */
+  app: string;
 }
 
 /** A workout's kind. */
@@ -1857,6 +1875,8 @@ export interface Events {
   memory: MemoryEvent;
   /** The installed apps after an install, an update or an uninstall. */
   installed: Installed[];
+  /** A message from an app's companion page script, only from the app's frame on its entry's origin. */
+  appPage: { app: string; text: string };
   /** A duty or timed task whose time has come, once a day or again after a snooze. */
   reminder: ReminderEvent;
   /** The current call whenever it changes, null when there is none. */

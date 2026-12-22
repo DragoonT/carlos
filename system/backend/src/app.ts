@@ -14,7 +14,8 @@ import type { Cdp } from "../engine/chromium/cdp.ts";
 import { ChromiumEngine } from "../engine/chromium/engine.ts";
 import type { DownloadPolicy, Frame, MemoryEngine, ShellPage, ShellStart } from "../engine/engine.ts";
 import { fallbackMetadata, mobileIdentity } from "../engine/hints.ts";
-import { createLoopbackServer, type LoopbackServer } from "./loopback.ts";
+import { createLoopbackServer, readLightBundleFile, type LoopbackServer } from "./loopback.ts";
+import { APP_PAGE_BINDING, APP_PAGE_SCRIPT_MAX, appPagePayload, appPageReceiveExpression, appPageScript, appPageSource, appPageTag, appPageText } from "./app-page.ts";
 import type { Camera } from "./camera.ts";
 import type { Music } from "./music.ts";
 import { readBlocking } from "./settings.ts";
@@ -25,7 +26,7 @@ import { Location } from "./location.ts";
 import { BridgePort } from "./port.ts";
 import { WebMcp } from "./webmcp.ts";
 import { defineService, method, type Service } from "../host/service.ts";
-import type { FrameIdentities, FrameIdentity, FrameLayer, GpuInfo, LocationSourceChoice, LocationStatus, PageScript, SystemInfo } from "../contract.ts";
+import type { AppPage, FrameIdentities, FrameIdentity, FrameLayer, GpuInfo, LocationSourceChoice, LocationStatus, PageScript, SystemInfo } from "../contract.ts";
 
 /** One method the page may call. */
 export class Route {
@@ -228,6 +229,15 @@ export interface ChromiumAppOptions {
   music?: Music;
   /** Gather the controlled frames' WebMCP tools (the `WebMCP` feature); on unless false, for measuring what the flag costs. */
   webmcp?: boolean;
+  /** An installed app's companion page record, or null when it has none. */
+  pageOf?: (app: string) => AppPage | null;
+}
+
+/** One app's companion page frame: the frame, the installed script's id and the entry's origin. */
+interface AppPageFrame {
+  frame: Frame;
+  scriptId: string;
+  origin: string;
 }
 
 /** What the backend prints in a controlled frame once it has given the frame its identity. */
@@ -303,6 +313,12 @@ export class ChromiumApp {
   stateDir: string;
   /** Whether sites' ads and trackers are blocked; the backend hands in the person's setting. */
   blocking: () => boolean;
+  /** An installed app's companion page record, or null when it has none. */
+  pageOf: (app: string) => AppPage | null;
+  /** Each app's companion page frame, script id and entry origin. */
+  appPageFrames: Map<string, AppPageFrame>;
+  /** The ordered delivery queue of each companion page frame's messages. */
+  appPageQueue: Map<string, Promise<void>>;
 
   constructor(options: ChromiumAppOptions) {
     this.engine = new ChromiumEngine();
@@ -361,6 +377,9 @@ export class ChromiumApp {
     this.settingsPath = options.settings ?? argValue("--settings") ?? "/var/lib/carlos/settings.json";
     this.stateDir = options.stateDir ?? dirname(this.userDataDir);
     this.blocking = () => readBlocking(this.settingsPath);
+    this.pageOf = options.pageOf ?? (() => null);
+    this.appPageFrames = new Map();
+    this.appPageQueue = new Map();
     this.page.onMessage((data) => {
       let frame: unknown = null;
       try {
@@ -536,6 +555,7 @@ export class ChromiumApp {
       frameGone: (frame) => {
         this.frameLayerIds.delete(frame.id);
         this.webmcp.detach(frame);
+        this.forgetAppPageFrame(frame);
       },
       downloads: this.downloadsPolicy(),
     };
@@ -567,6 +587,8 @@ export class ChromiumApp {
     const iwaServer = this.iwaServer;
     this.iwaServer = null;
     if (iwaServer !== null) iwaServer.close();
+    this.appPageFrames.clear();
+    this.appPageQueue.clear();
   }
 
   /** Wait for the page's `$ready`; a launch whose page never connects counts as failed. */
@@ -796,6 +818,111 @@ export class ChromiumApp {
     }
   }
 
+  /**
+   * Install a Light app's companion page script into the tagged frame while it is still on
+   * about:blank, listening for its messages and remembering the frame for the app; false when
+   * anything is missing.
+   */
+  async openAppPage(tag: string, app: string): Promise<boolean> {
+    try {
+      const cleanTag = appPageTag(tag);
+      if (cleanTag === null || app.length === 0) return false;
+      if (this.cdp === null || this.frames === null) return false;
+      const page = this.pageOf(app);
+      if (page === null) return false;
+      let origin = "";
+      try {
+        origin = new URL(page.entry).origin;
+      } catch {
+        return false;
+      }
+      if (origin.length === 0 || origin === "null") return false;
+      const script = appPageScript(readLightBundleFile(app, page.script, APP_PAGE_SCRIPT_MAX));
+      if (script === null) return false;
+      const frames = this.frames;
+      const frame = await frames.frameByTag(cleanTag);
+      if (frame === null) return false;
+      const former = this.appPageFrames.get(app);
+      if (former !== undefined) {
+        this.appPageFrames.delete(app);
+        let present = false;
+        for (const current of frames.all()) {
+          if (current.id === former.frame.id) {
+            present = true;
+            break;
+          }
+        }
+        if (present && former.scriptId.length > 0) {
+          try {
+            await former.frame.removePageScript(former.scriptId);
+          } catch {
+            // The session may have gone; a new one starts with no script.
+          }
+        }
+      }
+      await frame.binding(APP_PAGE_BINDING, (payload) => this.onAppPageBinding(app, frame, origin, payload));
+      const scriptId = await frame.addPageScript(appPageSource(origin, script));
+      this.appPageFrames.set(app, { frame, scriptId, origin });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Deliver a message to an app's companion page frame, false when there is none, its script is not there yet, or the message is too big. */
+  async sendAppPage(app: string, text: string): Promise<boolean> {
+    const entry = this.appPageFrames.get(app);
+    if (entry === undefined) return false;
+    const message = appPageText(text);
+    if (message === null) return false;
+    try {
+      return (await entry.frame.evaluate(appPageReceiveExpression(message))) === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Hear one message from a companion page frame, queued per frame so a slow URL read keeps its order. */
+  private onAppPageBinding(app: string, frame: Frame, origin: string, payload: string): void {
+    const text = appPagePayload(payload);
+    if (text === null) return;
+    const previous = this.appPageQueue.get(frame.id) ?? Promise.resolve();
+    const task = previous.then(
+      () => this.deliverAppPage(app, frame, origin, text),
+      () => undefined,
+    ).catch(() => undefined);
+    this.appPageQueue.set(frame.id, task);
+    void task.then(() => {
+      if (this.appPageQueue.get(frame.id) === task) this.appPageQueue.delete(frame.id);
+    });
+  }
+
+  /** Emit a companion page's message only from the frame remembered for the app and on its entry's origin. */
+  private async deliverAppPage(app: string, frame: Frame, origin: string, text: string): Promise<void> {
+    const entry = this.appPageFrames.get(app);
+    if (entry === undefined || entry.frame.id !== frame.id) return;
+    const url = await frame.url();
+    if (url === null) return;
+    let current = "";
+    try {
+      current = new URL(url).origin;
+    } catch {
+      return;
+    }
+    if (current !== origin) return;
+    const still = this.appPageFrames.get(app);
+    if (still === undefined || still.frame.id !== frame.id) return;
+    this.emit("appPage", { app, text });
+  }
+
+  /** Forget any companion page frame that went away. */
+  private forgetAppPageFrame(frame: Frame): void {
+    for (const [app, entry] of this.appPageFrames) {
+      if (entry.frame.id === frame.id) this.appPageFrames.delete(app);
+    }
+    this.appPageQueue.delete(frame.id);
+  }
+
   /** @param text */
   insertText(text: string): Promise<boolean> {
     return this.engine.insertText(text);
@@ -1015,7 +1142,10 @@ export class ChromiumApp {
     void frame.url().then((url) => {
       if (url === null) return;
       const event = siteNotification(this.notifyHosts, url, payload, Date.now());
-      if (event !== null) this.emit("siteNotification", event);
+      if (event === null) return;
+      let app = "";
+      for (const [id, entry] of this.appPageFrames) if (entry.frame.id === frame.id) app = id;
+      this.emit("siteNotification", { ...event, app });
     }).catch(() => undefined);
   }
 
@@ -1049,6 +1179,8 @@ export const shellService = (app: ChromiumApp): Service =>
       }),
       method("frameIdentities", [], () => app.frameIdentities()),
       method("setFrameAgent", ["string", "string"], (args) => app.setFrameAgent(args.str(0), args.str(1))),
+      method("openAppPage", ["string", "string"], (args) => app.openAppPage(args.str(0), args.str(1))),
+      method("sendAppPage", ["string", "string"], (args) => app.sendAppPage(args.str(0), args.str(1))),
       method("locationInUse", ["boolean"], (args) => app.locationInUse(args.bool(0))),
       method("locateOnce", ["number"], (args) => app.locateOnce(args.num(0))),
       method("setLocation", ["boolean"], (args) => app.setLocation(args.bool(0))),
@@ -1077,5 +1209,5 @@ export const shellService = (app: ChromiumApp): Service =>
         return Promise.resolve(value);
       }),
     ],
-    events: ["open", "download", "siteNotification", "screen", "powerHold", "volumeKey", "screenshot", "screenshotPrepare", "screenFading", "shortcut", "tick"],
+    events: ["open", "download", "siteNotification", "appPage", "screen", "powerHold", "volumeKey", "screenshot", "screenshotPrepare", "screenFading", "shortcut", "tick"],
   });

@@ -9,6 +9,7 @@
 import identity from "../controllers/identity.js";
 import { backend } from "../lib/backend/index.js";
 import { tagOf } from "../lib/frame-tag.js";
+import { settleBlank } from "./blank.js";
 import { frameHandle } from "./frame-handle.js";
 import { writeFrameTag } from "./frame-tag.js";
 
@@ -29,29 +30,7 @@ export const applyFrameIdentity = async (frame, host) => {
   const handle = frameHandle(frame);
   if (!handle.canRun()) return mode;
   if ((given.get(frame) ?? all.default) === mode) return mode;
-  const hasSrc = typeof frame.getAttribute === "function" && (frame.getAttribute("src") ?? "").length > 0;
-  if (!hasSrc && typeof frame.setAttribute === "function") {
-    await new Promise((resolve) => {
-      let settled = false;
-      /** @type {Array<() => void>} */
-      const offs = [];
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        for (const off of offs) off();
-        resolve(undefined);
-      };
-      const timer = setTimeout(finish, 1500);
-      try {
-        offs.push(handle.on("load", finish, { once: true }));
-        offs.push(handle.on("abort", finish, { once: true }));
-        frame.setAttribute("src", "about:blank");
-      } catch {
-        finish();
-      }
-    });
-  }
+  await settleBlank(frame);
   const tag = tagOf(frame);
   try {
     await Promise.resolve(writeFrameTag(frame));

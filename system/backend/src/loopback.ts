@@ -112,6 +112,29 @@ const readTextFile = (path: string): string => {
   }
 };
 
+/** A file from an installed Light app's current bundle folder: null when the app, file or current version is missing, the path leaves the bundle, or the file is over `limit` bytes. */
+export const readLightBundleFile = (id: string, relative: string, limit: number): string | null => {
+  const apps = lightApps;
+  if (apps === null || !apps.installed(id)) return null;
+  const path = bundlePathOf(relative);
+  if (path === null) return null;
+  const folder = currentFolder(apps, id);
+  if (folder === null) return null;
+  const file = join(folder, path);
+  try {
+    const info = statSync(file);
+    if (!info.isFile() || info.size > limit) return null;
+  } catch {
+    return null;
+  }
+  if (!inside(folder, file)) return null;
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+};
+
 /** One file of an installed Light app, or a 404; `/` is index.html, and so is a route: an address without an extension, or one the frame navigates to. */
 const appFile = (c: Context, id: string, apps: LightApps): Reply => {
   if (!apps.installed(id)) return text("not found", 404);
