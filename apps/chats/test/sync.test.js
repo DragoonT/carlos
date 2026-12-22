@@ -230,4 +230,33 @@ describe("the store beside the engine", () => {
     await settled();
     assert.deepEqual([await chat.count(), await contact.count(), await message.count()], [0, 0, 0]);
   });
+
+  it("keeps WhatsApp's page only while it is looked at until the account is linked", async () => {
+    /** @type {Record<string, (value?: unknown) => void>} */
+    const on = {};
+    const calls = /** @type {string[]} */ ([]);
+    sync.follow({
+      request: async (method) => {
+        calls.push(method);
+        return true;
+      },
+      on: (name, fn) => {
+        on[name] = fn;
+        return () => {};
+      },
+    });
+    on["app.paused"]();
+    assert.equal(calls.includes("page.close"), false, "not known to be unlinked yet");
+    on["page.message"]({ kind: "state", state: "link", code: "abc" });
+    await settled();
+    assert.equal(calls.filter((name) => name === "page.close").length, 1);
+    on["app.resumed"]();
+    assert.equal(calls.filter((name) => name === "page.open").length, 2);
+    on["page.message"]({ kind: "state", state: "link", code: "def" });
+    await settled();
+    assert.equal(calls.filter((name) => name === "page.close").length, 1);
+    on["app.paused"]();
+    assert.equal(calls.filter((name) => name === "page.close").length, 2);
+    await settled();
+  });
 });

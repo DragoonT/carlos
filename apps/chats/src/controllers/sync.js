@@ -59,12 +59,21 @@ export class Sync extends Controller {
   follow(carlos) {
     let engine = pageEngine(carlos);
     let open = true;
-    const start = () => this.connect(engine).catch((error) => console.warn("[chats] WhatsApp was not followed", error));
-    this.$own(carlos.on("app.paused", () => {
-      this.visible.value = false;
-      if (this.status.value !== "link") return;
+    const leave = () => {
+      if (this.visible.value || !open) return;
       open = false;
       engine.close().catch(() => {});
+    };
+    const start = () => {
+      const following = this.connect(engine);
+      engine.listen((event) => {
+        if (event.kind === "state" && event.state === "link") leave();
+      });
+      return following.catch((error) => console.warn("[chats] WhatsApp was not followed", error));
+    };
+    this.$own(carlos.on("app.paused", () => {
+      this.visible.value = false;
+      if (this.status.value === "link") leave();
     }));
     this.$own(carlos.on("app.resumed", () => {
       this.visible.value = true;

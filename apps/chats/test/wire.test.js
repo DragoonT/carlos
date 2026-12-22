@@ -141,10 +141,12 @@ describe("the wire between the app and WhatsApp's page", () => {
     await until(() => code === "one");
     wpp.idle();
     assert.equal(wpp.refreshed, 1, "the last code is dead though it is still told");
-    wpp.code = "";
+    for (let i = 0; i < 9; i += 1) wpp.idle();
+    assert.equal(wpp.refreshed, 4, "with nobody there it stops asking");
     await until(() => code === "");
     await host.request("page.send", [{ kind: "hello" }]);
-    assert.equal(wpp.refreshed, 2);
+    assert.equal(wpp.refreshed, 5);
+    await until(() => code === "one");
     await engine.close();
     assert.equal(calls.at(-1), "page.close");
   });

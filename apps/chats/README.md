@@ -49,6 +49,12 @@ the app is closed, so WhatsApp's own notifications come through as the app's.
   (`own`) is ever called failed or sent again.
 - Someone outside the address book has a formatted number and no name.
 
+- Two minutes and forty seconds without a scan and WhatsApp stops making QR codes, but still tells
+  the last one, which is dead (`conn.qrcode_idle`). `door.js` asks for new ones four times, then
+  waits for the app to be opened again.
+- Until the account is linked there is nothing to receive, so the hidden page stays only while the
+  app is looked at (`Sync.follow`).
+
 ## The guard
 
 Every call goes through `src/engine/guard.js`, inside WhatsApp Web's page; `page.js` exports only the

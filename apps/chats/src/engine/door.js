@@ -18,6 +18,7 @@
 export const door = async (page, WPP, engine, options = {}) => {
   const CALLS = new Set(["chats", "contacts", "messages", "preview", "newId", "send", "seen"]);
   const sleep = options.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
+  const ROUNDS = 4;
   let state = "loading";
   let code = "";
 
@@ -32,7 +33,11 @@ export const door = async (page, WPP, engine, options = {}) => {
 
   page.onMessage(async (message) => {
     if (message?.kind === "hello") {
-      if (state === "link" && code === "") WPP.conn.refreshQR().catch(() => {});
+      if (state === "link" && code === "") {
+        rounds = 0;
+        spent = false;
+        WPP.conn.refreshQR().catch(() => {});
+      }
       say();
       return;
     }
@@ -54,9 +59,16 @@ export const door = async (page, WPP, engine, options = {}) => {
     page.send({ kind: "event", event });
   });
 
-  // Unscanned for some minutes, WhatsApp stops making codes and leaves the last one, dead.
+  let rounds = 0;
+  let spent = false;
   WPP.on("conn.qrcode_idle", () => {
-    if (state === "link") WPP.conn.refreshQR().catch(() => {});
+    if (state !== "link") return;
+    rounds += 1;
+    if (rounds <= ROUNDS) WPP.conn.refreshQR().catch(() => {});
+    else {
+      spent = true;
+      become("link");
+    }
   });
 
   say();
@@ -64,7 +76,7 @@ export const door = async (page, WPP, engine, options = {}) => {
     try {
       if (WPP.isReady === true)
         if (WPP.conn.isAuthenticated() !== true) {
-          const next = (await WPP.conn.getAuthCode())?.fullCode ?? "";
+          const next = spent ? "" : (await WPP.conn.getAuthCode())?.fullCode ?? "";
           if (next !== "" || state === "link") become("link", next);
         } else if (WPP.isFullReady === true && WPP.conn.isMainReady() === true) become("ready");
         else if (state !== "ready") become("syncing");
