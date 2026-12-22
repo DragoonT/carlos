@@ -51,6 +51,13 @@ class NavBar extends NavBarBase {
     return { height: view.height, bar: this.getBoundingClientRect().height / view.zoom };
   }
 
+  /** The mustache back in the bar: nothing was asked, so nothing is said about it. @returns {void} */
+  _putBack() {
+    carry.cancel();
+    carlos.cancel();
+    if (carlos.phase.peek() === "cancelled") carlos.dismiss();
+  }
+
   /** @param {number} x @param {number} y @returns {{ x: number, y: number }} */
   _layoutAt(x, y) {
     const { zoom } = system.viewport();
@@ -102,17 +109,9 @@ class NavBar extends NavBarBase {
     this._carlos = false;
     this._cancelHold();
     if (listening) {
-      if (cancelled) {
-        carry.cancel();
-        carlos.cancel();
-        return;
-      }
-      carry.move(this._layoutAt(x, y), this._carryView());
-      const how = carry.end();
-      if (how === "cancel") {
-        carry.cancel();
-        carlos.cancel();
-      } else void carlos.stopListening();
+      if (!cancelled) carry.move(this._layoutAt(x, y), this._carryView());
+      if (cancelled || carry.end() === "cancel") this._putBack();
+      else void carlos.stopListening();
       return;
     }
     if (cancelled || press === null || this._consumed || held(press.at, performance.now())) return;

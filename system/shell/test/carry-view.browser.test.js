@@ -260,7 +260,8 @@ describe("the carry on the demo backend", () => {
       await until(() => carry.carry.value.phase === "returning", 2000);
       await releaseFinger(3, { x: 195, y: 800 });
       await until(() => carry.carry.value.phase === "idle", 2000);
-      assert.equal(carlos.phase.value, "cancelled");
+      assert.equal(carlos.phase.value, "idle");
+      assert.equal(document.querySelector("carlos-face .face.open"), null, "nothing is said about a mustache put back");
       assert.equal(carry.pointed.value, null);
       assert.equal(document.querySelector("carlos-carry .mark"), null);
     } finally {
