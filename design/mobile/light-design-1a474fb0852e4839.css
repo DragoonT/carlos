@@ -2,7 +2,7 @@
 /* Generated from design/system/tokens.mjs (theme night); do not edit. */
 :root {
   --font: "Selawik", "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
-  --mono: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+  --mono: "Cascadia Code", "DejaVu Sans Mono", "Noto Sans Mono", monospace;
   --ground: #0c0e15;
   --bar: #121419;
   --pane: #16181f;
@@ -344,12 +344,12 @@
   --color-app-notes-dark: hsl(265 100% 40%);
   --color-app-notes-darker: hsl(265 100% 30%);
   --color-on-app-notes: #ffffff;
-  --color-app-photos: #008a00;
-  --color-app-photos-lighter: hsl(120 100% 47%);
-  --color-app-photos-light: hsl(120 100% 37%);
-  --color-app-photos-dark: hsl(120 100% 17%);
-  --color-app-photos-darker: hsl(120 100% 7%);
-  --color-on-app-photos: #000000;
+  --color-app-gallery: #008a00;
+  --color-app-gallery-lighter: hsl(120 100% 47%);
+  --color-app-gallery-light: hsl(120 100% 37%);
+  --color-app-gallery-dark: hsl(120 100% 17%);
+  --color-app-gallery-darker: hsl(120 100% 7%);
+  --color-on-app-gallery: #000000;
   --color-app-calendar: #a20025;
   --color-app-calendar-lighter: hsl(346 100% 52%);
   --color-app-calendar-light: hsl(346 100% 42%);
@@ -394,6 +394,14 @@
   --shadow-4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-field: none;
   --shadow-box: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
   --radius-field: 0;
   --radius-selector: 0;
   --radius-box: 0;
@@ -1572,12 +1580,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-app-notes-dark: hsl(265 100% 40%);
   --color-app-notes-darker: hsl(265 100% 30%);
   --color-on-app-notes: #ffffff;
-  --color-app-photos: #008a00;
-  --color-app-photos-lighter: hsl(120 100% 47%);
-  --color-app-photos-light: hsl(120 100% 37%);
-  --color-app-photos-dark: hsl(120 100% 17%);
-  --color-app-photos-darker: hsl(120 100% 7%);
-  --color-on-app-photos: #000000;
+  --color-app-gallery: #008a00;
+  --color-app-gallery-lighter: hsl(120 100% 47%);
+  --color-app-gallery-light: hsl(120 100% 37%);
+  --color-app-gallery-dark: hsl(120 100% 17%);
+  --color-app-gallery-darker: hsl(120 100% 7%);
+  --color-on-app-gallery: #000000;
   --color-app-calendar: #a20025;
   --color-app-calendar-lighter: hsl(346 100% 52%);
   --color-app-calendar-light: hsl(346 100% 42%);
@@ -1622,6 +1630,14 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow-4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-field: none;
   --shadow-box: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
   --radius-field: 0;
   --radius-selector: 0;
   --radius-box: 0;
@@ -2006,12 +2022,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-app-notes-dark: hsl(18 14% 4%);
   --color-app-notes-darker: hsl(18 14% 0%);
   --color-on-app-notes: #ffffff;
-  --color-app-photos: #13747d;
-  --color-app-photos-lighter: hsl(185 74% 48%);
-  --color-app-photos-light: hsl(185 74% 38%);
-  --color-app-photos-dark: hsl(185 74% 18%);
-  --color-app-photos-darker: hsl(185 74% 8%);
-  --color-on-app-photos: #ffffff;
+  --color-app-gallery: #13747d;
+  --color-app-gallery-lighter: hsl(185 74% 48%);
+  --color-app-gallery-light: hsl(185 74% 38%);
+  --color-app-gallery-dark: hsl(185 74% 18%);
+  --color-app-gallery-darker: hsl(185 74% 8%);
+  --color-on-app-gallery: #ffffff;
   --color-app-calendar: #f26b78;
   --color-app-calendar-lighter: hsl(354 84% 88%);
   --color-app-calendar-light: hsl(354 84% 78%);
@@ -2056,6 +2072,14 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow-4: 0 30px 90px rgba(20, 24, 40, 0.3), 0 8px 24px rgba(20, 24, 40, 0.14);
   --shadow-field: none;
   --shadow-box: 0 16px 44px rgba(20, 24, 40, 0.24), 0 4px 12px rgba(20, 24, 40, 0.12);
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
   --radius-field: 0;
   --radius-selector: 0;
   --radius-box: 0;
@@ -2440,12 +2464,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-app-notes-dark: hsl(265 100% 40%);
   --color-app-notes-darker: hsl(265 100% 30%);
   --color-on-app-notes: #ffffff;
-  --color-app-photos: #008a00;
-  --color-app-photos-lighter: hsl(120 100% 47%);
-  --color-app-photos-light: hsl(120 100% 37%);
-  --color-app-photos-dark: hsl(120 100% 17%);
-  --color-app-photos-darker: hsl(120 100% 7%);
-  --color-on-app-photos: #000000;
+  --color-app-gallery: #008a00;
+  --color-app-gallery-lighter: hsl(120 100% 47%);
+  --color-app-gallery-light: hsl(120 100% 37%);
+  --color-app-gallery-dark: hsl(120 100% 17%);
+  --color-app-gallery-darker: hsl(120 100% 7%);
+  --color-on-app-gallery: #000000;
   --color-app-calendar: #a20025;
   --color-app-calendar-lighter: hsl(346 100% 52%);
   --color-app-calendar-light: hsl(346 100% 42%);
@@ -2490,6 +2514,14 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow-4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-field: none;
   --shadow-box: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
   --radius-field: 0;
   --radius-selector: 0;
   --radius-box: 0;
@@ -2874,12 +2906,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-app-notes-dark: hsl(265 100% 40%);
   --color-app-notes-darker: hsl(265 100% 30%);
   --color-on-app-notes: #ffffff;
-  --color-app-photos: #008a00;
-  --color-app-photos-lighter: hsl(120 100% 47%);
-  --color-app-photos-light: hsl(120 100% 37%);
-  --color-app-photos-dark: hsl(120 100% 17%);
-  --color-app-photos-darker: hsl(120 100% 7%);
-  --color-on-app-photos: #000000;
+  --color-app-gallery: #008a00;
+  --color-app-gallery-lighter: hsl(120 100% 47%);
+  --color-app-gallery-light: hsl(120 100% 37%);
+  --color-app-gallery-dark: hsl(120 100% 17%);
+  --color-app-gallery-darker: hsl(120 100% 7%);
+  --color-on-app-gallery: #000000;
   --color-app-calendar: #a20025;
   --color-app-calendar-lighter: hsl(346 100% 52%);
   --color-app-calendar-light: hsl(346 100% 42%);
@@ -2924,6 +2956,14 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow-4: 0 30px 90px rgba(20, 24, 40, 0.3), 0 8px 24px rgba(20, 24, 40, 0.14);
   --shadow-field: none;
   --shadow-box: 0 16px 44px rgba(20, 24, 40, 0.24), 0 4px 12px rgba(20, 24, 40, 0.12);
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
   --radius-field: 0;
   --radius-selector: 0;
   --radius-box: 0;
@@ -3308,12 +3348,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-app-notes-dark: hsl(265 100% 40%);
   --color-app-notes-darker: hsl(265 100% 30%);
   --color-on-app-notes: #ffffff;
-  --color-app-photos: #008a00;
-  --color-app-photos-lighter: hsl(120 100% 47%);
-  --color-app-photos-light: hsl(120 100% 37%);
-  --color-app-photos-dark: hsl(120 100% 17%);
-  --color-app-photos-darker: hsl(120 100% 7%);
-  --color-on-app-photos: #000000;
+  --color-app-gallery: #008a00;
+  --color-app-gallery-lighter: hsl(120 100% 47%);
+  --color-app-gallery-light: hsl(120 100% 37%);
+  --color-app-gallery-dark: hsl(120 100% 17%);
+  --color-app-gallery-darker: hsl(120 100% 7%);
+  --color-on-app-gallery: #000000;
   --color-app-calendar: #a20025;
   --color-app-calendar-lighter: hsl(346 100% 52%);
   --color-app-calendar-light: hsl(346 100% 42%);
@@ -3358,6 +3398,14 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow-4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-field: none;
   --shadow-box: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
   --radius-field: 0;
   --radius-selector: 0;
   --radius-box: 0;
@@ -3742,12 +3790,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-app-notes-dark: hsl(265 100% 40%);
   --color-app-notes-darker: hsl(265 100% 30%);
   --color-on-app-notes: #ffffff;
-  --color-app-photos: #008a00;
-  --color-app-photos-lighter: hsl(120 100% 47%);
-  --color-app-photos-light: hsl(120 100% 37%);
-  --color-app-photos-dark: hsl(120 100% 17%);
-  --color-app-photos-darker: hsl(120 100% 7%);
-  --color-on-app-photos: #000000;
+  --color-app-gallery: #008a00;
+  --color-app-gallery-lighter: hsl(120 100% 47%);
+  --color-app-gallery-light: hsl(120 100% 37%);
+  --color-app-gallery-dark: hsl(120 100% 17%);
+  --color-app-gallery-darker: hsl(120 100% 7%);
+  --color-on-app-gallery: #000000;
   --color-app-calendar: #a20025;
   --color-app-calendar-lighter: hsl(346 100% 52%);
   --color-app-calendar-light: hsl(346 100% 42%);
@@ -3792,6 +3840,14 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow-4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-field: none;
   --shadow-box: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
   --radius-field: 0;
   --radius-selector: 0;
   --radius-box: 0;
@@ -4176,12 +4232,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-app-notes-dark: hsl(265 100% 40%);
   --color-app-notes-darker: hsl(265 100% 30%);
   --color-on-app-notes: #ffffff;
-  --color-app-photos: #008a00;
-  --color-app-photos-lighter: hsl(120 100% 47%);
-  --color-app-photos-light: hsl(120 100% 37%);
-  --color-app-photos-dark: hsl(120 100% 17%);
-  --color-app-photos-darker: hsl(120 100% 7%);
-  --color-on-app-photos: #000000;
+  --color-app-gallery: #008a00;
+  --color-app-gallery-lighter: hsl(120 100% 47%);
+  --color-app-gallery-light: hsl(120 100% 37%);
+  --color-app-gallery-dark: hsl(120 100% 17%);
+  --color-app-gallery-darker: hsl(120 100% 7%);
+  --color-on-app-gallery: #000000;
   --color-app-calendar: #a20025;
   --color-app-calendar-lighter: hsl(346 100% 52%);
   --color-app-calendar-light: hsl(346 100% 42%);
@@ -4226,6 +4282,14 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow-4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-field: none;
   --shadow-box: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
   --radius-field: 0;
   --radius-selector: 0;
   --radius-box: 0;
@@ -4610,12 +4674,12 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --color-app-notes-dark: hsl(265 100% 40%);
   --color-app-notes-darker: hsl(265 100% 30%);
   --color-on-app-notes: #ffffff;
-  --color-app-photos: #008a00;
-  --color-app-photos-lighter: hsl(120 100% 47%);
-  --color-app-photos-light: hsl(120 100% 37%);
-  --color-app-photos-dark: hsl(120 100% 17%);
-  --color-app-photos-darker: hsl(120 100% 7%);
-  --color-on-app-photos: #000000;
+  --color-app-gallery: #008a00;
+  --color-app-gallery-lighter: hsl(120 100% 47%);
+  --color-app-gallery-light: hsl(120 100% 37%);
+  --color-app-gallery-dark: hsl(120 100% 17%);
+  --color-app-gallery-darker: hsl(120 100% 7%);
+  --color-on-app-gallery: #000000;
   --color-app-calendar: #a20025;
   --color-app-calendar-lighter: hsl(346 100% 52%);
   --color-app-calendar-light: hsl(346 100% 42%);
@@ -4660,6 +4724,14 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
   --shadow-4: 0 30px 90px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-field: none;
   --shadow-box: 0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
   --radius-field: 0;
   --radius-selector: 0;
   --radius-box: 0;
@@ -5281,5 +5353,51 @@ body.wall { background: linear-gradient(rgba(4, 6, 14, 0.1), rgba(4, 6, 14, 0.3)
 .qx-icons span.on { background: var(--qx-on); color: var(--qx-on-text); }
 .qx-more { padding: 2px 4px 0; font: 400 14px/1.4 var(--font); }
 .qx-grip { width: 36px; height: 4px; margin: 4px auto 0; background: var(--qx-dim); }
+/* The reworked keyboard (Dec 22): keys edge to edge, a line for the text being typed, a row of
+   tools in place of the old strip. It is 44 + 44 + 216 px above the navigation bar in every mode. */
+.kb { display: flex; flex-direction: column; background: var(--bar); flex: none; margin-bottom: calc(-1 * var(--navbar-clear)); padding-bottom: var(--navbar-clear); }
+.kb-line { display: flex; height: 44px; flex: none; padding: 6px 8px; }
+.kb-field { display: flex; align-items: center; gap: 2px; flex: 1 1 0; min-width: 0; padding: 0 10px; background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); font: 400 17px/1.4 var(--font); overflow: hidden; }
+.kb-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-caret { display: inline-block; width: 2px; height: 22px; flex: none; background: var(--accent); }
+.kb-chip { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; height: 24px; padding: 0 10px; background: var(--bar); color: var(--text); font: 400 13px/1 var(--font); white-space: nowrap; }
+.kb-chip svg { width: 14px; height: 14px; }
+.kb-bar { display: flex; align-items: stretch; height: 44px; flex: none; background: var(--bar); }
+.kb-tool { flex: 1; display: grid; place-items: center; height: 44px; color: var(--text2); }
+.kb-tool svg { width: 20px; height: 20px; }
+.kb-tool.lit { color: var(--accent); }
+.kb-grid { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text2); }
+.kb-grid svg { width: 20px; height: 20px; }
+.kb-word { flex: 1; display: grid; place-items: center; min-width: 0; padding: 0 4px; color: var(--text2); font: 400 16px/1 var(--font); white-space: nowrap; }
+.kb-word.best { color: var(--text); font-weight: 600; }
+.kb-word.fix { color: var(--accent-text); font-weight: 600; }
+.kb-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text2); }
+.kb-back svg { width: 20px; height: 20px; }
+.kb-choice { flex: 1; display: grid; place-items: center; min-width: 0; color: var(--text2); font: 400 15px/1 var(--font); white-space: nowrap; }
+.kb-choice.on { color: var(--text); font-weight: 600; }
+.kb-keys { display: flex; flex-direction: column; height: 216px; flex: none; }
+.kb-row { display: flex; height: 54px; flex: none; }
+.kb-row.in { padding: 0 5%; }
+.kb-key { position: relative; flex: 1; display: grid; place-items: center; min-width: 0; color: var(--text); font: 400 22px/1 var(--font); }
+.kb-key.w { flex: 1.5; color: var(--text2); }
+.kb-key.w.text { font-size: 15px; }
+.kb-key.sp { flex: 5; padding: 0 4px; }
+.kb-space { display: grid; place-items: center; width: 100%; height: 40px; background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text2); font: 400 13px/1 var(--font); }
+.kb-key.go { flex: 1.5; background: var(--accent); color: #fff; }
+.kb-key svg { width: 22px; height: 22px; }
+.kb-key.d .kb-hint { position: absolute; top: 6px; right: 7px; font: 400 12px/1 var(--font); color: var(--text2); }
+.kb-key.press .kb-hint { color: inherit; }
+.kb-key.press { background: var(--accent); color: var(--ground); }
+.kb-preview { position: absolute; left: -7px; right: -7px; bottom: calc(100% + 6px); height: 58px; display: grid; place-items: center; background: var(--accent); color: #fff; font: 300 32px/1 var(--font); box-shadow: var(--shadow3); z-index: 3; }
+.kb-panel { display: flex; flex-direction: column; height: 216px; flex: none; padding: 16px; background: var(--bar); }
+.kb-proposal { font: 400 15px/1.45 var(--font); color: var(--text); }
+.kb-caption { margin-top: 6px; font: 400 12px/1.35 var(--font); color: var(--text2); }
+.kb-btns { display: flex; gap: 8px; margin-top: auto; }
+.kb-btns > * { flex: 1 1 0; min-width: 0; justify-content: center; }
+.compose .field .v { display: flex; align-items: center; gap: 2px; min-width: 0; white-space: nowrap; }
+.compose .field { min-width: 0; }
+.compose .field .v.clip { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compose .field.multi { height: auto; min-height: 48px; padding-top: 8px; padding-bottom: 8px; }
+.compose .field.multi .v { display: block; white-space: normal; line-height: 1.3; }
 
 

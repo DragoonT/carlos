@@ -1258,6 +1258,41 @@
       "w": 390,
       "h": 844,
       "title": "Why this draft"
+    },
+    "KeyboardNew.dc.html": {
+      "x": 0,
+      "y": 41067,
+      "w": 390,
+      "h": 844,
+      "title": "The keyboard: keys edge to edge, the line being typed, the tools"
+    },
+    "KeyboardTyping.dc.html": {
+      "x": 510,
+      "y": 41067,
+      "w": 390,
+      "h": 844,
+      "title": "Typing: the word's suggestions take the tools' place"
+    },
+    "KeyboardTranslate.dc.html": {
+      "x": 1020,
+      "y": 41067,
+      "w": 390,
+      "h": 844,
+      "title": "Translate: written in one language, sent in another"
+    },
+    "KeyboardFix.dc.html": {
+      "x": 1530,
+      "y": 41067,
+      "w": 390,
+      "h": 844,
+      "title": "A spelling fix, offered where the suggestions are"
+    },
+    "KeyboardRewrite.dc.html": {
+      "x": 2040,
+      "y": 41067,
+      "w": 390,
+      "h": 844,
+      "title": "Carlos: the whole text, corrected and reworded"
     }
   },
   "order": [
@@ -1439,7 +1474,12 @@
     "DraftSay.dc.html",
     "DraftGap.dc.html",
     "DraftQuick.dc.html",
-    "DraftWhy.dc.html"
+    "DraftWhy.dc.html",
+    "KeyboardNew.dc.html",
+    "KeyboardTyping.dc.html",
+    "KeyboardTranslate.dc.html",
+    "KeyboardFix.dc.html",
+    "KeyboardRewrite.dc.html"
   ],
   "notes": {
     "band-0": {
@@ -2853,6 +2893,49 @@
       "y": 40443,
       "w": 390,
       "text": "Tapping the draft opens what it was built from: Ana's mail, the handover in the calendar, the contract marked done yesterday in Tasks, and how the person writes to Ana. Nothing else was read for it."
+    },
+    "band-26": {
+      "x": 0,
+      "y": 40809,
+      "text": "The keyboard, reworked · Dec 22",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-26-note": {
+      "x": 0,
+      "y": 40889,
+      "w": 900,
+      "text": "The keyboard after Gboard's ideas, in carlOS's own shapes: keys edge to edge so each is as large as the screen allows, a line in the keyboard for the text being typed, a row of tools, translation, a spelling fix while typing and Carlos to correct or reword the whole text. In the shell today: the keys, each letter's second option, the line and the spelling fix; the tools, translation and Carlos's rewrite are drawn ahead of it."
+    },
+    "KeyboardNew": {
+      "x": 0,
+      "y": 41941,
+      "w": 390,
+      "text": "No gaps and no tiles: every key is its whole cell, 39 × 54 px where it was 35 × 46, and a touch still goes to the nearest key. Only the line's field, the space bar and Enter have a shape; the first two are the ink at 12 %, so they show on the bar in every theme. Above the keys, the line shows what is being typed in a field of the keyboard's own, always in the same place and size, whatever the app's own field looks like or wherever it sits; a password shows as dots, and when the text is longer than the line its end stays in view. Between them, the tools: translate, Carlos (fix and rewrite), the clipboard, the caret, emoji, the extra keys and the microphone. The keyboard is 304 px tall and never changes height. Every letter carries its second option in its corner, the sign at the same place on the &123 page: the digits on the top row, @ # $ % & - + ( ) on the middle one, * ” ’ : ; ! ? on the bottom one. Holding the key offers it first, before the letter’s accents."
+    },
+    "KeyboardTyping": {
+      "x": 510,
+      "y": 41941,
+      "w": 390,
+      "text": "While a word is being typed its three suggestions take the tools' place, the likeliest in the middle; the square at the left brings the tools back, and they return by themselves when the word ends. A pressed key fills its cell with the accent and shows above the finger."
+    },
+    "KeyboardTranslate": {
+      "x": 1020,
+      "y": 41941,
+      "w": 390,
+      "text": "With translate on, the line keeps what the person writes and the app's field gets the translation, replaced whole as it changes. The chip names the two languages: a tap swaps them, a hold chooses others. Tapping the lit tool ends it and leaves the field as it is. Nothing is translated in a password field."
+    },
+    "KeyboardFix": {
+      "x": 1530,
+      "y": 41941,
+      "w": 390,
+      "text": "A word that is in no list but one letter from a word that is gets its fix in the middle, in the accent: the space types it, and a Backspace right after puts back what was typed. The left word keeps it as written, and teaches it."
+    },
+    "KeyboardRewrite": {
+      "x": 2040,
+      "y": 41941,
+      "w": 390,
+      "text": "Carlos reads the whole text of the field and offers it corrected, in the keys' place, so the keyboard keeps its height. Fix corrects spelling, accents and grammar and changes nothing else; Shorter, Friendlier and Formal reword it. Use this version replaces the field's text and brings the keys back; Keep mine leaves it. It is asked for, never automatic, and never offered in a password field."
     }
   },
   "designSystems": []

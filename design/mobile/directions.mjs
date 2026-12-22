@@ -998,6 +998,52 @@ ${themeClasses()}
 .qx-icons span.on { background: var(--qx-on); color: var(--qx-on-text); }
 .qx-more { padding: 2px 4px 0; font: 400 14px/1.4 var(--font); }
 .qx-grip { width: 36px; height: 4px; margin: 4px auto 0; background: var(--qx-dim); }
+/* The reworked keyboard (Dec 22): keys edge to edge, a line for the text being typed, a row of
+   tools in place of the old strip. It is 44 + 44 + 216 px above the navigation bar in every mode. */
+.kb { display: flex; flex-direction: column; background: var(--bar); flex: none; margin-bottom: calc(-1 * var(--navbar-clear)); padding-bottom: var(--navbar-clear); }
+.kb-line { display: flex; height: 44px; flex: none; padding: 6px 8px; }
+.kb-field { display: flex; align-items: center; gap: 2px; flex: 1 1 0; min-width: 0; padding: 0 10px; background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); font: 400 17px/1.4 var(--font); overflow: hidden; }
+.kb-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-caret { display: inline-block; width: 2px; height: 22px; flex: none; background: var(--accent); }
+.kb-chip { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; height: 24px; padding: 0 10px; background: var(--bar); color: var(--text); font: 400 13px/1 var(--font); white-space: nowrap; }
+.kb-chip svg { width: 14px; height: 14px; }
+.kb-bar { display: flex; align-items: stretch; height: 44px; flex: none; background: var(--bar); }
+.kb-tool { flex: 1; display: grid; place-items: center; height: 44px; color: var(--text2); }
+.kb-tool svg { width: 20px; height: 20px; }
+.kb-tool.lit { color: var(--accent); }
+.kb-grid { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text2); }
+.kb-grid svg { width: 20px; height: 20px; }
+.kb-word { flex: 1; display: grid; place-items: center; min-width: 0; padding: 0 4px; color: var(--text2); font: 400 16px/1 var(--font); white-space: nowrap; }
+.kb-word.best { color: var(--text); font-weight: 600; }
+.kb-word.fix { color: var(--accent-text); font-weight: 600; }
+.kb-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--text2); }
+.kb-back svg { width: 20px; height: 20px; }
+.kb-choice { flex: 1; display: grid; place-items: center; min-width: 0; color: var(--text2); font: 400 15px/1 var(--font); white-space: nowrap; }
+.kb-choice.on { color: var(--text); font-weight: 600; }
+.kb-keys { display: flex; flex-direction: column; height: 216px; flex: none; }
+.kb-row { display: flex; height: 54px; flex: none; }
+.kb-row.in { padding: 0 5%; }
+.kb-key { position: relative; flex: 1; display: grid; place-items: center; min-width: 0; color: var(--text); font: 400 22px/1 var(--font); }
+.kb-key.w { flex: 1.5; color: var(--text2); }
+.kb-key.w.text { font-size: 15px; }
+.kb-key.sp { flex: 5; padding: 0 4px; }
+.kb-space { display: grid; place-items: center; width: 100%; height: 40px; background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text2); font: 400 13px/1 var(--font); }
+.kb-key.go { flex: 1.5; background: var(--accent); color: #fff; }
+.kb-key svg { width: 22px; height: 22px; }
+.kb-key.d .kb-hint { position: absolute; top: 6px; right: 7px; font: 400 12px/1 var(--font); color: var(--text2); }
+.kb-key.press .kb-hint { color: inherit; }
+.kb-key.press { background: var(--accent); color: var(--ground); }
+.kb-preview { position: absolute; left: -7px; right: -7px; bottom: calc(100% + 6px); height: 58px; display: grid; place-items: center; background: var(--accent); color: #fff; font: 300 32px/1 var(--font); box-shadow: var(--shadow3); z-index: 3; }
+.kb-panel { display: flex; flex-direction: column; height: 216px; flex: none; padding: 16px; background: var(--bar); }
+.kb-proposal { font: 400 15px/1.45 var(--font); color: var(--text); }
+.kb-caption { margin-top: 6px; font: 400 12px/1.35 var(--font); color: var(--text2); }
+.kb-btns { display: flex; gap: 8px; margin-top: auto; }
+.kb-btns > * { flex: 1 1 0; min-width: 0; justify-content: center; }
+.compose .field .v { display: flex; align-items: center; gap: 2px; min-width: 0; white-space: nowrap; }
+.compose .field { min-width: 0; }
+.compose .field .v.clip { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compose .field.multi { height: auto; min-height: 48px; padding-top: 8px; padding-bottom: 8px; }
+.compose .field.multi .v { display: block; white-space: normal; line-height: 1.3; }
 
 `;
 
@@ -1053,6 +1099,43 @@ const xkRow = ({ toggle = false, ctrl = "", alt = "" } = {}) => `<div class="xk"
 const keyboardKeys = (row) => keyboard.replace(suggestions(["", "", ""]), row);
 const keyboardSuggestToggle = keyboard.replace(suggestions(["", "", ""]), `<div class="sugg"><span class="tg">${icon("keys", 18)}</span><span>Bom</span><span class="best">Bom dia</span><span>Boa</span></div>`);
 const keyboardMore = (row) => `<div class="keys">${row}<div class="kr">${["Home", "End", "PgUp", "PgDn", "Ins", "Del"].map((k) => `<span class="k" style="font-size:14px">${k}</span>`).join("")}</div><div class="kr">${[1, 2, 3, 4, 5, 6].map((n) => `<span class="k" style="font-size:15px">F${n}</span>`).join("")}</div><div class="kr">${[7, 8, 9, 10, 11, 12].map((n) => `<span class="k" style="font-size:15px">F${n}</span>`).join("")}</div><div class="kr"><span class="k w">abc</span><span class="k w">&amp;123</span><span class="k sp">space</span><span class="k go">${enterKey}</span></div></div>`;
+
+// The reworked keyboard (Dec 22): its own icons in the set's style, its parts and the five boards
+// that reuse them. The old .keys keyboard above stays for the boards that still draw it.
+const kbTranslateIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l4-12 4 12"/><path d="M4.4 14h5.2"/><path d="M15 5h6M18 5v3.5M15.5 9.5l5 4.5M20.5 9.5l-5 4.5M14.5 17h7"/></svg>`;
+const kbEmojiIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.8 9.4v.9M15.2 9.4v.9"/><path d="M8 14c1 1.8 2.4 2.6 4 2.6s3-.8 4-2.6"/></svg>`;
+const kbCaretIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M10 6h4M10 18h4"/><path d="M9 12H6l2-2M9 12l-2 2M15 12h3l-2-2M15 12l2 2"/></svg>`;
+const kbClipboardIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v16H5z"/><path d="M9 5V3h6v2M9 7h6"/><path d="M8.5 11h7M8.5 14.5h5"/></svg>`;
+const kbLine = (text, { chip = "" } = {}) => `<div class="kb-line"><div class="kb-field"><span class="kb-text">${text}</span><span class="kb-caret"></span>${chip ? `<span class="kb-chip">${chip}</span>` : ""}</div></div>`;
+const kbToolDefs = [
+  ["translate", kbTranslateIcon, "Translate"],
+  ["carlos", icon("navMustache", 20), "Carlos"],
+  ["clipboard", kbClipboardIcon, "Clipboard"],
+  ["caret", kbCaretIcon, "Move the caret"],
+  ["emoji", kbEmojiIcon, "Emoji"],
+  ["keys", icon("keys", 20), "Extra keys"],
+  ["mic", icon("mic", 20), "Microphone"],
+];
+const kbTools = ({ lit = [] } = {}) => {
+  const on = Array.isArray(lit) ? lit : [lit];
+  return `<div class="kb-bar">${kbToolDefs.map(([name, svg, label]) => `<span class="kb-tool${on.includes(name) ? " lit" : ""}" role="button" aria-label="${label}">${svg}</span>`).join("")}</div>`;
+};
+const kbWords = (words, { mid = "best" } = {}) => `<div class="kb-bar"><span class="kb-grid" role="button" aria-label="Tools">${icon("grid", 20)}</span>${words.map((w, i) => `<span class="kb-word${i === 1 ? ` ${mid}` : ""}">${w}</span>`).join("")}</div>`;
+const kbRewrite = ({ on = "Fix" } = {}) => `<div class="kb-bar"><span class="kb-back" role="button" aria-label="Back to the keys">${icon("left", 20)}</span>${["Fix", "Shorter", "Friendlier", "Formal"].map((w) => `<span class="kb-choice${w === on ? " on" : ""}">${w}</span>`).join("")}</div>`;
+const kbLetters = ({ press = "" } = {}) => {
+  const sign = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const key = (c, hint = "") => `<span class="kb-key${hint ? " d" : ""}${press === c ? " press" : ""}">${c}${hint ? `<span class="kb-hint">${sign(hint)}</span>` : ""}${press === c ? `<span class="kb-preview">${c}</span>` : ""}</span>`;
+  const row = (letters, signs) => [...letters].map((c, i) => key(c, signs[i] ?? "")).join("");
+  const top = row("qwertyuiop", "1234567890");
+  const mid = row("asdfghjkl", "@#$%&-+()");
+  const low = row("zxcvbnm", "*\"':;!?");
+  return `<div class="kb-keys"><div class="kb-row">${top}</div><div class="kb-row in">${mid}</div><div class="kb-row"><span class="kb-key w">${shiftKey}</span>${low}<span class="kb-key w">${backspaceKey}</span></div><div class="kb-row"><span class="kb-key w text">&amp;123</span><span class="kb-key">,</span><span class="kb-key sp"><span class="kb-space">space</span></span><span class="kb-key">.</span><span class="kb-key go">${enterKey}</span></div></div>`;
+};
+const kb = ({ line, bar, keys }) => `<div class="kb">${line}${bar}${keys}</div>`;
+const kbPanel = ({ proposal, caption, buttons }) => `<div class="kb-panel"><div class="kb-proposal">${proposal}</div><div class="kb-caption">${caption}</div><div class="kb-btns">${buttons}</div></div>`;
+const appField = (text, { caret = false, multi = false, clip = false } = {}) => `<div class="field touch${multi ? " multi" : ""}"><span class="v${clip ? " clip" : ""}">${text}${caret ? '<span class="caret"></span>' : ""}</span></div>`;
+const kbConvo = ({ msgs, field: compose, keyboard: kbHtml }) => `<div class="screen">${statusBar()}<div class="head"><div class="eyebrow">Messages</div><div style="font:300 30px/1.1 var(--font);margin-top:2px">Ana</div></div><div class="msgs grow">${msgs}</div><div class="compose">${compose}<span class="send">${icon("send", 20)}</span></div>${kbHtml}${navbar({ keyboard: true })}</div>`;
+
 const termScreen = (lines, kb) => `<div class="screen" style="background:#0b0e14">${statusBar()}<div class="term">${lines}</div>${kb}${navbar({ keyboard: true })}</div>`;
 const termPing = `<b>alan@carlos</b>:~$ ping trycarlos.dev
 PING trycarlos.dev (185.199.108.153): 56 data bytes
@@ -1709,6 +1792,40 @@ const drGap = fdScreen(`${fdHead("<b>5 things</b> are ready.")}${fdList([["Mail"
 const drQuick = fdScreen(`${fdHead("<b>5 things</b> are ready.")}${fdList([["Messages", `<div class="fd-t">Mãe <small>· 07:02</small></div><div class="fd-draft">Almoço domingo à 1? Traz o bolo da Farme.</div><div class="fd-why">In Portuguese, as you write to her.</div><div class="fd-stack"><span class="p">Vou sim, levo o bolo</span><span>Chego lá pelas 2</span><span>Não vou conseguir</span></div>${fdActs([["Write my own", "q"]])}`]])}`);
 const drWhy = fdScreen(`${fdHead("<b>5 things</b> are ready.")}${fdList([["Mail", `${drAnaHead}<div class="fd-draft">Hi Ana, yes, 09:00 works. I’ll bring the signed contract and both sets of keys.</div><div class="fd-why-list"><div>${icon("mail", 16)}<span>Ana’s mail at 22:41, asking about Thursday</span></div><div>${icon("calendar", 16)}<span>The handover on Thursday at 09:00, in your calendar</span></div><div>${icon("tasks", 16)}<span>“Sign the contract”, done yesterday in Tasks</span></div><div>${icon("message", 16)}<span>How you write to Ana: short, no greeting line beyond Hi</span></div></div>${fdActs([["Send", "p", "send"], ["Edit"]])}`]])}`);
 
+const kbNewScreen = kbConvo({
+  msgs: `<div class="msg them">Oi! Você já saiu de casa?</div><div class="msgtime" style="align-self:flex-start;color:var(--text2)">14:20</div><div class="msg" style="align-self:flex-end;background:var(--chrome)">Ainda não, saio em breve.</div><div class="msgtime" style="align-self:flex-end;color:var(--text2)">14:22</div><div class="msg them">Tudo bem, te espero no café.</div>`,
+  field: appField("Chego às 14h. Pode me buscar?", { caret: true }),
+  keyboard: kb({ line: kbLine("Chego às 14h. Pode me buscar?"), bar: kbTools(), keys: kbLetters() }),
+});
+const kbTypingScreen = kbConvo({
+  msgs: `<div class="msg them">Bom dia! Vai trabalhar hoje?</div><div class="msgtime" style="align-self:flex-start;color:var(--text2)">08:10</div><div class="msg" style="align-self:flex-end;background:var(--chrome)">Venho sim, às 9h.</div><div class="msgtime" style="align-self:flex-end;color:var(--text2)">08:12</div><div class="msg them">Combinado.</div>`,
+  field: appField("Bom di", { caret: true }),
+  keyboard: kb({ line: kbLine("Bom di"), bar: kbWords(["dias", "dia", "disse"]), keys: kbLetters({ press: "a" }) }),
+});
+const kbTranslateScreen = kbConvo({
+  msgs: `<div class="msg them">Hi! What time do you land?</div><div class="msgtime" style="align-self:flex-start;color:var(--text2)">14:10</div><div class="msg" style="align-self:flex-end;background:var(--chrome)">Around noon, I think.</div><div class="msgtime" style="align-self:flex-end;color:var(--text2)">14:12</div><div class="msg them">Great, see you soon!</div>`,
+  field: appField("Good afternoon. Could you pick me up at 2:00 today?", { multi: true }),
+  keyboard: kb({ line: kbLine("…buscar às 14h hoje?", { chip: `Português ${icon("right", 14)} English` }), bar: kbTools({ lit: ["translate"] }), keys: kbLetters() }),
+});
+const kbFixScreen = kbConvo({
+  msgs: `<div class="msg them">Oi, tudo bem? Já está vindo?</div><div class="msgtime" style="align-self:flex-start;color:var(--text2)">14:25</div><div class="msg" style="align-self:flex-end;background:var(--chrome)">Já estou saindo.</div><div class="msgtime" style="align-self:flex-end;color:var(--text2)">14:27</div><div class="msg them">Sem pressa.</div>`,
+  field: appField("Vou chegar atrazado", { caret: true }),
+  keyboard: kb({ line: kbLine("Vou chegar atrazado"), bar: kbWords(["&quot;atrazado&quot;", "atrasado", "atrasada"], { mid: "fix" }), keys: kbLetters() }),
+});
+const kbRewriteScreen = kbConvo({
+  msgs: `<div class="msg them">Oi! Você já sabe a que horas chega?</div><div class="msgtime" style="align-self:flex-start;color:var(--text2)">14:05</div><div class="msg" style="align-self:flex-end;background:var(--chrome)">Ainda estou vendo.</div><div class="msgtime" style="align-self:flex-end;color:var(--text2)">14:07</div><div class="msg them">Tudo bem.</div>`,
+  field: appField("Oi Ana, eu queria saber se voce consegue me buscar as 14h hoje, porque meu carro ta na oficina", { clip: true }),
+  keyboard: kb({
+    line: kbLine("…as 14h hoje, porque meu carro ta na oficina"),
+    bar: kbRewrite({ on: "Fix" }),
+    keys: kbPanel({
+      proposal: "Oi, Ana. Você consegue me buscar às 14h hoje? Meu carro está na oficina.",
+      caption: "Accents and punctuation fixed, one sentence made two.",
+      buttons: `${button("Keep mine", { touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}${button("Use this version", { primary: true, touch: true }).replace("<lc-button", '<lc-button style="flex:1;justify-content:center"')}`,
+    }),
+  }),
+});
+
 export default (tokensCss) => {
   const B = (file, title, body, note, wall = false) => ({ file, title, w: W, h: H, note, html: board({ title, tokensCss, body, css, bodyClass: wall ? "wall" : "" }) });
   return {
@@ -1944,6 +2061,13 @@ export default (tokensCss) => {
         B("DraftGap.dc.html", "A gap Carlos could not fill", drGap, "Carlos does not guess what only the person knows: the number of sets of keys is a gap in the draft, the card says why, and the choices are under it. Send waits, faded, until the gap is filled."),
         B("DraftQuick.dc.html", "Yes or no: three replies, in her language", drQuick, "Mãe asks about Sunday lunch in Portuguese, and the replies are in Portuguese, as the person writes to her: yes, late, or no. One tap sends it, with the same five seconds of Undo; Write my own opens the field."),
         B("DraftWhy.dc.html", "Why this draft", drWhy, "Tapping the draft opens what it was built from: Ana's mail, the handover in the calendar, the contract marked done yesterday in Tasks, and how the person writes to Ana. Nothing else was read for it."),
+      ] },
+      { title: "The keyboard, reworked", date: "Dec 22", note: "The keyboard after Gboard's ideas, in carlOS's own shapes: keys edge to edge so each is as large as the screen allows, a line in the keyboard for the text being typed, a row of tools, translation, a spelling fix while typing and Carlos to correct or reword the whole text. In the shell today: the keys, each letter's second option, the line and the spelling fix; the tools, translation and Carlos's rewrite are drawn ahead of it.", boards: [
+        B("KeyboardNew.dc.html", "The keyboard: keys edge to edge, the line being typed, the tools", kbNewScreen, "No gaps and no tiles: every key is its whole cell, 39 × 54 px where it was 35 × 46, and a touch still goes to the nearest key. Only the line's field, the space bar and Enter have a shape; the first two are the ink at 12 %, so they show on the bar in every theme. Above the keys, the line shows what is being typed in a field of the keyboard's own, always in the same place and size, whatever the app's own field looks like or wherever it sits; a password shows as dots, and when the text is longer than the line its end stays in view. Between them, the tools: translate, Carlos (fix and rewrite), the clipboard, the caret, emoji, the extra keys and the microphone. The keyboard is 304 px tall and never changes height. Every letter carries its second option in its corner, the sign at the same place on the &123 page: the digits on the top row, @ # $ % & - + ( ) on the middle one, * ” ’ : ; ! ? on the bottom one. Holding the key offers it first, before the letter’s accents."),
+        B("KeyboardTyping.dc.html", "Typing: the word's suggestions take the tools' place", kbTypingScreen, "While a word is being typed its three suggestions take the tools' place, the likeliest in the middle; the square at the left brings the tools back, and they return by themselves when the word ends. A pressed key fills its cell with the accent and shows above the finger."),
+        B("KeyboardTranslate.dc.html", "Translate: written in one language, sent in another", kbTranslateScreen, "With translate on, the line keeps what the person writes and the app's field gets the translation, replaced whole as it changes. The chip names the two languages: a tap swaps them, a hold chooses others. Tapping the lit tool ends it and leaves the field as it is. Nothing is translated in a password field."),
+        B("KeyboardFix.dc.html", "A spelling fix, offered where the suggestions are", kbFixScreen, "A word that is in no list but one letter from a word that is gets its fix in the middle, in the accent: the space types it, and a Backspace right after puts back what was typed. The left word keeps it as written, and teaches it."),
+        B("KeyboardRewrite.dc.html", "Carlos: the whole text, corrected and reworded", kbRewriteScreen, "Carlos reads the whole text of the field and offers it corrected, in the keys' place, so the keyboard keeps its height. Fix corrects spelling, accents and grammar and changes nothing else; Shorter, Friendlier and Formal reword it. Use this version replaces the field's text and brings the keys back; Keep mine leaves it. It is asked for, never automatic, and never offered in a password field."),
       ] },
     ],
   };

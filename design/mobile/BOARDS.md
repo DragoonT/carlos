@@ -310,3 +310,13 @@ Carlos's drafts say what they know and what they do not (docs/feed.md, Drafts). 
 - DraftGap: A gap Carlos could not fill
 - DraftQuick: Yes or no: three replies, in her language
 - DraftWhy: Why this draft
+
+## The keyboard, reworked · Dec 22
+
+The keyboard after Gboard's ideas, in carlOS's own shapes: keys edge to edge so each is as large as the screen allows, a line in the keyboard for the text being typed, a row of tools, translation, a spelling fix while typing and Carlos to correct or reword the whole text. In the shell today: the keys, each letter's second option, the line and the spelling fix; the tools, translation and Carlos's rewrite are drawn ahead of it.
+
+- KeyboardNew: The keyboard: keys edge to edge, the line being typed, the tools
+- KeyboardTyping: Typing: the word's suggestions take the tools' place
+- KeyboardTranslate: Translate: written in one language, sent in another
+- KeyboardFix: A spelling fix, offered where the suggestions are
+- KeyboardRewrite: Carlos: the whole text, corrected and reworded
