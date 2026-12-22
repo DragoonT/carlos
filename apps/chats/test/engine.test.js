@@ -15,9 +15,9 @@ describe("the engine in WhatsApp's page", () => {
       downloads += 1;
       return new Blob([bytes], { type: "audio/ogg; codecs=opus" });
     } } });
-    const first = await engine.sound("m", 0);
+    const first = await engine.file("m", 0);
     assert.deepEqual([first.type, first.parts], ["audio/ogg", 3]);
-    const all = first.data + (await engine.sound("m", 1)).data + (await engine.sound("m", 2)).data;
+    const all = first.data + (await engine.file("m", 1)).data + (await engine.file("m", 2)).data;
     assert.ok(Buffer.from(all, "base64").equals(Buffer.from(bytes)));
     assert.equal(downloads, 1);
   });
@@ -32,5 +32,24 @@ describe("the engine in WhatsApp's page", () => {
   it("answers no picture for a chat that shows none", async () => {
     const engine = engineOver({ contact: { getProfilePictureUrl: async () => undefined } });
     assert.equal(await engine.picture("ana"), "");
+  });
+
+  it("offers each saved person once, by the id WhatsApp uses now", async () => {
+    const wid = (/** @type {string} */ user, /** @type {string} */ server) => ({ user, server, _serialized: `${user}@${server}` });
+    const saved = [
+      { id: wid("55", "c.us"), name: "Ana Lima", shortName: "Ana" },
+      { id: wid("900", "lid"), phoneNumber: wid("55", "c.us"), name: "Ana Lima", shortName: "Ana" },
+      { id: wid("56", "c.us"), name: "Bia" },
+      { id: wid("57", "c.us"), name: "No WhatsApp", isWAContact: false },
+    ];
+    const engine = engineOver({ contact: { list: async () => saved } });
+    assert.deepEqual(await engine.people(), [{ id: "900@lid", name: "Ana Lima", short: "Ana", number: "55" }, { id: "56@c.us", name: "Bia", short: "", number: "56" }]);
+  });
+
+  it("says who a group's last message is from", async () => {
+    const last = { id: { _serialized: "m", remote: "g@g.us", fromMe: false }, author: "900@lid", t: 5, type: "chat", body: "hi" };
+    const engine = engineOver({ chat: { list: async () => [{ id: { _serialized: "g@g.us", server: "g.us" }, t: 5, msgs: { last: () => last } }] } });
+    const [group] = await engine.chats();
+    assert.deepEqual([group?.group, group?.last, group?.lastAuthor, group?.lastMine], [true, "hi", "900@lid", false]);
   });
 });

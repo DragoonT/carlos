@@ -2,6 +2,8 @@
 /** @import { Engine, EngineEvent, ToldChat, ToldMessage } from "./engine.js" */
 
 const MINUTE = 60_000;
+const BEACH = "<svg xmlns='http://www.w3.org/2000/svg' width='800' height='800' viewBox='0 0 8 8'><path fill='#7fb7d6' d='M0 0h8v5H0z'/><path fill='#e6cf9a' d='M0 5h8v3H0z'/><circle cx='6' cy='2' r='1' fill='#fff'/></svg>";
+const PEOPLE = [["ana", "Ana Souza"], ["bruno", "Bruno Reis"], ["camila", "Camila Prado"], ["dentist", "Dentist"], ["elisa", "Élisa Moreau"], ["joao", "João Dias"]].map(([id = "", name = ""], i) => ({ id, name, short: name.split(" ")[0] ?? "", number: `55000000000${i}` }));
 
 /** A soft tone as the bytes of a WAV. @param {number} seconds */
 const tone = (seconds) => {
@@ -45,7 +47,7 @@ export const demoEngine = () => {
   /** @param {string} id @param {string} name @param {Partial<ToldChat>} [given] @returns {ToldChat} */
   const talk = (id, name, given = {}) => {
     const last = messages.findLast((row) => row.chat === id);
-    return { id, name, group: false, last: last?.text ?? "", lastKind: last?.kind ?? "", at: last?.at ?? 0, unread: 0, pinned: false, muted: false, archived: false, ...given };
+    return { id, name, group: false, last: last?.text ?? "", lastKind: last?.kind ?? "", lastAuthor: last?.author ?? "", lastMine: last?.mine ?? false, at: last?.at ?? 0, unread: 0, pinned: false, muted: false, archived: false, ...given };
   };
 
   return {
@@ -55,15 +57,17 @@ export const demoEngine = () => {
       return () => listeners.delete(listener);
     },
     chats: async () => [talk("ana", "Ana Souza", { pinned: true }), talk("trip", "Beach trip", { group: true, unread: 3 }), talk("dentist", "Dentist", { muted: true })],
-    contacts: async (ids) => [{ id: "ana", name: "Ana Souza" }, { id: "bruno", name: "Bruno" }, { id: "camila", name: "Camila" }].filter((one) => ids.includes(one.id)),
+    contacts: async (ids) => PEOPLE.filter((one) => ids.includes(one.id)).map(({ id, name, short }) => ({ id, name, short })),
     messages: async (chat, { count, before }) => {
       const all = messages.filter((row) => row.chat === chat);
       const end = before === undefined ? all.length : all.findIndex((row) => row.id === before);
       return { messages: all.slice(Math.max(0, end - count), end), more: end > count };
     },
-    preview: async () => "",
-    picture: async (chat) => chat === "trip" ? `data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path fill='#7fb7d6' d='M0 0h8v5H0z'/><path fill='#e6cf9a' d='M0 5h8v3H0z'/><circle cx='6' cy='2' r='1' fill='#fff'/></svg>")}` : "",
-    sound: async () => ({ type: "audio/wav", parts: 1, data: btoa(tone(2)) }),
+    find: async (person) => talk(person, PEOPLE.find((one) => one.id === person)?.name ?? "", { at: 0 }),
+    people: async () => PEOPLE,
+    preview: async () => `data:image/svg+xml;base64,${btoa(BEACH)}`,
+    picture: async (chat) => chat === "trip" ? `data:image/svg+xml;base64,${btoa(BEACH)}` : "",
+    file: async (id) => messages.find((row) => row.id === id)?.kind === "image" ? { type: "image/svg+xml", parts: 1, data: btoa(BEACH) } : { type: "audio/wav", parts: 1, data: btoa(tone(2)) },
     seen: async () => {},
     newId: async (chat) => `${chat}-${made += 1}`,
     send: async (chat, id, text) => {
