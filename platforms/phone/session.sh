@@ -402,11 +402,12 @@ if grep -qs "Xiaomi-miatoll" /proc/asound/cards; then
 fi
 
 # The shell's window fitted to the screen, whatever its size (a phone's panel, a PC's window, a
-# virtual machine's): floating, the screen's logical width, 25 px taller than it and 25 px above
-# its top edge, so Chromium's own title bar on an app window lies above the screen and the page
-# fills it (a fullscreen window would show its "exit full screen" notice instead). Run by sway at
-# start, it fits again whenever an output changes (a VM's window resized). It follows the output in
-# use (the focused one), and falls back to the first active one when none is focused.
+# virtual machine's): floating, the screen's logical width, 28 px taller than it and 28 px above
+# its top edge, the height of Chromium 158's own title bar on an app window, so the bar lies above
+# the screen and the page fills it (a fullscreen window would show its "exit full screen" notice
+# instead). Run by sway at start, it fits again whenever an output changes (a VM's window resized).
+# It follows the output in use (the focused one), and falls back to the first active one when none
+# is focused.
 fit=$XDG_RUNTIME_DIR/carlos-fit
 cat > "$fit" <<'FIT'
 #!/bin/sh
@@ -437,7 +438,7 @@ fit() {
   [ -n "$size" ] || size=$(printf '%s\n' "$outputs" | awk '/"rect": \{/ { r = 1 } r && /"width":/ { gsub(/[^0-9]/, "", $2); w = $2 } r && /"height":/ { gsub(/[^0-9]/, "", $2); print w, $2; exit }')
   set -- $size
   [ $# -eq 2 ] && [ "$1" -gt 0 ] || return 1
-  rule="floating enable, border none, resize set $1 px $(($2 + 25)) px, move absolute position 0 -25"
+  rule="floating enable, border none, resize set $1 px $(($2 + 28)) px, move absolute position 0 -28"
   swaymsg "for_window [app_id=\"^chrome-\"] $rule" >/dev/null
   swaymsg "[app_id=\"^chrome-\"] $rule" >/dev/null 2>&1
 }
