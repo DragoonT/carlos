@@ -903,3 +903,19 @@ laptop in headless Chromium with nothing else running (median of 9; the phone is
 `$indexes: [{ fields: ["chat", "at"] }]` on the model is what a `where` on the chat, an `order` on
 the time and a `limit` need (`apps/chats/src/models/message.js`). Of the 22 ms, about 5 count the
 rows, for the query's total and to be sure the index holds every row.
+
+## A companion page: WhatsApp Web kept for Chats (2026-12-22)
+
+On the Redmi Note 9 Pro Max (5.6 GB), a development build (612d0845), the screen on Start with Chats
+open behind it. PSS of every Chromium process and their processor time over 12 s, read over ssh,
+before the page is opened, 14 s after, and 5 s after it is closed. The account was not linked, so
+WhatsApp Web was on its QR code:
+
+| | Chromium | Processor, of one core |
+|---|---|---|
+| No page | 536 MB | 5 % |
+| The page open | 697 MB | 16 % |
+| Closed again | 536 MB | 2 % |
+
+One run. A linked account holds its chats and rests differently: its memory, its processor use at
+rest and the battery are not measured yet.
