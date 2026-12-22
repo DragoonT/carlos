@@ -1,11 +1,12 @@
 // The AI canvas: Carlos, the assistant asked by holding the mustache. Drawn in carlOS's Mustache look
-// (the Cobalt theme): the home's ground and cream ink, the date's eyebrow, a light headline, lines in
-// the two-column grammar. Carlos is a face of its own that rises from the bar over whatever is in
-// front, not a dark sheet. The Mustache home, lock and PIN of the mobile canvas sit underneath as
-// whole boards.
+// (the Cobalt theme): the home's ground and cream ink under everything. Carlos himself is the mustache,
+// lifted off the bar, and one card in the system's second colour: beside the thing it was carried to,
+// or over the bar when nothing was pointed at. Only the lock answers in its own lines. The Mustache
+// home, lock and PIN of the mobile canvas sit underneath as whole boards.
 import { icon, board as systemBoard } from "../system/board.mjs";
 import { kitCss, toggle } from "../system/kit.mjs";
-import { statusBar, navbar } from "../system/tags.mjs";
+import { statusBar, navbar, appIcon } from "../system/tags.mjs";
+import { themeClasses } from "../system/tokens.mjs";
 
 const W = 390;
 const H = 844;
@@ -23,12 +24,8 @@ const css = `
 /* The microphone's dot, in the status bar's right group before the signal. */
 .micdot { position: absolute; top: 19px; right: 145px; z-index: 24; width: 7px; height: 7px; border-radius: 50%; background: var(--text); }
 
-/* Carlos's face: the home's ground and ink above the bar, the status bar and the bar left alone. */
+/* The full screen in the home's lines (the voice's setup): the home's ground and ink above the bar, the status bar and the bar left alone. */
 .cface { position: absolute; left: 0; right: 0; top: var(--statusbar); bottom: var(--navbar-clear); z-index: 20; display: flex; flex-direction: column; overflow: hidden; padding: 26px 24px 8px; background: var(--ground); color: var(--text); }
-.cface.half { top: 300px; }
-.cface.leaving { top: 380px; padding-top: 20px; }
-/* Partly risen, the face floats over the home: its top edge carries the sheet's shadow. */
-.cface.half, .cface.leaving { box-shadow: var(--shadow4); }
 .cf-in { display: flex; flex-direction: column; min-height: 0; }
 .cf-hi { margin: 10px 0 0 -1px; font: 300 34px/1.1 var(--font); letter-spacing: -0.01em; }
 
@@ -148,11 +145,6 @@ const css = `
 .cf-level.small { height: 26px; margin: 14px 0 0; gap: 3px; }
 .cf-level.small i { width: 3px; }
 
-/* Typing: the face above the keyboard, a field in it, Send the solid block. */
-.cface.typing { bottom: 320px; }
-.cf-input { display: block; width: 100%; margin: 24px 0 0; height: 48px; padding: 0 16px; border: 0; background: var(--field); color: var(--text); font: 400 18px/1 var(--font); outline: none; }
-.cf-input::placeholder { color: var(--text2); }
-
 /* The system keyboard, as the mobile canvas draws it. It reaches behind the navigation bar. */
 .keys { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; display: grid; grid-template-rows: auto repeat(4, 46px); gap: 7px; padding: 8px 3px calc(8px + var(--navbar-clear)); background: var(--bar); }
 .keys .kr { display: flex; gap: 4px; }
@@ -167,25 +159,106 @@ const css = `
 .keys .k.go { flex: 1.5; background: var(--accent); color: var(--ground); }
 .keys .k svg { width: 20px; height: 20px; }
 
-/* Off: a small line over the bar on the hold, and nothing else. */
-.offnote { position: absolute; left: 24px; right: 24px; bottom: 64px; z-index: 25; padding: 10px 14px; background: var(--surface); color: var(--text); font: var(--type-body); box-shadow: var(--shadow1); }
+/* Off: the one word to tap in the line over the bar. */
 .offword { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* The thing under the mustache: a ring in Carlos's two colours, so it reads on a dark app and on a white page. */
+.aim { position: absolute; z-index: 19; box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--text); pointer-events: none; }
+/* Over a light page the finger and the microphone's dot are drawn dark, as the status bar's own ink is there. */
+.onlight .finger { background: color-mix(in srgb, var(--night) 18%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--night) 35%, transparent); }
+.onlight .micdot { background: var(--night); }
+
+/* The mustache carried bare: the mark in the ink with an edge in Carlos's blue and a shadow, a little larger than in the bar. */
+.sticker { position: absolute; z-index: 36; color: var(--text); filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--night) 55%, transparent)); }
+.sticker .mu-mark { overflow: visible; }
+/* Where it was: the bar's own colour over the bar's mark, and the mark's outline in its place. The theme class brings the colours of the screen underneath. */
+.muhole { position: absolute; left: 50%; bottom: 6px; z-index: 31; display: grid; place-items: center; width: 72px; height: 48px; margin-left: -36px; }
+.muhole.bar { background: var(--bar); }
+.muhole .mu-mark { opacity: 0.55; }
+/* The card by the thing: the system's second colour, the one every sheet and menu takes, so it never melts into the theme's ground. Small, floating over the app; the mustache sits on its edge. Inside it the roles are the layer's own. */
+.ccard { --ground: var(--layer); --text: var(--layer-text); --text2: var(--layer-text2); --field: var(--layer-quiet); position: absolute; z-index: 35; padding: 20px 16px 12px; background: var(--layer); color: var(--layer-text); box-shadow: var(--shadow4); }
+.ccard.over { padding: 14px 16px 20px; }
+.cc-said { font: 400 15px/1.35 var(--font); color: var(--text2); }
+.cc-hi { margin: 8px 0 0 -1px; font: 300 26px/1.15 var(--font); letter-spacing: -0.01em; }
+.cc-line { margin: 6px 0 0; font: 400 16px/1.4 var(--font); }
+.cc-line.dim { color: var(--text2); }
+.cc-acts { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin: 8px -6px 0 0; }
+/* Speaking: the voice's ticks at the foot of the card, left of its words. */
+.cc-acts .cf-level { margin: 0 auto 0 0; }
+/* Asking in the card. Quick actions in the home's grammar: an app's mark and a word, in two columns. */
+.cc-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.qa { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: 400 15px/1.2 var(--font); text-align: left; }
+.qa carlos-app-mark { flex: none; }
+/* Carlos's own actions carry his mark: the mustache in the ground's colour on the ink. */
+.qa-own { display: grid; place-items: center; width: 24px; height: 24px; flex: none; background: var(--text); color: var(--ground); }
+.qa-more { display: grid; place-items: center; width: 24px; height: 24px; flex: none; }
+/* The field and the microphone: tap to type, hold to speak. */
+.cc-ask { display: flex; gap: 8px; margin-top: 10px; }
+.ccard > .cc-ask:first-child { margin-top: 0; }
+.cc-field { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 0; background: var(--field); color: var(--text); font: 400 16px/1 var(--font); outline: none; }
+.cc-field:focus-visible { box-shadow: inset 0 0 0 2px var(--text); }
+.cc-field::placeholder { color: var(--text2); }
+.cc-mic { display: grid; place-items: center; width: 48px; height: 48px; flex: none; padding: 0; border: 0; background: var(--field); color: var(--text); }
+.cc-mic.on { background: var(--text); color: var(--ground); }
+.cc-hear { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; background: var(--field); color: var(--text2); font: 400 15px/1 var(--font); }
+.cc-hear .cf-level { margin: 0; flex: none; }
+/* One more thing an action needs: choices as blocks. */
+.cc-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cc-choice { min-height: 44px; padding: 0 14px; border: 0; background: var(--field); color: var(--text); font: 400 15px/1 var(--font); }
+/* More: the card stretched down to the bar, every action grouped by where it acts; the list scrolls under the field and fades at its foot. */
+.ccard.tall { display: flex; flex-direction: column; }
+.cc-list { flex: 1; min-height: 0; overflow: hidden; mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent); }
+.cc-group { padding: 12px 0 2px; font: 400 15px/1.2 var(--font); color: var(--text2); }
+.cc-list > .cc-group:first-child { padding-top: 0; }
 `;
 
 const board = (title, tokensCss, body) =>
-  systemBoard({ title, tokensCss, body, css: `${kitCss}\n${css}` }).replace('<html lang="en">', '<html lang="en" data-size="compact">');
+  systemBoard({ title, tokensCss, body, css: `${kitCss}\n${themeClasses()}\n${css}` }).replace('<html lang="en">', '<html lang="en" data-size="compact">');
 
 // The real screen underneath, from the mobile canvas.
 const bg = (file) => `<div class="bg"><iframe src="../mobile/${file}.dc.html" scrolling="no" tabindex="-1"></iframe></div>`;
 const homeBg = () => bg("HomeMustache");
 const lockBg = () => bg("LockMustache");
 const appBg = () => bg("Conversation");
+const photosBg = () => bg("Photos");
+const pageBg = () => bg("Browser");
+const passwordBg = () => bg("HotspotPassword");
 
 const micDot = `<span class="micdot"></span>`;
 const fingerAt = (style) => `<span class="finger" style="${style}"></span>`;
 const thumb = `<span class="cf-thumb"></span>`;
 
+const mustache = (w, hollow = false) => {
+  const style = hollow === "sticker"
+    ? "display:block;fill:currentColor;stroke:var(--ground);stroke-width:12;paint-order:stroke fill;stroke-linejoin:round"
+    : hollow
+      ? "display:block;fill:none;stroke:currentColor;stroke-width:10"
+      : "display:block;fill:currentColor";
+  return `<svg class="mu-mark" viewBox="6 76 244 102" width="${w}" aria-hidden="true" style="${style}"><path d="M128 114 C136 104 146 101 156 102 C170 104 182 116 195 127 C205 135 217 133 223 124 C229 114 228 99 217 93 C209 89 199 90 192 96 C199 84 214 79 228 83 C242 88 247 106 243 124 C239 146 224 161 200 168 C180 174 160 175 146 172 C138 170 132 165 128 158 Z M 128 114 C 120 104 110 101 100 102 C 86 104 74 116 61 127 C 51 135 39 133 33 124 C 27 114 28 99 39 93 C 47 89 57 90 64 96 C 57 84 42 79 28 83 C 14 88 9 106 13 124 C 17 146 32 161 56 168 C 76 174 96 175 110 172 C 118 170 124 165 128 158 Z"/></svg>`;
+};
+const aimAt = (style) => `<span class="aim" style="${style}"></span>`;
+const stickerAt = (style, w = 48) => `<span class="sticker" style="${style}">${mustache(w, "sticker")}</span>`;
+const holeIn = (theme, bar = false) => `<span class="muhole theme-${theme}${bar ? " bar" : ""}">${mustache(26, true)}</span>`;
+const card = ({ style, cls = "", said = "", title = "", lines = [], foot = "" }) => `<div class="ccard${cls ? ` ${cls}` : ""}" style="${style}">${said ? `<div class="cc-said">${said}</div>` : ""}${title ? `<div class="cc-hi">${title}</div>` : ""}${lines.map(([text, dim]) => `<div class="cc-line${dim ? " dim" : ""}">${text}</div>`).join("")}${foot}</div>`;
+const cardActions = (items, { speaking = false } = {}) => `<div class="cc-acts">${speaking ? smallLevel(12) : ""}${items.map(([label, opt = {}]) => `<button type="button" class="cf-act${opt.commit ? " commit" : ""}">${label}</button>`).join("")}</div>`;
+// The card over the bar, on the mustache: a request asked with nothing pointed at.
+const barCard = (opts) => card({ cls: "over", style: "left:16px;right:16px;bottom:100px", ...opts });
+const overBar = (cardHtml) => `<div class="phone">${homeBg()}${holeIn("cobalt")}${cardHtml}${stickerAt("left:176px;top:736px", 38)}</div>`;
+const ownMark = `<span class="qa-own">${mustache(18)}</span>`;
+const quickMark = (app) => (app === "carlos" ? ownMark : app === "more" ? `<span class="qa-more">${icon("more", 20)}</span>` : appIcon(app, 24));
+// Quick actions: [app, label] pairs; the mark says which app does it, "carlos" is his own, "more" opens the rest.
+const quick = (items) => `<div class="cc-quick">${items.map(([app, label]) => `<button type="button" class="qa">${quickMark(app)}<span>${label}</span></button>`).join("")}</div>`;
+const groups = (items) => `<div class="cc-list">${items.map(([label, actions]) => `<div class="cc-group">${label}</div>${quick(actions)}`).join("")}</div>`;
+// The field and the microphone; with a value the microphone is Send; `hearing` is the microphone held; `noMic` is a phone that cannot hear, with Send in the microphone's place.
+const ask = (placeholder, { value = "", hearing = false, noMic = false } = {}) => (hearing
+  ? `<div class="cc-ask"><div class="cc-hear">${smallLevel(14)}<span>Let go to send</span></div><button type="button" class="cc-mic on" aria-label="Speaking">${icon("mic", 22)}</button></div>`
+  : `<div class="cc-ask"><input class="cc-field" type="text" placeholder="${placeholder}"${value ? ` value="${value}"` : ""}><button type="button" class="cc-mic${value ? " on" : ""}" aria-label="${value || noMic ? "Send" : "Hold to speak"}">${icon(value || noMic ? "send" : "mic", 22)}</button></div>`);
+const choices = (items) => `<div class="cc-choices">${items.map((label) => `<button type="button" class="cc-choice">${label}</button>`).join("")}</div>`;
+// What can be done anywhere: the six on the card when nothing was pointed at.
+const homeQuick = quick([["messages", "Text someone"], ["tasks", "New reminder"], ["music", "Play music"], ["photos", "Find a photo"], ["settings", "Change a setting"], ["more", "More"]]);
+
 const level = () => `<div class="cf-level">${[10, 20, 30, 44, 32, 20, 38, 48, 36, 22, 30, 42, 26, 14, 34, 46, 28, 16, 24, 36, 22, 12].map((h) => `<i style="height:${h}px"></i>`).join("")}</div>`;
+const smallLevel = (n = 18) => `<div class="cf-level small">${[6, 12, 18, 24, 16, 10, 20, 26, 18, 12, 16, 22, 14, 8, 18, 24, 12, 10].slice(0, n).map((h) => `<i style="height:${h}px"></i>`).join("")}</div>`;
 
 // A line in the home's grammar: the label in the eyebrow, the text in the ink; `pending` dims it.
 const cfLine = ([k, v, opt = {}]) => `<dt class="eyebrow">${k}</dt><dd${opt.pending ? ' class="pending"' : ""}>${v}${opt.thumb ? thumb : ""}</dd>`;
@@ -194,33 +267,29 @@ const note = (text) => `<div class="cf-note">${text}</div>`;
 
 const actions = (items) => `<div class="cf-acts">${items.map(([label, opt = {}]) => `<button type="button" class="cf-act${opt.commit ? " commit" : ""}${opt.dim ? " dim" : ""}">${label}</button>`).join("")}</div>`;
 
-// Carlos's face over whatever is in front. The status bar and the bar are the screen's own.
+// The full screen in the home's lines, kept for the voice's setup alone. The status bar and the bar are the screen's own.
 const face = ({ title, body = "", foot = "", cls = "" }) =>
   `<div class="cface${cls ? ` ${cls}` : ""}"><div class="cf-in"><div class="eyebrow">Carlos</div><div class="cf-hi">${title}</div>${body}</div>${foot}</div>`;
 
 // Asking.
 const holdBoard = `${homeBg()}<div class="holdline"></div>${fingerAt("left:calc(50% - 40px);bottom:18px;width:44px;height:44px")}`;
-const listeningBoard = `${homeBg()}${micDot}${face({ title: "Listening", body: `${level()}${cfLines([["Let go", "to send"], ["Slide away", "to cancel"]])}` })}${fingerAt("left:calc(50% - 40px);bottom:18px;width:44px;height:44px")}`;
-const cancelBoard = `${homeBg()}${face({ title: "Cancelled", cls: "leaving", body: cfLines([["Nothing", "was sent"]]) })}${fingerAt("left:316px;top:336px;width:44px;height:44px")}`;
-const overAppBoard = `${appBg()}${face({ title: "Listening", cls: "half", body: level() })}`;
 
 // Doing.
-const heardBoard = `${homeBg()}${face({ title: "Setting the alarm", body: cfLines([["You said", "“set an alarm for seven tomorrow”"], ["Alarm", "7:00 · tomorrow", { pending: true }]]) })}`;
-const doneBoard = `${homeBg()}${face({ title: "Alarm set for 7:00 tomorrow", body: cfLines([["You said", "“set an alarm for seven tomorrow”"], ["Alarm", "7:00 · tomorrow"]]), foot: actions([["Undo"]]) })}`;
-const confirmBoard = `${homeBg()}${face({ title: "Text Ana?", body: `${cfLines([["You said", "“text Ana I'm running late”"], ["To", "Ana"], ["Message", "I'm running late"]])}${note("Nothing is sent until you tap Send.")}`, foot: actions([["Change"], ["Send", { commit: true }]]) })}`;
-const stepsBoard = `${homeBg()}${face({ title: "Send Ana the photo", body: cfLines([["You said", "“send Ana the photo from Sunday's run”"], ["Found", "the photo · Sunday 09:12", { thumb: true }], ["To", "Ana"], ["Message", "“from Sunday”"], ["Send", "waiting for you", { pending: true }]]), foot: actions([["Cancel"], ["Send", { commit: true }]]) })}`;
-const sentBoard = `${homeBg()}${face({ title: "Message sent to Ana", body: cfLines([["To", "Ana"], ["Message", "I'm running late"]]) })}`;
+const heardBoard = overBar(barCard({ said: "“set an alarm for seven tomorrow”", title: "Setting the alarm", lines: [["7:00 · tomorrow", true]] }));
+const doneBoard = overBar(barCard({ said: "“set an alarm for seven tomorrow”", title: "Alarm set for 7:00 tomorrow", foot: cardActions([["Undo"]]) }));
+const confirmBoard = overBar(barCard({ said: "“text Ana I'm running late”", title: "Text Ana?", lines: [["I'm running late"], ["Nothing is sent until you tap Send.", true]], foot: cardActions([["Change"], ["Send", { commit: true }]]) }));
+const stepsBoard = overBar(barCard({ said: "“send Ana the photo from Sunday's run”", title: "Send Ana the photo?", lines: [[`Found the photo · Sunday 09:12${thumb}`], ["Opened the conversation with Ana"], ["Send it with “from Sunday” · waiting for you", true]], foot: cardActions([["Cancel"], ["Send", { commit: true }]]) }));
+const sentBoard = overBar(barCard({ title: "Message sent to Ana", lines: [["I'm running late"]] }));
 
 // Where it answered.
-const fromMacBoard = `${homeBg()}${face({ title: "Casa do Feijão, two streets away", body: cfLines([["You asked", "“where can I eat vegetarian near here tonight”"], ["Found", "Vegetarian · open until 23:00 · 6 min walk"], ["Answered by", "Claude on Studio, your Mac"]]) })}`;
-const cantHereBoard = `${homeBg()}${face({ title: "I can't do that on the phone", body: cfLines([["You said", "“book a table at the Italian place for two”"], ["On the phone", "The site's booking needs a browser it doesn't have."]]), foot: actions([["Ask on your Mac"]]) })}`;
-const nothingBoard = `${homeBg()}${face({ title: "Studio isn't reachable", body: cfLines([["You said", "“book a table at the Italian place for two”"], ["Your Mac", "Studio · not reachable"]]) })}`;
+const fromMacBoard = overBar(barCard({ said: "“where can I eat vegetarian near here tonight”", title: "Casa do Feijão, 6 min away", lines: [["Vegetarian · open until 23:00"], ["Answered by Claude on Studio, your Mac", true]] }));
+const cantHereBoard = overBar(barCard({ said: "“book a table at the Italian place for two”", title: "I can't do that on the phone", lines: [["The site's booking needs a browser it doesn't have."]], foot: cardActions([["Ask on your Mac"]]) }));
+const nothingBoard = overBar(barCard({ said: "“book a table at the Italian place for two”", title: "Studio isn't reachable", lines: [["The phone can't book a table by itself, and your Mac isn't answering.", true]] }));
 
 // Behind the lock.
 const lockAlarmBoard = `${lockBg()}<div class="locknote"><div class="cf-hi" style="font-size:24px">Timer for 10 minutes</div>${cfLines([["Started", "without unlocking"], ["Timer", "9:58 left"]])}</div>`;
 const lockOtherVoiceBoard = `${lockBg()}<div class="locknote"><div class="cf-hi" style="font-size:24px">Unlock to ask</div>${cfLines([["Voice", "not yours"]])}</div>`;
 
-const mustache = (w) => `<svg class="mu-mark" viewBox="6 76 244 102" width="${w}" aria-hidden="true" style="display:block;fill:currentColor"><path d="M128 114 C136 104 146 101 156 102 C170 104 182 116 195 127 C205 135 217 133 223 124 C229 114 228 99 217 93 C209 89 199 90 192 96 C199 84 214 79 228 83 C242 88 247 106 243 124 C239 146 224 161 200 168 C180 174 160 175 146 172 C138 170 132 165 128 158 Z M 128 114 C 120 104 110 101 100 102 C 86 104 74 116 61 127 C 51 135 39 133 33 124 C 27 114 28 99 39 93 C 47 89 57 90 64 96 C 57 84 42 79 28 83 C 14 88 9 106 13 124 C 17 146 32 161 56 168 C 76 174 96 175 110 172 C 118 170 124 165 128 158 Z"/></svg>`;
 const backspace = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H9l-6 6 6 6h12z"/><path d="M13 9.5l5 5M18 9.5l-5 5"/></svg>`;
 
 // A QR code for the boards: a plausible pattern with the three finder squares, as a grid of
@@ -310,42 +379,88 @@ const behindLockBoard = `<div class="phone"><div class="screen">${statusBar()}<d
 
 const voiceSetupBoard = `${homeBg()}${face({ title: "Say it three times", body: `${cfLines([["Phrase", "“Hey Carlos, it's me”"], ["Take 1", "done"], ["Take 2", "done"], ["Take 3", "listening"]])}${level()}${note("Kept on this phone only. Delete it in Settings › AI.")}`, foot: actions([["Start over"], ["Done", { commit: true, dim: true }]]) })}`;
 
-// The voice while speaking: the listening ticks, smaller, under the headline.
-const smallLevel = () => `<div class="cf-level small">${[6, 12, 18, 24, 16, 10, 20, 26, 18, 12, 16, 22, 14, 8, 18, 24, 12, 10].map((h) => `<i style="height:${h}px"></i>`).join("")}</div>`;
-const speakingBoard = `${homeBg()}${face({ title: "Alarm set for 7:00 tomorrow", body: `${smallLevel()}${cfLines([["You said", "“set an alarm for seven tomorrow”"], ["Alarm", "7:00 · tomorrow"]])}`, foot: actions([["Stop"], ["Undo"]]) })}`;
-const speakingConfirmBoard = `${homeBg()}${face({ title: "Text Ana Souza?", body: `${smallLevel()}${cfLines([["You said", "“text Ana I'm on my way”"], ["To", "Ana Souza"], ["Message", "I'm on my way"]])}`, foot: actions([["Change"], ["Send", { commit: true }]]) })}`;
+// The voice while speaking: the held microphone's ticks, smaller, at the foot of the card.
+const speakingBoard = overBar(barCard({ said: "“set an alarm for seven tomorrow”", title: "Alarm set for 7:00 tomorrow", foot: cardActions([["Stop"], ["Undo"]], { speaking: true }) }));
+const speakingConfirmBoard = overBar(barCard({ said: "“text Ana I'm on my way”", title: "Text Ana Souza?", lines: [["I'm on my way"]], foot: cardActions([["Change"], ["Send", { commit: true }]], { speaking: true }) }));
 
-// Typing, when there is no microphone or no speech model: the face above the keyboard.
-const typingBoard = `<div class="phone">${homeBg()}<div class="cface typing"><div class="cf-in"><div class="eyebrow">Carlos</div><div class="cf-hi">Ask Carlos</div><input class="cf-input" type="text" placeholder="Type a request"></div><div class="cf-acts"><button type="button" class="cf-act commit">Send</button></div></div>${keyboard}${navbar({ keyboard: true })}</div>`;
+// Typing, when there is no microphone or no speech model: the card opens with the keyboard up, Send where the microphone would be.
+const typingBoard = `<div class="phone">${homeBg()}${keyboard}${navbar({ keyboard: true })}${holeIn("cobalt", true)}${card({ cls: "over", style: "left:16px;right:16px;bottom:324px", foot: `${homeQuick}${ask("Ask Carlos", { noMic: true })}` })}${stickerAt("left:176px;top:512px", 38)}</div>`;
 
 // Off, the default until he is turned on: the hold shows one line over the bar and nothing else.
-const offBoard = `<div class="phone">${homeBg()}<div class="holdline"></div><div class="offnote">Carlos is off. Turn him on in <span class="offword">Settings</span> › AI.</div>${fingerAt("left:calc(50% - 40px);bottom:18px;width:44px;height:44px")}${navbar()}</div>`;
+const offBoard = `<div class="phone">${homeBg()}<div class="holdline"></div>${card({ style: "left:16px;right:16px;bottom:72px;padding-top:12px", lines: [[`Carlos is off. Turn him on in <span class="offword">Settings</span> › AI.`]] })}${fingerAt("left:calc(50% - 40px);bottom:18px;width:44px;height:44px")}</div>`;
 
+// The mustache alone.
+const floatLiftBoard = `<div class="phone">${appBg()}${micDot}${holeIn("night", true)}${stickerAt("left:171px;top:740px")}${fingerAt("left:173px;top:792px;width:44px;height:44px;z-index:33")}</div>`;
+const floatCarryBoard = `<div class="phone">${appBg()}${micDot}${aimAt("left:16px;top:362px;width:226px;height:40px")}${holeIn("night", true)}${stickerAt("left:105px;top:372px")}${fingerAt("left:107px;top:424px;width:44px;height:44px")}</div>`;
+const floatWholeBoard = `<div class="phone">${appBg()}${micDot}${aimAt("left:6px;top:100px;width:378px;height:330px")}${holeIn("night", true)}${stickerAt("left:266px;top:326px")}${fingerAt("left:268px;top:378px;width:44px;height:44px")}</div>`;
+const floatCarryPageBoard = `<div class="phone onlight">${pageBg()}${micDot}${aimAt("left:12px;top:198px;width:366px;height:74px")}${holeIn("night", true)}${stickerAt("left:171px;top:225px")}${fingerAt("left:173px;top:277px;width:44px;height:44px")}</div>`;
+
+// The card by the thing.
+const msgAim = aimAt("left:16px;top:362px;width:226px;height:40px");
+const msgSeam = stickerAt("left:31px;top:402px", 38);
+const msgQuick = quick([["messages", "Reply"], ["tasks", "Remind me"], ["messages", "Summarize chat"], ["notes", "Save as a note"], ["calendar", "Add to calendar"], ["more", "More"]]);
+const floatHeardBoard = `<div class="phone">${appBg()}${aimAt("left:16px;top:362px;width:226px;height:40px")}${holeIn("night", true)}${card({ style: "left:16px;top:414px;width:300px", said: "“remind me of this before I leave”", title: "Making a reminder", lines: [["Bring the book for Ana · today 15:30", true]] })}${stickerAt("left:31px;top:402px", 38)}</div>`;
+const floatDoneBoard = `<div class="phone">${appBg()}${aimAt("left:16px;top:362px;width:226px;height:40px")}${holeIn("night", true)}${card({ style: "left:16px;top:414px;width:300px", said: "“remind me of this before I leave”", title: "I'll remind you at 15:30", lines: [["Bring the book for Ana"]], foot: cardActions([["Undo"]]) })}${stickerAt("left:31px;top:402px", 38)}</div>`;
+const floatAskBoard = `<div class="phone">${appBg()}${msgAim}${holeIn("night", true)}${card({ style: "left:16px;top:414px;width:358px", foot: `${msgQuick}${ask("Ask about this message")}` })}${msgSeam}</div>`;
+const floatMoreBoard = `<div class="phone">${appBg()}${msgAim}${holeIn("night", true)}${card({ cls: "tall", style: "left:16px;top:414px;width:358px;height:356px", foot: `${groups([["This message", [["messages", "Reply"], ["messages", "Forward"], ["messages", "Copy the text"], ["carlos", "Translate"]]], ["The conversation", [["messages", "Summarize chat"], ["messages", "Mute Ana"]]], ["Other apps", [["tasks", "Remind me"], ["notes", "Save as a note"], ["calendar", "Add to calendar"], ["files", "Save as a file"]]]])}${ask("Ask, or type to find")}` })}${msgSeam}</div>`;
+const floatFindBoard = `<div class="phone">${appBg()}${msgAim}${holeIn("night", true)}${card({ style: "left:16px;top:414px;width:358px", foot: `${quick([["notes", "Save as a note"], ["files", "Save as a file"]])}${ask("Ask about this message", { value: "save" })}` })}${msgSeam}</div>`;
+const floatPhotoBoard = `<div class="phone">${photosBg()}${aimAt("left:4px;top:142px;width:88px;height:88px")}${holeIn("night")}${card({ style: "left:8px;top:246px;width:300px", said: "“send this to Ana”", title: "Send to Ana?", lines: [["Nothing is sent until you tap Send.", true]], foot: cardActions([["Cancel"], ["Send", { commit: true }]]) })}${stickerAt("left:23px;top:234px", 38)}</div>`;
+const floatAnswerBoard = `<div class="phone onlight">${pageBg()}${aimAt("left:12px;top:198px;width:366px;height:74px")}${holeIn("night", true)}${card({ style: "left:16px;top:284px;width:340px", said: "“what is this, in plain words?”", lines: [["Linux is the shared core of many free operating systems. Each one adds its own apps around it."], ["Answered by Claude on Studio, your Mac", true]] })}${stickerAt("left:31px;top:272px", 38)}</div>`;
+const floatCantBoard = `<div class="phone">${passwordBg()}${card({ style: "left:46px;top:614px;width:260px;padding-top:12px", lines: [["I never read a password."]] })}</div>`;
+
+// Asking in the card.
+const floatTypeBoard = `<div class="phone">${appBg()}${msgAim}${holeIn("night", true)}${card({ style: "left:16px;top:414px;width:358px", foot: ask("Ask about this message", { value: "reply that I'll bring it tomorrow" }) })}${msgSeam}</div>`;
+const floatVoiceBoard = `<div class="phone">${appBg()}${micDot}${msgAim}${holeIn("night", true)}${card({ style: "left:16px;top:414px;width:358px", foot: `${msgQuick}${ask("", { hearing: true })}` })}${msgSeam}<span class="onlight">${fingerAt("left:312px;top:578px;width:44px;height:44px;z-index:37")}</span></div>`;
+const floatWhenBoard = `<div class="phone">${appBg()}${msgAim}${holeIn("night", true)}${card({ style: "left:16px;top:414px;width:358px", said: "Remind me", title: "When?", foot: `${choices(["In an hour", "This evening", "Tomorrow"])}${ask("Or say when")}` })}${msgSeam}</div>`;
+const floatPhotoAskBoard = `<div class="phone">${photosBg()}${aimAt("left:4px;top:142px;width:88px;height:88px")}${holeIn("night")}${card({ style: "left:8px;top:246px;width:358px", foot: `${quick([["messages", "Send to…"], ["settings", "Set as wallpaper"], ["photos", "Edit"], ["files", "Save a copy"], ["notes", "Add to a note"], ["more", "More"]])}${ask("Ask about this photo")}` })}${stickerAt("left:23px;top:234px", 38)}</div>`;
+const floatPageAskBoard = `<div class="phone onlight">${pageBg()}${aimAt("left:12px;top:198px;width:366px;height:74px")}${holeIn("night", true)}${card({ style: "left:16px;top:284px;width:358px", foot: `${quick([["carlos", "Explain"], ["carlos", "Translate"], ["tasks", "Read later"], ["messages", "Send to…"], ["notes", "Save as a note"], ["more", "More"]])}${ask("Ask about this paragraph")}` })}${stickerAt("left:31px;top:272px", 38)}</div>`;
+const floatHomeAskBoard = `<div class="phone">${homeBg()}${holeIn("cobalt")}${card({ cls: "over", style: "left:16px;right:16px;bottom:100px", foot: `${homeQuick}${ask("Ask Carlos")}` })}${stickerAt("left:176px;top:736px", 38)}</div>`;
 
 export default (tokensCss) => {
   const B = (file, title, body, note, size) => ({ file, title, w: size?.w ?? W, h: size?.h ?? H, note, html: board(title, tokensCss, body) });
   return {
     title: "carlOS · Carlos, the assistant",
     bands: [
-      { title: "Asking", date: "Dec 10", note: "Carlos is asked, never listening. The mustache keeps its tap (Start) and its double tap (the switcher); a hold past 450 ms gives the short vibration, puts the microphone's dot in the status bar and raises Carlos's face from the bar. Recording starts at the hold, so a tap never touches the microphone, and there is no wake word: a model listening on the CPU keeps the phone out of suspend. The face is the Mustache home's ground and ink, not a dark sheet: the eyebrow, the light headline, the lines in two columns, the actions at the foot by the thumb. It rises over whatever is in front, the home or an app, and covers the screen above the bar. Letting go is the end of speech, so nothing has to guess when a sentence ended. The words heard come next, before anything happens.", boards: [
-        B("Hold.dc.html", "Hold: the finger on the mustache, the hold filling", holdBoard, "The finger lands on the mustache and stays; a 3 px line in the ink grows from it along the top edge of the bar, two thirds grown. Nothing else moves until the hold is full: a short tap is still Start, two taps still the switcher. The moment it fills, the phone vibrates briefly and the face begins to rise."),
-        B("Listening.dc.html", "Listening: Carlos's face up over the home", listeningBoard, "The face has risen from the bar and covers the screen above it; the status bar and the bar are the screen's own. The microphone's dot is in the status bar. Under the headline the voice is a row of short ticks in the ink, so the person can see the phone hears them. The hint says both ways out in the home's two columns: LET GO to send, SLIDE AWAY to cancel. Nothing is transcribed until the finger lifts."),
-        B("Cancel.dc.html", "Cancel: the finger slid off, the face going away", cancelBoard, "The finger moved off the mustache and let go, so the request is dropped: the face says Cancelled and slides back down into the bar, half gone. The finger is up and away, clear of the words. The words are discarded with it, not kept in History."),
-        B("OverApp.dc.html", "Over an app: the face halfway risen", overAppBoard, "Carlos is not only for the home. Held over a conversation, the face comes up from the bar over the app, the same ground and ink, and the app shows above it until the face is full. The app underneath keeps running; the face covers only what it covers."),
+      { title: "Asking", date: "Dec 10", note: "Carlos is asked, never listening. The mustache keeps its tap (Start) and its double tap (the switcher); a hold past 450 ms gives the short vibration, puts the microphone's dot in the status bar and lifts the mustache off the bar. Recording starts at the hold, so a tap never touches the microphone, and there is no wake word: a model listening on the CPU keeps the phone out of suspend. Nothing rises at the hold and nothing is covered: the mustache floats above the finger, a little larger, and moves with the voice. Letting go is the end of speech, so nothing has to guess when a sentence ended; letting go where it lifted asks with nothing pointed at. Carried, it points (the next band). Put back in the bar, it cancels, and the screen is as it was.", boards: [
+        B("Hold.dc.html", "Hold: the finger on the mustache, the hold filling", holdBoard, "The finger lands on the mustache and stays; a 3 px line in the ink grows from it along the top edge of the bar, two thirds grown. Nothing else moves until the hold is full: a short tap is still Start, two taps still the switcher. The moment it fills, the phone vibrates briefly and the mustache lifts off the bar."),
+        B("FloatLift.dc.html", "Lift: the mustache off the bar, nothing else", floatLiftBoard, "The hold is full. The mustache has left the bar and grown a little; it floats above the finger and listens. Nothing rises and nothing is covered: the conversation is as it was, with the microphone's dot in the status bar and the mark's outline in the bar. Letting go here asks without pointing."),
       ] },
-      { title: "Doing", date: "Dec 10", note: "The face shows what was heard before it shows what happened: the words as heard, then the action, all in the home's lines. A command the phone can do itself finishes at once and offers Undo where it can. Anything that cannot be undone waits for a tap: the face states the action and its content, and Send is the one solid block on the screen, the ink with the ground's colour as its text. Undo, Change, Cancel and Ask on your Mac are words. A request that takes several steps shows each one as a line, a done step in the ink and the pending one dimmer, then the same Send at the end. Sending a message cannot be undone, so the sent state offers no Undo.", boards: [
-        B("Heard.dc.html", "Heard: the words as heard, and Carlos working", heardBoard, "The face repeats the request in the person's own words, so a misheard name is caught before it acts, and the headline says what it is doing. The decoded line is already there; the model is choosing the tool. The phone's own loop runs it and checks its risk, so what Carlos may do does not change with the model."),
-        B("Done.dc.html", "Done: the alarm set, with Undo", doneBoard, "An alarm is undone as easily as set, so it finishes at once and offers Undo. The lines say the request and the alarm itself, as Tasks and the clock show it, so the face and the apps agree. Undo removes it again; the action is in History either way."),
-        B("Confirm.dc.html", "Confirm: a message waits for the tap", confirmBoard, "Sending cannot be undone, so the phone stops here: the recipient, the exact words, and a line saying nothing is sent yet. Send is the one solid block, at the thumb; Change goes back to the words. The risk rule is the phone's, from the tool, never the model's judgement."),
-        B("Steps.dc.html", "Steps: a request that takes several calls", stepsBoard, "“Send Ana the photo from Sunday's run” needs several calls: find the photo, open the conversation, then send. Each step is a line as it lands, a done step in the ink and the photo's small square where it was found, the pending send dimmer. The last step still waits for Send, because the send itself cannot be undone."),
-        B("Sent.dc.html", "Sent: the message is away", sentBoard, "After Send the face says what happened and to whom, with the words that went. There is no Undo: a sent message cannot be taken back, and the face does not pretend otherwise."),
+      { title: "Carrying", date: "Dec 22", note: "Once the mustache has lifted, moving it is aiming. It is the mark alone in the ink, with an edge in Carlos's blue and a shadow so it reads over a dark app, a white page and the home; there is no square under it. The bar stays the app's own and keeps the mark's outline. Carried, the mustache is on the thing itself and the thing takes the ring, in Carlos's two colours, with a tick of the phone each time the thing changes. There is no strip and no name, because the ring says which. A thing is what the app says it is: a message, a photo, a contact. Where the app says nothing, it is the nearest paragraph, picture, link or row; in the space between things it is the whole they belong to, a conversation or a page. Letting go gives Carlos the words and that one thing, never the rest of the screen. Back over the bar the mustache drops into its outline and letting go cancels with nothing more to show. Over a password or a private tab it dims and takes no ring.", boards: [
+        B("FloatCarry.dc.html", "Carry: the mustache on a message", floatCarryBoard, "The mustache is on the last message and the message has the ring. That is the whole of it: no strip, no label. The person may be speaking already."),
+        B("FloatWhole.dc.html", "Carry: between messages, the whole conversation", floatWholeBoard, "Between the messages the ring grows to what they belong to: the conversation. This is where “summarize this conversation” is asked. A message dropped on still carries its conversation with it, so the words can pick either."),
+        B("FloatCarryPage.dc.html", "Carry: on a paragraph of a web page", floatCarryPageBoard, "On white the blue edge and the shadow carry the mark, and the ring shows its blue line. The bar under a page is the Browser's own."),
       ] },
-      { title: "Where it answered", date: "Dec 10", note: "An answer may come from the phone or from the person's own computer. When it came from the AI host, the face says so in a line of its own, so the person knows what left the phone: only to their own Mac, never to a service of ours. When the phone cannot do the thing, the face says so plainly and offers the Mac when it is reachable; when nothing is reachable it says that, and offers nothing to tap.", boards: [
-        B("FromMac.dc.html", "From the Mac: an answer, and who gave it", fromMacBoard, "The request needed a large model or a web page the phone cannot open, so it went to Claude on the person's Mac over their own login. The answer is the headline and the found line; the line under it says who answered: Answered by Claude on Studio, your Mac. It is a statement, not a badge, and it is there every time the host answered."),
-        B("CantHere.dc.html", "Can't here: offer the Mac", cantHereBoard, "The phone has no tool for booking a table on a site. The face says so in the person's words and offers the one thing that can: Ask on your Mac, a word at the thumb, because the host is reachable. A tap sends the same request there; the answer will carry the host's line."),
-        B("NothingReachable.dc.html", "Nothing reachable: say so, offer nothing", nothingBoard, "With the Mac unreachable there is no second place to run the request, so the face says Studio isn't reachable and stops. The Mac's state is a line, not a button: nothing here can be tapped to make it work, so nothing invites a tap."),
+      { title: "Asking in the card", date: "Dec 22", note: "Let go without a word and the card is a place to ask. On top, up to six quick actions in the home's own grammar, an app's mark and a word in two columns: first what the app offers for the thing itself, then what it offers for the whole the thing belongs to, then what other apps can do with a thing of its kind. The mark says which app will do it; Carlos's own carry his mark; More stretches the card down to the bar with every action, grouped by where it acts. They are the tools the apps declare, so an app adds its own by declaring them, and tapping one is the same as saying it. Under them, a field and a microphone. Tap the field to type: the actions narrow to the ones that match what is typed, and are gone when none does, which leaves room for the keyboard; the microphone becomes Send. Hold the microphone to speak and let go to send, as the mustache itself works; sliding off it cancels. When an action needs one more thing, the card asks for it, with choices as blocks and the same field. Held and let go on the bar with nothing pointed at, the same card opens over the bar with what can be done anywhere.", boards: [
+        B("FloatAsk.dc.html", "Ask about a message: quick actions, a field, a microphone", floatAskBoard, "Dropped on a message without a word. Reply is the app's own for the message; Summarize chat is the app's for the conversation it is in; Remind me, Save as a note and Add to calendar are other apps taking the message, each with its own mark. The card floats over whatever is under it, the app's keyboard included, until its own field is tapped."),
+        B("FloatMore.dc.html", "More: every action, grouped by where it acts", floatMoreBoard, "More was tapped. The card stretches down to the bar and lists every action in three groups, the order the six were chosen from: for the thing, for the whole it belongs to, and from other apps; Carlos's own sit where they act. The list scrolls under the field, which stays at the foot, and fades where it goes on. Back folds it to the six. Where there is no room under the thing, the card opens over it instead."),
+        B("FloatFind.dc.html", "Typing narrows the actions", floatFindBoard, "Typing narrows the actions to the ones that match, from the whole list and not only the six, so the field is also the way to find one: “save” leaves the two that save. Tapping one runs it; Send asks Carlos the words as they are."),
+        B("FloatType.dc.html", "Typing: the actions fold away", floatTypeBoard, "The field was tapped and a sentence typed. No action matches it, so there are none and the card clears the keyboard; the microphone has become Send, the one solid block. Clearing the field brings the microphone and the six back."),
+        B("FloatVoice.dc.html", "Speaking: the microphone held", floatVoiceBoard, "The microphone is held: the field shows the voice's ticks and says what letting go does, and the microphone's dot is in the status bar. Nothing else moves, so the finger stays where it is. Sliding off the microphone cancels; letting go sends what was said."),
+        B("FloatWhen.dc.html", "One more thing: when?", floatWhenBoard, "Remind me was tapped, and a reminder needs a time. The card says what was chosen, asks, and offers the likely answers as blocks; the field and the microphone take any other."),
+        B("FloatPhotoAsk.dc.html", "Ask about a photo: other actions", floatPhotoAskBoard, "The same card on a photo: the actions change with the kind of thing. Edit is Photos' own; Send to, Set as wallpaper, Save a copy and Add to a note belong to other apps."),
+        B("FloatPageAsk.dc.html", "Ask about a paragraph: Carlos's own first", floatPageAskBoard, "A web page declares no tools, so Carlos's own come first, with his mark: Explain and Translate. The rest are the apps that take a piece of text."),
+         B("FloatHomeAsk.dc.html", "Nothing pointed at: the card over the bar", floatHomeAskBoard, "Held and let go on the bar in silence. The card opens over the bar with what can be done anywhere and the same field and microphone; inside an app, that app's own actions come first. When the phone cannot hear, the same card opens with the keyboard up (the last band)."),
       ] },
-      { title: "Behind the lock", date: "Dec 10", note: "On the Mustache lock Carlos is asked with the lock's own mustache at the foot, the slide-to-unlock handle. Held still for 450 ms it asks Carlos without unlocking; moved before that it slides to unlock as it does today. Once Carlos listens, a move cancels the request and never unlocks, so a request is not lost by a gesture meant for the door. Behind the lock Carlos does nothing a stranger holding the phone could not already do: alarms, timers and music, done without unlocking, and the face says it was. Anything personal waits for the PIN, reading included: a message, a call, the next appointment. Voice match is optional and only a convenience: with it on, only the person's voice is answered and anyone else gets Unlock to ask; with it off, the same harmless request would be done. It is never what protects the data, since a recording or a cloned voice passes it. The rule is the phone's, from the tool's risk, so it holds whatever model answered.", boards: [
+      { title: "The card by the thing", date: "Dec 22", note: "Letting go leaves the mustache on the thing and opens a card beside it, where the eye already is. The mustache sits on the seam between the thing and the card, so nothing else has to say what the card is about: there is no About line. The card is small and floats over the app, which stays in view around it. It takes the system's second colour, as every sheet and menu does, so it stands off whatever is under it and blue never sits on blue. It has no labels: the words heard, in their quotation marks, then what Carlos is doing or did as the headline, one line of detail, and the actions as words, with the one solid block for what cannot be undone. The same card serves a request asked without carrying: it opens over the bar, on the mustache, as the Doing band draws it. While Carlos works and after he answers, the field stays out of the way: holding the mustache again says more about the same thing. A tap outside closes the card and the mustache goes back into the bar.", boards: [
+        B("FloatHeard.dc.html", "Heard: the card opens under the message", floatHeardBoard, "The person said it while carrying and let go. The mustache stayed with the message and the card opened under it: the words heard, what Carlos is doing, and the reminder still dim because it is not made yet."),
+        B("FloatDone.dc.html", "Done: the reminder made, with Undo", floatDoneBoard, "The same card a moment later: the headline is what happened and Undo is a word at its foot. The card stays until a tap outside it or a few seconds pass; then the mustache goes home."),
+        B("FloatPhoto.dc.html", "A photo to Ana: the card asks before sending", floatPhotoBoard, "The photo has the ring, so the card does not repeat it with a thumbnail. Send is the one solid block; nothing is sent until it is tapped."),
+        B("FloatAnswer.dc.html", "A paragraph: the answer beside it", floatAnswerBoard, "An answer in sentences takes the card's body instead of a headline, and its last line says who answered. The page stays readable around the card."),
+        B("FloatCant.dc.html", "Can't land: one line, then home", floatCantBoard, "Let go over a password and the mustache goes straight back to the bar; a one-line card by the field says why and leaves by itself."),
+      ] },
+      { title: "Doing", date: "Dec 22", note: "A request asked with nothing pointed at gets the same card, over the bar and on the mustache; Carlos has no other face. It shows what was heard before it shows what happened: the words as heard, then the action as the headline. A command the phone can do itself finishes at once and offers Undo where it can. Anything that cannot be undone waits for a tap: the card states the action and its content, and Send is the one solid block on it, the ink with the card's colour as its text. Undo, Change, Cancel and Ask on your Mac are words. A request that takes several steps shows each one as a line, a done step in the ink and the pending one dimmer, then the same Send at the end. Sending a message cannot be undone, so the sent state offers no Undo. Whatever was in front stays in view around the card; a tap outside closes it.", boards: [
+        B("Heard.dc.html", "Heard: the words as heard, and Carlos working", heardBoard, "The card repeats the request in the person's own words, so a misheard name is caught before it acts, and the headline says what it is doing. The decoded line is already there, dim because the alarm is not set yet; the model is choosing the tool. The phone's own loop runs it and checks its risk, so what Carlos may do does not change with the model."),
+        B("Done.dc.html", "Done: the alarm set, with Undo", doneBoard, "An alarm is undone as easily as set, so it finishes at once and offers Undo. The headline says the alarm as Tasks and the clock show it, so the card and the apps agree. Undo removes it again; the action is in History either way. The card leaves by itself after a few seconds and the mustache goes home."),
+        B("Confirm.dc.html", "Confirm: a message waits for the tap", confirmBoard, "Sending cannot be undone, so the phone stops here: the headline names the recipient, the line under it is the exact words, and a dimmer line says nothing is sent yet. Send is the one solid block, at the thumb; Change goes back to the words. The risk rule is the phone's, from the tool, never the model's judgement."),
+        B("Steps.dc.html", "Steps: a request that takes several calls", stepsBoard, "“Send Ana the photo from Sunday's run” needs several calls: find the photo, open the conversation, then send. Each step is a line as it lands, a done step in the ink, the pending send dimmer. Nothing was pointed at, so the card shows the photo it found as a small square. The last step still waits for Send, because the send itself cannot be undone."),
+        B("Sent.dc.html", "Sent: the message is away", sentBoard, "After Send the card says what happened and to whom, with the words that went. There is no Undo: a sent message cannot be taken back, and the card does not pretend otherwise."),
+      ] },
+      { title: "Where it answered", date: "Dec 22", note: "An answer may come from the phone or from the person's own computer. When it came from the AI host, the card says so in its last line, so the person knows what left the phone: only to their own Mac, never to a service of ours. When the phone cannot do the thing, the card says so plainly and offers the Mac when it is reachable; when nothing is reachable it says that, and offers nothing to tap.", boards: [
+        B("FromMac.dc.html", "From the Mac: an answer, and who gave it", fromMacBoard, "The request needed a large model or a web page the phone cannot open, so it went to Claude on the person's Mac over their own login. The answer is the headline and the line under it; the last line, dimmer, says who answered: Answered by Claude on Studio, your Mac. It is a statement, not a badge, and it is there every time the host answered."),
+        B("CantHere.dc.html", "Can't here: offer the Mac", cantHereBoard, "The phone has no tool for booking a table on a site. The card says so plainly and offers the one thing that can: Ask on your Mac, a word at the thumb, because the host is reachable. A tap sends the same request there; the answer will carry the host's line."),
+        B("NothingReachable.dc.html", "Nothing reachable: say so, offer nothing", nothingBoard, "With the Mac unreachable there is no second place to run the request, so the card says Studio isn't reachable and stops. The Mac's state is a line, not a button: nothing here can be tapped to make it work, so nothing invites a tap."),
+      ] },
+      { title: "Behind the lock", date: "Dec 10", note: "On the Mustache lock Carlos is asked with the lock's own mustache at the foot, the slide-to-unlock handle. Held still for 450 ms it asks Carlos without unlocking; moved before that it slides to unlock as it does today. Once Carlos listens, a move cancels the request and never unlocks, so a request is not lost by a gesture meant for the door. Behind the lock Carlos does nothing a stranger holding the phone could not already do: alarms, timers and music, done without unlocking, and the lock says it was. Anything personal waits for the PIN, reading included: a message, a call, the next appointment. Voice match is optional and only a convenience: with it on, only the person's voice is answered and anyone else gets Unlock to ask; with it off, the same harmless request would be done. It is never what protects the data, since a recording or a cloned voice passes it. The rule is the phone's, from the tool's risk, so it holds whatever model answered.", boards: [
         B("LockAlarm.dc.html", "Locked: a timer, done without unlocking", lockAlarmBoard, "A timer reads nothing personal, so Carlos starts it over the lock screen and the lock's lines say what happened: Timer for 10 minutes, started without unlocking, and the timer's own line, TIMER 9:58 left. The mustache is back at its foot, exactly where it waits to unlock; nothing here needs the PIN."),
         B("LockOtherVoice.dc.html", "Locked: someone else's voice, told to unlock", lockOtherVoiceBoard, "Someone who is not the person held the lock's mustache and asked for an alarm at five in the morning. The lock's lines say why nothing happened: Unlock to ask, and VOICE not yours. The mustache is back at its foot, still waiting to slide. Voice match is on, so this is what anyone else gets; it is a convenience, and with it off the same request would set the alarm, because an alarm is harmless and reads nothing personal."),
         B("LockPin.dc.html", "Locked: a message meets the PIN", lockPinBoard, "A message is personal, so the phone asks for the PIN first. The Mustache PIN keeps its mustache at the top, the time, ENTER PIN, the square dots and the keypad. Above the dots, one line keeps the words heard, TEXT ANA I'm running late, and the caption says why it is waiting: Unlock to send. The send still shows its confirm after the PIN, so unlocking is not the same as sending."),
@@ -355,7 +470,7 @@ export default (tokensCss) => {
         B("SettingsAINotPaired.dc.html", "Settings › AI: before a computer is paired", settingsNotPairedBoard, "Before a computer is paired the page says what is missing: Your computer is replaced by Pair a computer with a chevron, which opens the pairing sheet; Answers with is dimmed and its caption says Pair a computer first, so the choice is visible but not yet live. Everything else, the switch, the voice and the lock, is there already."),
         B("Voice.dc.html", "Settings › AI: the voice", voiceBoard, "The voice is one radio group in the ink: Brazilian English, Carlos's own, a Brazilian speaking English and selected here; Plain English, an American voice; and Silent, which answers on screen only. Each row offers Hear it, so a voice is chosen by ear, not by name. The caption carries the promise: the voice is made on the phone and nothing leaves it to speak."),
         B("BehindLock.dc.html", "Settings › AI: behind the lock", behindLockBoard, "The choice behind the lock is one radio group in the ink: Off, which waits for the PIN; Alarms, timers and music, what anyone holding the phone could do; and the same for the person's voice alone, selected here. Your voice is a line below, saying it is set up with three phrases, on this phone only. The caption carries the rule: voice is a convenience, not a lock, because a recording can pass it, so nothing personal is said or done before the PIN."),
-        B("VoiceSetup.dc.html", "Settings › AI: the voice, three phrases", voiceSetupBoard, "The voice is recorded once, as three short phrases, in Carlos's own face: the phrase to say, each take a line, the first two done and the third listening with the ticks. Done is the ink block, dimmed until the third take ends; Start over is a word. The caption says where it lives: on this phone only, deletable in Settings › AI."),
+        B("VoiceSetup.dc.html", "Settings › AI: the voice, three phrases", voiceSetupBoard, "The voice is recorded once, as three short phrases, on a screen of its own in the home's lines: the phrase to say, each take a line, the first two done and the third listening with the ticks. Done is the ink block, dimmed until the third take ends; Start over is a word. The caption says where it lives: on this phone only, deletable in Settings › AI."),
         B("Models.dc.html", "Settings › AI: the models", modelsBoard, "What answers today is the computer: Claude or DeepSeek, chosen once, running on the person's own login. The models on the phone, Qwen 0.6B and Gemma 1B, are listed but come later; listening is its own choice, Whisper base against Whisper small. The radios are in the ink. The foot says the rule: a model loads when asked and unloads after, one at a time."),
       ] },
       { title: "Pairing", date: "Dec 12", note: "Pairing is the one exchange that has to happen before anything else: the phone and the person's own computer, once, over the home network. Settings › AI › Pair a computer opens a sheet over the page; the sheet's first face is the camera looking at the code the host prints, with two ways to avoid the camera: paste the link the host printed, or use its address and the six-digit code. The code is shown large so it is easy to read across to the computer, and the host asks for it before it trusts the phone. When it matches, both sides keep each other's key and either can forget the other. After that every request is encrypted and authenticated, and the answers go only to the person's own computer.", boards: [
@@ -367,13 +482,13 @@ export default (tokensCss) => {
         B("PairRefused.dc.html", "Pair: refused", pairRefusedBoard, "A code that does not match, or a host that will not pair, ends it: The computer refused the pairing, in plain words, with Try again to start over and Done to leave it. Nothing is kept from a pairing that did not finish."),
         B("HostTerminal.dc.html", "The computer's side: the host's terminal", hostTerminalBoard, "The computer's side, as the person sees it: a terminal window, dark and monospaced, running node main.ts --lan --pair. It prints the addresses the computer answers on, the QR code in block characters with its three finder squares, and the carlos-pair link to paste if the camera cannot be used. The line points back to Settings › AI › Pair a computer, and at the end the host says Paired with User. so the person knows the other end finished too.", { w: 640, h: 460 }),
       ] },
-      { title: "Speaking", date: "Dec 12", note: "Carlos says his answers aloud now, and the face shows that he is speaking, because a voice with nothing on screen is hard to stop. The voice's ticks, the same row Listening draws, sit small under the headline in the ink and move while he speaks; the face does not change otherwise, so the answer stays on screen as it did. Speaking ends when he has said the whole answer, on Stop, when the face is dismissed by a tap outside it, or when the mustache is held again for the next question; any of these silences him at once. The confirm face can be spoken too, so the person hears what will be sent before tapping Send.", boards: [
-        B("Speaking.dc.html", "Speaking: the Done face, aloud", speakingBoard, "The Done face, the alarm set, while Carlos says it aloud. Under the headline the voice's ticks are drawn small, the same row as Listening's but smaller, so the person sees him speaking without the face turning back into the listening one. At the foot Stop is a word beside Undo. A tap outside the face dismisses it and stops the voice; holding the mustache again does the same and starts the next question."),
-        B("SpeakingConfirm.dc.html", "Speaking: the confirm, read aloud", speakingConfirmBoard, "The confirm face can be read aloud too: Text Ana Souza?, the recipient and the exact words, while the small ticks say he is speaking them. Change and the solid Send stay where they were; the voice never sends anything by itself. It stops when he has said it, on dismissing the face, or when the mustache is held again."),
+      { title: "Speaking", date: "Dec 22", note: "Carlos says his answers aloud now, and the card shows that he is speaking, because a voice with nothing on screen is hard to stop. The voice's ticks, the same row the held microphone draws, sit small at the foot of the card beside its words and move while he speaks; the card does not change otherwise, so the answer stays on screen as it did. Speaking ends when he has said the whole answer, on Stop, when the card is closed by a tap outside it, or when the mustache is held again for the next question; any of these silences him at once. The confirm card can be spoken too, so the person hears what will be sent before tapping Send.", boards: [
+        B("Speaking.dc.html", "Speaking: the Done card, aloud", speakingBoard, "The Done card, the alarm set, while Carlos says it aloud. At its foot the voice's ticks are drawn small, left of the words, so the person sees him speaking without the card changing shape. Stop is a word beside Undo. A tap outside the card closes it and stops the voice; holding the mustache again does the same and starts the next question."),
+        B("SpeakingConfirm.dc.html", "Speaking: the confirm, read aloud", speakingConfirmBoard, "The confirm card can be read aloud too: Text Ana Souza? and the exact words, while the small ticks say he is speaking them. Change and the solid Send stay where they were; the voice never sends anything by itself. It stops when he has said it, on closing the card, or when the mustache is held again."),
       ] },
-      { title: "Typing and off", date: "Dec 12", note: "Two states the face otherwise hides. Typing is what Carlos shows when there is no microphone or no speech model: the same face, Ask Carlos, with a text field and the keyboard up, so a request is still possible where the voice is not. Off is the default until the person turns Carlos on: the hold does nothing but show a small line over the bar saying he is off and where to turn him on, and offers the word Settings. Nothing else runs, and the phone pays nothing.", boards: [
-        B("Typing.dc.html", "Typing: Ask Carlos, with the keyboard up", typingBoard, "Where the phone has no microphone, or no speech model loaded, the face is still Ask Carlos: a text field for the request and the keyboard up, the system keyboard as the rest of the phone draws it, with its suggestions row and its Go key in the accent. Send is the one solid block, at the thumb; the request goes to Carlos exactly as a spoken one would."),
-        B("Off.dc.html", "Off: the hold says he is off", offBoard, "Until the person turns him on, Carlos is off, and holding the mustache does nothing but show a small line over the bar for a moment: Carlos is off. Turn him on in Settings › AI. Settings is the one word to tap; there is no face, no microphone and no model, so the hold costs the phone nothing."),
+      { title: "Typing and off", date: "Dec 22", note: "Two states the card otherwise hides. Typing is what Carlos shows when there is no microphone or no speech model: the hold opens the same card with the keyboard already up, the field takes the words and Send stands where the microphone would be, so a request is still possible where the voice is not. Off is the default until the person turns Carlos on: the hold lifts nothing and shows one line over the bar saying he is off and where to turn him on, with the word Settings to tap. Nothing else runs, and the phone pays nothing.", boards: [
+        B("Typing.dc.html", "Typing: the card with the keyboard up", typingBoard, "Where the phone has no microphone, or no speech model loaded, the hold opens the card with the keyboard up: the system keyboard as the rest of the phone draws it, with its suggestions row and its Go key in the accent. The six actions and the field are the same; Send is where the microphone would be. The card sits on the keyboard with the mustache on the seam between them, and the request goes to Carlos exactly as a spoken one would."),
+        B("Off.dc.html", "Off: the hold says he is off", offBoard, "Until the person turns him on, Carlos is off, and holding the mustache does nothing but show one line over the bar for a moment, in the card's colour: Carlos is off. Turn him on in Settings › AI. Settings is the one word to tap; the mustache stays in the bar and there is no card to ask in, no microphone and no model, so the hold costs the phone nothing."),
       ] },
     ],
   };

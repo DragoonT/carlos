@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <title>carlOS · Carlos, a try-out</title>
 <style>
-  :root { color-scheme: dark; }
+  :root {
+    /* Cobalt theme's ground and ink, from design/system/tokens.mjs */
+    --ground: #2457c5;
+    --ink: #f3ead8;
+    color-scheme: dark;
+  }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; background: #14161c; color: #eef0f4; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding: 12px 18px; background: #0b0d12; border-bottom: 1px solid #23272f; }
@@ -18,105 +23,439 @@
   .phone { position: relative; width: 390px; height: 844px; overflow: hidden; background: #000; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
   .phone iframe { position: absolute; inset: 0; width: 390px; height: 844px; border: 0; pointer-events: none; background: #0c0e15; }
   .mustache { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 132px; height: 64px; cursor: pointer; touch-action: none; }
-  .state { position: absolute; left: 0; right: 0; top: 52px; text-align: center; font-size: 12px; color: #9ca3af; pointer-events: none; }
+  /* What the page is playing, said under the phone: never drawn on the screen itself. */
+  .state { min-height: 18px; margin-top: 14px; text-align: center; font-size: 13px; color: #9ca3af; }
+  .debug { position: absolute; inset: 0; pointer-events: none; }
+  .debug[hidden] { display: none; }
+  .debug .rect { position: absolute; border: 1px dashed var(--ink); opacity: .7; }
+  .debug .rect.spot { border-color: #5eead4; }
+  .overlay { position: absolute; inset: 0; pointer-events: none; }
+  .overlay[hidden] { display: none; }
+  .overlay * { pointer-events: none; }
+  /* The bar while the mustache is out of it: the mark as its outline, filled again once back. */
+  .t-hole { position: absolute; left: 50%; bottom: 6px; width: 72px; height: 48px; transform: translateX(-50%); display: grid; place-items: center; }
+  .t-hole svg { width: 28px; height: auto; fill: none; stroke: var(--ink); stroke-width: 14; stroke-linejoin: round; opacity: .55; overflow: visible; }
+  .overlay[data-state="returning"] .t-hole svg { fill: var(--ink); stroke: none; opacity: 1; }
+  .t-ring { position: absolute; left: 0; top: 0; box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--ink); }
+  .t-ring[hidden] { display: none; }
+  /* The mark follows the finger at once: only its fading is eased. */
+  .t-mark { position: absolute; left: 0; top: 0; width: 48px; transition: opacity 120ms ease; }
+  .t-mark svg { display: block; width: 48px; height: auto; overflow: visible; fill: var(--ink); stroke: var(--ground); stroke-width: 12; paint-order: stroke fill; stroke-linejoin: round; filter: drop-shadow(0 6px 8px rgba(8, 10, 20, .5)); }
+  .overlay[data-state="returning"] .t-mark { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .t-mark { transition: none; }
+  }
 </style>
 </head>
 <body>
 <header>
   <strong>carlOS · Carlos</strong>
   <span class="seg" id="todo">
-    <label><input type="radio" name="todo" value="alarm" checked> alarm</label>
-    <label><input type="radio" name="todo" value="text"> text Ana</label>
+    <label><input type="radio" name="todo" value="message" checked> a message</label>
+    <label><input type="radio" name="todo" value="home"> the home</label>
   </span>
-  <span class="hint">Hold the mustache at the bottom · slide away to cancel · tap to send</span>
+  <span class="seg" id="say">
+    <label><input type="radio" name="say" value="words" checked> say something</label>
+    <label><input type="radio" name="say" value="silent"> say nothing</label>
+  </span>
+  <span class="hint">Hold the mustache · carry it onto a message · put it back to cancel</span>
 </header>
 <main>
   <div class="phone" id="phone">
     <iframe id="screen" src="../mobile/HomeMustache.dc.html" scrolling="no" title="Carlos"></iframe>
-    <div class="state" id="state"></div>
+    <div class="debug" id="debug" hidden></div>
+    <div class="overlay" id="overlay" data-state="lifted" hidden>
+      <div class="t-hole" id="t-hole"></div>
+      <div class="t-ring" id="t-ring" hidden></div>
+      <div class="t-mark" id="t-mark"></div>
+    </div>
     <div class="mustache" id="mustache" aria-label="Hold to ask Carlos"></div>
   </div>
+  <div class="state" id="state" aria-live="polite"></div>
 </main>
 <script>
-  const START = "../mobile/HomeMustache.dc.html";
+  const HOME = "../mobile/HomeMustache.dc.html";
+  const CONVERSATION = "../mobile/Conversation.dc.html";
+  const ZONE_TOP = 770;
+  const HOLD = 450;
+  const MARK = 48;
+  const MARK_H = MARK * 122 / 264;
+  const TARGETS = [
+    { rect: [16, 109, 288, 170], name: "Ana's message" },
+    { rect: [16, 177, 214, 217], name: "Ana's message" },
+    { rect: [169, 247, 374, 287], name: "Your message" },
+    { rect: [16, 317, 92, 355], name: "Ana's message" },
+    { rect: [16, 362, 242, 402], name: "Ana's message" },
+    { rect: [6, 100, 384, 430], name: "The conversation with Ana" }
+  ];
+  const SPOTS = {
+    card: [16, 414, 374, 636],
+    reply: [32, 434, 189, 478],
+    remind: [201, 434, 358, 478],
+    summarize: [32, 478, 189, 522],
+    note: [201, 478, 358, 522],
+    calendar: [32, 522, 189, 566],
+    more: [201, 522, 358, 566],
+    field: [32, 576, 302, 624],
+    mic: [310, 576, 358, 624],
+    typeCard: [16, 414, 374, 494],
+    moreCard: [16, 414, 374, 770],
+    whenCard: [16, 414, 374, 620],
+    choices: [32, 504, 358, 548]
+  };
+  const MUSTACHE_D = "M128 114 C136 104 146 101 156 102 C170 104 182 116 195 127 C205 135 217 133 223 124 C229 114 228 99 217 93 C209 89 199 90 192 96 C199 84 214 79 228 83 C242 88 247 106 243 124 C239 146 224 161 200 168 C180 174 160 175 146 172 C138 170 132 165 128 158 Z M 128 114 C 120 104 110 101 100 102 C 86 104 74 116 61 127 C 51 135 39 133 33 124 C 27 114 28 99 39 93 C 47 89 57 90 64 96 C 57 84 42 79 28 83 C 14 88 9 106 13 124 C 17 146 32 161 56 168 C 76 174 96 175 110 172 C 118 170 124 165 128 158 Z";
+
   const screen = document.getElementById("screen");
   const phone = document.getElementById("phone");
   const mustache = document.getElementById("mustache");
   const stateLabel = document.getElementById("state");
-  const show = (file, label) => { screen.src = file; stateLabel.textContent = label || ""; };
-  const isText = () => document.querySelector('input[name="todo"]:checked').value === "text";
+  const overlay = document.getElementById("overlay");
+  const hole = document.getElementById("t-hole");
+  const ring = document.getElementById("t-ring");
+  const mark = document.getElementById("t-mark");
+  const debugLayer = document.getElementById("debug");
+  const debug = new URLSearchParams(location.search).has("debug");
+
+  const markSVG = () => `<svg viewBox="-4 66 264 122" aria-hidden="true"><path d="${MUSTACHE_D}"/></svg>`;
+  hole.innerHTML = markSVG();
+  mark.innerHTML = markSVG();
+
+  const show = (file, label) => {
+    if (screen.getAttribute("src") !== file) screen.src = file;
+    stateLabel.textContent = label || "";
+  };
+  const scenario = () => document.querySelector('input[name="todo"]:checked').value;
+  const words = () => document.querySelector('input[name="say"]:checked').value === "words";
+  const background = () => scenario() === "message" ? CONVERSATION : HOME;
+  const pointOf = (e) => {
+    const r = phone.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const inRect = (rect, p) => p.x >= rect[0] && p.x <= rect[2] && p.y >= rect[1] && p.y <= rect[3];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
   let state = "start";
-  let cancelled = false;
+  let left = false;
+  let currentTarget = null;
   let holdTimer = null;
   let timers = [];
+  let lastPointer = { x: 195, y: 814 };
   const after = (ms, fn) => timers.push(setTimeout(fn, ms));
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
-  const reset = () => { state = "start"; cancelled = false; clearTimers(); show(START, "Start"); };
+  const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+
+  const spotKeys = {
+    ask: ["card", "reply", "remind", "summarize", "note", "calendar", "more", "field", "mic"],
+    type: ["typeCard"],
+    more: ["moreCard"],
+    when: ["whenCard", "choices"]
+  };
+  const addRect = (rect, spot) => {
+    const d = document.createElement("div");
+    d.className = spot ? "rect spot" : "rect";
+    d.style.left = `${rect[0]}px`;
+    d.style.top = `${rect[1]}px`;
+    d.style.width = `${rect[2] - rect[0]}px`;
+    d.style.height = `${rect[3] - rect[1]}px`;
+    debugLayer.appendChild(d);
+  };
+  const syncDebug = () => {
+    debugLayer.hidden = !debug;
+    debugLayer.textContent = "";
+    if (!debug) return;
+    if (scenario() === "message" && ["start", "lifted", "carrying", "returning"].includes(state)) {
+      TARGETS.forEach((t) => addRect(t.rect, false));
+    }
+    (spotKeys[state] || []).forEach((key) => addRect(SPOTS[key], true));
+  };
+
+  const targetAt = (p) => {
+    if (scenario() !== "message") return null;
+    for (const t of TARGETS) {
+      if (inRect(t.rect, p)) return t;
+    }
+    return null;
+  };
+  const updateMark = (p) => {
+    const cx = clamp(p.x, MARK / 2, 390 - MARK / 2);
+    const cy = clamp(p.y - 64, MARK_H / 2, 844 - MARK_H / 2);
+    mark.style.transform = `translate(${cx - MARK / 2}px, ${cy - MARK_H / 2}px)`;
+    return { x: cx, y: cy };
+  };
+  const setRing = (rect) => {
+    if (!rect) { ring.hidden = true; return; }
+    ring.hidden = false;
+    ring.style.transform = `translate(${rect[0]}px, ${rect[1]}px)`;
+    ring.style.width = `${rect[2] - rect[0]}px`;
+    ring.style.height = `${rect[3] - rect[1]}px`;
+  };
+  const openOverlay = () => {
+    hole.style.background = scenario() === "message" ? "#121419" : "#2457c5";
+    overlay.hidden = false;
+  };
+
+  const reset = () => {
+    state = "start";
+    left = false;
+    currentTarget = null;
+    clearTimers();
+    clearHold();
+    overlay.hidden = true;
+    ring.hidden = true;
+    show(background(), "Start");
+    syncDebug();
+  };
+
+  const plain = () => {
+    clearTimers();
+    clearHold();
+    overlay.hidden = true;
+    ring.hidden = true;
+    left = false;
+    currentTarget = null;
+    if (scenario() === "home") {
+      if (words()) {
+        state = "plainDone";
+        show("Heard.dc.html", "Asked with nothing pointed at");
+        after(1500, () => {
+          show("Done.dc.html", "Done · tap to start again");
+          after(4000, reset);
+        });
+      } else {
+        state = "plainAsk";
+        show("FloatHomeAsk.dc.html", "Let go in silence · tap to start again");
+      }
+    } else {
+      state = "note";
+      show(background(), "Asked with nothing pointed at (drawn on the home)");
+      after(1500, reset);
+    }
+    syncDebug();
+  };
+
+  const heard = (name) => {
+    clearTimers();
+    clearHold();
+    overlay.hidden = true;
+    ring.hidden = true;
+    left = false;
+    currentTarget = null;
+    state = "heard";
+    show("FloatHeard.dc.html", `Asked about ${name}`);
+    after(1400, () => {
+      if (state !== "heard") return;
+      state = "done";
+      show("FloatDone.dc.html", "Done · tap to start again");
+      after(4000, reset);
+    });
+    syncDebug();
+  };
+
+  const ask = () => {
+    clearTimers();
+    clearHold();
+    overlay.hidden = true;
+    ring.hidden = true;
+    left = false;
+    currentTarget = null;
+    state = "ask";
+    show("FloatAsk.dc.html", "Dropped without a word · tap an action, the field or the microphone");
+    syncDebug();
+  };
+
+  const cancelCarry = () => {
+    clearTimers();
+    clearHold();
+    overlay.hidden = true;
+    ring.hidden = true;
+    left = false;
+    currentTarget = null;
+    state = "cancel";
+    show(background(), "Put back · nothing was sent");
+    after(1000, reset);
+    syncDebug();
+  };
+
+  const dropCarry = () => {
+    clearTimers();
+    clearHold();
+    overlay.hidden = true;
+    ring.hidden = true;
+    left = false;
+    const target = currentTarget;
+    currentTarget = null;
+    if (scenario() === "message" && target) {
+      if (words()) heard(target.name);
+      else ask();
+    } else {
+      plain();
+    }
+    syncDebug();
+  };
+
+  const toVoice = () => {
+    clearTimers();
+    state = "voice";
+    show("FloatVoice.dc.html", "Speaking · let go to send");
+    syncDebug();
+  };
+  const toType = () => {
+    clearTimers();
+    state = "type";
+    show("FloatType.dc.html", "Typing · tap the card to go back");
+    syncDebug();
+  };
+  const toMore = () => {
+    clearTimers();
+    state = "more";
+    show("FloatMore.dc.html", "More · tap the card to fold it");
+    syncDebug();
+  };
+  const toWhen = () => {
+    clearTimers();
+    state = "when";
+    show("FloatWhen.dc.html", "Remind me · pick a time");
+    syncDebug();
+  };
 
   mustache.addEventListener("pointerdown", (e) => {
-    if (!["start", "done", "sent"].includes(state)) return;
+    if (!["start", "done", "plainDone"].includes(state)) return;
     e.preventDefault();
     mustache.setPointerCapture(e.pointerId);
     clearTimers();
-    cancelled = false;
+    clearHold();
+    lastPointer = pointOf(e);
+    left = false;
+    currentTarget = null;
     state = "holding";
-    show("Hold.dc.html", "Holding");
+    overlay.hidden = true;
+    ring.hidden = true;
+    if (scenario() === "home") show("Hold.dc.html", "Holding");
+    else show(background(), "Holding");
+    syncDebug();
     holdTimer = setTimeout(() => {
-      if (cancelled) return;
-      state = "listening";
-      show("Listening.dc.html", "Listening · let go to send");
-    }, 450);
+      if (state !== "holding") return;
+      holdTimer = null;
+      state = "lifted";
+      left = false;
+      show(background(), "Listening · let go to ask, or carry it");
+      overlay.dataset.state = "lifted";
+      openOverlay();
+      ring.hidden = true;
+      updateMark(lastPointer);
+      syncDebug();
+    }, HOLD);
   });
 
   mustache.addEventListener("pointermove", (e) => {
-    if (state === "start") return;
-    const r = mustache.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2);
-    const dy = e.clientY - (r.top + r.height / 2);
-    if (Math.hypot(dx, dy) > 84) cancelled = true;
+    if (!["lifted", "carrying", "returning"].includes(state)) return;
+    const p = pointOf(e);
+    lastPointer = p;
+    if (p.y < ZONE_TOP) {
+      if (state !== "carrying") {
+        state = "carrying";
+        overlay.dataset.state = "carrying";
+        show(background(), "Carrying");
+        overlay.hidden = false;
+      }
+      left = true;
+      const aim = updateMark(p);
+      currentTarget = targetAt(aim);
+      setRing(currentTarget ? currentTarget.rect : null);
+      stateLabel.textContent = currentTarget ? `Carrying · ${currentTarget.name}` : "Carrying";
+    } else if (left) {
+      if (state !== "returning") {
+        state = "returning";
+        overlay.dataset.state = "returning";
+        setRing(null);
+      }
+      updateMark(p);
+      stateLabel.textContent = "Put back · let go to cancel";
+      overlay.hidden = false;
+    } else {
+      updateMark(p);
+    }
+    syncDebug();
   });
 
-  const release = () => {
-    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-    if (state === "listening") {
-      clearTimers();
-      if (cancelled) {
-        state = "cancel";
-        show("Cancel.dc.html", "Cancelled · nothing was sent");
-        after(1000, reset);
+  mustache.addEventListener("pointerup", () => {
+    clearHold();
+    if (state === "holding") { reset(); return; }
+    if (state === "lifted") { plain(); return; }
+    if (state === "returning") { cancelCarry(); return; }
+    if (state === "carrying") { dropCarry(); return; }
+  });
+
+  mustache.addEventListener("pointercancel", () => {
+    clearHold();
+    if (["holding", "lifted", "carrying", "returning"].includes(state)) reset();
+  });
+
+  phone.addEventListener("pointerdown", (e) => {
+    if (mustache.contains(e.target)) return;
+    const p = pointOf(e);
+    if (state === "ask") {
+      if (inRect(SPOTS.mic, p)) { toVoice(); return; }
+      if (inRect(SPOTS.field, p)) { toType(); return; }
+      if (inRect(SPOTS.remind, p)) { toWhen(); return; }
+      if (inRect(SPOTS.more, p)) { toMore(); return; }
+      const actions = [
+        ["reply", "Reply"],
+        ["summarize", "Summarize chat"],
+        ["note", "Save as a note"],
+        ["calendar", "Add to calendar"]
+      ];
+      for (const [key, name] of actions) {
+        if (inRect(SPOTS[key], p)) {
+          stateLabel.textContent = `${name} · not drawn yet`;
+          return;
+        }
+      }
+      if (inRect(SPOTS.card, p)) return;
+      reset();
+      return;
+    }
+    if (state === "type") {
+      if (inRect(SPOTS.typeCard, p)) { ask(); return; }
+      reset();
+      return;
+    }
+    if (state === "more") {
+      if (inRect(SPOTS.moreCard, p)) { ask(); return; }
+      reset();
+      return;
+    }
+    if (state === "when") {
+      if (inRect(SPOTS.choices, p)) {
+        clearTimers();
+        state = "done";
+        show("FloatDone.dc.html", "Done · tap to start again");
+        after(4000, reset);
+        syncDebug();
         return;
       }
-      state = "heard";
-      show("Heard.dc.html", "Heard · Carlos is working");
-      after(1200, () => {
-        if (state !== "heard") return;
-        if (isText()) { state = "confirm"; show("Confirm.dc.html", "Confirm · tap to send"); }
-        else { state = "done"; show("Done.dc.html", "Done · tap to start again"); after(4000, reset); }
-      });
-    } else if (state === "holding") {
+      if (inRect(SPOTS.whenCard, p)) return;
       reset();
+      return;
+    }
+    if (["done", "plainDone", "plainAsk"].includes(state)) reset();
+  });
+
+  phone.addEventListener("pointerup", () => {
+    if (state === "voice") heard("Ana's message");
+  });
+
+  const onChoice = () => {
+    if (state === "start") {
+      show(background(), "Start");
+      syncDebug();
     }
   };
+  document.getElementById("todo").addEventListener("change", onChoice);
+  document.getElementById("say").addEventListener("change", onChoice);
 
-  mustache.addEventListener("pointerup", release);
-  mustache.addEventListener("pointercancel", release);
-
-  phone.addEventListener("pointerdown", () => {
-    if (state === "confirm") {
-      state = "sent";
-      clearTimers();
-      show("Sent.dc.html", "Sent · tap to start again");
-    } else if (state === "sent" || state === "done") {
-      reset();
-    }
-  });
-
-  document.getElementById("todo").addEventListener("change", () => {
-    if (state === "start") show(START, "Start");
-  });
-
-  show(START, "Start");
+  show(background(), "Start");
+  syncDebug();
 </script>
 </body>
 </html>
