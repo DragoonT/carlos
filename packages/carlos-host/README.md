@@ -31,6 +31,14 @@ The look packages here (`apps/lock-mustache`, `apps/lock-glance`, `apps/home-mus
 checkout (`"@carlos/host": "link:../../packages/carlos-host"`). `npm test` runs its tests under
 node.
 
+## Carry-over: rows an app kept by hand
+
+An app keeps its data in Light models, which Light stores in a database under the app's name; it opens
+no IndexedDB of its own. `carryOver({ database, store, model, toRow })` from `@carlos/host/carry-over`
+moves what an earlier version kept by hand into a model, once: it never replaces a row the model has,
+empties the old store only when every row is written, and never rejects. `discardDatabase(name)`
+deletes one that was only a cache.
+
 ## Stores: the person's data as live rows
 
 `@carlos/host/stores` gives a Light app in a frame the shell's models as Light's own stores. The app

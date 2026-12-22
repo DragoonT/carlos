@@ -31,7 +31,7 @@ live in `types.ts`.
 | `controllers/` | The project editor, its document and its page controllers |
 | `social/` | Social's data layer, publishing, messaging and the Instagram mapping, behind the host adapter; its views are not here yet |
 | `views/` | The editor's views: the project editor, its panels, the projects and templates pages, the screen recorder and the modals it opens |
-| `host/` | The host adapter: `files`, `history`, `dialogs` and the page state over a `FilesBackend`, and a memory backend for tests |
+| `host/` | The host adapter: `files`, `history`, `dialogs` and the page state over a `FilesBackend`, a `FilesBackend` over the shared `file` model, and a memory backend for tests |
 | `snippets/` | The built-in snippets and the user-snippet seam |
 | `scripts/tags.js`, `tags.json` | The view tags the app's generation defines, written by the script the source uses |
 | `commands.js`, `unit.js`, `library.js`, `seams.js`, `ready.js`, `form-renderers.js` | The editor's commands, unit surface, library view, seams, start gate and form controls |
@@ -67,6 +67,11 @@ and `loadAdminSession`. `configureHost({ files, root, config, library, social })
 files backend, Studio's root, the page state and, when the app has them, the media library
 and Social. A `FilesBackend` has `read`, `readBlob`, `write`, `delete`, `list` and `exists`;
 `host/memory.js` supplies one over memory, with a small content-addressed library beside it.
+
+`host/file.js` is the shared `file` model (one row per path, its content a string or Blob, its
+`folders` an indexed multi-entry array), which an app keeping files itself re-exports from its
+`src/models/file.js`, and `host/model-files.js` is the `FilesBackend` over it; its `prepare` writes
+what the folder starts with before the first use.
 
 Social's controllers, its store and its pure helpers are here in `social/`; its views are not
 (part two). Posts keep Studio's data layout under the configured root, so the app chooses where

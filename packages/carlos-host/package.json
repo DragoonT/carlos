@@ -9,6 +9,7 @@
       "types": "./api.d.ts",
       "default": "./index.js"
     },
+    "./carry-over": "./carry-over.js",
     "./dev": "./dev.js",
     "./stores": "./stores.js"
   },
