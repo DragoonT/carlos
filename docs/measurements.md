@@ -960,3 +960,20 @@ Layout and prerender of `design/mobile` (183 tagged boards) on the laptop, in a 
 Before, a whole `light design mobile` took about 3 minutes with the laptop busy with other work, so
 it does not compare directly with the first row. Side by side in 28 s each, one page rendered 90
 boards and four pages 160, with the 90 boards in both byte for byte the same.
+
+## Starting with 9.3 GB of music (2026-12-22)
+
+The Redmi Note 9 Pro Max, with 1,384 files in `~/Music`, from the journal: the time from "page
+ready" to the home shown, when the session starts.
+
+| Build | Page ready to home |
+|---|---|
+| `52726820`, every start (its songs already hashed) | 62.4 s |
+| `76b6375f`, the first start, its songs' tags still to read | 2.2 s |
+| `76b6375f`, the next one, with part of them read | 2.0 s |
+
+The page waited for the tags of every song, read again at each start. They are now read once, in
+the background, and a start stopped half way goes on where it was. Before that, the start after the
+music was copied never got to the page in two tries of three: hashing the files held the backend's
+one thread, at about 25 MB/s. That start is not measured with the fix, since the phone's files were
+already hashed.
