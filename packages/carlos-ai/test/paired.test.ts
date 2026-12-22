@@ -19,7 +19,7 @@ import {
 } from "../../carlos-pair/index.ts";
 import type { Bytes, KeyPair, MessageChannel, PairResult, Session } from "../../carlos-pair/index.ts";
 import { pairWithHost } from "../pairing.ts";
-import { pairedHostModel } from "../models.ts";
+import { pairedHostModel, SYSTEM_PROMPT } from "../models.ts";
 import type { ModelEvent } from "../models.ts";
 import { runTurn } from "../loop.ts";
 import type { TurnEvent } from "../loop.ts";
@@ -460,6 +460,7 @@ describe("pairedHostModel", () => {
       assert.equal(steps[1]?.text, "Brightness set to 50%.");
       assert.deepEqual(env.recorded, [{ action: "device.setBrightness", payload: { level: 50 } }]);
       assert.deepEqual(host.turnBodies[0]?.["text"], "brighter");
+      assert.equal(host.turnBodies[0]?.["system"], SYSTEM_PROMPT);
       assert.deepEqual(host.results, [{ id: "c1", text: "Brightness set to 50%.", isError: false }]);
 
       await collect(runTurn({ text: "again", model, tools: [tool("set_brightness")], env, locked: false, confirm: async () => true }));
@@ -475,6 +476,29 @@ describe("pairedHostModel", () => {
 
       await model.close?.();
       assert.equal(host.closed, true);
+    } finally {
+      await host.close();
+    }
+  });
+
+  it("sends the conversation's own system prompt when given", async () => {
+    const staticKey = await generateKeyPair();
+    const phoneKey = await exportPublicKey(staticKey.publicKey);
+    const host = await startFakeHost({
+      phoneId: "phone-1",
+      hostName: "test-mac",
+      phoneKey,
+      onTurn: async (_body, io) => {
+        await io.send({ type: "done" });
+      },
+    });
+    try {
+      const hostKey = encodeBase64(await exportPublicKey(host.staticKey.publicKey));
+      const model = pairedHostModel({ url: host.url, phoneId: host.phoneId, staticKey, hostKey, agent: "claude", system: "Translate.", fetch: globalThis.fetch });
+      for await (const _event of model.turn("oi", [], async () => ({ text: "" }))) {
+        // drain
+      }
+      assert.equal(host.turnBodies[0]?.["system"], "Translate.");
     } finally {
       await host.close();
     }

@@ -101,6 +101,35 @@ describe("hostModel", () => {
     }
   });
 
+  it("sends the conversation's own system prompt when given", async () => {
+    let turnBody: Record<string, unknown> = {};
+    const server = createServer(async (request, response) => {
+      const body = await bodyOf(request);
+      if (request.url === "/v1/turn") {
+        turnBody = recordOf(JSON.parse(body));
+        response.writeHead(200, { "content-type": "application/x-ndjson" });
+        response.write(JSON.stringify({ type: "done", stop: "end" }) + "\n");
+        response.end();
+        return;
+      }
+      response.writeHead(404);
+      response.end();
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address !== null && typeof address !== "string");
+    try {
+      const model = hostModel({ url: `http://127.0.0.1:${address.port}`, token: "secret", agent: "claude", system: "Translate.", fetch: globalThis.fetch });
+      for await (const _event of model.turn("oi", [], async () => ({ text: "" }))) {
+        // drain
+      }
+      assert.equal(turnBody["system"], "Translate.");
+    } finally {
+      await closeServer(server);
+    }
+  });
+
   it("posts the changed tools before the call's result", async () => {
     const order: string[] = [];
     let toolsBody: Record<string, unknown> = {};

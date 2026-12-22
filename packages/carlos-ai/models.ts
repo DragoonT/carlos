@@ -58,6 +58,8 @@ export interface HostModelOptions {
   answeredBy?: string;
   /** A session to resume; the model keeps the host's session across turns either way. */
   session?: string;
+  /** The system prompt of this conversation, in place of Carlos's own. */
+  system?: string;
   fetch: Fetch;
 }
 
@@ -71,6 +73,8 @@ export interface PairedHostModelOptions extends PairedSessionOptions {
   /** The paired computer's name, as the pairing gave it, for the sheet's "answered by". */
   hostName?: string;
   answeredBy?: string;
+  /** The system prompt of this conversation, in place of Carlos's own. */
+  system?: string;
   fetch: Fetch;
 }
 
@@ -196,7 +200,7 @@ export const hostModel = (options: HostModelOptions): Model => {
               ...(options.model === undefined ? {} : { model: options.model }),
               text,
               tools: offered,
-              system: SYSTEM_PROMPT,
+              system: options.system ?? SYSTEM_PROMPT,
             }),
             ...(signal === undefined ? {} : { signal }),
           });
@@ -371,7 +375,7 @@ export const pairedHostModel = (options: PairedHostModelOptions): Model => {
             ...(options.model === undefined ? {} : { model: options.model }),
             text,
             tools: offered,
-            system: SYSTEM_PROMPT,
+            system: options.system ?? SYSTEM_PROMPT,
           };
           let sealed: Bytes;
           try {

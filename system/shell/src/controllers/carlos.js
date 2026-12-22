@@ -21,13 +21,13 @@ import { correctionPlan } from "../lib/carlos-correct.js";
 import { endedSteps, takeOverNote } from "../lib/carlos-work.js";
 import tools from "./tools.js";
 
-/** @import { Environment, Model, PairedHostModelOptions, StepRecord, Tool, ToolSource, TurnEvent } from "@carlos/ai" */
+/** @import { Environment, Model, PairedHostModelOptions, RunTool, StepRecord, Tool, ToolSource, TurnEvent } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
 /** @import { PairingRecord } from "../lib/carlos-keys.js" */
 /** @import { Voice } from "../attach/carlos-voice.js" */
 
 /** @typedef {"idle" | "listening" | "heard" | "working" | "paused" | "confirm" | "done" | "stopped" | "cancelled" | "error"} Phase */
-/** @typedef {{ url: string, token: string, agent: "claude" | "opencode" }} Config */
+/** @typedef {{ url: string, token: string, agent: "claude" | "opencode", system?: string }} Config */
 /** @typedef {{ sayAnswer: (text: string) => Promise<void> | void, stop: () => void }} Speech */
 /** @typedef {Extract<TurnEvent, { type: "step" }>} Step */
 /** @typedef {{
@@ -48,6 +48,9 @@ import tools from "./tools.js";
 
 /** The same input, as JSON, for matching a step's running and done events. @param {unknown} a @param {unknown} b @returns {boolean} */
 const sameInput = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** @type {RunTool} */
+const refuseTool = async () => ({ text: "No tools here.", isError: true });
 
 /** A choice kept on the phone, or "" when there is nowhere to keep it. @param {string} key @returns {string} */
 const stored = (key) => {
@@ -906,10 +909,17 @@ class Carlos extends Controller {
    * The model for this turn: the paired computer when one is kept, else the v1 host from the args.
    * @param {Config} config
    * @param {PairingRecord | null} pairing
+   * @param {string} [system]
    * @returns {Promise<Model>}
    */
-  async _buildModel(config, pairing) {
-    if (pairing === null) return this._makeModel !== null ? this._makeModel(config) : this._hostOnce(config);
+  async _buildModel(config, pairing, system) {
+    if (pairing === null) {
+      if (system !== undefined)
+        return this._makeModel !== null
+          ? this._makeModel({ ...config, system })
+          : hostModel({ url: config.url, token: config.token, agent: config.agent, system, fetch: (input, init) => fetch(input, init) });
+      return this._makeModel !== null ? this._makeModel(config) : this._hostOnce(config);
+    }
     const key = this._phoneKeyFn !== null ? await this._phoneKeyFn() : await (await import("../lib/carlos-keys.js")).phoneKey();
     /** @type {PairedHostModelOptions} */
     const options = {
@@ -919,6 +929,7 @@ class Carlos extends Controller {
       hostKey: pairing.hostKey,
       hostName: pairing.hostName,
       agent: this.agent.value,
+      ...(system === undefined ? {} : { system }),
       fetch: isNative() ? relayFetch : (input, init) => fetch(input, init),
     };
     return this._makePairedModel !== null ? this._makePairedModel(options) : pairedHostModel(options);
@@ -928,6 +939,45 @@ class Carlos extends Controller {
   _hostOnce(config) {
     if (this._hostModel === null) this._hostModel = hostModel({ url: config.url, token: config.token, agent: config.agent, fetch: (input, init) => fetch(input, init) });
     return this._hostModel;
+  }
+
+  /**
+   * Whether a model is set up to answer: a paired computer, or a host given in the args.
+   * @returns {Promise<boolean>}
+   */
+  async canAnswer() {
+    const config = await this._configuration();
+    if (config.token.length > 0) return true;
+    return (await this._currentPairing()) !== null;
+  }
+
+  /**
+   * A conversation of its own with the model chosen in Settings › AI, apart from Carlos's turns:
+   * its own system prompt, no tools, nothing on Carlos's face. `ask` answers with the model's whole
+   * text and rejects with its error; `close` ends the conversation.
+   * @param {string} system
+   * @returns {Promise<{ ask: (text: string, options?: { signal?: AbortSignal }) => Promise<string>, close: () => Promise<void> }>}
+   */
+  async converse(system) {
+    const config = await this._configuration();
+    const pairing = await this._currentPairing();
+    if (pairing === null && config.token.length === 0) throw new Error(t("carlos.notSetUp"));
+    const model = await this._buildModel(config, pairing, system);
+    return {
+      /** @param {string} text @param {{ signal?: AbortSignal }} [options] @returns {Promise<string>} */
+      ask: async (text, options = {}) => {
+        const signal = options.signal;
+        let answer = "";
+        for await (const event of model.turn(text, [], refuseTool, signal === undefined ? {} : { signal }))
+          if (event.type === "text") answer += event.text;
+          else if (event.type === "error") throw new Error(event.message);
+        if (signal !== undefined && signal.aborted) throw new DOMException("Aborted", "AbortError");
+        return answer;
+      },
+      close: async () => {
+        await model.close?.();
+      },
+    };
   }
 
   /** @returns {Promise<string>} */
