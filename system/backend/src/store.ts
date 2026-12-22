@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { onChange } from "@lightstart/light/model";
 import installedModel from "@carlos/models/installed.ts";
 import { recordOf } from "../host/check.ts";
+import { fetchNamed, nameAnswers } from "../host/fetch.ts";
 import { readJson, writeJson } from "../host/json-file.ts";
 import { defineService, method, asyncMethod, type Service } from "../host/service.ts";
 import { sha256, verifySignature } from "./signature.ts";
@@ -864,7 +865,12 @@ const linkHref = (html: string, matchRel: (rel: string[]) => boolean): string =>
   return "";
 };
 
-const defaultFetchText: FetchText = (url, limit) =>
+const defaultFetchText: FetchText = async (url, limit) => {
+  await nameAnswers(url);
+  return getText(url, limit);
+};
+
+const getText: FetchText = (url, limit) =>
   new Promise((resolve, reject) => {
     const request = (target: string, redirects: number): void => {
       let settled = false;
@@ -939,7 +945,7 @@ const defaultFetchText: FetchText = (url, limit) =>
 
 const defaultFetchBytes: FetchBytes = async (url, limit) => {
   if (!isHttps(url)) throw new Error(url + " is not an HTTPS address");
-  const response = await fetch(url, { headers: { "user-agent": "carlos-shell" } });
+  const response = await fetchNamed(url, { headers: { "user-agent": "carlos-shell" } });
   if (!response.ok) throw new Error("HTTP " + String(response.status));
   const body = await response.arrayBuffer();
   if (body.byteLength > limit) {
@@ -1400,7 +1406,7 @@ export class Store {
   /** Fetch from a developer's own http(s) address on the LAN (not only HTTPS). */
   private async fetchDeveloper(url: string, limit: number): Promise<Buffer> {
     if (!isWeb(url)) throw new Error(url + " is not an http(s) address");
-    const response = await fetch(url, { headers: { "user-agent": "carlos-shell" } });
+    const response = await fetchNamed(url, { headers: { "user-agent": "carlos-shell" } });
     if (!response.ok) throw new Error("HTTP " + String(response.status));
     const body = Buffer.from(await response.arrayBuffer());
     if (body.length > limit) throw new Error("the answer is larger than " + String(limit) + " bytes");

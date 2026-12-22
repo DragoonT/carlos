@@ -6,6 +6,7 @@
  * sees a key or a plaintext, and it refuses anything but a private address (or an internet origin
  * the shell registered for a pairing) under /v2/.
  */
+import { fetchNamed, type Fetch } from "../host/fetch.ts";
 import { defineService, method, type Service } from "../host/service.ts";
 import type { AiAnswer, AiEvent } from "../contract.ts";
 
@@ -106,20 +107,20 @@ interface OpenStream {
 export interface AiRelayOptions {
   /** Where an `ai` event goes: the page, through the backend's emitter. */
   emit: (value: AiEvent) => void;
-  /** The fetch to use (default the global one; tests inject a fake). */
-  fetch?: typeof fetch;
+  /** The fetch to use (default `fetchNamed`; tests inject a fake). */
+  fetch?: Fetch;
 }
 
 export class AiRelay {
   emit: (value: AiEvent) => void;
   private streams = new Map<string, OpenStream>();
   private next = 1;
-  private fetchImpl: typeof fetch;
+  private fetchImpl: Fetch;
   private endpoints = new Set<string>();
 
   constructor(options: AiRelayOptions) {
     this.emit = options.emit;
-    this.fetchImpl = options.fetch ?? globalThis.fetch;
+    this.fetchImpl = options.fetch ?? fetchNamed;
   }
 
   /** Replace the learned internet origins the shell has registered for its pairings. */

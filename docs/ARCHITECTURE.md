@@ -128,7 +128,9 @@ never reaches it: only the page's own context at the page's origin may post on i
   out as relayed frames on it.
 - **What services share**, in `system/backend/host/`: `run` and `runSync` for a command (a timeout that
   kills, a secret on stdin, never a rejection), the validation helpers, `readJson` and `writeJson`
-  for state files, and `platform.ts`: what the system is (init, logind, network, audio, modem, root
+  for state files, `fetchNamed` for every request (scriptc looks a name up on the main thread, so
+  the name is asked of `node:dns`'s resolver first, or the backend stands still for as long as no
+  name server answers), and `platform.ts`: what the system is (init, logind, network, audio, modem, root
   runner), read once at start and written to the journal.
 - **The contract** is `system/backend/contract.ts`, the types the page and the backend both read. A parity
   test (`system/backend/test/parity.test.ts`) holds the services, the contract and the page's demo backend
