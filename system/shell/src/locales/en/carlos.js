@@ -68,4 +68,5 @@ export default {
   keep: "Keep",
   carrySecret: "I never read a secret",
   carryPrivate: "I never read a private tab",
+  theHome: "the home screen",
 };

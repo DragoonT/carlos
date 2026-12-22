@@ -28,6 +28,7 @@ const controlled = async (href) => {
   document.body.append(inner);
   await first;
   const app = document.createElement("carlos-app-site");
+  app.setAttribute("data-app", "app:notes");
   const frame = /** @type {FrameElement & HTMLElement} */ (/** @type {unknown} */ (document.createElement("controlledframe")));
   frame.setAttribute("src", APP);
   frame.style.cssText = "position:fixed;left:0;top:0;width:720px;height:800px;z-index:2;display:block";
@@ -60,6 +61,7 @@ describe("what is under the aim in a controlled frame", () => {
     assert.ok(note !== undefined, "the app's note is in the chain");
     assert.equal(note.id, "n1");
     assert.equal(thing?.own, true);
+    assert.deepEqual(thing?.owner, { kind: "app", id: "notes", name: "notes" });
     assert.deepEqual(note.box, { x: 0, y: 0, w: 720, h: 400 }, "the frame is drawn at twice its page's size");
   });
 
@@ -68,6 +70,7 @@ describe("what is under the aim in a controlled frame", () => {
     const { thing } = await pointAt({ x: 60, y: 20 });
     assert.ok(thing !== null);
     assert.equal(thing.own, false);
+    assert.deepEqual(thing.owner, { kind: "site", id: "https://example.com", name: "example.com" });
     assert.equal(thing.answer.chain.some((level) => level.declared || level.type === "note"), false);
   });
 

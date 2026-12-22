@@ -7,7 +7,7 @@ import { IDLE } from "../src/lib/carry.js";
 /** @import { Box, Point } from "../src/lib/carry.js" */
 /** @import { ThingAnswer } from "../src/lib/thing-script.js" */
 
-/** @typedef {{ answer: ThingAnswer, box: Box, where: "shell" | "frame", own: boolean }} Thing */
+/** @typedef {import("../src/controllers/carry.js").Thing} Thing */
 /** @typedef {{ thing: Thing | null, refused: "" | "secret" | "private" }} Result */
 /** @typedef {{ promise: Promise<Result>, resolve: (value: Result) => void, reject: (error: unknown) => void }} Deferred */
 /** @typedef {{ aim: Point, ask: { text: boolean }, deferred: Deferred }} Call */
@@ -24,7 +24,7 @@ const answerOf = (box, text) => ({
 });
 
 /** @param {Box} box @param {string} [text] @returns {Result} */
-const found = (box, text) => ({ thing: { answer: answerOf(box, text), box, where: "shell", own: true }, refused: "" });
+const found = (box, text) => ({ thing: { answer: answerOf(box, text), box, where: "shell", own: true, owner: { kind: "system", id: "carlos", name: "carlOS" } }, refused: "" });
 
 /** @returns {Deferred} */
 const deferred = () => {
@@ -177,6 +177,48 @@ describe("the carry controller", () => {
     await flush();
     assert.equal(carry.pointed.value?.answer.chain[0].text, undefined);
     carry.cancel();
+    carry.usePointer(null);
+  });
+
+  it("keeps what was pointed at through a hold that never carried, until it is forgotten", async () => {
+    const box = { x: 10, y: 20, w: 100, h: 40 };
+    carry.usePointer(() => found(box, "words"));
+    liftAndMove({ x: 100, y: 700 });
+    assert.equal(carry.end(), "ask");
+    await carry.settled();
+    const first = carry.pointed.value;
+    assert.deepEqual(first?.box, box);
+    carry.lift({ x: 195, y: 814 });
+    assert.equal(carry.end(), "plain");
+    assert.equal(carry.pointed.value, first, "the same thing, for a second request about it");
+    carry.forget();
+    assert.equal(carry.pointed.value, null);
+    carry.usePointer(null);
+  });
+
+  it("is settled at once with no final ask, and after a final ask that hangs", async () => {
+    await carry.settled();
+    carry.usePointer(() => new Promise(() => undefined));
+    liftAndMove({ x: 100, y: 700 });
+    carry.end();
+    await carry.settled();
+    assert.equal(carry.pointed.value, null);
+    carry.cancel();
+    carry.usePointer(null);
+  });
+
+  it("asks nothing when let go on what is never read", async () => {
+    /** @type {{ text: boolean }[]} */
+    const asks = [];
+    carry.usePointer((_aim, ask) => {
+      asks.push(ask);
+      return { thing: null, refused: "secret" };
+    });
+    liftAndMove({ x: 100, y: 700 });
+    await flush();
+    assert.equal(carry.end(), "cancel");
+    assert.deepEqual(asks, [{ text: false }]);
+    assert.equal(carry.pointed.value, null);
     carry.usePointer(null);
   });
 

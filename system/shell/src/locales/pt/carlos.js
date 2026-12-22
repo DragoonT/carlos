@@ -68,4 +68,5 @@ export default {
   keep: "Manter",
   carrySecret: "Nunca leio um segredo",
   carryPrivate: "Nunca leio uma aba privada",
+  theHome: "a tela inicial",
 };

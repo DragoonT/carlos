@@ -4,18 +4,25 @@
  * the reader kept in its script world or, for an iframe without one, through its own document, or
  * as one page when it cannot be read. Everything comes back in layout pixels.
  */
+import { t } from "@lightstart/i18n";
+import apps from "../controllers/apps.js";
 import browser from "../controllers/browser.js";
 import system from "../controllers/system.js";
 import { frameAim, shellBox } from "../lib/carry.js";
+import { idOfWindow } from "../lib/installed.js";
 import { THING_GONE, thingAnswer, thingCall, thingInstall, thingsAt } from "../lib/thing-script.js";
+import { siteNameOf } from "../lib/tools-front.js";
 import { frameHandle } from "./frame-handle.js";
 
 /** @import { FrameElement, FrameHandle } from "./frame-handle.js" */
 /** @import { Box, Point } from "../lib/carry.js" */
 /** @import { ThingAnswer, ThingLevel } from "../lib/thing-script.js" */
+/** @import { ThingOwner } from "@carlos/ai" */
 
-/** @typedef {{ answer: ThingAnswer, box: Box, where: "shell" | "frame", own: boolean }} PointedThing */
+/** @typedef {{ answer: ThingAnswer, box: Box, where: "shell" | "frame", own: boolean, owner: ThingOwner }} PointedThing */
+/** @typedef {Omit<PointedThing, "owner">} FoundThing */
 /** @typedef {{ thing: PointedThing | null, refused: "" | "secret" | "private" }} PointResult */
+/** @typedef {{ thing: FoundThing | null, refused: "" | "secret" | "private" }} Found */
 
 /** The frame's own width before its first answer, by frame element. @type {WeakMap<Element, number>} */
 const widths = new WeakMap();
@@ -67,7 +74,7 @@ const ownFrame = (frame) => {
  * @param {Box} frameBox
  * @param {number} scale
  * @param {boolean} own
- * @returns {PointResult}
+ * @returns {Found}
  */
 const frameResult = (answer, frameBox, scale, own) => {
   if (answer.secret) return { thing: null, refused: "secret" };
@@ -85,7 +92,7 @@ const frameResult = (answer, frameBox, scale, own) => {
  * @param {number} wy
  * @param {number} zoom
  * @param {boolean} text
- * @returns {PointResult}
+ * @returns {Found}
  */
 const pointShell = (wx, wy, zoom, text) => {
   const answer = thingsAt(document, wx, wy, { own: true, text });
@@ -106,7 +113,7 @@ const pointShell = (wx, wy, zoom, text) => {
  * @param {Box} frameBox
  * @param {boolean} own
  * @param {boolean} text
- * @returns {Promise<PointResult>}
+ * @returns {Promise<Found>}
  */
 const pointControlled = async (frame, handle, aim, frameBox, own, text) => {
   let width = widths.get(frame) ?? 0;
@@ -151,7 +158,7 @@ const pointControlled = async (frame, handle, aim, frameBox, own, text) => {
  * @param {Box} frameBox
  * @param {boolean} own
  * @param {boolean} text
- * @returns {PointResult}
+ * @returns {Found}
  */
 const pointIframe = (frame, handle, aim, frameBox, own, text) => {
   /** @type {Document | null} */
@@ -186,6 +193,36 @@ const pointIframe = (frame, handle, aim, frameBox, own, text) => {
   };
 };
 
+/** carlOS itself, for what the shell draws. @returns {ThingOwner} */
+const systemOwner = () => ({ kind: "system", id: "carlos", name: "carlOS" });
+
+/**
+ * Whose screen a frame is: a carlOS app by its window, the home, or a website by its address. An
+ * app's frame that went elsewhere is the website it went to.
+ * @param {Element} frame
+ * @param {boolean} own
+ * @param {string} address
+ * @returns {ThingOwner}
+ */
+const frameOwner = (frame, own, address) => {
+  if (own) {
+    if (frame.closest('carlos-component-frame[component="home"]') !== null) return { kind: "system", id: "home", name: t("carlos.theHome") };
+    const id = idOfWindow(frame.closest("[data-app]")?.getAttribute("data-app") ?? "") ?? "";
+    return { kind: "app", id, name: apps.byId(id)?.name ?? id };
+  }
+  const origin = URL.canParse(address, document.baseURI) ? new URL(address, document.baseURI).origin : address;
+  return { kind: "site", id: origin, name: siteNameOf(origin) };
+};
+
+/** @param {Element} frame @param {Found} found @returns {PointResult} */
+const owned = (frame, found) => {
+  const thing = found.thing;
+  if (thing === null) return { thing: null, refused: found.refused };
+  const chain = thing.answer.chain;
+  const address = chain[chain.length - 1]?.url ?? browser.get(frame.getAttribute("data-tab") ?? "")?.url ?? frame.getAttribute("src") ?? "";
+  return { thing: { ...thing, owner: frameOwner(frame, thing.own, address) }, refused: found.refused };
+};
+
 /**
  * What is under an aim on the shell's screen, in layout pixels.
  * @param {Point} aim
@@ -207,8 +244,9 @@ export const pointAt = async (aim, ask = {}) => {
     const frameBox = { x: rect.left / zoom, y: rect.top / zoom, w: rect.width / zoom, h: rect.height / zoom };
     const own = ownFrame(frame);
     const handle = frameHandle(/** @type {FrameElement} */ (/** @type {unknown} */ (frame)));
-    if (handle.canRun()) return pointControlled(frame, handle, aim, frameBox, own, text);
-    return pointIframe(frame, handle, aim, frameBox, own, text);
+    if (handle.canRun()) return owned(frame, await pointControlled(frame, handle, aim, frameBox, own, text));
+    return owned(frame, pointIframe(frame, handle, aim, frameBox, own, text));
   }
-  return pointShell(wx, wy, zoom, text);
+  const shell = pointShell(wx, wy, zoom, text);
+  return { thing: shell.thing === null ? null : { ...shell.thing, owner: systemOwner() }, refused: shell.refused };
 };

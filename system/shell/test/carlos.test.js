@@ -3,6 +3,7 @@ import { TOOLS } from "@carlos/ai";
 import test from "node:test";
 import { contactMatches, createEnvironment, phoneDigits, waitForAppTools } from "../src/lib/carlos-env.js";
 import { Carlos } from "../src/controllers/carlos.js";
+import carry from "../src/controllers/carry.js";
 import { t } from "@lightstart/i18n";
 
 /** @import { Environment, Model, Tool, ToolOutcome } from "@carlos/ai" */
@@ -726,4 +727,106 @@ test("a turn running an app's frame tool tells the app Carlos is acting, then st
   assert.equal(Reflect.get(/** @type {object} */ (told[0]?.payload), "acting"), true);
   assert.equal(Reflect.get(/** @type {object} */ (told[1]?.payload), "acting"), false);
   assert.equal(Reflect.get(/** @type {object} */ (told[0]?.payload), "task"), Reflect.get(/** @type {object} */ (told[1]?.payload), "task"));
+});
+
+/** @param {string} text @returns {import("../src/controllers/carry.js").Thing} */
+const carried = (text) => {
+  const box = { x: 10, y: 20, w: 100, h: 40 };
+  return {
+    answer: { secret: false, chain: [{ type: "message", declared: true, id: "m1", label: text, text, box }] },
+    box,
+    where: "frame",
+    own: true,
+    owner: { kind: "app", id: "messages", name: "Messages" },
+  };
+};
+
+/**
+ * A paired computer's models, each remembering what it was told and whether it was closed.
+ * @returns {{ models: { told: string[], closed: boolean }[], options: ConstructorParameters<typeof Carlos>[0] }}
+ */
+const conversations = () => {
+  /** @type {{ told: string[], closed: boolean }[]} */
+  const models = [];
+  return {
+    models,
+    options: {
+      env: fakeEnv().env,
+      tools: async () => TOOLS,
+      config: { url: "http://127.0.0.1:8765", token: "test-token", agent: "claude" },
+      pairing: async () => null,
+      speech: { sayAnswer: () => undefined, stop: () => undefined },
+      language: () => "en",
+      makeModel: () => {
+        const kept = { told: /** @type {string[]} */ ([]), closed: false };
+        models.push(kept);
+        return {
+          answeredBy: "Test",
+          async *turn(text) {
+            kept.told.push(text);
+            yield { type: "text", text: "Okay." };
+            yield { type: "done" };
+          },
+          close: async () => {
+            kept.closed = true;
+          },
+        };
+      },
+    },
+  };
+};
+
+test("a turn tells the model what was pointed at, and a second one goes on in the same conversation", async () => {
+  const { models, options } = conversations();
+  const carlos = new Carlos(options);
+  carry.pointed.value = carried("Bring the book");
+  await carlos.ask("what is this");
+  await carlos.ask("and in Portuguese");
+  assert.equal(models.length, 1);
+  assert.equal(models[0].told.length, 2);
+  assert.match(models[0].told[0], /pointing at a message in Messages, carlOS's own app/);
+  assert.match(models[0].told[0], /"Bring the book"$/);
+  assert.doesNotMatch(models[0].told[0], /"box"|\bx:/);
+  carlos.dismiss();
+  assert.equal(models[0].closed, true, "closing the card ends its conversation");
+  assert.equal(carry.pointed.value, null, "and lets go of the thing");
+});
+
+test("another thing, or a request made again, starts another conversation", async () => {
+  const { models, options } = conversations();
+  const carlos = new Carlos(options);
+  carry.pointed.value = carried("one");
+  await carlos.ask("what is this");
+  carry.pointed.value = carried("two");
+  await carlos.ask("what is this");
+  assert.equal(models.length, 2);
+  assert.equal(models[0].closed, true);
+  await carlos.startAgain();
+  assert.equal(models.length, 3);
+  carlos.dismiss();
+});
+
+test("a hold taken back leaves nothing behind", () => {
+  const carlos = new Carlos(conversations().options);
+  carry.pointed.value = carried("one");
+  carlos.startListening();
+  carlos.drop();
+  assert.equal(carlos.phase.value, "idle");
+  assert.equal(carlos.typed.value, false);
+  assert.equal(carry.pointed.value, null);
+});
+
+test("a phone that recorded nothing says it cannot hear, and one that did says it can", async () => {
+  const carlos = new Carlos(conversations().options);
+  const voice = { prepare: async () => undefined, start: async () => undefined, cancel: async () => undefined, transcribe: async () => "" };
+  carlos.attachVoice({ ...voice, stop: async () => null });
+  carlos.startListening();
+  await carlos.stopListening();
+  assert.equal(carlos.hears.value, false);
+  assert.equal(carlos.typed.value, true);
+  carlos.attachVoice({ ...voice, stop: async () => new Blob(["sound"]) });
+  carlos.startListening();
+  await carlos.stopListening();
+  assert.equal(carlos.hears.value, true, "silence is not a phone that cannot hear");
+  assert.equal(carlos.typed.value, true);
 });

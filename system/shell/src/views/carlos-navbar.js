@@ -54,8 +54,7 @@ class NavBar extends NavBarBase {
   /** The mustache back in the bar: nothing was asked, so nothing is said about it. @returns {void} */
   _putBack() {
     carry.cancel();
-    carlos.cancel();
-    if (carlos.phase.peek() === "cancelled") carlos.dismiss();
+    carlos.drop();
   }
 
   /** @param {number} x @param {number} y @returns {{ x: number, y: number }} */

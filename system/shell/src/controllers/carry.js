@@ -13,8 +13,9 @@ import { IDLE, end as carryEnd, lift as carryLift, move as carryMove, pointing, 
 /** @import { Signal } from "@lightstart/light/signals" */
 /** @import { Box, Carry, CarryEnd, Point } from "../lib/carry.js" */
 /** @import { ThingAnswer } from "../lib/thing-script.js" */
+/** @import { ThingOwner } from "@carlos/ai" */
 
-/** @typedef {{ answer: ThingAnswer, box: Box, where: "shell" | "frame", own: boolean }} Thing */
+/** @typedef {{ answer: ThingAnswer, box: Box, where: "shell" | "frame", own: boolean, owner: ThingOwner }} Thing */
 /** @typedef {{ thing: Thing | null, refused: "" | "secret" | "private" }} PointResult */
 /** @typedef {(aim: Point, ask: { text: boolean }) => Promise<PointResult> | PointResult} Pointer */
 
@@ -57,19 +58,22 @@ class CarryController extends Controller {
   thing = signal(/** @type {Thing | null} */ (null));
   /** @type {Signal<"" | "secret" | "private">} */
   refused = signal(/** @type {"" | "secret" | "private"} */ (""));
-  /** The thing as the final full ask gave it, for the steps after. @type {Signal<Thing | null>} */
+  /** The thing let go on, as the final full ask gave it, kept while Carlos's card is about it. @type {Signal<Thing | null>} */
   pointed = signal(/** @type {Thing | null} */ (null));
 
   /** @type {Pointer | null} */
   _pointer = null;
   _epoch = 0;
   _asking = false;
+  _lifts = 0;
   /** @type {Point | null} */
   _askedAim = null;
   _lastTick = -Infinity;
   _finalEpoch = 0;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _finalTimer = null;
+  /** @type {(() => void)[]} */
+  _waiting = [];
 
   constructor() {
     super("carry");
@@ -83,6 +87,8 @@ class CarryController extends Controller {
   /** Lift the mustache at a point in layout pixels. @param {Point} at @returns {void} */
   lift(at) {
     this._epoch += 1;
+    this._lifts += 1;
+    this._asking = false;
     this._askedAim = null;
     this._clearFinal();
     this.carry.value = carryLift(at);
@@ -106,10 +112,15 @@ class CarryController extends Controller {
     if (now) this._ask();
   }
 
-  /** Let go: "plain" asks nothing, "ask" asks once more in full, "cancel" drops it. @returns {CarryEnd} */
+  /**
+   * Let go: "ask" asks once more in full, "plain" (never carried) keeps what was pointed at before,
+   * so a hold says more about the same thing, and "cancel" drops it, as letting go on what is never
+   * read does.
+   * @returns {CarryEnd}
+   */
   end() {
     const current = this.carry.peek();
-    const how = carryEnd(current);
+    const how = this.refused.peek() === "" ? carryEnd(current) : "cancel";
     const aim = current.aim;
     const last = this.thing.peek();
     this._epoch += 1;
@@ -120,9 +131,21 @@ class CarryController extends Controller {
     if (how === "ask") this._finalAsk(aim, last);
     else {
       this._clearFinal();
-      this.pointed.value = null;
+      if (how === "cancel") this.pointed.value = null;
     }
     return how;
+  }
+
+  /** When the final full ask is over, or at once when none runs. @returns {Promise<void>} */
+  settled() {
+    if (this._finalTimer === null) return Promise.resolve();
+    return new Promise((resolve) => this._waiting.push(resolve));
+  }
+
+  /** Let go of what was pointed at, when nothing is about it any more. @returns {void} */
+  forget() {
+    this._clearFinal();
+    this.pointed.value = null;
   }
 
   /** Put the carry back in the bar and clear what it pointed at. @returns {void} */
@@ -146,6 +169,7 @@ class CarryController extends Controller {
     this._asking = true;
     this._askedAim = aim;
     const epoch = this._epoch;
+    const lift = this._lifts;
     void (async () => {
       /** @type {PointResult | null} */
       let result = null;
@@ -154,6 +178,7 @@ class CarryController extends Controller {
       } catch {
         result = null;
       }
+      if (lift !== this._lifts) return;
       if (result !== null && epoch === this._epoch && pointing(this.carry.peek())) this._apply(result);
       this._asking = false;
       this._ask();
@@ -189,9 +214,8 @@ class CarryController extends Controller {
     if (pointer === null) return;
     this._finalTimer = setTimeout(() => {
       if (epoch !== this._finalEpoch) return;
-      this._finalTimer = null;
-      this._finalEpoch += 1;
       this.pointed.value = last;
+      this._clearFinal();
     }, FINAL_MS);
     void (async () => {
       /** @type {PointResult | null} */
@@ -202,12 +226,12 @@ class CarryController extends Controller {
         result = null;
       }
       if (epoch !== this._finalEpoch) return;
-      this._clearFinal();
       if (result === null) this.pointed.value = last;
       else if (result.refused !== "") {
         this.refused.value = result.refused;
         this.pointed.value = null;
       } else this.pointed.value = result.thing ?? last;
+      this._clearFinal();
     })();
   }
 
@@ -217,6 +241,7 @@ class CarryController extends Controller {
       this._finalTimer = null;
     }
     this._finalEpoch += 1;
+    for (const resolve of this._waiting.splice(0)) resolve();
   }
 }
 

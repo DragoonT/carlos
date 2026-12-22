@@ -9,7 +9,9 @@ import { Controller } from "@lightstart/light/controller/class";
 import { effect, signal } from "@lightstart/light/signals";
 import { t } from "@lightstart/i18n";
 import { READING_NAMES } from "@carlos/models/device.ts";
+import { things } from "@carlos/models/things.ts";
 import { createTurnControl, hostModel, pairedHostModel, runTool, runTurn, toolNamed, undoSteps } from "@carlos/ai";
+import carry from "./carry.js";
 import navigation from "./navigation.js";
 import permissions from "./permissions.js";
 import { act } from "../lib/actions.js";
@@ -22,7 +24,8 @@ import { correctionPlan } from "../lib/carlos-correct.js";
 import { endedSteps, takeOverNote } from "../lib/carlos-work.js";
 import tools from "./tools.js";
 
-/** @import { Environment, Model, PairedHostModelOptions, RunTool, StepRecord, Tool, ToolSource, TurnEvent } from "@carlos/ai" */
+/** @import { Thing as CarriedThing } from "./carry.js" */
+/** @import { Environment, Model, PairedHostModelOptions, Pointed, RunTool, StepRecord, Tool, ToolSource, TurnEvent } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
 /** @import { PairingRecord } from "../lib/carlos-keys.js" */
 /** @import { Voice } from "../attach/carlos-voice.js" */
@@ -52,6 +55,12 @@ const sameInput = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** @type {RunTool} */
 const refuseTool = async () => ({ text: "No tools here.", isError: true });
+
+/** What was pointed at as a turn tells it: no places on the screen. @param {CarriedThing} thing @returns {Pointed} */
+const pointedOf = (thing) => ({
+  owner: thing.owner,
+  chain: thing.answer.chain.map(({ box: _box, ...level }) => level),
+});
 
 /** A choice kept on the phone, or "" when there is nowhere to keep it. @param {string} key @returns {string} */
 const stored = (key) => {
@@ -108,6 +117,8 @@ class Carlos extends Controller {
   error = signal("");
   /** Whether the face offers a text field instead of the microphone. @type {import("@lightstart/light/signals").Signal<boolean>} */
   typed = signal(false);
+  /** Whether the phone could record the last time it was asked to: false offers Send in the microphone's place. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  hears = signal(true);
   /** The paired computer's name, or empty when none is paired. @type {import("@lightstart/light/signals").Signal<string>} */
   paired = signal("");
   /** Which agent on the paired computer answers. @type {import("@lightstart/light/signals").Signal<"claude" | "opencode">} */
@@ -162,6 +173,8 @@ class Carlos extends Controller {
   _noteTimer = null;
   _micOn = false;
   _micTurn = 0;
+  /** The conversation the open card goes on with, and the thing it is about. @type {{ model: Model, about: CarriedThing | null } | null} */
+  _talk = null;
 
   /** @param {Options} [options] */
   constructor(options = {}) {
@@ -264,7 +277,11 @@ class Carlos extends Controller {
     }
     const phase = this.phase.value;
     if (phase === "idle") return false;
-    if (phase === "listening" || phase === "working" || phase === "heard") {
+    if (phase === "listening") {
+      this.drop();
+      return true;
+    }
+    if (phase === "working" || phase === "heard") {
       this.cancel();
       return true;
     }
@@ -309,16 +326,19 @@ class Carlos extends Controller {
     if (this._textDefault) return;
     const voice = this._voice;
     if (voice === null) {
+      this.hears.value = false;
       if (takingNote) this._endTelling();
       return;
     }
     void voice.prepare().catch(() => undefined);
     const turn = ++this._micTurn;
     void voice.start().then(() => {
+      this.hears.value = true;
       if (turn !== this._micTurn || this.phase.value !== "listening") return;
       this._micOn = true;
       permissions.started("system:carlos", t("carlos.eyebrow"), "microphone");
     }, () => {
+      this.hears.value = false;
       if (takingNote) this._endTelling();
       else this._toTyping();
     });
@@ -345,6 +365,7 @@ class Carlos extends Controller {
       this._micOff();
     }
     if (this.phase.value !== "listening") return;
+    this.hears.value = blob !== null;
     if (blob !== null) {
       let text = "";
       try {
@@ -361,6 +382,12 @@ class Carlos extends Controller {
     }
     if (takingNote) this._endTelling();
     else this._toTyping();
+  }
+
+  /** Take a hold back: nothing was asked, so nothing is said about it. @returns {void} */
+  drop() {
+    this.cancel();
+    if (this.phase.peek() === "cancelled") this.dismiss();
   }
 
   /** Drop the hold without transcribing, or stop the turn at once when one is under way. @returns {void} */
@@ -409,7 +436,7 @@ class Carlos extends Controller {
   /**
    * @param {string} modelText
    * @param {string} heardWords
-   * @param {{ heard?: boolean, marked?: { tool: string, text: string } | null, kept?: StepRecord[] }} [correction]
+   * @param {{ heard?: boolean, marked?: { tool: string, text: string } | null, kept?: StepRecord[], fresh?: boolean }} [correction]
    * @returns {Promise<void>}
    */
   async _startTurn(modelText, heardWords, correction = {}) {
@@ -427,6 +454,9 @@ class Carlos extends Controller {
     const control = createTurnControl();
     this._abort = controller;
     this._control = control;
+    await carry.settled();
+    if (turn !== this._turn) return;
+    const about = carry.pointed.peek();
     let config;
     try {
       config = await this._configuration();
@@ -446,7 +476,7 @@ class Carlos extends Controller {
         return;
       }
       env = this._env ?? (await this._environment());
-      model = this._model ?? (await this._buildModel(config, pairing));
+      model = await this._talkModel(config, pairing, about, correction.fresh === true);
     } catch (error) {
       this._fail(error, turn);
       return;
@@ -463,6 +493,7 @@ class Carlos extends Controller {
       for await (const event of runTurn({
         text: modelText,
         ...(context === undefined ? {} : { context }),
+        ...(about === null ? {} : { pointed: pointedOf(about), things }),
         model,
         tools: readTools,
         env,
@@ -515,7 +546,7 @@ class Carlos extends Controller {
   async startAgain() {
     const words = this.heard.value.trim();
     if (words.length === 0) return;
-    await this.ask(words);
+    await this._startTurn(words, words, { fresh: true });
   }
 
   /** Open a line of the face for correction. @param {string} key @returns {void} */
@@ -560,6 +591,7 @@ class Carlos extends Controller {
       heard: plan.kind === "heard",
       marked: plan.kind === "step" && plan.tool !== undefined ? { tool: plan.tool, text: plan.corrected } : null,
       kept: result.couldNot,
+      fresh: true,
     });
   }
 
@@ -753,6 +785,8 @@ class Carlos extends Controller {
     if (phase === "listening" || phase === "working" || phase === "heard" || phase === "confirm") return;
     this._speech.stop();
     this._reset();
+    this._endTalk();
+    carry.forget();
     this.typed.value = false;
     this.phase.value = "idle";
   }
@@ -785,6 +819,7 @@ class Carlos extends Controller {
         break;
       case "stopped":
         this._stopping = true;
+        this._endTalk();
         this.paused.value = false;
         this.over.value = false;
         if (this.phase.value !== "error") this.phase.value = "stopped";
@@ -819,6 +854,7 @@ class Carlos extends Controller {
       }
       case "error":
         if (this._stopping || this.phase.value === "stopped") break;
+        this._endTalk();
         this.error.value = event.message;
         this.phase.value = "error";
         this._endActing();
@@ -906,6 +942,7 @@ class Carlos extends Controller {
   /** @param {unknown} error @param {number} turn */
   _fail(error, turn) {
     if (turn !== this._turn || this._stopping || this.phase.value === "stopped") return;
+    this._endTalk();
     this.error.value = error instanceof Error ? error.message : String(error);
     this.phase.value = "error";
     this._endActing();
@@ -952,6 +989,32 @@ class Carlos extends Controller {
       fetch: isNative() ? relayFetch : (input, init) => fetch(input, init),
     };
     return this._makePairedModel !== null ? this._makePairedModel(options) : pairedHostModel(options);
+  }
+
+  /**
+   * The model of the open card: the same conversation while the card stays open about the same
+   * thing, so a second request goes on from the first; a new one after a correction or a stop.
+   * @param {Config} config
+   * @param {PairingRecord | null} pairing
+   * @param {CarriedThing | null} about
+   * @param {boolean} fresh
+   * @returns {Promise<Model>}
+   */
+  async _talkModel(config, pairing, about, fresh) {
+    if (this._model !== null) return this._model;
+    const talk = this._talk;
+    if (talk !== null && !fresh && talk.about === about) return talk.model;
+    this._endTalk();
+    const model = await this._buildModel(config, pairing);
+    this._talk = { model, about };
+    return model;
+  }
+
+  /** End the card's conversation on the computer, too. @returns {void} */
+  _endTalk() {
+    const talk = this._talk;
+    this._talk = null;
+    if (talk?.model.close !== undefined) void talk.model.close().catch(() => undefined);
   }
 
   /** @param {Config} config @returns {Model} */
