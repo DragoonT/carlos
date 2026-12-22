@@ -105,7 +105,7 @@ import { homeApps, homeLive } from "../lib/home-apps.js";
 import { windowId } from "../lib/installed.js";
 import { lockGlance } from "../lib/lock-glance.js";
 import { lockLines } from "../lib/lock-lines.js";
-import { noticeLines } from "../lib/notice-lines.js";
+import { lockNoticeLines, noticeLines } from "../lib/notice-lines.js";
 import { lockMusic, musicChanged, expectedPosition, SEEK_SLACK } from "../lib/lock-music.js";
 import { act } from "../lib/actions.js";
 import personModel from "../models/person.js";
@@ -330,7 +330,7 @@ class HostApi extends Controller {
     watch("lock.lines", () => this._linesValue());
     watch("lock.music", () => this._musicValue(), (last, next) => musicChanged(/** @type {LockMusic | null} */ (last), /** @type {LockMusic | null} */ (next)));
     watch("lock.workout", () => this._workoutValue());
-    watch("lock.live", () => this._liveValue(lockLook.privacy.value.live));
+    watch("lock.live", () => this._lockLiveValue());
     watch("lock.glance", () => this._glanceValue());
     watch("lock.theme", () => look.packageTheme.value);
     watch("home.info", () => ({ ...this._homeInfoValue(), now: 0 }));
@@ -842,9 +842,23 @@ class HostApi extends Controller {
     return this.liveLines().map((line) => (line.action === null ? { app: line.app, appName: line.appName, label: line.label, text: line.text } : { ...line, action: { ...line.action } }));
   }
 
+  /**
+   * @param {string} app
+   * @returns {boolean} whether a notification of that app has one to open
+   */
+  _opens(app) {
+    return apps.byId(app) !== null || appById(app) !== null;
+  }
+
+  /** The lock's live lines when the person allows them, then how many notifications wait for each app. */
+  _lockLiveValue() {
+    const privacy = lockLook.privacy.value;
+    return [...this._liveValue(privacy.live), ...lockNoticeLines(notifications.items.value, (app) => this._opens(app), privacy.messages === "names")];
+  }
+
   /** The home's live lines, then the notifications that wait, so a silent one is seen and a tap opens its app. */
   _homeLiveValue() {
-    return [...this._liveValue(true), ...noticeLines(notifications.items.value, (app) => apps.byId(app) !== null || appById(app) !== null)];
+    return [...this._liveValue(true), ...noticeLines(notifications.items.value, (app) => this._opens(app))];
   }
 
   /** The running workout as the lock and the home draw it, or null. @returns {{ app: string, appName: string, kind: string, state: "recording" | "paused", title: string, figures: Array<{ label: string, value: string }> } | null} */
@@ -1207,7 +1221,7 @@ class HostApi extends Controller {
     else if (method === "lock.workout.control") {
       const workout = this._workout.value;
       value = workout === null ? false : await backend().call.workoutControl(workout.app, workout.id, /** @type {"pause" | "resume" | "lap"} */ (args[0]), "lock");
-    } else if (method === "lock.live") value = this._liveValue(lockLook.privacy.value.live);
+    } else if (method === "lock.live") value = this._lockLiveValue();
     else if (method === "lock.live.action") {
       this.liveAction(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
       value = null;

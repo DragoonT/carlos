@@ -739,7 +739,9 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   nothing when Settings keeps music off the lock) with `lock.music.toggle`, `.next` and
   `.previous`, which act without unlocking, `lock.workout` (the running workout as the app set it,
   or `null`) with `lock.workout.control` for pause, resume and lap, and `lock.live` (each app's live
-  line with at most one action, only while Settings allows live lines on the lock) with
+  line with at most one action, only while Settings allows live lines on the lock, then for each of
+  up to three apps how many notifications wait, with the newest's title when Settings lets the lock
+  name who wrote, and never its text) with
   `lock.live.action`, which act without unlocking, `lock.unlock`
   (the shell decides: `"open"`, or `"pin"` and its own keypad), `lock.opened` and `lock.shown`.
   `lock.lines`, `lock.glance`, `lock.music`, `lock.workout`, `lock.live` and `lock.theme` are

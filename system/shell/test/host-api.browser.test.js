@@ -226,6 +226,18 @@ describe("a Light app's window", () => {
         lockAsk("l4", "lock.live", []);
         await until(() => lockSent.some((message) => message.id === "l4" && message.kind === "response"));
         assert.deepEqual(lockSent.find((message) => message.id === "l4")?.value, []);
+        notifications.notify({ app: "files", appName: "Files", title: "Copied", text: "3 files", record: apps.byId("files") });
+        await lockLook.setPrivacy({ messages: "names" });
+        await until(() => lockLook.privacy.value.messages === "names");
+        lockAsk("l4n", "lock.live", []);
+        await until(() => lockSent.some((message) => message.id === "l4n" && message.kind === "response"));
+        assert.deepEqual(lockSent.find((message) => message.id === "l4n")?.value, [{ app: "files", appName: "Files", label: "Files", text: "Copied · 1 new" }]);
+        await lockLook.setPrivacy({ messages: "count" });
+        await until(() => lockLook.privacy.value.messages === "count");
+        lockAsk("l4c", "lock.live", []);
+        await until(() => lockSent.some((message) => message.id === "l4c" && message.kind === "response"));
+        assert.deepEqual(lockSent.find((message) => message.id === "l4c")?.value, [{ app: "files", appName: "Files", label: "Files", text: "1 new" }]);
+        notifications.clear();
         await lockLook.setPrivacy({ live: true });
 
         lockAsk("l5", "lock.workout.control", ["pause"]);
