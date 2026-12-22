@@ -137,6 +137,8 @@ export class ChromiumFrames implements Frames {
   private runningListeners: ((frame: Frame) => Promise<void>)[] = [];
   private goneListeners: ((frame: Frame) => void)[] = [];
   private shellSessionId: string | undefined;
+  /** The frames still being configured: what the page asks of one waits, or the configuration would undo it. */
+  private readonly configuring = new Map<string, Promise<void>>();
 
   constructor(cdp: Cdp, downloadsDir: string, webmcp = true) {
     this.cdp = cdp;
@@ -193,6 +195,7 @@ export class ChromiumFrames implements Frames {
 
   /**
    * The controlled frame carrying `tag`, reusing the tag-to-frame lookup, or null when none does.
+   * A frame answers its tag while it is still paused, so this waits until it is configured.
    * @param tag the shell's marker on the frame's document
    */
   async frameByTag(tag: string): Promise<Frame | null> {
@@ -204,6 +207,7 @@ export class ChromiumFrames implements Frames {
     }
     for (const frame of this.frames.values()) {
       if ((await frame.tag()) === tag) {
+        await this.configuring.get(frame.id);
         this.frameSessions.set(tag, frame.id);
         return frame;
       }
@@ -242,13 +246,21 @@ export class ChromiumFrames implements Frames {
 
   private async attach(id: string, controlled: boolean, partition: string | null): Promise<void> {
     const frame = controlled ? new ChromiumFrame(this.cdp, id, partition, this.webmcp) : null;
-    if (frame !== null) this.frames.set(id, frame);
+    let configured = (): void => undefined;
+    if (frame !== null) {
+      this.frames.set(id, frame);
+      this.configuring.set(id, new Promise((resolve) => {
+        configured = resolve;
+      }));
+    }
     try {
       if (frame !== null) await this.prelude(frame);
       if (frame !== null) {
         for (const listener of this.attachedListeners.slice()) await listener(frame);
       }
     } finally {
+      this.configuring.delete(id);
+      configured();
       await this.cdp.send("Runtime.runIfWaitingForDebugger", {}, id);
     }
     if (frame === null) return;
