@@ -458,7 +458,7 @@ and how far that lags the finger on the phone is to be measured first); the gest
 `carlos-navbar.js`; the thing in the turn's `context`, which already carries what is in front
 (`lib/tools-front.js`), so neither the loop nor the host's wire changes; and apps declaring their
 things and the tools that take them (only Messages, People, Phone and Video declare `actions`
-today).
+today). The steps, with what exists and what each adds, are [`carry-plan.md`](carry-plan.md).
 
 **Next:** pairing by a QR code instead of an address and a typed code (the host shows it in the
 terminal with `@lightstart/qr`, the phone's camera reads it: the address, the host's public key and a
