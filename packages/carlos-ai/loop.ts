@@ -5,6 +5,8 @@
  */
 import { gate } from "./policy.ts";
 import type { Model, ModelEvent, RunTool } from "./models.ts";
+import { thingContext } from "./thing.ts";
+import type { Pointed, ThingWords } from "./thing.ts";
 import { runTool as executeTool, validateInput } from "./tools.ts";
 import type { Environment, Tool, ToolOutcome, ToolSource } from "./tools.ts";
 
@@ -113,6 +115,10 @@ export interface RunTurnOptions {
   text: string;
   /** What the model reads about the person's surroundings, appended to their words after a blank line; the heard event keeps their words alone. */
   context?: string;
+  /** What the person points at, said to the model after the context, its words marked as data. */
+  pointed?: Pointed;
+  /** How each declared type of thing is said; `things` of `@carlos/models` fits. */
+  things?: ThingWords;
   model: Model;
   /**
    * The tools, or where to read them: a function is read again after every tool call, so a tool a
@@ -378,7 +384,8 @@ export const runTurn = async function* (options: RunTurnOptions): AsyncGenerator
         if (signal?.aborted) {
           aborted = true;
         } else {
-          const modelText = options.context !== undefined && options.context.length > 0 ? `${options.text}\n\n${options.context}` : options.text;
+          const pointed = options.pointed === undefined ? "" : thingContext(options.pointed, options.things);
+          const modelText = [options.text, options.context ?? "", pointed].filter((part, index) => index === 0 || part.length > 0).join("\n\n");
           iterator = options.model.turn(modelText, () => current, runTool, signal === undefined ? undefined : { signal })[Symbol.asyncIterator]();
           while (!signal?.aborted) {
             const next = await nextOrAbort(iterator, signal);
