@@ -36,7 +36,7 @@
     "opens": "/chat/{tag}"
   },
   "api": 10,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "listed": false,
   "tested": []
 }

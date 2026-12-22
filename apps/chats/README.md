@@ -13,7 +13,8 @@ photo, recording a voice message, reacting, the pictures of people inside a grou
 messages, writing to a number nobody saved, and unlinking from inside the app (use the phone's Linked
 devices).
 
-`pnpm dev` runs it on invented people (`src/lib/demo-engine.js`). `pnpm build` writes `public/page.js`
+`pnpm dev` runs it on invented people (`src/lib/demo-engine.js`, joined by the dev-only
+`src/extensions/demo.dev.js`, so a build carries neither). `pnpm build` writes `public/page.js`
 (wa-js and the engine, checked against wa-js's own checksum) and then the bundle.
 
 ## How it reaches WhatsApp

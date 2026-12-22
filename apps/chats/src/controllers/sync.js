@@ -5,8 +5,8 @@
  * reconcile is applied after it.
  *
  * On carlOS the engine is in the app's companion page, which goes on without the app; while the
- * account is not linked yet the page is let go as the app leaves the screen. In a tab on its own the
- * app follows the demo's engine, which reaches nobody.
+ * account is not linked yet the page is let go as the app leaves the screen. In a tab on its own,
+ * `extensions/demo.dev.js` gives it the demo's engine, which reaches nobody.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { whenCarlos } from "@carlos/host";
@@ -37,9 +37,8 @@ export class Sync extends Controller {
 
   connected() {
     this.$own(() => this._unlisten());
-    if (typeof window === "undefined") return null;
-    if (Reflect.get(window, "__dev") !== undefined) void import("../lib/demo-engine.js").then(({ demoEngine }) => this.connect(demoEngine()));
-    else void whenCarlos().then((carlos) => {
+    if (typeof window === "undefined" || Reflect.get(window, "__dev") !== undefined) return null;
+    void whenCarlos().then((carlos) => {
       if (carlos !== null) this.follow(/** @type {import("../lib/page-engine.js").Host} */ (/** @type {unknown} */ (carlos)));
     });
     return null;
