@@ -3,7 +3,8 @@
  * installed sites' and PWAs' hosts to catch notifications from (those that declare
  * `notifications` and were allowed it), and turns each caught notification into a carlOS
  * notification for its app once the broker allows it. A Light app's companion page counts as its
- * app, and says nothing while that app is in front of the person. Browser tabs keep their own path
+ * app, and says nothing while that app is in front of the person. An installed app's waiting
+ * notifications go once the person opens it, however they did. Browser tabs keep their own path
  * (`controllers/browser.js`); a site opened there may only ask for an install permission and is
  * refused it.
  */
@@ -48,6 +49,13 @@ class SiteNotifications extends Controller {
       })();
     });
     this.$own(() => follow.dispose());
+    const seen = effect(() => {
+      const front = windows.front.value;
+      if (front === null || !power.screenOn.value || lock.locked.value) return;
+      for (const notice of notifications.items.peek())
+        if (notice.actions.length === 0 && notice.record !== null && apps.windowId(notice.record.id) === front) notifications.dismiss(notice.id);
+    });
+    this.$own(() => seen.dispose());
     this.$own(backend().on("siteNotification", (event) => {
       void this._notify(event);
     }));
@@ -73,6 +81,7 @@ class SiteNotifications extends Controller {
       appName: record.name,
       title: value.title,
       text: value.body,
+      onOpen: () => void apps.open(record.id),
       record,
     });
   }

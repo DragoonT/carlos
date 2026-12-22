@@ -105,6 +105,7 @@ import { homeApps, homeLive } from "../lib/home-apps.js";
 import { windowId } from "../lib/installed.js";
 import { lockGlance } from "../lib/lock-glance.js";
 import { lockLines } from "../lib/lock-lines.js";
+import { noticeLines } from "../lib/notice-lines.js";
 import { lockMusic, musicChanged, expectedPosition, SEEK_SLACK } from "../lib/lock-music.js";
 import { act } from "../lib/actions.js";
 import personModel from "../models/person.js";
@@ -337,7 +338,7 @@ class HostApi extends Controller {
     watch("home.apps", () => this._homeAppsValue());
     watch("home.music", () => this._homeMusicValue(), (last, next) => musicChanged(/** @type {LockMusic | null} */ (last), /** @type {LockMusic | null} */ (next)));
     watch("home.workout", () => this._workoutValue());
-    watch("home.live", () => this._liveValue(true));
+    watch("home.live", () => this._homeLiveValue());
     watch("keyboard.info", () => this._keyboardInfoValue());
     watch("keyboard.field", () => keyboard.fieldState.value);
     watch("system.battery", () => device.now("battery"));
@@ -841,6 +842,11 @@ class HostApi extends Controller {
     return this.liveLines().map((line) => (line.action === null ? { app: line.app, appName: line.appName, label: line.label, text: line.text } : { ...line, action: { ...line.action } }));
   }
 
+  /** The home's live lines, then the notifications that wait, so a silent one is seen and a tap opens its app. */
+  _homeLiveValue() {
+    return [...this._liveValue(true), ...noticeLines(notifications.items.value, (app) => apps.byId(app) !== null || appById(app) !== null)];
+  }
+
   /** The running workout as the lock and the home draw it, or null. @returns {{ app: string, appName: string, kind: string, state: "recording" | "paused", title: string, figures: Array<{ label: string, value: string }> } | null} */
   _workoutValue() {
     const workout = this._workout.value;
@@ -1161,6 +1167,7 @@ class HostApi extends Controller {
         appName: session.record.name,
         title: read.value.title,
         text: read.value.body,
+        onOpen: () => void apps.open(session.record.id),
         record: session.record,
       });
       this._log(session, method, "");
@@ -1226,7 +1233,7 @@ class HostApi extends Controller {
     else if (method === "home.workout.control") {
       const workout = this._workout.value;
       value = workout === null ? false : await backend().call.workoutControl(workout.app, workout.id, /** @type {"pause" | "resume" | "lap"} */ (args[0]), "home");
-    } else if (method === "home.live") value = this._liveValue(true);
+    } else if (method === "home.live") value = this._homeLiveValue();
     else if (method === "home.live.action") {
       this.liveAction(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
       value = null;

@@ -754,7 +754,8 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   the apps on Start; every other app by name; the dock's four; each with its mark as a URL and what
   it has to say, and whether the mark rule draws it in the ink, `src/lib/home-apps.js`),
   `home.music` with its controls, `home.workout` and `home.workout.control` (the running workout),
-  `home.live` and `home.live.action` (each app's live line), `home.open(id)`, `home.search` and
+  `home.live` and `home.live.action` (each app's live line, then a line for each of up to three apps
+  with notifications waiting, Do not disturb or not: a tap opens the app, which clears them), `home.open(id)`, `home.search` and
   `home.shown`. A home picked
   apart from the layout and its settings are the `setting` row's `home*` fields (the `home-look`
   controller); `home` and `homeOptions` (`layout:words,marks:glyph`) in the address bar try them
