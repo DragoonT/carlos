@@ -1,14 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { loadBundle, prerenderBoards, preparePage } from "./prerender.mjs";
 
 const { chromium } = await import(new URL("../../../light/node_modules/playwright/index.mjs", import.meta.url).href);
 
 const fixture = fileURLToPath(new URL("./test-fixtures/tags.dc.html", import.meta.url));
+const fixtureHtml = readFileSync(fixture, "utf8");
 
 const tempBoard = () => {
   const dir = mkdtempSync(join(tmpdir(), "carlos-prerender-test-"));
@@ -16,6 +18,18 @@ const tempBoard = () => {
   cpSync(fixture, file);
   return { dir, file };
 };
+
+const boardSource = (name) => fixtureHtml.replace("<title>Live tags</title>", `<title>Live tags ${name}</title>`);
+
+const tempBoards = (names) => {
+  const dir = mkdtempSync(join(tmpdir(), "carlos-prerender-test-"));
+  for (const name of names) writeFileSync(join(dir, `${name}.dc.html`), boardSource(name));
+  return dir;
+};
+
+const tempCache = () => mkdtempSync(join(tmpdir(), "carlos-prerender-cache-"));
+
+const cacheEntries = (cacheDir) => readdirSync(cacheDir).filter((name) => /^[0-9a-f]{64}\.html\.gz$/.test(name));
 
 const viewport = { width: 360, height: 320 };
 
@@ -106,4 +120,105 @@ test("the static board screenshots like the live one", async () => {
   } finally {
     await browser.close();
   }
+});
+
+test("the page pool prerenders several boards and returns them in directory order", async () => {
+  const names = ["Alpha", "Bravo", "Charlie", "Delta"];
+  const dir = tempBoards(names);
+  const cacheDir = tempCache();
+  const written = await prerenderBoards(dir, { theme: "night", concurrency: 2, cacheDir, log: false });
+  const expected = readdirSync(dir).filter((file) => file.endsWith(".dc.html"));
+  assert.deepEqual(written, expected);
+  for (const name of names) {
+    const html = readFileSync(join(dir, `${name}.dc.html`), "utf8");
+    assert.match(html, new RegExp(`<title>Live tags ${name}</title>`));
+    assert.doesNotMatch(html, /<script\b/i);
+    assert.match(html, /carlos-tile-name/);
+    for (const other of names) {
+      if (other !== name) assert.doesNotMatch(html, new RegExp(`<title>Live tags ${other}</title>`));
+    }
+  }
+});
+
+test("a second run with the same inputs comes byte for byte from the cache", async () => {
+  const dir = tempBoards(["Cache"]);
+  const file = join(dir, "Cache.dc.html");
+  const cacheDir = tempCache();
+  const original = readFileSync(file, "utf8");
+  await prerenderBoards(dir, { theme: "night", cacheDir, log: false });
+  const first = readFileSync(file, "utf8");
+  const entries = cacheEntries(cacheDir);
+  assert.equal(entries.length, 1);
+
+  writeFileSync(file, original);
+  await prerenderBoards(dir, { theme: "night", cacheDir, log: false });
+  assert.equal(readFileSync(file, "utf8"), first);
+
+  writeFileSync(file, original);
+  writeFileSync(join(cacheDir, entries[0]), gzipSync("<!-- cached marker -->"));
+  await prerenderBoards(dir, { theme: "night", cacheDir, log: false });
+  assert.equal(readFileSync(file, "utf8"), "<!-- cached marker -->");
+});
+
+test("a changed board renders again, the unchanged one stays cached and stale entries are pruned", async () => {
+  const dir = tempBoards(["Changed", "Unchanged"]);
+  const changedFile = join(dir, "Changed.dc.html");
+  const unchangedFile = join(dir, "Unchanged.dc.html");
+  const cacheDir = tempCache();
+  const originalChanged = readFileSync(changedFile, "utf8");
+  const originalUnchanged = readFileSync(unchangedFile, "utf8");
+  await prerenderBoards(dir, { theme: "night", cacheDir, log: false });
+  const oldEntries = new Set(cacheEntries(cacheDir));
+  assert.equal(oldEntries.size, 2);
+
+  writeFileSync(changedFile, originalChanged);
+  writeFileSync(unchangedFile, originalUnchanged);
+  for (const name of oldEntries) writeFileSync(join(cacheDir, name), gzipSync("<!-- cached marker -->"));
+  writeFileSync(changedFile, originalChanged.replace("<title>Live tags Changed</title>", "<title>Live tags Changed again</title>"));
+
+  await prerenderBoards(dir, { theme: "night", cacheDir, log: false });
+  assert.match(readFileSync(changedFile, "utf8"), /<title>Live tags Changed again<\/title>/);
+  assert.equal(readFileSync(unchangedFile, "utf8"), "<!-- cached marker -->");
+
+  const newEntries = new Set(cacheEntries(cacheDir));
+  assert.equal(newEntries.size, 2);
+  assert.equal([...newEntries].filter((name) => oldEntries.has(name)).length, 1);
+  assert.equal([...oldEntries].filter((name) => !newEntries.has(name)).length, 1);
+});
+
+test("a corrupt cache entry is treated as a miss and rendered again", async () => {
+  const dir = tempBoards(["Corrupt"]);
+  const file = join(dir, "Corrupt.dc.html");
+  const original = readFileSync(file, "utf8");
+  const cacheDir = tempCache();
+  await prerenderBoards(dir, { theme: "night", cacheDir, log: false });
+  const rendered = readFileSync(file, "utf8");
+  const [entry] = cacheEntries(cacheDir);
+
+  writeFileSync(file, original);
+  writeFileSync(join(cacheDir, entry), "not gzip at all");
+  await prerenderBoards(dir, { theme: "night", cacheDir, log: false });
+  assert.equal(readFileSync(file, "utf8"), rendered);
+  assert.deepEqual(cacheEntries(cacheDir), [entry]);
+  assert.equal(gunzipSync(readFileSync(join(cacheDir, entry))).toString("utf8"), rendered);
+});
+
+test("a different theme does not hit the first theme's cache entry", async () => {
+  const dir = tempBoards(["Theme"]);
+  const file = join(dir, "Theme.dc.html");
+  const original = readFileSync(file, "utf8");
+  const cacheDir = tempCache();
+  await prerenderBoards(dir, { theme: "night", cacheDir, log: false });
+  const [nightEntry] = cacheEntries(cacheDir);
+
+  writeFileSync(file, original);
+  writeFileSync(join(cacheDir, nightEntry), gzipSync("<!-- cached marker -->"));
+  await prerenderBoards(dir, { theme: "day", cacheDir, log: false });
+  const html = readFileSync(file, "utf8");
+  assert.notEqual(html, "<!-- cached marker -->");
+  assert.match(html, /carlos-tile-name/);
+  const entries = cacheEntries(cacheDir);
+  assert.equal(entries.length, 1);
+  assert.notEqual(entries[0], nightEntry);
+  assert.equal(gunzipSync(readFileSync(join(cacheDir, entries[0]))).toString("utf8"), html);
 });

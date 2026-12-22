@@ -943,3 +943,20 @@ time its 20 ms timer did not run:
 |---|---|
 | `fetch` (scriptc 0.6.0) | 15,038 ms |
 | `fetchNamed` (`system/backend/host/fetch.ts`) | 24 ms |
+
+## Building a design canvas (2026-12-22)
+
+`design/system/prerender.mjs` opened every tagged board of a canvas in Chromium, one after another,
+on every build. It now renders up to four at once and keeps each result in
+`node_modules/.cache/carlos-prerender`, so a build renders only the boards whose inputs changed.
+Layout and prerender of `design/mobile` (183 tagged boards) on the laptop, in a scratch copy:
+
+| Build | Time |
+|---|---|
+| every board rendered | 32.9 s |
+| nothing changed | 2.9 s |
+| one board changed | 2.6 s |
+
+Before, a whole `light design mobile` took about 3 minutes with the laptop busy with other work, so
+it does not compare directly with the first row. Side by side in 28 s each, one page rendered 90
+boards and four pages 160, with the 90 boards in both byte for byte the same.

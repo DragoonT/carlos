@@ -3,10 +3,12 @@
 // render, then writes the page back with no script, its styles and icons inline. A board with no
 // `@carlos/ui` or `lc-*` tag is left byte for byte unchanged.
 
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { lightThemeOf, themeOf } from "../../packages/carlos-ui/theme/theme.js";
 import { generateThemeVariables } from "../../../light/packages/light/theme/tokens.ts";
 
@@ -220,27 +222,203 @@ export const prerenderBoard = async (page, file, options = {}) => {
   return serializePage(page);
 };
 
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+
+const designRoot = join(root, "design");
+
+const defaultConcurrency = () => Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2)));
+
+const concurrencyLimit = (value) => {
+  if (value === undefined || value === null) return defaultConcurrency();
+  const count = Math.floor(Number(value));
+  return Number.isFinite(count) && count >= 1 ? count : defaultConcurrency();
+};
+
+const cacheDirectoryFor = (dir, option) => {
+  if (option === null || option === false) return null;
+  if (option !== undefined) return resolve(option);
+  const resolved = resolve(dir);
+  const rel = relative(designRoot, resolved);
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return null;
+  return join(root, "node_modules/.cache/carlos-prerender", rel);
+};
+
+// A linked stylesheet or external script can change the DOM, so its board is never cached.
+const loadsExternal = (html) => {
+  for (const match of html.matchAll(/<\s*(script|link)\b[^>]*>/gi)) {
+    const tag = match[0];
+    if (match[1].toLowerCase() === "script") {
+      if (/(?:^|\s)src\s*=/i.test(tag)) return true;
+    } else {
+      const rel = /(?:^|\s)rel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag);
+      if (rel && /\bstylesheet\b/i.test(rel[1] ?? rel[2] ?? rel[3] ?? "")) return true;
+    }
+  }
+  return false;
+};
+
+const readCached = (cacheDir, key) => {
+  try {
+    return gunzipSync(readFileSync(join(cacheDir, `${key}.html.gz`))).toString("utf8");
+  } catch {
+    return null;
+  }
+};
+
+let tempSequence = 0;
+
+// Cache writes are best effort: a read-only checkout must still build.
+const writeCached = (cacheDir, key, html) => {
+  const target = join(cacheDir, `${key}.html.gz`);
+  const temp = join(cacheDir, `${key}.${process.pid}.${++tempSequence}.tmp`);
+  try {
+    mkdirSync(cacheDir, { recursive: true });
+    writeFileSync(temp, gzipSync(html));
+    renameSync(temp, target);
+  } catch {
+    try {
+      unlinkSync(temp);
+    } catch {
+      // Nothing was written, or the folder is not ours to touch.
+    }
+  }
+};
+
+const pruneCache = (cacheDir, used) => {
+  let names;
+  try {
+    names = readdirSync(cacheDir);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    if (!/^[0-9a-f]{64}\.html\.gz$/.test(name) || used.has(name.slice(0, 64))) continue;
+    try {
+      unlinkSync(join(cacheDir, name));
+    } catch {
+      // A stale entry we cannot remove is not a build failure.
+    }
+  }
+};
+
 /**
  * Prerender every tagged `*.dc.html` in `dir` in place. `theme` is an id or `(file) => id`.
  * Returns the files it wrote; none when no board carries a tag.
  */
-export const prerenderBoards = async (dir, { theme = "night", icons, iconsDir, bundle } = {}) => {
+export const prerenderBoards = async (dir, { theme = "night", icons, iconsDir, bundle, concurrency, cacheDir, log = true } = {}) => {
   const files = readdirSync(dir).filter((file) => file.endsWith(".dc.html"));
-  const tagged = files.filter((file) => tagPattern.test(readFileSync(join(dir, file), "utf8")));
-  if (tagged.length === 0) return [];
-  const { chromium } = await loadPlaywright();
+  const boards = [];
+  for (const file of files) {
+    const html = readFileSync(join(dir, file), "utf8");
+    if (tagPattern.test(html)) boards.push({ file, html });
+  }
+  if (boards.length === 0) {
+    const cache = cacheDirectoryFor(dir, cacheDir);
+    if (cache !== null) pruneCache(cache, new Set());
+    return [];
+  }
+  const tagged = boards.map(({ file }) => file);
   const built = bundle ?? (await loadBundle());
   const iconMap = icons ?? loadIcons(iconsDir);
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1200 }, deviceScaleFactor: 1 });
-  try {
-    for (const file of tagged) {
-      const id = typeof theme === "function" ? theme(file) : theme;
-      const html = await prerenderBoard(page, join(dir, file), { theme: id, bundle: built, icons: iconMap });
-      writeFileSync(join(dir, file), html);
+  const { chromium } = await loadPlaywright();
+  const cache = cacheDirectoryFor(dir, cacheDir);
+  const moduleSource = readFileSync(fileURLToPath(import.meta.url), "utf8");
+  const iconsJson = JSON.stringify(Object.fromEntries([...iconMap].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
+  const sharedDigests = new Map();
+  const cacheKeyFor = (id, html) => {
+    let shared = sharedDigests.get(id);
+    if (shared === undefined) {
+      shared = sha256(JSON.stringify([
+        moduleSource,
+        chromium.executablePath(),
+        built.js,
+        built.css,
+        themeCssFor(id),
+        iconsJson,
+      ]));
+      sharedDigests.set(id, shared);
     }
+    return sha256(JSON.stringify([shared, html]));
+  };
+
+  const jobs = [];
+  const usedKeys = new Set();
+  for (const { file, html } of boards) {
+    const id = typeof theme === "function" ? theme(file) : theme;
+    const key = cache !== null && !loadsExternal(html) ? cacheKeyFor(id, html) : null;
+    if (key !== null) {
+      const cached = readCached(cache, key);
+      if (cached !== null) {
+        writeFileSync(join(dir, file), cached);
+        usedKeys.add(key);
+        continue;
+      }
+    }
+    jobs.push({ file, theme: id, key });
+  }
+
+  if (jobs.length === 0) {
+    if (log) process.stdout.write(`${boards.length} boards unchanged\n`);
+    if (cache !== null) pruneCache(cache, usedKeys);
+    return tagged;
+  }
+
+  if (log) {
+    const unchanged = boards.length - jobs.length;
+    process.stdout.write(`prerendering ${jobs.length} of ${boards.length} boards${unchanged > 0 ? ` (${unchanged} unchanged)` : ""}\n`);
+  }
+
+  const isTty = Boolean(process.stdout.isTTY);
+  let browser = null;
+  let failed = null;
+  let done = 0;
+  let next = 0;
+  let lastPrinted = Date.now();
+  let progressShown = false;
+  const report = (file) => {
+    if (!log) return;
+    if (isTty) {
+      process.stdout.write(`\r\x1b[K  ${done}/${jobs.length} ${file}`);
+      progressShown = true;
+    } else if (Date.now() - lastPrinted >= 5000) {
+      process.stdout.write(`  ${done}/${jobs.length}\n`);
+      lastPrinted = Date.now();
+    }
+  };
+  try {
+    browser = await chromium.launch();
+    const pageCount = Math.min(concurrencyLimit(concurrency), jobs.length);
+    const pages = [];
+    for (let i = 0; i < pageCount; i++) {
+      pages.push(await browser.newPage({ viewport: { width: 1920, height: 1200 }, deviceScaleFactor: 1 }));
+    }
+    await Promise.all(pages.map(async (page) => {
+      while (failed === null) {
+        const index = next++;
+        if (index >= jobs.length) return;
+        const job = jobs[index];
+        try {
+          const html = await prerenderBoard(page, join(dir, job.file), { theme: job.theme, bundle: built, icons: iconMap });
+          writeFileSync(join(dir, job.file), html);
+          done++;
+          if (job.key !== null) {
+            writeCached(cache, job.key, html);
+            usedKeys.add(job.key);
+          }
+          report(job.file);
+        } catch (error) {
+          if (failed === null) failed = { file: job.file, error };
+          return;
+        }
+      }
+    }));
+    if (failed !== null) {
+      throw new Error(`prerender: ${failed.file}: ${failed.error?.message ?? failed.error}`, { cause: failed.error });
+    }
+    if (cache !== null) pruneCache(cache, usedKeys);
     return tagged;
   } finally {
-    await browser.close();
+    if (log && isTty && progressShown) process.stdout.write("\r\x1b[K");
+    if (browser !== null) await browser.close().catch(() => {});
   }
 };
