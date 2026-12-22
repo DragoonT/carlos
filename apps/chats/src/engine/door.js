@@ -16,7 +16,7 @@
  * @returns {Promise<void>}
  */
 export const door = async (page, WPP, engine, options = {}) => {
-  const CALLS = new Set(["chats", "contacts", "messages", "preview", "newId", "send", "seen"]);
+  const CALLS = new Set(["chats", "contacts", "messages", "preview", "picture", "sound", "newId", "send", "seen"]);
   const sleep = options.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
   const ROUNDS = 4;
   let state = "loading";

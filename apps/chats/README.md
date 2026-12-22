@@ -1,13 +1,14 @@
 # Chats
 
-A simple WhatsApp app for carlOS: the chats, a conversation, text and photos. WhatsApp Web runs out
+A simple WhatsApp app for carlOS: the chats, a conversation, text, photos and voice
+messages. WhatsApp Web runs out
 of sight and does the signing in, the encryption and the network; [wa-js](https://github.com/wppconnect-team/wa-js)
 reads it from inside its page; this app draws from a store of its own.
 
 **In progress.** It reaches a real account: linking by the QR code, the list, a conversation, photo
-previews, sending and read marks. It is not in the Store (`"listed": false` in `app.json`) and
-installs as a developer bundle. Not there yet: seeing a photo whole, sending one, voice, reactions,
-people's pictures, search, and unlinking from inside the app (use the phone's Linked devices).
+previews, chats' pictures, playing voice messages and audio, sending and read marks. It is not in the Store (`"listed": false` in `app.json`) and
+installs as a developer bundle. Not there yet: seeing a photo whole, sending one, recording a voice
+message, reacting, the pictures of people inside a group, search, and unlinking from inside the app (use the phone's Linked devices).
 
 `pnpm dev` runs it on invented people (`src/lib/demo-engine.js`). `pnpm build` writes `public/page.js`
 (wa-js and the engine, checked against wa-js's own checksum) and then the bundle.
@@ -23,11 +24,13 @@ the app is closed, so WhatsApp's own notifications come through as the app's.
 
 | File | What it does |
 |---|---|
-| `src/models/` | `chat`, `contact` and `message`, Light models on IndexedDB |
+| `src/models/` | `chat`, `contact`, `message` and `sound` (a recording the person played), Light models on IndexedDB |
 | `src/controllers/sync.js` | Keeps the store true to WhatsApp: reconciles when it connects, then writes each event into its row |
 | `src/controllers/chats.js` | The live rows the views draw |
+| `src/controllers/sounds.js` | The recordings of the open chat: being fetched, failed, or there to play |
+| `src/attach/on-screen.js` | Asks for a photo or a picture only when it comes on screen |
 | `src/lib/engine.js` | The one door to WhatsApp, as types; the tests have an engine in memory |
-| `src/views/` | The list and a conversation, drawn with Light's `lc-conversation-row`, `lc-message-list`, `lc-message` and `lc-composer` |
+| `src/views/` | The list and a conversation, drawn with Light's `lc-conversation-row`, `lc-message-list`, `lc-message`, `lc-audio` and `lc-composer` |
 | `src/lib/page-engine.js` | The engine as the app sees it: calls and events over `page.*` |
 | `src/lib/demo-engine.js` | The same engine over invented people |
 | `src/lib/rows.js` | What to write when a row is told again |
@@ -55,6 +58,11 @@ the app is closed, so WhatsApp's own notifications come through as the app's.
 - Until the account is linked there is nothing to receive, so the hidden page stays only while the
   app is looked at (`Sync.follow`).
 
+- `getProfilePictureUrl` answers an address that expires, so the page fetches the small picture (about
+  4 KB) and the app keeps it. A chat that shows none answers nothing.
+- A voice message's length is text (`"4"`), and its `waveform` is 64 levels from 0 to 100.
+- Playing a voice message here does not tell its sender it was played.
+
 ## The guard
 
 Every call goes through `src/engine/guard.js`, inside WhatsApp Web's page; `page.js` exports only the
@@ -67,6 +75,8 @@ guarded engine, and no other file may name wa-js (`test/guard.test.js` checks it
 | Open a chat, load older messages | 8 in 5 s, 40 a minute |
 | Fill a chat's last line, in the background | 1 in 2 s, 20 a minute, for the 20 newest chats |
 | Photo preview | 4 in 5 s, 30 a minute, 300 an hour |
+| A chat's picture, when it is on screen, then kept for a week | 6 in 5 s, 40 a minute, 300 an hour |
+| A part (700 KB) of a recording, when it is played, then kept | 8 in 5 s, 60 a minute, 400 an hour |
 | The list of chats | 2 in 5 s, 10 a minute |
 | Names of people | 10 in 5 s, 40 a minute |
 

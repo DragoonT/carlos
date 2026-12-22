@@ -3,6 +3,16 @@
 
 const MINUTE = 60_000;
 
+/** A soft tone as the bytes of a WAV. @param {number} seconds */
+const tone = (seconds) => {
+  const rate = 8000;
+  const size = seconds * rate;
+  const four = (/** @type {number} */ n) => String.fromCharCode(n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >> 24) & 255);
+  const two = (/** @type {number} */ n) => String.fromCharCode(n & 255, (n >> 8) & 255);
+  const samples = Array.from({ length: size }, (_, i) => String.fromCharCode(128 + Math.round(12 * Math.sin((i * 2 * Math.PI * 330) / rate))));
+  return `RIFF${four(36 + size)}WAVEfmt ${four(16)}${two(1)}${two(1)}${four(rate)}${four(rate)}${two(1)}${two(8)}data${four(size)}${samples.join("")}`;
+};
+
 /** @returns {Engine} */
 export const demoEngine = () => {
   const now = Date.now();
@@ -28,6 +38,7 @@ export const demoEngine = () => {
     said("trip", 280, "I'll bring the limes", { author: "camila" }),
     said("trip", 279, "", { author: "camila", kind: "image" }),
     wrote("trip", 270, "I have the music"),
+    said("trip", 200, "", { author: "camila", kind: "voice", seconds: 2, levels: [5, 20, 44, 60, 71, 50, 30, 42, 66, 79, 40, 18, 8] }),
     said("trip", 31, "Who is driving?", { author: "bruno" }),
     said("dentist", 2900, "Reminder: cleaning on Thursday at 16:00"),
   ];
@@ -51,6 +62,8 @@ export const demoEngine = () => {
       return { messages: all.slice(Math.max(0, end - count), end), more: end > count };
     },
     preview: async () => "",
+    picture: async (chat) => chat === "trip" ? `data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path fill='#7fb7d6' d='M0 0h8v5H0z'/><path fill='#e6cf9a' d='M0 5h8v3H0z'/><circle cx='6' cy='2' r='1' fill='#fff'/></svg>")}` : "",
+    sound: async () => ({ type: "audio/wav", parts: 1, data: btoa(tone(2)) }),
     seen: async () => {},
     newId: async (chat) => `${chat}-${made += 1}`,
     send: async (chat, id, text) => {

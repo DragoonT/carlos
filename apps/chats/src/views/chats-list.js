@@ -5,10 +5,26 @@ import { navigate } from "@lightstart/app/web";
 import { t } from "@lightstart/i18n";
 import chats from "../controllers/chats.js";
 import sync from "../controllers/sync.js";
+import { onScreen } from "../attach/on-screen.js";
 import { when } from "../lib/thread.js";
 import { lineOf } from "../lib/words.js";
 
 class ChatsList extends View {
+  _pictures = onScreen(this, "picture", (id) => void sync.picture(id).catch((error) => console.warn("[chats] a chat's picture was not fetched", error)));
+
+  connected() {
+    this.$own(() => this._pictures.stop());
+    return null;
+  }
+
+  firstUpdated() {
+    this._pictures.look();
+  }
+
+  updated() {
+    this._pictures.look();
+  }
+
   render() {
     const status = sync.status.value;
     if (status === "link") return html`<chats-link></chats-link>`;
@@ -18,7 +34,7 @@ class ChatsList extends View {
       <div class="chats-rows">
         ${rows.length === 0
           ? status === "ready" ? html`<lc-empty-state description=${t("chats.empty")}></lc-empty-state>` : nothing
-          : rows.map((row) => key(row.id, html`<lc-conversation-row name=${row.name} seed=${row.id} src=${row.picture} last=${row.draft.trim().length > 0 ? `${t("chats.draft")} ${row.draft}` : lineOf(row.last, row.lastKind)} time=${when(row.at)} .unread=${row.unread} ?muted=${row.muted} ?pinned=${row.pinned} @select=${() => navigate(`/chat/${encodeURIComponent(row.id)}`)}></lc-conversation-row>`))}
+          : rows.map((row) => key(row.id, html`<lc-conversation-row data-picture=${row.id} name=${row.name} seed=${row.id} src=${row.picture} last=${row.draft.trim().length > 0 ? `${t("chats.draft")} ${row.draft}` : lineOf(row.last, row.lastKind)} time=${when(row.at)} .unread=${row.unread} ?muted=${row.muted} ?pinned=${row.pinned} @select=${() => navigate(`/chat/${encodeURIComponent(row.id)}`)}></lc-conversation-row>`))}
       </div>
     </main>`;
   }

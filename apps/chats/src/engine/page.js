@@ -25,6 +25,17 @@ const waEngine = (WPP) => {
   /** @param {number} ack */
   const state = (ack) => ack < 0 ? "failed" : ack === 0 ? "sending" : ack === 1 ? "sent" : ack === 2 ? "delivered" : "read";
 
+  /** @param {Blob} file @returns {Promise<string>} */
+  const base64 = async (file) => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  };
+  const PART = 700_000;
+  /** The recording asked for last, while its parts are taken. @type {{ id: string, type: string, text: string } | null} */
+  let recording = null;
+
   /** A message as the app keeps it, or null for one it does not draw (a group's notices, keys). @param {any} m */
   const told = (m) => {
     if (m.id === undefined || NOTICES.has(m.type)) return null;
@@ -43,6 +54,8 @@ const waEngine = (WPP) => {
       revoked,
       quote: words(m.quotedStanzaID),
       ratio: m.width > 0 && m.height > 0 ? Math.min(2, Math.max(0.4, m.height / m.width)) : undefined,
+      seconds: kind === "voice" || kind === "audio" ? Number(m.duration) || 0 : undefined,
+      levels: kind === "voice" && m.waveform?.length > 0 ? Array.from(m.waveform, Number) : undefined,
     };
   };
 
@@ -99,10 +112,27 @@ const waEngine = (WPP) => {
       const canvas = new OffscreenCanvas(image.width, image.height);
       canvas.getContext("2d")?.drawImage(image, 0, 0);
       image.close();
-      const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: 0.7 })).arrayBuffer());
-      let binary = "";
-      for (const byte of bytes) binary += String.fromCharCode(byte);
-      return "data:image/jpeg;base64," + btoa(binary);
+      return "data:image/jpeg;base64," + await base64(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.7 }));
+    },
+    picture: async (id) => {
+      const url = await WPP.contact.getProfilePictureUrl(id, false);
+      if (typeof url !== "string" || url.length === 0) return "";
+      const answer = await fetch(url);
+      if (!answer.ok) throw new Error("the picture was not there: " + answer.status);
+      const file = await answer.blob();
+      return "data:" + (file.type || "image/jpeg") + ";base64," + await base64(file);
+    },
+    sound: async (id, part) => {
+      let held = recording;
+      if (held === null || held.id !== id) {
+        const file = await WPP.chat.downloadMedia(id);
+        held = { id, type: String(file.type).split(";")[0] || "audio/ogg", text: await base64(file) };
+        recording = held;
+      }
+      const parts = Math.max(1, Math.ceil(held.text.length / PART));
+      const data = held.text.slice(part * PART, (part + 1) * PART);
+      if (part >= parts - 1) recording = null;
+      return { type: held.type, parts, data };
     },
     messages: async (chat, { count, before }) => {
       let from = before;

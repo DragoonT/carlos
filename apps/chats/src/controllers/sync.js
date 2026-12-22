@@ -15,6 +15,7 @@ import { signal } from "@lightstart/light/signals";
 import chat from "../models/chat.js";
 import contact from "../models/contact.js";
 import message from "../models/message.js";
+import sound from "../models/sound.js";
 import { whenCarlos } from "@carlos/host";
 import { pageEngine } from "../lib/page-engine.js";
 import { LOCAL, difference, further, hasGap, inOrder, stateOf } from "../lib/rows.js";
@@ -24,6 +25,7 @@ import { LOCAL, difference, further, hasGap, inOrder, stateOf } from "../lib/row
 const PAGE = 50;
 const FILLED = 20;
 const AGAIN_MS = 5000;
+const PICTURE_MS = 7 * 24 * 3600_000;
 
 export class Sync extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<"offline" | import("../lib/engine.js").EngineState>} */
@@ -40,6 +42,8 @@ export class Sync extends Controller {
   _unlisten = () => {};
   /** @type {Set<string>} */
   _askedPreview = new Set();
+  /** @type {Set<string>} */
+  _askedPicture = new Set();
 
   constructor() {
     super("sync");
@@ -93,6 +97,8 @@ export class Sync extends Controller {
   async connect(engine) {
     this._unlisten();
     this._engine = engine;
+    this._askedPreview.clear();
+    this._askedPicture.clear();
     this.status.value = "loading";
     this._unlisten = engine.listen((event) => {
       if (event.kind === "state") this._reached(event);
@@ -179,6 +185,7 @@ export class Sync extends Controller {
       if (told.size > 0) for (const row of held)
         if (!told.has(row.id)) {
           await message.removeAll({ chat: row.id });
+          await sound.removeAll({ chat: row.id });
           await chat.remove(row.id);
         }
       await this._write(contact, await contact.getAll(), contacts);
@@ -304,7 +311,8 @@ export class Sync extends Controller {
   }
 
   async wipe() {
-    for (const model of [message, contact, chat]) await model.removeAll({});
+    this._askedPicture.clear();
+    for (const model of [sound, message, contact, chat]) await model.removeAll({});
   }
 
   /** @param {string} id @param {string} state */
@@ -344,6 +352,41 @@ export class Sync extends Controller {
     });
   }
 
+  /**
+   * Keep a chat's small picture the first time it is on screen, and look again after a week.
+   * @param {string} id
+   */
+  async picture(id) {
+    const row = await chat.get(id);
+    if (!row || Date.now() - row.pictureAt < PICTURE_MS || this._askedPicture.has(id)) return;
+    this._askedPicture.add(id);
+    await this._connected().ready;
+    const picture = await this._connected().picture(id);
+    await this._queue(async () => {
+      if (await chat.get(id)) await chat.edit(id, { picture, pictureAt: Date.now() });
+    });
+  }
+
+  /**
+   * A recording, as a data URL: the copy kept, or WhatsApp's the first time.
+   * @param {string} id
+   * @returns {Promise<string>}
+   */
+  async sound(id) {
+    const held = await sound.get(id);
+    if (held) return held.data;
+    const engine = this._connected();
+    await engine.ready;
+    const first = await engine.sound(id, 0);
+    let data = `data:${first.type};base64,${first.data}`;
+    for (let part = 1; part < first.parts; part += 1) data += (await engine.sound(id, part)).data;
+    await this._queue(async () => {
+      const its = await message.get(id);
+      if (its && !its.revoked && !await sound.get(id)) await sound.add({ id, chat: its.chat, data });
+    });
+    return data;
+  }
+
   /** @param {ToldMessage} told */
   async _keep(told) {
     const held = await this._held([told]);
@@ -375,6 +418,7 @@ export class Sync extends Controller {
     if (event.kind === "edit" || event.kind === "revoke") {
       const text = event.kind === "edit" ? event.text : "";
       await message.edit(row.id, event.kind === "edit" ? { text, edited: true } : { text, preview: "", revoked: true });
+      if (event.kind === "revoke" && await sound.get(row.id)) await sound.remove(row.id);
       const [newest] = await message.getAll({ where: { chat: row.chat }, order: "-at", limit: 1 });
       if (newest?.id === row.id && await chat.get(row.chat)) await chat.edit(row.chat, { last: text, lastKind: event.kind === "edit" ? row.kind : "deleted" });
     }

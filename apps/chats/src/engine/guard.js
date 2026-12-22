@@ -25,6 +25,8 @@ export const guard = (engine, options = {}) => {
     messages: [[8, 5000], [40, MINUTE]],
     quiet: [[1, 2000], [20, MINUTE]],
     preview: [[4, 5000], [30, MINUTE], [300, HOUR]],
+    picture: [[6, 5000], [40, MINUTE], [300, HOUR]],
+    sound: [[8, 5000], [60, MINUTE], [400, HOUR]],
     newId: [[5, 5000], [20, MINUTE]],
     seen: [[3, 5000], [20, MINUTE]],
   };
@@ -97,6 +99,8 @@ export const guard = (engine, options = {}) => {
     contacts: (ids) => read("contacts", ids, () => engine.contacts(ids)),
     messages: (chat, asking) => read(asking.quiet === true ? "quiet" : "messages", [chat, asking], () => engine.messages(chat, asking)),
     preview: (id) => read("preview", [id], () => engine.preview(id)),
+    picture: (chat) => read("picture", [chat], () => engine.picture(chat)),
+    sound: (id, part) => read("sound", [id, part], () => engine.sound(id, part)),
     newId: (chat) => {
       made += 1;
       return read("newId", [chat, made], () => engine.newId(chat));

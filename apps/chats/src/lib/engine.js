@@ -4,7 +4,7 @@
  */
 
 /** @typedef {{ id: string, name: string, picture?: string, group: boolean, last?: string | undefined, lastKind?: string | undefined, at: number, unread: number, pinned: boolean, muted: boolean, archived: boolean }} ToldChat */
-/** @typedef {{ id: string, chat: string, at: number, mine: boolean, author: string, kind: string, text: string, state: string, edited?: boolean, revoked?: boolean, quote?: string, preview?: string, ratio?: number | undefined, reactions?: Record<string, string> }} ToldMessage */
+/** @typedef {{ id: string, chat: string, at: number, mine: boolean, author: string, kind: string, text: string, state: string, edited?: boolean, revoked?: boolean, quote?: string, preview?: string, ratio?: number | undefined, seconds?: number | undefined, levels?: number[] | undefined, reactions?: Record<string, string> }} ToldMessage */
 /** @typedef {{ id: string, name: string, picture?: string }} ToldContact */
 /**
  * What happened, as it happens. `id` and `ids` are messages'.
@@ -31,6 +31,8 @@
  * @property {(ids: string[]) => Promise<ToldContact[]>} contacts the names of these people, those it knows
  * @property {(chat: string, options: { count: number, before?: string, quiet?: boolean }) => Promise<{ messages: ToldMessage[], more: boolean }>} messages oldest first; `more` when older ones remain; `quiet` for work nobody is waiting for
  * @property {(id: string) => Promise<string>} preview a photo made small, as a data URL
+ * @property {(chat: string) => Promise<string>} picture the chat's small picture as a data URL, "" when it has none to show
+ * @property {(id: string, part: number) => Promise<{ type: string, parts: number, data: string }>} sound a recording in base64, in as many parts as the wire needs, from 0
  * @property {(chat: string) => Promise<string>} newId the id a message about to be sent will have
  * @property {(chat: string, id: string, text: string) => Promise<{ ack: number }>} send
  * @property {(chat: string) => Promise<void>} seen the person has read this chat; the others see it as they would from any WhatsApp

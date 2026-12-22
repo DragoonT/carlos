@@ -5,6 +5,7 @@ import { openApp } from "@lightstart/app/test";
 import chat from "../src/models/chat.js";
 import contact from "../src/models/contact.js";
 import message from "../src/models/message.js";
+import sound from "../src/models/sound.js";
 import chats from "../src/controllers/chats.js";
 import sync from "../src/controllers/sync.js";
 import { difference, further, hasGap, inOrder } from "../src/lib/rows.js";
@@ -13,7 +14,7 @@ import { aChat, aMessage, fakeEngine } from "./fake-engine.js";
 /** @type {import("@lightstart/app/manifest").AppManifest} */
 const manifest = {
   app: defineApp({ name: "chats-test", host: "web" }),
-  models: [{ name: "chat", model: chat }, { name: "contact", model: contact }, { name: "message", model: message }],
+  models: [{ name: "chat", model: chat }, { name: "contact", model: contact }, { name: "message", model: message }, { name: "sound", model: sound }],
   controllers: [{ name: "chats", controller: chats }, { name: "sync", controller: sync }],
   routes: null,
   views: [],
@@ -182,6 +183,32 @@ describe("the store beside the engine", () => {
     fake.state.tell({ kind: "revoke", id: "ana-2" });
     await late;
     assert.deepEqual((await message.getAll({ order: "at" })).map((row) => row.preview), ["data:,ana-1", ""]);
+  });
+
+  it("asks for a chat's picture once, and again a week later", async () => {
+    fake.state.chats = [aChat({ id: "ana" })];
+    await start();
+    await Promise.all([sync.picture("ana"), sync.picture("ana")]);
+    await sync.picture("ana");
+    assert.deepEqual(fake.state.pictures, ["ana"]);
+    assert.equal((await chat.get("ana"))?.picture, "data:,ana");
+    await sync.reconcile();
+    assert.equal((await chat.get("ana"))?.picture, "data:,ana", "the list of chats does not take it away");
+    await chat.edit("ana", { pictureAt: Date.now() - 8 * 24 * 3600_000 });
+    sync._askedPicture.clear();
+    await sync.picture("ana");
+    assert.equal(fake.state.pictures.length, 2);
+  });
+
+  it("fetches a recording in its parts once, and lets it go when it is deleted", async () => {
+    await message.add(aMessage("ana", 1, { kind: "voice", seconds: 4, levels: [1, 2] }));
+    await start();
+    assert.equal(await sync.sound("ana-1"), "data:audio/ogg;base64,QUJDREVG");
+    assert.equal(await sync.sound("ana-1"), "data:audio/ogg;base64,QUJDREVG");
+    assert.deepEqual(fake.state.sounds, ["ana-1:0", "ana-1:1"]);
+    fake.state.tell({ kind: "revoke", id: "ana-1" });
+    await settled();
+    assert.equal(await sound.count(), 0);
   });
 
   it("marks a chat read once, and only while the person can see it", async () => {

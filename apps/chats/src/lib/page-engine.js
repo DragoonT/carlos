@@ -99,6 +99,8 @@ export const pageEngine = (host, options = {}) => {
     contacts: (ids) => call("contacts", [ids]),
     messages: (chat, asking) => call("messages", [chat, asking]),
     preview: (id) => call("preview", [id]),
+    picture: (chat) => call("picture", [chat]),
+    sound: (id, part) => call("sound", [id, part]),
     newId: (chat) => call("newId", [chat]),
     send: (chat, id, text) => call("send", [chat, id, text]),
     seen: (chat) => call("seen", [chat]),
