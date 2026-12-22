@@ -1,5 +1,5 @@
 import { Controller } from "@lightstart/light/controller/class";
-import { effect, event, signal } from "@lightstart/light/signals";
+import { computed, effect, event, signal } from "@lightstart/light/signals";
 import navigation, { LAYER } from "./navigation.js";
 import system from "./system.js";
 import windows from "./windows.js";
@@ -16,22 +16,36 @@ import {
   shiftAfterSpace,
   shiftAfterTap,
   shiftFor,
+  wordBefore,
 } from "../lib/keyboard.js";
 import { createSuggest } from "../lib/suggest.js";
+import { offeredFor, stillAfter } from "../lib/keyboard-words.js";
+import { heldAfter, heldLine } from "../lib/keyboard-hold.js";
+import { barOf, toolsFor } from "../lib/keyboard-bar.js";
+import { boardOf, extraRowOf } from "../lib/keyboard-board.js";
 import { DEFAULT_LAYOUT } from "../lib/keyboard-layout.js";
-import { typedInFrame } from "../lib/frame.js";
+import { textInFrame, typedInFrame } from "../lib/frame.js";
 
 /** @import { EnterKey, FieldAttrs, FieldInfo, KeyMods, KeyName, KeyOp, Layer, Shift } from "../lib/keyboard.js" */
 /** @import { Offers } from "../lib/suggest.js" */
+/** @import { FieldText } from "../lib/field-text.js" */
 
 /**
  * The focused field as carlos-root reads it: the word before its caret (null in a page's field,
- * where only the keyboard's count is known), whether it is empty, and what it asks of the keyboard.
- * @typedef {{ word: string | null, empty: boolean, info: FieldInfo }} Field
+ * where only the keyboard's count is known), whether it is empty, what it asks of the keyboard, and
+ * the text around its caret, for the keyboard's line.
+ * @typedef {{ word: string | null, empty: boolean, info: FieldInfo, text?: FieldText | null }} Field
  * Where the keys go: the shell's own page, or a page's frame (`focus` gives the frame element the
  * focus back). `type` types one key into the focused field there and answers whether a field took
  * it (true, or a frame's answers, one a frame).
- * @typedef {{ focus: () => void, type: (op: KeyOp) => Promise<unknown> }} KeyTarget
+ * @typedef {{ focus: () => void, type: (op: KeyOp) => Promise<unknown>, read?: (max: number) => Promise<unknown> }} KeyTarget
+ */
+
+/**
+ * A text the keyboard holds in its own line in place of the field's: `label` is read each time the
+ * line is drawn, `changed` hears each new text, `passed` that a key went on to the field (what was
+ * held is done with), `ended` that the keyboard let go of it by itself.
+ * @typedef {{ label: () => string, changed: (text: string) => void, passed: () => void, ended: () => void }} Hold
  */
 
 class Keyboard extends Controller {
@@ -42,6 +56,8 @@ class Keyboard extends Controller {
   shift = signal(/** @type {Shift} */ ("off"));
   /** @type {import("@lightstart/light/signals").Signal<Offers>} */
   offers = signal(/** @type {Offers} */ (["", "", ""]));
+  /** Whether the bar offers a correction: its first word is the one typed, to keep, and its middle one the correction. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  fix = signal(false);
   /** The layout the keyboard draws: carlOS's, or a layout keyboard's (keyboard-look). @type {import("@lightstart/light/signals").Signal<import("../lib/keyboard-layout.js").Layout>} */
   layout = signal(DEFAULT_LAYOUT);
   /** What Enter does in the focused field, for its label. @type {import("@lightstart/light/signals").Signal<EnterKey>} */
@@ -52,14 +68,31 @@ class Keyboard extends Controller {
   sideKey = signal(",");
   /** What a keyboard package is told of the focused field (keyboard.field): what it asks and whether it is empty; null while the keyboard is down. @type {import("@lightstart/light/signals").Signal<(FieldInfo & { empty: boolean }) | null>} */
   fieldState = signal(/** @type {(FieldInfo & { empty: boolean }) | null} */ (null));
+  /** The focused field's own text around the caret; null while there is none. @type {import("@lightstart/light/signals").Signal<FieldText | null>} */
+  _fieldLine = signal(/** @type {FieldText | null} */ (null));
+  /** The text held in the keyboard's own line in place of the field's (translation's source); null while none is. @type {import("@lightstart/light/signals").Signal<string | null>} */
+  held = signal(/** @type {string | null} */ (null));
+  /** @type {Hold | null} */
+  _hold = null;
+  /** What the keyboard's line shows: the held text when one is, else the focused field's text around the caret; null while there is none. @type {import("@lightstart/light/signals").Computed<FieldText | null>} */
+  line = computed(() => {
+    const held = this.held.value;
+    return held === null ? this._fieldLine.value : heldLine(held, this._hold?.label() ?? "");
+  });
   /** Ctrl's sticky state: off, held for the next key, or locked until tapped again. @type {import("@lightstart/light/signals").Signal<Shift>} */
   ctrl = signal(/** @type {Shift} */ ("off"));
   /** Alt's sticky state: off, held for the next key, or locked until tapped again. @type {import("@lightstart/light/signals").Signal<Shift>} */
   alt = signal(/** @type {Shift} */ ("off"));
+  board = computed(() => boardOf({ layer: this.layer.value, shift: this.shift.value, layout: this.layout.value, enter: this.enterKey.value, padKey: this.padKey.value, sideKey: this.sideKey.value }));
+  extraRow = computed(() => extraRowOf({ ctrl: this.ctrl.value, alt: this.alt.value }));
   /** Whether the focused field asks for the extra keys row (data-keyboard="terminal"). */
   terminal = signal(false);
   /** Whether the extra keys row replaces the suggestion strip. */
   extraKeys = signal(false);
+  /** Whether the person asked for the tools while words are offered; the next key typed brings the words back. */
+  picked = signal(false);
+  /** Whether a model is there to rewrite and translate with; the assist controller says so. */
+  assist = signal(false);
   /** The extra keys row's choice per app the focused field belongs to. @type {Map<string, boolean>} */
   _extraByApp = new Map();
   typed = "";
@@ -69,6 +102,8 @@ class Keyboard extends Controller {
   _shiftTapped = false;
   /** The accents the space just put back, which a Backspace right after takes away again. @type {{ typed: string, fixed: string } | null} */
   _undo = null;
+  /** @type {{ typed: string, fixed: string } | null} */
+  _pending = null;
   /** @type {(() => void) | null} */
   beforeKey = null;
   /** A page's frame whose field the keys go to. @type {KeyTarget | null} */
@@ -91,6 +126,8 @@ class Keyboard extends Controller {
   _loginField = false;
   /** What the strip offers in a login field instead of words: saved logins and a strong password. @type {import("@lightstart/light/signals").Signal<import("../lib/passwords.js").LoginOfferEntry[]>} */
   logins = signal(/** @type {import("../lib/passwords.js").LoginOfferEntry[]} */ ([]));
+  bar = computed(() => barOf({ extra: this.extraKeys.value, picked: this.picked.value, logins: this.logins.value.length > 0, words: this.offers.value.some((text) => text !== "") }));
+  tools = computed(() => toolsFor({ assist: this.assist.value && this.line.value?.secret !== true, translating: this.held.value !== null }));
   /** @type {((index: number) => void) | null} */
   _loginAccept = null;
 
@@ -152,7 +189,10 @@ class Keyboard extends Controller {
 
   /** A field of the shell's own took the focus. @param {Field} field */
   fieldFocused(field) {
+    this._endHold();
+    this._pending = null;
     this._field = field;
+    this._fieldLine.value = field.text ?? null;
     this._dropFrame();
     if (!this._wanted()) return;
     this._follow();
@@ -203,6 +243,18 @@ class Keyboard extends Controller {
     this.extraKeys.value = next;
   }
 
+  /** Show the tools in the bar until the next key is typed. */
+  pickTools() {
+    this.picked.value = true;
+  }
+
+  /** @param {string} id */
+  useTool(id) {
+    this.picked.value = false;
+    if (id === "emoji") this.act("emoji");
+    else if (id === "keys") this.toggleExtra();
+  }
+
   /** The focused field as a keyboard package hears it. */
   _publishField() {
     this.fieldState.value = this.shown.value ? { ...this._field.info, empty: this._field.empty } : null;
@@ -238,8 +290,9 @@ class Keyboard extends Controller {
    * @param {boolean} editing
    * @param {KeyTarget} target
    * @param {FieldAttrs | null} [attrs] the field's attributes, as the frame's field script read them
+   * @param {FieldText | null} [text] the field's text, as the frame's field script read it
    */
-  frameField(editing, target, attrs = null) {
+  frameField(editing, target, attrs = null, text = null) {
     if (!this._wanted()) return;
     this._clearFrameTimer();
     if (editing) {
@@ -248,7 +301,8 @@ class Keyboard extends Controller {
         this._lastFrameKeyAt = Date.now();
         target.focus();
       };
-      if (attrs !== null) this._field = { word: null, empty: false, info: describeField(attrs) };
+      if (attrs !== null) this._field = { word: null, empty: false, info: describeField(attrs), text };
+      this._fieldLine.value = text;
       this._follow();
       return;
     }
@@ -259,6 +313,16 @@ class Keyboard extends Controller {
       this._dropFrame();
       this.close();
     }, 400);
+  }
+
+  /**
+   * The text of the frame's focused field changed, or its caret moved (the field script's line).
+   * @param {FieldText} text
+   */
+  frameText(text) {
+    if (this._frame === null) return;
+    this._field = { ...this._field, text };
+    this._fieldLine.value = text;
   }
 
   /** A finger landed on the keyboard: what follows is typing, not the frame's field letting go. */
@@ -287,13 +351,17 @@ class Keyboard extends Controller {
   /** The focused field changed (typed into, or its caret moved). @param {Field} field */
   fieldChanged(field) {
     this._field = field;
+    this._fieldLine.value = field.text ?? null;
     this._publishField();
     if (this.shown.value) this._showOffers(true);
   }
 
   /** The focus left the fields (not for another field or a page's frame). @returns {void} */
   fieldLeft() {
+    this._endHold();
+    this._pending = null;
     this._field = { word: null, empty: false, info: PLAIN_FIELD };
+    this._fieldLine.value = null;
     this._dropFrame();
     this.close();
   }
@@ -303,17 +371,43 @@ class Keyboard extends Controller {
   }
 
   /**
+   * One edit: the held text's when one is held and the edit is its own, else the focused field's.
+   * @param {KeyOp} op
+   * @returns {Promise<unknown>}
+   */
+  _send(op) {
+    const hold = this._hold;
+    const held = this.held.peek();
+    if (hold !== null && held !== null) {
+      const next = heldAfter(held, op);
+      if (next !== null) {
+        this.held.value = next;
+        hold.changed(next);
+        return this._queue;
+      }
+      this.held.value = "";
+      hold.passed();
+    }
+    return this._sendField(op);
+  }
+
+  /**
    * One edit, after those before it, in the focused field: a frame's when one is the target, then
    * the shell's own page's; through the backend (Chromium's own input) only when neither had a
    * field to take it.
    * @param {KeyOp} op
    * @returns {Promise<unknown>}
    */
-  _send(op) {
+  _sendField(op) {
     const targets = [this._frame, this._page].filter((one) => one !== null);
-    const viaBackend = () => {
+    const viaBackend = async () => {
       const call = backend().call;
-      return "text" in op ? call.insertText(op.text) : call.pressKey("key" in op ? op.key : op.chord, modifierMask(op));
+      if ("text" in op) {
+        if (op.replace === "all") await call.pressKey("a", modifierMask({ ctrl: true }));
+        else if (typeof op.replace === "number" && op.replace > 0) for (let i = 0; i < op.replace; i++) await call.pressKey("Backspace", 0);
+        return call.insertText(op.text);
+      }
+      return call.pressKey("key" in op ? op.key : op.chord, modifierMask(op));
     };
     const edit = async () => {
       for (const target of targets) if (typedInFrame(await target.type(op))) return;
@@ -328,6 +422,106 @@ class Keyboard extends Controller {
   /** @param {string} text */
   _insert(text) {
     return this._send({ text });
+  }
+
+  /** @param {string} text @param {number | "all"} replace */
+  _replace(text, replace) {
+    return this._send({ text, replace });
+  }
+
+  /**
+   * The whole text of the focused field, once the edits before it have landed: null where no field
+   * gives it (a password never does). At most `max` characters, and one more when it is longer.
+   * @param {number} max
+   * @returns {Promise<string | null>}
+   */
+  readAll(max) {
+    const targets = [this._frame, this._page].filter((one) => one !== null);
+    const read = async () => {
+      for (const target of targets) {
+        if (target.read === undefined) continue;
+        const text = textInFrame(await target.read(max));
+        if (text !== null) return text;
+      }
+      return null;
+    };
+    const answer = this._queue.then(read).catch(() => null);
+    this._queue = answer;
+    return answer;
+  }
+
+  /**
+   * The focused field's whole text replaced by `text`, as one edit.
+   * @param {string} text
+   * @returns {Promise<unknown>}
+   */
+  replaceAll(text) {
+    this._undo = null;
+    this._pending = null;
+    this.word = "";
+    this._beforeKey();
+    const sent = this._replace(text, "all");
+    this.typed = text.slice(-2);
+    this.lastSpaceAt = 0;
+    this._showOffers();
+    return sent;
+  }
+
+  /**
+   * Hold the text being typed in the keyboard's own line: edits change it in place of the field,
+   * which gets only what `typeUnder` writes. Nothing is held in a password or a login field.
+   * @param {Hold} hold
+   * @returns {boolean} whether it is held
+   */
+  hold(hold) {
+    if (!this.shown.peek() || this._loginField || this._fieldLine.peek()?.secret === true) return false;
+    this._endHold();
+    this._hold = hold;
+    this._resetTyping();
+    this.held.value = "";
+    if (this.layer.peek() === "letters") this.shift.value = shiftFor(this._field.info, true);
+    this._showOffers();
+    return true;
+  }
+
+  /** Let go of the held text: the keys are the field's again. @returns {void} */
+  release() {
+    if (this._hold === null) return;
+    this._hold = null;
+    this.held.value = null;
+    this._resetTyping();
+    this._showOffers(true);
+  }
+
+  /**
+   * Text written into the field itself while a text is held, in place of the last `replace`
+   * characters before its caret.
+   * @param {string} text
+   * @param {number | "all"} [replace]
+   * @returns {Promise<unknown>}
+   */
+  typeUnder(text, replace = 0) {
+    return this._sendField({ text, replace });
+  }
+
+  /** The field's own text before the caret, under a held text; null when the field did not say. @returns {string | null} */
+  under() {
+    return this._fieldLine.peek()?.before ?? null;
+  }
+
+  _endHold() {
+    const hold = this._hold;
+    if (hold === null) return;
+    this.release();
+    hold.ended();
+  }
+
+  _resetTyping() {
+    this._undo = null;
+    this._pending = null;
+    this.word = "";
+    this.typed = "";
+    this.lastSpaceAt = 0;
   }
 
   /** @param {KeyName} key */
@@ -373,7 +567,8 @@ class Keyboard extends Controller {
 
   /** @returns {string | null} */
   _fieldWord() {
-    return this._field.word;
+    const held = this.held.peek();
+    return held === null ? this._field.word : wordBefore(held, held.length);
   }
 
 
@@ -406,16 +601,31 @@ class Keyboard extends Controller {
       const known = this._fieldWord();
       if (known !== null) this.word = known;
     }
-    if (this._loginField || this.terminal.value) {
+    if (this.word.length > 0) this._pending = null;
+    if (this._loginField || this.terminal.value || !this._field.info.suggest) {
       this.offers.value = ["", "", ""];
+      this.fix.value = false;
       return;
     }
-    this.offers.value = this._field.info.suggest ? this._suggest.suggest(this.word) : ["", "", ""];
+    if (this._pending !== null) {
+      this.offers.value = [this._pending.typed, this._pending.fixed, ""];
+      this.fix.value = true;
+      return;
+    }
+    const offered = offeredFor(this.word, this._suggest.suggest(this.word), this._suggest.correct(this.word));
+    this.offers.value = /** @type {Offers} */ (offered.offers);
+    this.fix.value = offered.fix;
   }
 
   _endWord() {
-    if (this.word.length > 0 && this._field.info.suggest && !this._loginField) this._suggest.learn(this.word);
+    if (this.word.length > 0 && this._field.info.suggest && !this._loginField && this._suggest.correct(this.word) === null) this._suggest.learn(this.word);
     this.word = "";
+    this._showOffers();
+  }
+
+  _dropPending() {
+    if (this._pending === null) return;
+    this._pending = null;
     this._showOffers();
   }
 
@@ -441,11 +651,13 @@ class Keyboard extends Controller {
     this.lastSpaceAt = 0;
     this.offers.value = ["", "", ""];
     this._applyField();
+    this._fieldLine.value = this._field.text ?? null;
     void this._suggest.load();
   }
 
   close() {
     if (!this.shown.value) return;
+    this._endHold();
     this.shown.value = false;
     this.fieldState.value = null;
     this._layer?.();
@@ -457,11 +669,15 @@ class Keyboard extends Controller {
     this.alt.value = "off";
     this.terminal.value = false;
     this.extraKeys.value = false;
+    this.picked.value = false;
     this.typed = "";
     this.lastSpaceAt = 0;
     this._loginField = false;
     this.logins.value = [];
     this._loginAccept = null;
+    this._fieldLine.value = null;
+    this._pending = null;
+    this.fix.value = false;
   }
 
   toggle() {
@@ -471,7 +687,9 @@ class Keyboard extends Controller {
 
   /** @param {string} char */
   typeChar(char) {
+    this.picked.value = false;
     this._undo = null;
+    this._dropPending();
     this._beforeKey();
     if (this.ctrl.value !== "off" || this.alt.value !== "off") {
       void this._send(/** @type {KeyOp} */ ({ chord: char, ...this._mods() }));
@@ -490,7 +708,9 @@ class Keyboard extends Controller {
   }
 
   typeSpace() {
+    this.picked.value = false;
     this._undo = null;
+    this._dropPending();
     this._beforeKey();
     if (this.ctrl.value !== "off" || this.alt.value !== "off") {
       this._endWord();
@@ -501,16 +721,17 @@ class Keyboard extends Controller {
     const word = this.word;
     const fixed = this._field.info.suggest && word.length >= 2 ? this._suggest.accented(word) : null;
     if (fixed !== null) {
-      for (let i = 0; i < word.length; i++) void this._press("Backspace");
-      void this._insert(fixed);
+      void this._replace(fixed, word.length);
       this.word = fixed;
       this.typed = fixed.slice(-2);
     }
+    const ended = this.word;
+    const correction = this._field.info.suggest && !this._loginField ? this._suggest.correct(ended) : null;
     this._endWord();
     const now = Date.now();
-    if (isDoubleSpace(this.typed, now, this.lastSpaceAt)) {
-      this._press("Backspace");
-      this._insert(". ");
+    const double = isDoubleSpace(this.typed, now, this.lastSpaceAt);
+    if (double) {
+      void this._replace(". ", 1);
       this.typed = (this.typed.slice(0, -1) + ". ").slice(-2);
     } else {
       this._insert(" ");
@@ -521,6 +742,10 @@ class Keyboard extends Controller {
     if (this.shift.value !== "lock") this._shiftTapped = false;
     this._consumeOnce();
     if (fixed !== null) this._undo = { typed: word, fixed };
+    if (correction !== null && !double) {
+      this._pending = { typed: ended, fixed: correction };
+      this._showOffers();
+    }
   }
 
   tapShift() {
@@ -604,6 +829,7 @@ class Keyboard extends Controller {
    */
   moveCaret(back) {
     this._undo = null;
+    this._dropPending();
     this._beforeKey();
     void this._press(back ? "ArrowLeft" : "ArrowRight");
     this.word = "";
@@ -611,12 +837,13 @@ class Keyboard extends Controller {
   }
 
   pressBackspace() {
+    this.picked.value = false;
+    this._dropPending();
     this._beforeKey();
     const undo = this._undo;
     this._undo = null;
     if (undo !== null) {
-      for (let i = 0; i <= undo.fixed.length; i++) void this._press("Backspace");
-      void this._insert(undo.typed);
+      void this._replace(undo.typed, undo.fixed.length + 1);
       this.word = undo.typed;
       this.typed = undo.typed.slice(-2);
       this.lastSpaceAt = 0;
@@ -652,18 +879,33 @@ class Keyboard extends Controller {
       this._loginAccept(index);
       return;
     }
+    const pending = this._pending;
+    if (pending !== null) {
+      this._pending = null;
+      const line = this.line.value;
+      const before = line === null || line.secret ? null : line.before;
+      if (index === 0) this._suggest.learn(pending.typed);
+      else if (index === 1 && stillAfter(before, pending.typed)) {
+        this._beforeKey();
+        await this._replace(pending.fixed + " ", pending.typed.length + 1);
+        this._suggest.learn(pending.fixed);
+        this.typed = (pending.fixed + " ").slice(-2);
+      }
+      this._showOffers();
+      return;
+    }
     const choice = this.offers.value[index];
     if (!choice) return;
     const known = this._fieldWord();
     const count = known !== null ? known.length : this.word.length;
     this.word = "";
     this._beforeKey();
-    for (let i = 0; i < count; i++) void this._press("Backspace");
-    await this._insert(choice + " ");
+    await this._replace(choice + " ", count);
     if (this._field.info.suggest) this._suggest.learn(choice);
     this.typed = (choice + " ").slice(-2);
     this.lastSpaceAt = 0;
     if (this.layer.value === "letters" && this.shift.value === "once") this.shift.value = "off";
+    this._showOffers();
   }
 }
 

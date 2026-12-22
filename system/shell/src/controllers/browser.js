@@ -14,7 +14,8 @@ import { backend } from "../lib/backend/index.js";
 import { resolveAddress } from "../lib/address.js";
 import { WEB_PARTITION, clampZoom, hostForTab, hostOf, isBlockedHost, parseBlocklist, parseUnread, privatePartition, resolveIcon, shortcutFor, siteForHost } from "../lib/browser.js";
 import { compileScriptlets, cosmeticScripts, emptyFilters, networkBlocked, parseFilters } from "../lib/filters.js";
-import { sentLogin } from "../lib/frame.js";
+import { fieldText, sentLogin } from "../lib/frame.js";
+import { fieldTextOf } from "../lib/field-text.js";
 import { PULL_THRESHOLD, pullBand, pullLine } from "../lib/pull.js";
 import { rowsToTabs, rowSnapshot, tabChanges, tabToRow } from "../lib/browser-tabs.js";
 import library from "./library.js";
@@ -1223,15 +1224,16 @@ export class Browser extends Controller {
    * @param {import("../lib/keyboard.js").FieldAttrs | null} field the field's attributes, when one took the focus
    * @param {string} origin the frame's real origin
    * @param {import("../lib/passwords.js").LoginRole} role the field's login role
+   * @param {import("../lib/field-text.js").FieldText | null} text the field's text, when the script read it
    */
-  async _pageEdit(id, editing, field, origin, role) {
+  async _pageEdit(id, editing, field, origin, role, text) {
     const { default: keyboard } = await import("./keyboard.js");
     const { default: passwords } = await import("./passwords.js");
     const target = {
       focus: () => this.focusFrame.emit(id),
       type: async (/** @type {import("../lib/keyboard.js").KeyOp} */ op) => (this._runner === null ? false : this._runner(id, op)),
     };
-    keyboard.frameField(editing, target, field);
+    keyboard.frameField(editing, target, field, text);
     void passwords.field(editing, origin, role, { fill: async (login, options) => (this._fillRunner === null ? null : this._fillRunner(id, login, options)) });
   }
 
@@ -1291,7 +1293,13 @@ export class Browser extends Controller {
       const origin = typeof value.origin === "string" ? value.origin : "";
       const roles = ["password", "new-password", "username"];
       const role = typeof value.role === "string" && roles.includes(value.role) ? /** @type {import("../lib/passwords.js").LoginRole} */ (value.role) : "";
-      void this._pageEdit(id, value.edit, field, origin, role);
+      const text = fieldTextOf(value.text);
+      void this._pageEdit(id, value.edit, field, origin, role, text);
+      return;
+    }
+    const typed = fieldText(tab.token, message);
+    if (typed !== null) {
+      void import("./keyboard.js").then(({ default: keyboard }) => keyboard.frameText(typed.text));
       return;
     }
     if (value.key === "Power") {

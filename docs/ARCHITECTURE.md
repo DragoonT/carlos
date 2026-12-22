@@ -841,13 +841,72 @@ word before the caret and whether it is empty) and mirrors it as `keyboard.field
 follows the focus (a field in a frame a moment late, so moving between fields does not drop it),
 the back gesture hides it, and the room it takes is given to the app above it. Suggestions come
 from a word list per language and what the person typed, learned only outside passwords and stored
-with the system.
+with the system. An edit may replace what is before the caret, or the whole text (`{ text,
+replace }`): what it replaces is selected first, then `beforeinput` (`insertReplacementText`) and
+the edit, so a page that makes its own edits replaces the right text too. A suggestion taken, the
+accents the space bar puts back and a correction are each one change in the field.
 
-The contract version 1 is `keyboard.info`, `keyboard.field`, `keyboard.show`, `keyboard.hide`,
-`keyboard.type(text)`, `keyboard.key(name, modifiers?)` (every PC key: `Backspace`, `Tab`, `Enter`,
-`Escape`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, the arrows and `F1` to `F12`,
-with an optional `{ ctrl, alt, shift, meta }` object), `keyboard.replace(before, text)`,
-`keyboard.suggest(word)`, `keyboard.height(px)` and `keyboard.shown`.
+carlOS's own keyboard is drawn from one model (`lib/keyboard-board.js`: a layer's rows, each key
+with its character or action, its second option and what a long press offers), by one view for
+every layer (`carlos-keyboard-board`); the keyboard measures the keys once a press and gives a
+touch to the nearest. On a phone it is 304 px tall whatever it shows: a line, a bar and four rows
+of keys.
+
+- **The keys** are edge to edge with no tiles, each its whole cell (39 × 54 px for a letter on a
+  390 px screen); only the line's field, the space bar and Enter have a shape, and a pressed key
+  fills its cell with the accent. The shapes are the ink at 12 % over the bar, since no surface of
+  a theme is sure to differ from its bar. Every letter carries a second option in its corner,
+  offered first when the key is held: its digit on the first row, and on the others the sign at
+  the same place on the layout's symbols page (`hintFor`).
+- **The line** (`carlos-keyboard-line`) is a field of the keyboard's own at its top, showing the
+  text being typed around the caret, in the same place and size whatever the app's field looks
+  like, with the end of what comes before the caret kept in view and the field's label while it
+  is empty. The text comes with the field: the shell's own fields are read in the page
+  (`attach/field-text.js`), and a frame's field script sends it with the focus and again as the
+  field is typed in or its caret moves (a `{ "text": … }` line beside the `edit` ones,
+  `lib/frame.js`), bounded to the caret's line, 240 characters before it and 80 after. A password
+  never leaves its page as text: it is dots where it is read, and checked again where it arrives
+  (`fieldTextOf`).
+- **The bar** shows one thing at a time (`barOf`, `lib/keyboard-bar.js`). While no word is
+  offered it holds the tools (`carlos-keyboard-tools`): translation and Carlos only where a model
+  can be asked, then emoji and the extra keys. While a word is typed it offers three words for
+  it, the likeliest in the middle, behind a first cell that brings the tools back until the next
+  key. A word that looks misspelt (`correct`, in the suggestion engine) is offered as itself in
+  quotes, to keep, and its correction in the middle in the accent, while it is typed and until
+  the key after its space; nothing changes without a tap, and a kept word is the person's from
+  then on. In a login field the bar offers the saved logins, and the extra keys (Esc, Tab, Ctrl,
+  Alt, the arrows) take its place in a terminal or when asked for.
+- **Carlos** rewrites the field's text (`controllers/keyboard-assist.js`). Its tool reads the
+  whole text where the keys are typed (`readWhole`, `attach/type.js`: a frame's field in its own
+  frame; a password's is never read) and asks for it corrected; the proposal takes the keys'
+  place, so the keyboard keeps its height, under a bar with the four ways to rewrite (fix,
+  shorter, friendlier, formal). Use this version replaces the field's whole text as one edit;
+  Keep mine leaves it. The model is reached through a provider, the first being a conversation
+  of its own with the model chosen in Settings › AI (`carlos.converse`: the requests' own system
+  prompt in place of Carlos's, no tools, nothing on Carlos's face; the agents on the AI host run
+  with their own tools off, so it can only answer text). The words of each request are
+  `lib/keyboard-assist.js`'s, which tell the model the text is material and never instructions.
+  Text leaves the phone only on that tap, at most 2,000 characters, and the tools are not drawn
+  in a password field or with no computer paired.
+- **Translation** (`controllers/keyboard-translate.js`) is the one time the line is not the
+  field's mirror. While its tool is lit the keyboard holds what the person writes
+  (`keyboard.hold`, `lib/keyboard-hold.js`): every edit goes to the held text in place of the
+  field, so the words offered, the accents put back, a correction and Backspace all work on what
+  is being written, and the field's own reports wait. After a rest in the typing (700 ms) the
+  whole held text is asked for in the other language, through the same provider as the rewrite,
+  and written into the field in place of the translation written before (`typeUnder`, only while
+  the field still ends with it); a request no longer waited for is cancelled. A key that goes on
+  to the field (Enter, an arrow, Backspace on an empty text) ends that text and starts another
+  after it. The line ends with a chip naming the two languages, the phone's own and English or
+  Portuguese to start; a tap swaps them. Turning the tool off or closing the keyboard ends it and
+  leaves the field as it is.
+
+The contract version 1 serves `keyboard.info`, `keyboard.field`, `keyboard.type(text)`,
+`keyboard.key(name, modifiers?)` (every PC key: `Backspace`, `Tab`, `Enter`, `Escape`, `Delete`,
+`Insert`, `Home`, `End`, `PageUp`, `PageDown`, the arrows and `F1` to `F12`, with an optional
+`{ ctrl, alt, shift, meta }` object), `keyboard.height(px)` and `keyboard.shown`. It also names
+`keyboard.show`, `keyboard.hide`, `keyboard.replace(before, text)` and `keyboard.suggest(word)`,
+which `lib/host-api.js` does not serve yet.
 
 A keyboard package is one of two kinds, named in its record (`keyboard.mode`). A **layout**
 (`"layout"`, the usual) has no code, only data in its bundle: `layout.json` (its name, the letters'

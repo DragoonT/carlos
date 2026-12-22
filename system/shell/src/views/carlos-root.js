@@ -30,7 +30,8 @@ import weather from "../controllers/weather.js";
 import windows from "../controllers/windows.js";
 import { EDITABLE, describeField, wordBefore } from "../lib/keyboard.js";
 import { htmlLangOf } from "../lib/locale.js";
-import { fieldAttrs, typeInto } from "../attach/type.js";
+import { fieldAttrs, readWhole, typeInto } from "../attach/type.js";
+import { readFieldText } from "../attach/field-text.js";
 import { watchPresses } from "../attach/press.js";
 import { attachAudio } from "../attach/audio.js";
 import { attachToolsEdge } from "../attach/tools-edge.js";
@@ -41,7 +42,7 @@ import siteNotifications from "../controllers/site-notifications.js";
 
 /**
  * What the keyboard knows of one of the shell's own fields: the word before the caret, whether it
- * is empty, and what it asks for (its kind, its Enter, how it capitalises).
+ * is empty, what it asks for (its kind, its Enter, how it capitalises), and the text around its caret.
  * @param {Element} field
  * @returns {import("../controllers/keyboard.js").Field}
  */
@@ -52,16 +53,16 @@ const fieldOf = (field) => {
     try {
       caret = field.selectionStart;
     } catch {}
-    return { word: typeof caret === "number" ? wordBefore(field.value, caret) : null, empty: field.value === "", info };
+    return { word: typeof caret === "number" ? wordBefore(field.value, caret) : null, empty: field.value === "", info, text: readFieldText(field) };
   }
-  return { word: null, empty: (field.textContent || "") === "", info };
+  return { word: null, empty: (field.textContent || "") === "", info, text: readFieldText(field) };
 };
 
 class Root extends View {
   connected() {
     // Made on first reach: installed sites' notifications are caught from the start.
     void siteNotifications.$ready;
-    keyboard.usePage({ focus: () => undefined, type: async (op) => typeInto(op, this._lastField) });
+    keyboard.usePage({ focus: () => undefined, type: async (op) => typeInto(op, this._lastField), read: async (max) => readWhole(max, this._lastField) });
     this.$own(() => keyboard.usePage(null));
     const page = document.documentElement;
     const body = document.body;

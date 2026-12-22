@@ -13,6 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { PAGES } from "../src/lib/settings.js";
+import { VARIANT_DELAY } from "../src/lib/keyboard.js";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -400,6 +401,412 @@ const captureVariant = async (browser, url, outDir, size, theme, apps, wanted, c
       await page.evaluate(() => window.__shell.keyboard());
     }, wanted, captured, skipped);
     await page.evaluate(() => window.__shell.keyboard());
+
+    await surface(page, outDir, size, theme, "keyboard-symbols", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.keyboard());
+      await page.evaluate(() => window.__shell.keyboardLayer("symbols"));
+    }, wanted, captured, skipped);
+    await page.evaluate(() => window.__shell.keyboard());
+
+    await surface(page, outDir, size, theme, "keyboard-symbols2", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.keyboard());
+      await page.evaluate(() => window.__shell.keyboardLayer("symbols2"));
+    }, wanted, captured, skipped);
+    await page.evaluate(() => window.__shell.keyboard());
+
+    await surface(page, outDir, size, theme, "keyboard-pad", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.keyboard());
+      await page.evaluate(() => window.__shell.keyboardLayer("pad"));
+    }, wanted, captured, skipped);
+    await page.evaluate(() => window.__shell.keyboard());
+
+    await surface(page, outDir, size, theme, "keyboard-emoji", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.keyboard());
+      await page.evaluate(() => window.__shell.keyboardLayer("emoji"));
+    }, wanted, captured, skipped);
+    await page.evaluate(() => window.__shell.keyboard());
+
+    await surface(page, outDir, size, theme, "keyboard-more", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.keyboard());
+      await page.evaluate(() => window.__shell.keyboardLayer("more"));
+    }, wanted, captured, skipped);
+    await page.evaluate(() => window.__shell.keyboard());
+
+    await surface(page, outDir, size, theme, "keyboard-extra", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.keyboard());
+      await page.evaluate(() => window.__shell.keyboardExtra(true));
+    }, wanted, captured, skipped);
+    await page.evaluate(() => window.__shell.keyboard());
+
+    await surface(page, outDir, size, theme, "keyboard-words", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.keyboard());
+      await page.evaluate(() => window.__shell.keyboardType("bo"));
+      await advance(page, RUN_FOR_MS);
+      await page.waitForFunction(() => [...document.querySelectorAll("carlos-keyboard .sugg button[data-offer]")].filter((one) => (one.textContent ?? "").trim().length > 0).length >= 2, null, { timeout: 8000 });
+    }, wanted, captured, skipped);
+    await page.evaluate(() => window.__shell.keyboard());
+
+    await surface(page, outDir, size, theme, "keyboard-held", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.keyboard());
+      await advance(page, 600);
+      await page.evaluate(() => {
+        const element = document.querySelector("carlos-keyboard");
+        const key = document.querySelector('carlos-keyboard [data-key="char:a"]');
+        if (!(element instanceof HTMLElement) || !(key instanceof HTMLElement)) throw new Error("no a key");
+        element.setPointerCapture = () => undefined;
+        element.releasePointerCapture = () => undefined;
+        element.hasPointerCapture = () => false;
+        const rect = key.getBoundingClientRect();
+        key.dispatchEvent(new PointerEvent("pointerdown", {
+          pointerId: 1,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          button: 0,
+          pointerType: "touch",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }));
+      });
+      await page.clock.runFor(VARIANT_DELAY + 100);
+      await page.waitForFunction(() => document.querySelector("carlos-keyboard .variants") !== null, null, { timeout: 5000 });
+    }, wanted, captured, skipped);
+    await page.evaluate(() => {
+      const element = document.querySelector("carlos-keyboard");
+      const key = document.querySelector('carlos-keyboard [data-key="char:a"]');
+      if (!(element instanceof HTMLElement)) return;
+      const rect = key instanceof HTMLElement ? key.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+      element.dispatchEvent(new PointerEvent("pointercancel", {
+        pointerId: 1,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        button: 0,
+        pointerType: "touch",
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }));
+    });
+    await page.evaluate(() => window.__shell.keyboard());
+
+    await surface(page, outDir, size, theme, "keyboard-line", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.search());
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => {
+        const field = document.querySelector("#search-page .search-field input");
+        if (field instanceof HTMLElement && document.activeElement !== field) field.focus();
+      });
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => window.__shell.keyboardType("Bom dia"));
+      await advance(page, RUN_FOR_MS);
+      await page.waitForFunction(() => document.querySelector("carlos-keyboard .line-text")?.textContent === "Bom dia", null, { timeout: 8000 });
+    }, wanted, captured, skipped);
+    await goHome(page);
+
+    await surface(page, outDir, size, theme, "keyboard-line-long", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.search());
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => {
+        const field = document.querySelector("#search-page .search-field input");
+        if (field instanceof HTMLElement && document.activeElement !== field) field.focus();
+      });
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => window.__shell.keyboardType("Oi Ana, eu queria saber se voce consegue me buscar as 14h hoje"));
+      await advance(page, RUN_FOR_MS);
+      await page.waitForFunction(() => document.querySelector("carlos-keyboard .line-more") !== null, null, { timeout: 8000 });
+    }, wanted, captured, skipped);
+    await goHome(page);
+
+    await surface(page, outDir, size, theme, "keyboard-fix", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.search());
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => {
+        const field = document.querySelector("#search-page .search-field input");
+        if (field instanceof HTMLElement && document.activeElement !== field) field.focus();
+      });
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => window.__shell.keyboardType("atrazado"));
+      await advance(page, RUN_FOR_MS);
+      await page.waitForFunction(() => {
+        const button = document.querySelector("carlos-keyboard .sugg button.fix");
+        return button !== null && (button.textContent ?? "").trim().length > 0;
+      }, null, { timeout: 8000 });
+    }, wanted, captured, skipped);
+    await goHome(page);
+
+    await surface(page, outDir, size, theme, "keyboard-tools", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.search());
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => {
+        const field = document.querySelector("#search-page .search-field input");
+        if (field instanceof HTMLElement && document.activeElement !== field) field.focus();
+      });
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => window.__shell.keyboardAssist("Oi, Ana. Você consegue me buscar às 14h hoje? Meu carro está na oficina."));
+      await advance(page, RUN_FOR_MS);
+      await page.waitForFunction(() => document.querySelectorAll("carlos-keyboard .tools button").length === 4, null, { timeout: 8000 });
+    }, wanted, captured, skipped);
+    await goHome(page);
+
+    await surface(page, outDir, size, theme, "keyboard-rewrite", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.search());
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => {
+        const field = document.querySelector("#search-page .search-field input");
+        if (field instanceof HTMLElement && document.activeElement !== field) field.focus();
+      });
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => window.__shell.keyboardType("oi ana, voce consegue me buscar as 14h hoje, meu carro ta na oficina"));
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => window.__shell.keyboardAssist("Oi, Ana. Você consegue me buscar às 14h hoje? Meu carro está na oficina."));
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => {
+        const element = document.querySelector("carlos-keyboard");
+        if (!(element instanceof HTMLElement)) throw new Error("no keyboard");
+        if (document.querySelector('carlos-keyboard [data-tool="carlos"]') !== null) return;
+        const grid = document.querySelector("carlos-keyboard .sugg [data-tools]");
+        if (!(grid instanceof HTMLElement)) throw new Error("no carlos tool");
+        element.setPointerCapture = () => undefined;
+        element.releasePointerCapture = () => undefined;
+        element.hasPointerCapture = () => false;
+        const rect = grid.getBoundingClientRect();
+        grid.dispatchEvent(new PointerEvent("pointerdown", {
+          pointerId: 1,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          button: 0,
+          pointerType: "touch",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }));
+        element.dispatchEvent(new PointerEvent("pointerup", {
+          pointerId: 1,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          button: 0,
+          pointerType: "touch",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }));
+      });
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => {
+        const element = document.querySelector("carlos-keyboard");
+        const tool = document.querySelector('carlos-keyboard [data-tool="carlos"]');
+        if (!(element instanceof HTMLElement) || !(tool instanceof HTMLElement)) throw new Error("no carlos tool");
+        element.setPointerCapture = () => undefined;
+        element.releasePointerCapture = () => undefined;
+        element.hasPointerCapture = () => false;
+        const rect = tool.getBoundingClientRect();
+        tool.dispatchEvent(new PointerEvent("pointerdown", {
+          pointerId: 2,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          button: 0,
+          pointerType: "touch",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }));
+        element.dispatchEvent(new PointerEvent("pointerup", {
+          pointerId: 2,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          button: 0,
+          pointerType: "touch",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }));
+      });
+      await advance(page, RUN_FOR_MS);
+      await page.waitForFunction(() => document.querySelector("carlos-keyboard .panel .panel-proposal") !== null, null, { timeout: 8000 });
+    }, wanted, captured, skipped);
+    await page.evaluate(() => {
+      const element = document.querySelector("carlos-keyboard");
+      const back = document.querySelector("carlos-keyboard .rewrite-back");
+      if (!(element instanceof HTMLElement) || !(back instanceof HTMLElement)) return;
+      element.setPointerCapture = () => undefined;
+      element.releasePointerCapture = () => undefined;
+      element.hasPointerCapture = () => false;
+      const rect = back.getBoundingClientRect();
+      back.dispatchEvent(new PointerEvent("pointerdown", {
+        pointerId: 2,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        button: 0,
+        pointerType: "touch",
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }));
+      element.dispatchEvent(new PointerEvent("pointerup", {
+        pointerId: 2,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        button: 0,
+        pointerType: "touch",
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }));
+    });
+    await page.evaluate(() => window.__shell.keyboardAssist(null));
+    await goHome(page);
+
+    await surface(page, outDir, size, theme, "keyboard-translate", async () => {
+      await goHome(page);
+      await page.evaluate(() => window.__shell.search());
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => {
+        const field = document.querySelector("#search-page .search-field input");
+        if (field instanceof HTMLElement && document.activeElement !== field) field.focus();
+      });
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => window.__shell.keyboardAssist("Good afternoon. Can you pick me up at 2 pm today?"));
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => {
+        const element = document.querySelector("carlos-keyboard");
+        if (!(element instanceof HTMLElement)) throw new Error("no keyboard");
+        if (document.querySelector('carlos-keyboard [data-tool="translate"]') !== null) return;
+        const grid = document.querySelector("carlos-keyboard .sugg [data-tools]");
+        if (!(grid instanceof HTMLElement)) throw new Error("no translate tool");
+        element.setPointerCapture = () => undefined;
+        element.releasePointerCapture = () => undefined;
+        element.hasPointerCapture = () => false;
+        const rect = grid.getBoundingClientRect();
+        grid.dispatchEvent(new PointerEvent("pointerdown", {
+          pointerId: 1,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          button: 0,
+          pointerType: "touch",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }));
+        element.dispatchEvent(new PointerEvent("pointerup", {
+          pointerId: 1,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          button: 0,
+          pointerType: "touch",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }));
+      });
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => {
+        const element = document.querySelector("carlos-keyboard");
+        const tool = document.querySelector('carlos-keyboard [data-tool="translate"]');
+        if (!(element instanceof HTMLElement) || !(tool instanceof HTMLElement)) throw new Error("no translate tool");
+        element.setPointerCapture = () => undefined;
+        element.releasePointerCapture = () => undefined;
+        element.hasPointerCapture = () => false;
+        const rect = tool.getBoundingClientRect();
+        tool.dispatchEvent(new PointerEvent("pointerdown", {
+          pointerId: 2,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          button: 0,
+          pointerType: "touch",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }));
+        element.dispatchEvent(new PointerEvent("pointerup", {
+          pointerId: 2,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          button: 0,
+          pointerType: "touch",
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }));
+      });
+      await advance(page, RUN_FOR_MS);
+      await page.evaluate(() => window.__shell.keyboardType("Boa tarde. Voce consegue me buscar as 14h hoje"));
+      await advance(page, 1500);
+    }, wanted, captured, skipped);
+    await page.evaluate(() => {
+      const element = document.querySelector("carlos-keyboard");
+      const grid = document.querySelector("carlos-keyboard .sugg [data-tools]");
+      if (!(element instanceof HTMLElement) || !(grid instanceof HTMLElement)) return;
+      element.setPointerCapture = () => undefined;
+      element.releasePointerCapture = () => undefined;
+      element.hasPointerCapture = () => false;
+      const rect = grid.getBoundingClientRect();
+      grid.dispatchEvent(new PointerEvent("pointerdown", {
+        pointerId: 1,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        button: 0,
+        pointerType: "touch",
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }));
+      element.dispatchEvent(new PointerEvent("pointerup", {
+        pointerId: 1,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        button: 0,
+        pointerType: "touch",
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }));
+    });
+    await advance(page, RUN_FOR_MS);
+    await page.evaluate(() => {
+      const element = document.querySelector("carlos-keyboard");
+      const tool = document.querySelector('carlos-keyboard [data-tool="translate"]');
+      if (!(element instanceof HTMLElement) || !(tool instanceof HTMLElement)) return;
+      element.setPointerCapture = () => undefined;
+      element.releasePointerCapture = () => undefined;
+      element.hasPointerCapture = () => false;
+      const rect = tool.getBoundingClientRect();
+      tool.dispatchEvent(new PointerEvent("pointerdown", {
+        pointerId: 2,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        button: 0,
+        pointerType: "touch",
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }));
+      element.dispatchEvent(new PointerEvent("pointerup", {
+        pointerId: 2,
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        button: 0,
+        pointerType: "touch",
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      }));
+    });
+    await advance(page, RUN_FOR_MS);
+    await page.evaluate(() => window.__shell.keyboardAssist(null));
+    await goHome(page);
 
     await surface(page, outDir, size, theme, "pin", async () => {
       await page.evaluate(() => window.__shell.lock());

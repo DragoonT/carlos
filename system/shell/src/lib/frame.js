@@ -4,7 +4,9 @@
  * written as content scripts, and the script by which a frame says a field took the focus. What the page itself answers is in attach/frame.js.
  */
 /** @import { AdapterCode } from "../../../backend/contract.ts" */
+/** @import { FieldText } from "./field-text.js" */
 import { descriptorsFor } from "../attach/frame-layers.js";
+import { fieldTextOf } from "./field-text.js";
 import { adapter as adapterLayer } from "./layers/adapter.js";
 import { fields as fieldsLayer } from "./layers/fields.js";
 import { accessRelay as accessRelayLayer, ACCESS_STOP, ACCESS_WANT } from "./layers/access.js";
@@ -132,6 +134,18 @@ export const fieldScripts = (token, urlPatterns = ["http://*/*", "https://*/*"])
 export const typedInFrame = (answer) => Array.isArray(answer) ? answer.some((one) => one === true) : answer === true;
 
 /**
+ * The text a frame's script read from its field (one answer a frame): the first that is text, or
+ * null where no frame had a field to read.
+ * @param {unknown} answer
+ * @returns {string | null}
+ */
+export const textInFrame = (answer) => {
+  const all = Array.isArray(answer) ? answer : [answer];
+  const text = all.find((one) => typeof one === "string");
+  return typeof text === "string" ? text : null;
+};
+
+/**
  * `accessScript` as the content script a controlled frame is given before it navigates.
  * @param {string} token
  * @param {string[]} [urlPatterns]
@@ -194,11 +208,11 @@ export const answerCode = (id, allowed) =>
   `(() => { window.dispatchEvent(new CustomEvent("carlos-access-answer", { detail: JSON.stringify({ id: ${JSON.stringify(id)}, allowed: ${allowed === true ? "true" : "false"} }) })); })();`;
 
 /**
- * What a frame's console line says about its fields: a field took the focus (with its attributes)
- * or one lost it; null when the line is not the frame's token's.
+ * What a frame's console line says about its fields: a field took the focus (with its attributes
+ * and text) or one lost it; null when the line is not the frame's token's.
  * @param {string} token
  * @param {unknown} message
- * @returns {{ edit: boolean, field: import("./keyboard.js").FieldAttrs | null, origin: string, role: import("./passwords.js").LoginRole } | null}
+ * @returns {{ edit: boolean, field: import("./keyboard.js").FieldAttrs | null, origin: string, role: import("./passwords.js").LoginRole, text: FieldText | null } | null}
  */
 export const fieldEdit = (token, message) => {
   if (typeof message !== "string" || token.length === 0 || !message.startsWith(token)) return null;
@@ -209,7 +223,29 @@ export const fieldEdit = (token, message) => {
     const origin = typeof value.origin === "string" && value.origin.length <= 2048 ? value.origin : "";
     const roles = ["password", "new-password", "username"];
     const role = typeof value.role === "string" && roles.includes(value.role) ? value.role : "";
-    return { edit: value.edit, field, origin, role };
+    return { edit: value.edit, field, origin, role, text: fieldTextOf(value.text) };
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * What a frame's console line says of its focused field's text, as it is typed in or its caret
+ * moves; null when the line is not the frame's token's or says something else.
+ * @param {string} token
+ * @param {unknown} message
+ * @returns {{ text: FieldText, origin: string } | null}
+ */
+export const fieldText = (token, message) => {
+  if (typeof message !== "string" || token.length === 0 || !message.startsWith(token)) return null;
+  try {
+    const value = JSON.parse(message.slice(token.length));
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+    if ("edit" in value) return null;
+    const text = fieldTextOf(value.text);
+    if (text === null) return null;
+    const origin = typeof value.origin === "string" && value.origin.length <= 2048 ? value.origin : "";
+    return { text, origin };
   } catch {
     return null;
   }
