@@ -6,7 +6,10 @@ sessions first and then live sessions most recently updated; ended sessions coll
 "Earlier · N" row per computer. Opening a session follows its transcript
 live — your messages and the agent's, tool calls you can expand into results, diffs, inputs and
 todos, plans, and subagent cards — and lets you message the agent or answer the permission,
-question, plan and access requests it is waiting on.
+question, plan and access requests it is waiting on. A live session's header shows its approval
+mode ("Ask first", "Edits allowed", "Plan" or "Allow all") and lets you change it through
+`computer.approval`; choosing "Allow all" asks once for confirmation, an older session whose
+`approval` is empty shows the control disabled with a restart hint, and a refusal shows its reason.
 
 Each computer's heading shows a compact line of its agents' known rate-limit windows, and a
 session's header shows the windows reported for that session's agent ("5h 44% · resets 13:00 ·
@@ -22,11 +25,15 @@ it declares at install and on each system update, so it does not prompt the firs
 the same id is refused because the app is part of the system, and an older developer record is
 replaced by the system row when the system app appears. It talks to carlOS through `@carlos/host`'s
 `computer.computers`, `computer.sessions`, `computer.transcript`, `computer.send`,
-`computer.answer` and `computer.start` host API calls, and refreshes when carlOS mirrors a `computer.sessions` change;
+`computer.answer`, `computer.approval` and `computer.start` host API calls, and refreshes when carlOS mirrors a `computer.sessions` change;
 `apps.open` opens Settings › AI from the Pair a computer and Settings buttons. It needs carlOS API
 level 9.
 
-The list refreshes every five seconds and the open session's transcript every second. Under each
+The list refreshes every 15 seconds (and when carlOS mirrors a `computer.sessions` change), and
+the open session's transcript every 2.5 seconds while it works or waits, every 10 seconds while
+idle, and not once it has ended. Polling pauses on `app.paused` or when the document is hidden,
+and refreshes at once on `app.resumed` or when visible; `computer.computers` is read at start
+and after a pairing change, not on every cycle. Under each
 computer an Assistant row opens the live assistant or starts it (`computer.start` with
 `assistant: true`), and New session opens a sheet on the phone (a 480 px dialog on the desktop) to
 pick a saved or recent folder or type a path, pick the agent (claude, codex, opencode, light-agent;
@@ -72,7 +79,9 @@ none, and opencode at 85% on the other computer). `?state=<name>` picks a state:
 | `longnames` | Long computer, project and session names |
 
 `computer.send` adds a user message to the fixture transcript and `computer.answer` removes the
-request, moves the session to working and adds a notice. `computer.start` starts the fixture
+request, moves the session to working and adds a notice. `computer.approval` sets a live fixture
+session's approval mode (`ask`, `auto`, `plan` or `full`; the old `rev` and `ssh` fixtures keep an
+empty mode so the disabled control can be tried). `computer.start` starts the fixture
 assistant, adds a new session in the chosen folder with its first message, or makes an ended
 session live again with the continuation prompt, so the screens can be tried end to end in a tab.
 
@@ -81,7 +90,7 @@ session live again with the continuation prompt, so the screens can be tried end
 | Path | What |
 |---|---|
 | `src/app.js` | The web host, the build-time fallback theme, the dev stand-in and the resume key |
-| `src/controllers/sessions.js` | The computers, sessions, requests, open session's polled transcript, send and answer, and the open row/panel state |
+| `src/controllers/sessions.js` | The computers, sessions, requests, open session's polled transcript, send, answer and approval-mode changes, and the open row/panel state |
 | `src/lib/sessions.js` | Parsing the host's answers, rate-limit windows and their labels, grouping, transcript rows, diffs, todos, subagents, routes and the send/answer bodies |
 | `src/lib/dev.js` | The development stand-in host and fixtures for each `?state=` scenario |
 | `src/lib/icons.js` | The icon names built at run time and the verb/category mappings |

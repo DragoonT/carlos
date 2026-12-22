@@ -36,6 +36,7 @@ export interface HostSessionSummary {
   updatedMs: number;
   endedMs: number;
   ended: boolean;
+  approval: string;
 }
 
 /** One open request, as the host's hub reports it. */
@@ -188,7 +189,7 @@ export interface HostSessionSend {
   why: string;
 }
 
-/** What became of an answer to an open request. */
+/** What became of an answer to an open request or an approval-mode change. */
 export interface HostSessionAnswer {
   ok: boolean;
   why: string;
@@ -200,6 +201,7 @@ export interface HostSessions {
   rows(target: string, options?: HostRowsOptions): Promise<HostRowWindow>;
   send(target: string, text: string): Promise<HostSessionSend>;
   answer(target: string, request: HostSessionAnswerRequest): Promise<HostSessionAnswer>;
+  approval(target: string, mode: string): Promise<HostSessionAnswer>;
   start(request: HostStartRequest): Promise<HostStartAnswer>;
   close(): Promise<void>;
 }
@@ -249,6 +251,7 @@ const parseSummary = (value: unknown): HostSessionSummary | null => {
     updatedMs: numberOf(record["updatedMs"]),
     endedMs: numberOf(record["endedMs"]),
     ended: record["ended"] === true,
+    approval: stringOf(record["approval"]),
   };
 };
 
@@ -484,6 +487,11 @@ export const hostSessions = (options: PairedSessionOptions): HostSessions => {
           text: entry.text,
         }));
       const answer = await request(body);
+      const result = recordOf(answer["answer"]);
+      return { ok: result["ok"] === true, why: stringOf(result["why"]) };
+    },
+    async approval(target, mode) {
+      const answer = await request({ op: "approval", target, mode });
       const result = recordOf(answer["answer"]);
       return { ok: result["ok"] === true, why: stringOf(result["why"]) };
     },

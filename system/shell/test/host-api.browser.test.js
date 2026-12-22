@@ -24,6 +24,7 @@ import windows from "../src/controllers/windows.js";
 import { act } from "../src/lib/actions.js";
 import { refusal } from "../src/lib/host-api.js";
 import { CLIENT_CODE } from "../src/lib/host-scripts.js";
+import { backend } from "../src/lib/backend/index.js";
 
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
 let page = null;
@@ -789,8 +790,9 @@ describe("a Light app's window", () => {
       updatedMs: 2,
       endedMs: 0,
       ended: false,
+      approval: "ask",
     };
-    /** @type {Array<{ method: string, target: string, text?: string, request?: unknown }>} */
+    /** @type {Array<{ method: string, target: string, text?: string, request?: unknown, mode?: string }>} */
     const actionCalls = [];
     let snapshotCount = 0;
     let rowsCount = 0;
@@ -816,6 +818,10 @@ describe("a Light app's window", () => {
       },
       async answer(target, request) {
         actionCalls.push({ method: "answer", target, request });
+        return { ok: true, why: "" };
+      },
+      async approval(target, mode) {
+        actionCalls.push({ method: "approval", target, mode });
         return { ok: true, why: "" };
       },
       async close() {},
@@ -870,6 +876,12 @@ describe("a Light app's window", () => {
     /** @type {Array<Record<string, unknown>>} */
     const refusedSent = [];
     const deniedSession = host.open(refused, fakeFrame(), "https://example.com/", (message) => refusedSent.push(/** @type {Record<string, unknown>} */ (message)));
+    const originalLog = backend().log;
+    /** @type {string[]} */
+    const logs = [];
+    backend().log = async (/** @type {string} */ _level, /** @type {string} */ text) => {
+      logs.push(text);
+    };
     try {
       host.accept(refused.id, deniedSession.token + JSON.stringify({ kind: "request", id: "d1", name: "computer.computers", payload: [] }));
       await until(() => refusedSent.some((message) => message.id === "d1" && message.kind === "response"));
@@ -922,12 +934,21 @@ describe("a Light app's window", () => {
       host.accept(allowed.id, session.token + JSON.stringify({ kind: "request", id: invalidSend, name: "computer.send", payload: [{ computer: "c1", target: "claude-live", text: "" }] }));
       await until(() => sent.some((message) => message.id === invalidSend && message.kind === "response"));
       assert.equal(sent.find((message) => message.id === invalidSend)?.ok, false);
+      assert.equal(
+        logs.some((line) => /host sessions-demo: computer\.(computers|sessions|transcript)$/.test(line)),
+        false,
+        "successful session polls are not logged",
+      );
+      assert.ok(logs.some((line) => /host sessions-demo: computer\.(send|answer)$/.test(line)), "send and answer stay logged");
+      assert.ok(logs.some((line) => line.startsWith("host sessions-demo: computer.send (")), "argument refusals still log");
+      assert.ok(logs.some((line) => line.startsWith("host sessions-refused: computer.computers (")), "permission refusals still log");
 
       computerSessions.changed.value += 1;
       await until(() => sent.some((message) => message.kind === "event" && message.event === "computer.sessions"));
       assert.deepEqual(sent.find((message) => message.kind === "event" && message.event === "computer.sessions")?.value, { changed: true });
       assert.equal(refusedSent.some((message) => message.kind === "event" && message.event === "computer.sessions"), false, "an app without the permission does not hear it");
     } finally {
+      backend().log = originalLog;
       host.forget(allowed.id);
       host.forget(refused.id);
       await computerSessions.forgetComputer("c1");

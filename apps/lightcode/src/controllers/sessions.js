@@ -11,6 +11,7 @@ import { env } from "@lightstart/light/env";
 import { navigate } from "@lightstart/app/web";
 import { whenCarlos } from "@carlos/host";
 import {
+  LIST_POLL_MS,
   START_AGENTS,
   addSavedFolder,
   answerBody,
@@ -37,6 +38,7 @@ import {
   sessionRoute,
   startBody,
   stringOf,
+  transcriptPollMs,
 } from "../lib/sessions.js";
 
 /** @import { Computer, OpenRequest, SessionSummary, TranscriptWindow } from "../lib/sessions.js" */
@@ -89,6 +91,14 @@ class Sessions extends Controller {
   answerError = signal("");
   /** @type {import("@lightstart/light/signals").Signal<string>} */
   answerErrorId = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<boolean>} */
+  approvalBusy = signal(false);
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  approvalError = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  approvalErrorKey = signal("");
+  /** @type {import("@lightstart/light/signals").Signal<string>} */
+  confirmApprovalKey = signal("");
   /** @type {import("@lightstart/light/signals").Signal<Record<string, string[]>>} */
   savedFolders = signal(/** @type {Record<string, string[]>} */ ({}));
   /** @type {import("@lightstart/light/signals").Signal<string>} */
@@ -114,9 +124,9 @@ class Sessions extends Controller {
 
   /** @type {HostClient | null} */
   _host = null;
-  /** @type {ReturnType<typeof setInterval> | null} */
+  /** @type {ReturnType<typeof setTimeout> | null} */
   _listTimer = null;
-  /** @type {ReturnType<typeof setInterval> | null} */
+  /** @type {ReturnType<typeof setTimeout> | null} */
   _transcriptTimer = null;
   /** @type {(() => void) | null} */
   _stopEvents = null;
@@ -124,6 +134,9 @@ class Sessions extends Controller {
   _cache = new Map();
   _listBusy = false;
   _transcriptBusy = false;
+  _paused = false;
+  _documentHidden = false;
+  _connected = false;
 
   constructor() {
     super("sessions");
@@ -150,6 +163,10 @@ class Sessions extends Controller {
     this.answering.value = false;
     this.answerError.value = "";
     this.answerErrorId.value = "";
+    this.approvalBusy.value = false;
+    this.approvalError.value = "";
+    this.approvalErrorKey.value = "";
+    this.confirmApprovalKey.value = "";
     this.startComputer.value = "";
     this.startFolder.value = "";
     this.startAgent.value = "claude";
@@ -162,6 +179,12 @@ class Sessions extends Controller {
     this._cache.clear();
     this._listBusy = false;
     this._transcriptBusy = false;
+    this._paused = false;
+    this._documentHidden = false;
+    this._connected = true;
+    this._stopEvents = null;
+    this._clearListTimer();
+    this._clearTranscriptTimer();
     this.$own(env.subscribe((snapshot) => {
       this.width.value = snapshot.width;
     }));
@@ -170,13 +193,100 @@ class Sessions extends Controller {
   }
 
   disconnected() {
-    if (this._listTimer !== null) clearInterval(this._listTimer);
-    if (this._transcriptTimer !== null) clearInterval(this._transcriptTimer);
-    this._listTimer = null;
-    this._transcriptTimer = null;
+    this._connected = false;
+    this._paused = false;
+    this._documentHidden = false;
+    this._clearListTimer();
+    this._clearTranscriptTimer();
     if (this._stopEvents !== null) this._stopEvents();
     this._stopEvents = null;
     return null;
+  }
+
+  pause() {
+    if (this._paused) return;
+    this._paused = true;
+    this._clearListTimer();
+    this._clearTranscriptTimer();
+  }
+
+  resume() {
+    if (!this._paused) return;
+    this._paused = false;
+    this._resumePolling();
+  }
+
+  /** Pause or resume polling as the document goes hidden and visible. @param {boolean} hidden */
+  setDocumentHidden(hidden) {
+    if (this._documentHidden === hidden) return;
+    this._documentHidden = hidden;
+    if (hidden) {
+      this._clearListTimer();
+      this._clearTranscriptTimer();
+      return;
+    }
+    this._resumePolling();
+  }
+
+  /** @returns {boolean} */
+  _isPaused() {
+    return this._paused || this._documentHidden;
+  }
+
+  _resumePolling() {
+    if (!this._connected || this._isPaused()) return;
+    if (this.transcriptKey.value.length > 0) void this._pollTranscript();
+    void this.refresh().finally(() => {
+      if (!this._connected || this._isPaused()) return;
+      this._scheduleList();
+      this._scheduleTranscript();
+    });
+  }
+
+  _clearListTimer() {
+    if (this._listTimer !== null) clearTimeout(this._listTimer);
+    this._listTimer = null;
+  }
+
+  _clearTranscriptTimer() {
+    if (this._transcriptTimer !== null) clearTimeout(this._transcriptTimer);
+    this._transcriptTimer = null;
+  }
+
+  _scheduleList() {
+    this._clearListTimer();
+    if (!this._connected || this._isPaused()) return;
+    this._listTimer = setTimeout(() => {
+      this._listTimer = null;
+      if (!this._connected || this._isPaused()) return;
+      void this.refresh().finally(() => {
+        if (this._listTimer === null && this._connected && !this._isPaused()) this._scheduleList();
+      });
+    }, LIST_POLL_MS);
+  }
+
+  /** @returns {number | null} */
+  _transcriptDelay() {
+    const id = this.transcriptKey.value;
+    if (id.length === 0) return null;
+    const [computer, key] = id.split("\n");
+    if (computer === undefined || key === undefined || computer.length === 0 || key.length === 0) return null;
+    const session = this.findSession(computer, key);
+    return transcriptPollMs(session, session === null ? null : this.requestFor(session));
+  }
+
+  _scheduleTranscript() {
+    this._clearTranscriptTimer();
+    if (!this._connected || this._isPaused()) return;
+    const delay = this._transcriptDelay();
+    if (delay === null) return;
+    this._transcriptTimer = setTimeout(() => {
+      this._transcriptTimer = null;
+      if (!this._connected || this._isPaused()) return;
+      void this._pollTranscript().finally(() => {
+        if (this._transcriptTimer === null && this._connected && !this._isPaused()) this._scheduleTranscript();
+      });
+    }, delay);
   }
 
   /** @returns {Promise<void>} */
@@ -187,18 +297,22 @@ class Sessions extends Controller {
       this.errorText.value = "No carlOS host is on this page.";
       return;
     }
-    this._stopEvents = host.on("computer.sessions", () => {
-      void this.refresh();
-    });
-    await this.refresh();
-    if (this._listTimer !== null) clearInterval(this._listTimer);
-    if (this._transcriptTimer !== null) clearInterval(this._transcriptTimer);
-    this._listTimer = setInterval(() => {
-      void this.refresh();
-    }, 5000);
-    this._transcriptTimer = setInterval(() => {
-      this._pollTranscript();
-    }, 1000);
+    if (!this._connected) return;
+    const stops = [
+      host.on("computer.sessions", () => {
+        void this.refresh();
+        this._scheduleList();
+      }),
+      host.on("app.paused", () => this.pause()),
+      host.on("app.resumed", () => this.resume()),
+    ];
+    this._stopEvents = () => {
+      for (const stop of stops) try { stop(); } catch {}
+    };
+    await this.refresh(true);
+    if (!this._connected) return;
+    this._scheduleList();
+    this._scheduleTranscript();
   }
 
   /**
@@ -218,8 +332,36 @@ class Sessions extends Controller {
     return this._host;
   }
 
-  /** Refresh the computers, sessions and open requests from the host. @returns {Promise<void>} */
-  async refresh() {
+  /**
+   * Read one computer list from the host, or set the status and return null when it refuses or fails.
+   * @param {HostClient} host
+   * @returns {Promise<Computer[] | null>}
+   */
+  async _fetchComputers(host) {
+    /** @type {unknown} */
+    let rawComputers;
+    try {
+      rawComputers = await host.request("computer.computers", []);
+    } catch (error) {
+      if (isGrantRefusal(error)) {
+        this.status.value = "grant";
+        this.errorText.value = "";
+        return null;
+      }
+      this.status.value = "error";
+      this.errorText.value = messageOf(error);
+      return null;
+    }
+    const listed = [];
+    for (const raw of listOf(rawComputers)) {
+      const computer = parseComputer(raw);
+      if (computer !== null) listed.push(computer);
+    }
+    return listed;
+  }
+
+  /** Refresh the computers, sessions and open requests from the host. @param {boolean} [initial] @returns {Promise<void>} */
+  async refresh(initial = false) {
     if (this._listBusy) return;
     this._listBusy = true;
     try {
@@ -229,33 +371,21 @@ class Sessions extends Controller {
         this.errorText.value = "No carlOS host is on this page.";
         return;
       }
-      /** @type {unknown} */
-      let rawComputers;
-      try {
-        rawComputers = await host.request("computer.computers", []);
-      } catch (error) {
-        if (isGrantRefusal(error)) {
-          this.status.value = "grant";
+      let listed = this.computers.value;
+      if (initial) {
+        const fetched = await this._fetchComputers(host);
+        if (fetched === null) return;
+        listed = fetched;
+        this.computers.value = listed;
+        if (listed.length === 0) {
+          this.computers.value = [];
+          this.sessions.value = [];
+          this.requests.value = [];
+          this.generatedMs.value = 0;
+          this.status.value = "empty";
           this.errorText.value = "";
           return;
         }
-        this.status.value = "error";
-        this.errorText.value = messageOf(error);
-        return;
-      }
-      const listed = [];
-      for (const raw of listOf(rawComputers)) {
-        const computer = parseComputer(raw);
-        if (computer !== null) listed.push(computer);
-      }
-      this.computers.value = listed;
-      if (listed.length === 0) {
-        this.sessions.value = [];
-        this.requests.value = [];
-        this.generatedMs.value = 0;
-        this.status.value = "empty";
-        this.errorText.value = "";
-        return;
       }
       /** @type {unknown} */
       let rawSnapshot;
@@ -281,6 +411,24 @@ class Sessions extends Controller {
       for (const raw of listOf(snapshot["computers"])) {
         const record = recordOf(raw);
         if (record !== null) snapshotComputers.push(record);
+      }
+      const snapshotIds = snapshotComputers.map((record) => stringOf(record["id"])).filter((id) => id.length > 0);
+      const listedIds = listed.map((computer) => computer.id);
+      const pairingChanged = snapshotIds.length !== listedIds.length || snapshotIds.some((id) => !listedIds.includes(id));
+      if (pairingChanged) {
+        const fetched = await this._fetchComputers(host);
+        if (fetched === null) return;
+        listed = fetched;
+        this.computers.value = listed;
+      }
+      if (listed.length === 0 && snapshotComputers.length === 0) {
+        this.computers.value = [];
+        this.sessions.value = [];
+        this.requests.value = [];
+        this.generatedMs.value = 0;
+        this.status.value = "empty";
+        this.errorText.value = "";
+        return;
       }
       /** @type {Computer[]} */
       const mergedComputers = [];
@@ -341,6 +489,7 @@ class Sessions extends Controller {
       this.errorText.value = messageOf(error);
     } finally {
       this._listBusy = false;
+      if (this._connected && !this._isPaused()) this._scheduleTranscript();
     }
   }
 
@@ -390,6 +539,7 @@ class Sessions extends Controller {
     const cached = this._cache.get(id);
     this.transcript.value = cached === undefined ? null : cached;
     this.transcriptLoading.value = cached === undefined;
+    this._scheduleTranscript();
     void this._loadTranscript(computer, key, "", true);
   }
 
@@ -398,9 +548,11 @@ class Sessions extends Controller {
     this.transcript.value = null;
     this.transcriptLoading.value = false;
     this.transcriptError.value = "";
+    this._clearTranscriptTimer();
   }
 
-  _pollTranscript() {
+  /** @returns {Promise<void>} */
+  async _pollTranscript() {
     const id = this.transcriptKey.value;
     if (id.length === 0) return;
     const [computer, key] = id.split("\n");
@@ -409,7 +561,7 @@ class Sessions extends Controller {
     if (computerRow !== null && !computerRow.online) return;
     const session = this.findSession(computer, key);
     if (session !== null && isEnded(session)) return;
-    void this._loadTranscript(computer, key, "", true);
+    await this._loadTranscript(computer, key, "", true);
   }
 
   /**
@@ -624,6 +776,74 @@ class Sessions extends Controller {
     }
   }
 
+  /**
+   * Ask to change a session's approval mode; "full" asks once for confirmation first.
+   * @param {string} computer
+   * @param {string} key
+   * @param {string} mode
+   */
+  requestApproval(computer, key, mode) {
+    if (mode === "full") {
+      this.confirmApprovalKey.value = computer + "\n" + key;
+      return;
+    }
+    void this.setApproval(computer, key, mode);
+  }
+
+  /** Confirm changing the open session to allow everything and apply it. @returns {Promise<void>} */
+  async confirmApproval() {
+    const id = this.confirmApprovalKey.value;
+    this.confirmApprovalKey.value = "";
+    const [computer, key] = id.split("\n");
+    if (computer === undefined || key === undefined || computer.length === 0 || key.length === 0) return;
+    await this.setApproval(computer, key, "full");
+  }
+
+  cancelApproval() {
+    this.confirmApprovalKey.value = "";
+  }
+
+  /**
+   * Change a session's approval mode on its computer and refresh the snapshot so the new mode shows.
+   * @param {string} computer
+   * @param {string} key
+   * @param {string} mode
+   * @returns {Promise<void>}
+   */
+  async setApproval(computer, key, mode) {
+    if (this.approvalBusy.value) return;
+    const id = computer + "\n" + key;
+    this.approvalBusy.value = true;
+    this.approvalError.value = "";
+    this.approvalErrorKey.value = "";
+    try {
+      const host = await this.host();
+      if (host === null) {
+        this.approvalErrorKey.value = id;
+        this.approvalError.value = "No carlOS host is on this page.";
+        return;
+      }
+      /** @type {unknown} */
+      let raw;
+      try {
+        raw = await host.request("computer.approval", [{ computer, target: key, mode }]);
+      } catch (error) {
+        this.approvalErrorKey.value = id;
+        this.approvalError.value = messageOf(error) || "The mode was not changed.";
+        return;
+      }
+      const answer = parseAnswer(raw);
+      if (!answer.ok) {
+        this.approvalErrorKey.value = id;
+        this.approvalError.value = answer.why || "The mode was not changed.";
+        return;
+      }
+      await this.refresh();
+    } finally {
+      this.approvalBusy.value = false;
+    }
+  }
+
   /** @param {string} id @param {string} text */
   _setAnswerError(id, text) {
     this.answerErrorId.value = id;
@@ -825,6 +1045,8 @@ class Sessions extends Controller {
       const found = matchStartedSession(this.sessions.value, pending.computer, pending);
       if (found !== null) {
         navigate(sessionRoute(pending.computer, found.key));
+        if (this.transcriptKey.value === pending.computer + "\n" + found.key)
+          await this._loadTranscript(pending.computer, found.key, "", true);
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 250));

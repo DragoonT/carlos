@@ -11,7 +11,10 @@ import { isNative } from "../lib/backend/index.js";
 import { relayFetch } from "../lib/carlos-relay.js";
 import apps from "./apps.js";
 import carlosAi from "./carlos-ai.js";
+import lock from "./lock.js";
 import notifications from "./notifications.js";
+import power from "./power.js";
+import device from "./device.js";
 import {
   NOTIFIED_STORAGE,
   NOTIFY_FINISHED_KEY,
@@ -33,8 +36,9 @@ import {
   phoneKey,
   saveComputerSessionRows,
   saveComputerSessions,
-  touchComputer,
 } from "../lib/carlos-keys.js";
+import journal from "./journal.js";
+import { endpointsOf, localLinkUp, noteAppReturned, noteNetworkChanged, registerEndpoints, routeFetchFor } from "../lib/host-routes.js";
 
 /** @import { HostRequest, HostRow, HostSessionLimit, HostSessionSummary, HostSessions } from "@carlos/ai" */
 /** @import { KeyPair } from "@carlos/pair" */
@@ -43,7 +47,7 @@ import {
 
 /** @typedef {(options: PairedSessionOptions) => HostSessions} SessionsClientFactory */
 /** @typedef {{ id: string, name: string, online: boolean, lastSeenMs: number, error: string, sessions: (HostSessionSummary & { computer: string })[], requests: (HostRequest & { computer: string })[], limits: HostSessionLimit[] }} ComputerView */
-/** @typedef {{ read: (id: string) => Promise<ComputerSessionsCache | null>, save: (value: ComputerSessionsCache) => Promise<void>, touch: (id: string, ms: number) => Promise<void> }} SessionsCache */
+/** @typedef {{ read: (id: string) => Promise<ComputerSessionsCache | null>, save: (value: ComputerSessionsCache) => Promise<void>, touch?: (id: string, ms: number) => Promise<void> }} SessionsCache */
 /** @typedef {{ read: (id: string) => Promise<ComputerRowsCache | null>, save: (id: string, rows: ComputerRowsCache) => Promise<void> }} RowsCache */
 /** @typedef {{ sessions: SessionsCache, rows: RowsCache }} SessionStores */
 /** @typedef {{ setTimeout: (fn: () => void, ms: number) => unknown, clearTimeout: (handle: unknown) => void, now: () => number }} Timers */
@@ -65,6 +69,8 @@ import {
  *   watchers: Map<string, RowWatcher>,
  *   backoff: number,
  *   nextAttemptMs: number,
+ *   savedKey: string,
+ *   savedMs: number,
  *   closed: boolean,
  * }} ComputerState */
 /** @typedef {{
@@ -78,12 +84,14 @@ import {
 /** @typedef {Options & NotifyOptions} AllOptions */
 /** @typedef {() => { id: string, name: string, uses: string[], granted: string[] } | null} AppRecordGetter */
 
-const LIST_MS = 5000;
+const LIST_MS = 15000;
+const SESSION_MS = 10000;
 const BACKGROUND_MS = 30000;
-const SESSION_MS = 2000;
+const BACKGROUND_HIDDEN_MS = 120000;
 const BACKOFF_MS = [5000, 15000, 30000];
-const LIVE_ROWS_MS = 1000;
-const IDLE_ROWS_MS = 3000;
+const LIVE_ROWS_MS = 2500;
+const IDLE_ROWS_MS = 10000;
+const CACHE_SAVE_MS = 60000;
 const ROWS_LIMIT = 200;
 
 /** @param {unknown} error @returns {string} */
@@ -94,7 +102,6 @@ const defaultStores = () => ({
   sessions: {
     read: (id) => cachedComputerSessions(id),
     save: (value) => saveComputerSessions(value),
-    touch: (id, ms) => touchComputer(id, ms),
   },
   rows: {
     read: (id) => cachedComputerSessionRows(id),
@@ -155,6 +162,7 @@ class ComputerSessions extends Controller {
   changed = signal(0);
 
   _active = false;
+  _visible = true;
   _frames = 0;
   _connected = false;
   /** @type {Map<string, ComputerState>} */
@@ -226,11 +234,33 @@ class ComputerSessions extends Controller {
       carlosAi.pairingsVersion.value;
       void this._updateBackground();
     });
+    let screenOn = power.screenOn.peek();
+    let locked = lock.locked.peek();
+    const screenChanges = effect(() => {
+      const nowOn = power.screenOn.value;
+      const nowLocked = lock.locked.value;
+      if (nowOn === screenOn && nowLocked === locked) return;
+      const woke = (nowOn && !screenOn) || (locked && !nowLocked);
+      screenOn = nowOn;
+      locked = nowLocked;
+      if (woke) this._backgroundNow();
+      else this._rescheduleBackground();
+    });
+    let network = device.readings.network.value;
+    const networkChanges = effect(() => {
+      const next = device.readings.network.value;
+      if (next === network) return;
+      network = next;
+      noteNetworkChanged();
+    });
     this.$own(() => {
       this._connected = false;
       this._active = false;
+      this._visible = true;
       installed.dispose();
       pairings.dispose();
+      screenChanges.dispose();
+      networkChanges.dispose();
       this._stopBackground();
       for (const state of this._states.values()) this._stopState(state);
     });
@@ -286,7 +316,32 @@ class ComputerSessions extends Controller {
     this._backgroundTimer = this._timers.setTimeout(() => {
       this._backgroundTimer = null;
       void this._backgroundTick();
-    }, BACKGROUND_MS);
+    }, this._backgroundDelay());
+  }
+
+  /** The background poll's gap: 30 s with the screen on, 120 s when it is off or locked. @returns {number} */
+  _backgroundDelay() {
+    return power.screenOn.value && !lock.locked.value ? BACKGROUND_MS : BACKGROUND_HIDDEN_MS;
+  }
+
+  /** Move the background timer to the current cadence without an extra pass. @returns {void} */
+  _rescheduleBackground() {
+    if (!this._background) return;
+    if (this._backgroundTimer !== null) {
+      this._timers.clearTimeout(this._backgroundTimer);
+      this._backgroundTimer = null;
+    }
+    if (!this._backgroundBusy) this._scheduleBackground();
+  }
+
+  /** One background pass now, on screen-on or unlock. @returns {void} */
+  _backgroundNow() {
+    if (!this._background) return;
+    if (this._backgroundTimer !== null) {
+      this._timers.clearTimeout(this._backgroundTimer);
+      this._backgroundTimer = null;
+    }
+    if (!this._backgroundBusy) void this._backgroundTick();
   }
 
   /** One background pass: refresh every paired computer's snapshot, never transcript rows. @returns {Promise<void>} */
@@ -314,24 +369,60 @@ class ComputerSessions extends Controller {
     if (this._background) this._scheduleBackground();
   }
 
-  /** Start foreground polling for an app frame that declares `computer:sessions`. @returns {void} */
-  frameOpened() {
+  /** Start foreground polling for an app frame that declares `computer:sessions`. @param {boolean} [visible] @returns {void} */
+  frameOpened(visible = true) {
     this._frames += 1;
+    this.setVisible(visible);
     this.activate();
   }
 
   /** Stop foreground polling when the last app frame closes. @returns {void} */
   frameClosed() {
     this._frames = Math.max(0, this._frames - 1);
-    if (this._frames === 0) this.deactivate();
+    if (this._frames === 0) {
+      this._visible = true;
+      this.deactivate();
+    }
+  }
+
+  /**
+   * The app frame that sees the sessions is visible or hidden: while hidden, no foreground
+   * snapshot or row timers run; when it returns, refresh at once and resume.
+   * @param {boolean} visible
+   * @returns {void}
+   */
+  setVisible(visible) {
+    if (this._visible === visible) return;
+    this._visible = visible;
+    if (!visible) {
+      for (const state of this._states.values()) {
+        this._clearSnapshotTimer(state);
+        for (const watcher of state.watchers.values()) this._clearRowTimer(watcher);
+      }
+      return;
+    }
+    if (!this._active) return;
+    for (const id of this._states.keys()) noteAppReturned(id);
+    void this._sync().then(() => {
+      if (!this._active || !this._visible) return;
+      for (const state of this._states.values()) {
+        if (state.closed) continue;
+        noteAppReturned(state.id);
+        void this._refreshSnapshot(state, false).finally(() => {
+          if (this._active && this._visible) this._scheduleSnapshot(state);
+        });
+        this._resumeRows(state);
+      }
+    });
   }
 
   /** Start foreground polling now (also called by the host API methods). @returns {void} */
   activate() {
     if (this._active) return;
     this._active = true;
+    if (!this._visible) return;
     void this._sync().then(() => {
-      if (!this._active) return;
+      if (!this._active || !this._visible) return;
       for (const state of this._states.values()) {
         this._scheduleSnapshot(state);
         this._resumeRows(state);
@@ -375,7 +466,7 @@ class ComputerSessions extends Controller {
       computer === undefined
         ? [...this._states.values()]
         : [...this._states.values()].filter((state) => state.id === computer);
-    await Promise.all(states.map((state) => this._refreshSnapshot(state, true)));
+    await Promise.all(states.map((state) => this._refreshSnapshot(state, false)));
     for (const state of states) this._scheduleSnapshot(state);
     return { computers: states.map((state) => this._view(state)), generatedMs: this._timers.now() };
   }
@@ -392,7 +483,8 @@ class ComputerSessions extends Controller {
     const state = this._states.get(computer);
     if (state === undefined) throw new Error("no paired computer " + computer);
     if (!this._active) this._active = true;
-    await this._refreshSnapshot(state, true);
+    const now = this._timers.now();
+    if (state.syncedAt === 0 || now - state.syncedAt >= LIST_MS) await this._refreshSnapshot(state, false);
     if (before !== undefined) {
       if (!state.online) throw new Error(state.error.length > 0 ? state.error : "The computer is not reachable.");
       const client = await this._clientFor(state);
@@ -447,6 +539,20 @@ class ComputerSessions extends Controller {
       if (answers !== undefined) input.answers = answers;
       if (message !== undefined) input.message = message;
       const answer = await client.answer(target, input);
+      return { ok: answer.ok === true, why: answer.why };
+    });
+  }
+
+  /**
+   * Change a session's approval mode on a computer, then refresh that computer's snapshot and the
+   * session's rows. A computer that is out of reach refuses with its name and "is out of reach".
+   * @param {{ computer: string, target: string, mode: string }} request
+   * @returns {Promise<{ ok: boolean, why: string }>}
+   */
+  async approval(request) {
+    const { computer, target, mode } = request;
+    return this._act(computer, target, async (client) => {
+      const answer = await client.approval(target, mode);
       return { ok: answer.ok === true, why: answer.why };
     });
   }
@@ -770,6 +876,10 @@ class ComputerSessions extends Controller {
         watchers: new Map(),
         backoff: 0,
         nextAttemptMs: 0,
+        savedKey: cached === null
+          ? ""
+          : JSON.stringify({ sessions: cached.sessions, requests: cached.requests, limits: Array.isArray(cached.limits) ? cached.limits : [] }),
+        savedMs: cached?.syncedAt ?? 0,
         closed: false,
       };
       this._states.set(id, state);
@@ -781,6 +891,7 @@ class ComputerSessions extends Controller {
       this._states.delete(id);
       changed = true;
     }
+    void registerEndpoints(records);
     if (changed) this._publish();
   }
 
@@ -806,12 +917,16 @@ class ComputerSessions extends Controller {
   async _clientFor(state) {
     if (state.client !== null) return state.client;
     const key = await this._readKey();
+    const baseFetch = /** @type {(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>} */ (isNative()
+      ? relayFetch
+      : (/** @type {RequestInfo | URL} */ input, /** @type {RequestInit | undefined} */ init) => fetch(input, init));
+    const fetchRoute = routeFetchFor(state.pairing, baseFetch, { readKey: () => this._readKey(), log: (text) => journal.write("warn", text), onWifi: () => localLinkUp(device.readings.network.value.value) });
     const client = this._makeClient({
-      url: state.pairing.url,
+      url: endpointsOf(state.pairing).home,
       phoneId: state.pairing.phoneId,
       staticKey: key,
       hostKey: state.pairing.hostKey,
-      fetch: isNative() ? relayFetch : (input, init) => fetch(input, init),
+      fetch: fetchRoute,
     });
     state.client = client;
     return client;
@@ -854,38 +969,41 @@ class ComputerSessions extends Controller {
         if (state.closed) return false;
         const now = this._timers.now();
         const previousSessions = state.sessions;
+        const previousContent = JSON.stringify({ sessions: state.sessions, requests: state.requests, limits: state.limits });
         const sessions = snapshot.sessions.map((session) => ({ ...session, computer: state.id }));
         const requests = snapshot.requests.map((request) => ({ ...request, computer: state.id }));
         const limits = Array.isArray(snapshot.limits) ? snapshot.limits : [];
-        const before = JSON.stringify({
-          online: state.online,
-          error: state.error,
-          sessions: state.sessions,
-          requests: state.requests,
-          limits: state.limits,
-        });
+        const content = JSON.stringify({ sessions, requests, limits });
         state.sessions = sessions;
         state.requests = requests;
         state.limits = limits;
+        for (const watcher of state.watchers.values()) {
+          const summary = sessions.find((session) => session.key === watcher.target);
+          const wasEnded = watcher.ended;
+          watcher.ended = summary !== undefined && (summary.ended || !summary.live);
+          if (watcher.ended && !wasEnded) this._clearRowTimer(watcher);
+        }
         state.online = true;
         state.error = "";
         state.lastSeenMs = now;
         state.syncedAt = now;
         state.backoff = 0;
         state.nextAttemptMs = 0;
-        try {
-          await this._stores.sessions.save({
-            pairingId: state.id,
-            sessions,
-            requests,
-            limits,
-            lastSeenMs: now,
-            syncedAt: now,
-          });
-          await this._stores.sessions.touch(state.id, now);
-        } catch {}
-        const after = JSON.stringify({ online: state.online, error: state.error, sessions, requests, limits });
-        if (before !== after) this._notifyChanged();
+        if (content !== state.savedKey || state.savedMs === 0 || now - state.savedMs >= CACHE_SAVE_MS) {
+          try {
+            await this._stores.sessions.save({
+              pairingId: state.id,
+              sessions,
+              requests,
+              limits,
+              lastSeenMs: now,
+              syncedAt: now,
+            });
+            state.savedKey = content;
+            state.savedMs = now;
+          } catch {}
+        }
+        if (content !== previousContent) this._notifyChanged();
         else this._publish();
         this._announce(state, previousSessions, sessions, requests);
         this._resumeRows(state);
@@ -893,14 +1011,12 @@ class ComputerSessions extends Controller {
       } catch (error) {
         if (state.closed) return false;
         const message = messageOf(error);
-        const changedHere = state.online || state.error !== message;
         state.online = false;
         state.error = message;
         state.backoff = Math.min(state.backoff + 1, BACKOFF_MS.length);
         state.nextAttemptMs = this._timers.now() + (BACKOFF_MS[state.backoff - 1] ?? BACKOFF_MS[BACKOFF_MS.length - 1]);
         for (const watcher of state.watchers.values()) this._clearRowTimer(watcher);
-        if (changedHere) this._notifyChanged();
-        else this._publish();
+        this._publish();
         return false;
       }
     })();
@@ -914,7 +1030,7 @@ class ComputerSessions extends Controller {
   /** @param {ComputerState} state */
   _scheduleSnapshot(state) {
     this._clearSnapshotTimer(state);
-    if (!this._active || state.closed) return;
+    if (!this._active || !this._visible || state.closed) return;
     const delay = !state.online && state.backoff > 0
       ? BACKOFF_MS[Math.min(state.backoff, BACKOFF_MS.length) - 1] ?? LIST_MS
       : this._hasLiveWatcher(state)
@@ -979,7 +1095,6 @@ class ComputerSessions extends Controller {
         try {
           await this._stores.rows.save(state.id, Object.fromEntries(state.rows));
         } catch {}
-        this._notifyChanged();
         return next;
       } catch (error) {
         watcher.lastError = messageOf(error);
@@ -995,7 +1110,7 @@ class ComputerSessions extends Controller {
 
   /** @param {ComputerState} state */
   _resumeRows(state) {
-    if (!this._active || state.closed || !state.online) return;
+    if (!this._active || !this._visible || state.closed || !state.online) return;
     for (const watcher of state.watchers.values())
       if (!watcher.ended && watcher.timer === null) this._scheduleRows(state, watcher);
   }
@@ -1003,12 +1118,12 @@ class ComputerSessions extends Controller {
   /** @param {ComputerState} state @param {RowWatcher} watcher */
   _scheduleRows(state, watcher) {
     this._clearRowTimer(watcher);
-    if (!this._active || state.closed || watcher.ended) return;
+    if (!this._active || !this._visible || state.closed || watcher.ended) return;
     const summary = state.sessions.find((session) => session.key === watcher.target);
     const wait = summary?.state === "working" || summary?.state === "waiting" || summary?.state === "running";
     watcher.timer = this._timers.setTimeout(() => {
       watcher.timer = null;
-      if (!this._active || state.closed || watcher.ended) return;
+      if (!this._active || !this._visible || state.closed || watcher.ended) return;
       if (!state.online) return;
       void this._refreshRows(state, watcher)
         .catch(() => undefined)

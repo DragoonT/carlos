@@ -6,13 +6,13 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
-## Level 9 — not released yet
+## Level 9 — carlOS 0.6.12
 
-Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message and answering an open request, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.
+Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message, answering an open request and changing a session's approval mode, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.
 
 Added:
 
-- Methods: `computer.answer`, `computer.computers`, `computer.send`, `computer.sessions`, `computer.start`, `computer.transcript`.
+- Methods: `computer.answer`, `computer.approval`, `computer.computers`, `computer.send`, `computer.sessions`, `computer.start`, `computer.transcript`.
 - Events: `computer.sessions`.
 - Mirrored values: none.
 - Models: none.

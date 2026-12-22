@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createDevHost, setDevScenario } from "../src/lib/dev.js";
 import {
+  APPROVAL_LABELS,
+  APPROVAL_MODES,
   activityOf,
   agentName,
   answerBody,
+  approvalLabel,
+  approvalOptions,
   choiceLabel,
   compareSessions,
   computerMeta,
@@ -21,6 +25,9 @@ import {
   formatSync,
   groupSessions,
   headerStateLabel,
+  IDLE_TRANSCRIPT_POLL_MS,
+  LIST_POLL_MS,
+  LIVE_TRANSCRIPT_POLL_MS,
   isGrantRefusal,
   isWaiting,
   computerLimits,
@@ -67,6 +74,7 @@ import {
   toolResultFlags,
   toolResultText,
   toolStatus,
+  transcriptPollMs,
   verbOf,
 } from "../src/lib/sessions.js";
 
@@ -117,6 +125,7 @@ const session = (key, computerId, patch = {}) => ({
   updatedMs: at(2 * MIN),
   endedMs: 0,
   ended: false,
+  approval: "ask",
   ...patch,
 });
 
@@ -171,6 +180,19 @@ describe("parsing the host's answers", () => {
     assert.equal(parsed?.agent, "");
     assert.equal(parsed?.contextUsed, 42000);
     assert.equal(parseSession({ title: "No key" }), null);
+    assert.equal(parseSession({ key: "a", approval: "full" })?.approval, "full");
+    assert.equal(parseSession({ key: "a", approval: "auto" })?.approval, "auto");
+    assert.equal(parseSession({ key: "a", approval: "bogus" })?.approval, "");
+    assert.equal(parseSession({ key: "a" })?.approval, "");
+    assert.deepEqual(APPROVAL_MODES, ["ask", "auto", "plan", "full"]);
+    assert.deepEqual(approvalOptions(), [
+      { value: "ask", label: "Ask first" },
+      { value: "auto", label: "Edits allowed" },
+      { value: "plan", label: "Plan" },
+      { value: "full", label: "Allow all" },
+    ]);
+    assert.equal(approvalLabel("full"), APPROVAL_LABELS["full"]);
+    assert.equal(approvalLabel("missing"), "");
     assert.equal(parseSession({ key: "old", state: "ended" })?.ended, true);
     const open = parseRequest({ session: "web", id: "r1", category: "permission", choices: ["Allow once", 4, "Deny"], questions: "[]" }, "studio");
     assert.deepEqual(open?.choices, ["Allow once", "Deny"]);
@@ -564,6 +586,20 @@ describe("the agents' rate-limit windows", () => {
   });
 });
 
+describe("polling cadences", () => {
+  it("refreshes the list every 15 s and the transcript by the session's state", () => {
+    assert.equal(LIST_POLL_MS, 15000);
+    assert.equal(LIVE_TRANSCRIPT_POLL_MS, 2500);
+    assert.equal(IDLE_TRANSCRIPT_POLL_MS, 10000);
+    assert.equal(transcriptPollMs(session("a", "studio", { state: "working" })), 2500);
+    assert.equal(transcriptPollMs(session("a", "studio", { state: "waiting" })), 2500);
+    assert.equal(transcriptPollMs(session("a", "studio", { state: "running" })), 2500);
+    assert.equal(transcriptPollMs(session("a", "studio", { state: "idle" })), 10000);
+    assert.equal(transcriptPollMs(session("a", "studio", { state: "ended" })), null);
+    assert.equal(transcriptPollMs(null), 10000);
+  });
+});
+
 describe("the dev stand-in's answers match the host API", () => {
   it("uses the level 9 computer.* shapes exactly", async () => {
     setDevScenario("default");
@@ -620,6 +656,7 @@ describe("the dev stand-in's answers match the host API", () => {
           "updatedMs",
           "endedMs",
           "ended",
+          "approval",
         ])
           assert.ok(field in session, "session has " + field);
       for (const request of /** @type {Array<Record<string, unknown>>} */ (group["requests"]))
@@ -642,6 +679,17 @@ describe("the dev stand-in's answers match the host API", () => {
     const transcript = /** @type {Record<string, unknown>} */ (window);
     assert.deepEqual(Object.keys(transcript).sort(), ["hasMore", "lastRowId", "revision", "rows", "seq"]);
     assert.ok(Array.isArray(transcript["rows"]));
+  });
+
+  it("relays the events the app listens to", () => {
+    const host = createDevHost();
+    /** @type {string[]} */
+    const heard = [];
+    const stop = host.on("app.paused", (value) => heard.push("paused:" + String(value)));
+    host.emit("app.paused", 1);
+    stop();
+    host.emit("app.paused", 2);
+    assert.deepEqual(heard, ["paused:1"]);
   });
 
   it("records send and answer calls and changes its fixture state", async () => {
@@ -706,6 +754,30 @@ describe("the dev stand-in's answers match the host API", () => {
 
     assert.ok(host.calls.some((call) => call.method === "computer.send"));
     assert.ok(host.calls.some((call) => call.method === "computer.answer"));
+
+    const approved = await host.request("computer.approval", [{ computer: "studio", target: "unix", mode: "full" }]);
+    assert.deepEqual(approved, { ok: true, why: "" });
+    const afterApproval = /** @type {{ computers: Array<{ id: string, sessions: Array<Record<string, unknown>> }> }} */ (
+      await host.request("computer.sessions", [{}])
+    );
+    assert.equal(
+      afterApproval.computers.find((entry) => entry.id === "studio")?.sessions.find((entry) => entry["key"] === "unix")?.["approval"],
+      "full",
+    );
+    const older = await host.request("computer.approval", [{ computer: "linux", target: "rev", mode: "auto" }]);
+    assert.equal(/** @type {Record<string, unknown>} */ (older)["ok"], false);
+    assert.match(String(/** @type {Record<string, unknown>} */ (older)["why"]), /Restart this session/);
+    await assert.rejects(
+      () => host.request("computer.approval", [{ computer: "studio", target: "unix", mode: "always" }]),
+      /computer\.approval's mode/,
+    );
+    await assert.rejects(
+      () => host.request("computer.approval", [{ computer: "studio", target: "unix" }]),
+      /computer\.approval's mode/,
+    );
+    const missingApproval = await host.request("computer.approval", [{ computer: "studio", target: "missing", mode: "plan" }]);
+    assert.equal(/** @type {Record<string, unknown>} */ (missingApproval)["ok"], false);
+    assert.ok(host.calls.some((call) => call.method === "computer.approval"));
   });
 
   it("refuses a send when the computer is out of reach or the session ended", async () => {

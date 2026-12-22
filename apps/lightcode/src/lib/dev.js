@@ -64,6 +64,7 @@ const session = (computer, fields) => ({
   updatedMs: fields.updatedMs ?? NOW - 2 * MIN,
   endedMs: fields.endedMs ?? 0,
   ended: fields.ended === true || fields.state === "ended",
+  approval: fields.approval ?? "ask",
 });
 
 /** @param {string} id @param {number} at @param {string} text @returns {TranscriptRow} */
@@ -369,6 +370,7 @@ const baseSessions = () => {
   const web = session(studio.id, {
     key: "web",
     project: "website",
+    approval: "ask",
     folder: "/home/alan/Projects/website",
     title: "Write the release notes for v0.7",
     agent: "Codex",
@@ -382,6 +384,7 @@ const baseSessions = () => {
   const unix = session(studio.id, {
     key: "unix",
     project: "lightos",
+    approval: "auto",
     folder: "/home/alan/Projects/lightos",
     title: "Fix the Backend e2e on the phone build",
     agent: "Claude Code",
@@ -398,6 +401,7 @@ const baseSessions = () => {
   const docs = session(studio.id, {
     key: "docs",
     project: "docs",
+    approval: "full",
     folder: "/home/alan/Projects/docs",
     title: "Tidy the making guide",
     agent: "opencode",
@@ -412,6 +416,7 @@ const baseSessions = () => {
   const cam = session(linux.id, {
     key: "cam",
     project: "devices",
+    approval: "plan",
     folder: "/home/alan/Projects/devices",
     title: "Add the Redmi camera manifest",
     agent: "light",
@@ -425,6 +430,7 @@ const baseSessions = () => {
   const cli = session(linux.id, {
     key: "cli",
     project: "light",
+    approval: "auto",
     folder: "/home/alan/Projects/light",
     title: "Split the design CLI renderer",
     agent: "opencode",
@@ -439,6 +445,7 @@ const baseSessions = () => {
   const rev = session(linux.id, {
     key: "rev",
     project: "lightos",
+    approval: "",
     folder: "/home/alan/Projects/lightos",
     title: "Review the AI host pairing change",
     agent: "Claude Code",
@@ -453,6 +460,7 @@ const baseSessions = () => {
   const ssh = session(linux.id, {
     key: "ssh",
     session: "ssh-session",
+    approval: "",
     project: "dotfiles",
     folder: "/home/alan/dotfiles",
     title: "Rotate the SSH config include",
@@ -938,6 +946,26 @@ const readDevComputerSend = (args) => {
 };
 
 /**
+ * A `computer.approval` call's arguments as the shell's `readComputerApproval` checks them.
+ * @param {unknown[] | undefined} args
+ * @returns {{ value: { computer: string, target: string, mode: string } } | { error: string }}
+ */
+const readDevComputerApproval = (args) => {
+  if (!Array.isArray(args) || args.length !== 1 || !isRecord(args[0])) return { error: "computer.approval takes one object" };
+  const record = args[0];
+  const computer = record["computer"];
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.approval's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  const target = record["target"];
+  if (typeof target !== "string" || target.length < 1 || target.length > MAX_SESSION_TARGET)
+    return { error: "computer.approval's target is 1 to " + String(MAX_SESSION_TARGET) + " characters" };
+  const mode = record["mode"];
+  if (mode !== "ask" && mode !== "auto" && mode !== "plan" && mode !== "full")
+    return { error: "computer.approval's mode is ask, auto, plan or full" };
+  return { value: { computer, target, mode } };
+};
+
+/**
  * A `computer.answer` call's arguments as the shell's `readComputerAnswer` checks them.
  * @param {unknown[] | undefined} args
  * @returns {{ value: { computer: string, target: string, id: string, state?: "answered" | "cancelled", choice?: string, answers?: Array<{ question: string, labels: string[], text: string }>, message?: string } } | { error: string }}
@@ -1086,7 +1114,7 @@ const computersAnswer = (computers) =>
  * The stand-in client the app's controller talks to when no carlOS client is on the page.
  * It records every call it receives in `calls` and changes its fixture state on `computer.send`
  * and `computer.answer` so the transcript, waiting panel and session list update.
- * @returns {{ calls: Array<{ method: string, args: unknown[] | undefined }>, request: (method: string, args?: unknown[]) => Promise<unknown>, on: (name: string, fn: (value: unknown) => void) => () => void }}
+ * @returns {{ calls: Array<{ method: string, args: unknown[] | undefined }>, request: (method: string, args?: unknown[]) => Promise<unknown>, on: (name: string, fn: (value: unknown) => void) => () => void, emit: (name: string, value?: unknown) => void }}
  */
 export const createDevHost = () => {
   /** @param {unknown[] | undefined} args @returns {Record<string, unknown>} */
@@ -1120,8 +1148,24 @@ export const createDevHost = () => {
   };
   /** @type {Array<{ method: string, args: unknown[] | undefined }>} */
   const calls = [];
+  /** @type {Map<string, Set<(value: unknown) => void>>} */
+  const listeners = new Map();
+  /** @param {string} name @param {(value: unknown) => void} fn @returns {() => void} */
+  const on = (name, fn) => {
+    const set = listeners.get(name) ?? new Set();
+    set.add(fn);
+    listeners.set(name, set);
+    return () => {
+      set.delete(fn);
+    };
+  };
+  /** @param {string} name @param {unknown} [value] */
+  const emit = (name, value) => {
+    for (const fn of [...(listeners.get(name) ?? [])]) fn(value);
+  };
   return {
     calls,
+    emit,
     request: (method, args) => {
       calls.push({ method, args });
       const data = getState();
@@ -1262,6 +1306,20 @@ export const createDevHost = () => {
         data.transcripts[computer + "/" + created.key] = windowOf(prompt.trim().length > 0 ? [userRow(run, now, prompt)] : []);
         return Promise.resolve({ started: true, pid: 9003, why: "" });
       }
+      if (method === "computer.approval") {
+        const read = readDevComputerApproval(args);
+        if ("error" in read) return Promise.reject(new Error(read.error));
+        const { computer, target, mode } = read.value;
+        const row = data.computers.find((entry) => entry.id === computer);
+        if (row === undefined) return Promise.reject(new Error("no paired computer " + computer));
+        if (!row.online) return Promise.reject(new Error(row.name + " is out of reach"));
+        const found = data.sessions.find((entry) => entry.computer === computer && entry.key === target);
+        if (found === undefined) return Promise.resolve({ ok: false, why: "No session " + target + "." });
+        if (found.ended || found.state === "ended") return Promise.resolve({ ok: false, why: "This session has ended." });
+        if (found.approval === "") return Promise.resolve({ ok: false, why: "Restart this session to change its mode from here." });
+        found.approval = mode;
+        return Promise.resolve({ ok: true, why: "" });
+      }
       if (method === "computer.answer") {
         const read = readDevComputerAnswer(args);
         if ("error" in read) return Promise.reject(new Error(read.error));
@@ -1325,7 +1383,7 @@ export const createDevHost = () => {
       if (method === "apps.open") return Promise.resolve(null);
       return Promise.reject(new Error("lightcode dev host has no method " + method));
     },
-    on: () => () => {},
+    on,
   };
 };
 

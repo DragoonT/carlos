@@ -29,6 +29,7 @@ import {
   readChannelFrame,
   readCompose,
   readComputerAnswer,
+  readComputerApproval,
   readComputerStart,
   readComputerSessions,
   readComputerSend,
@@ -164,8 +165,8 @@ import windows from "./windows.js";
 const LOCK_MIRRORS = ["lock.lines", "lock.music", "lock.glance", "lock.theme"];
 const HOME_MIRRORS = ["home.info", "home.lines", "home.apps", "home.music"];
 const KEYBOARD_MIRRORS = ["keyboard.info", "keyboard.field"];
-/** A keyboard's keys go unlogged: a line a keystroke would be noise, and a record of the person's typing. */
-const UNLOGGED = new Set(["keyboard.type", "keyboard.key"]);
+/** High-frequency polled calls and a keyboard's keys go unlogged on success: a poll is noise, and typing is private. */
+const UNLOGGED = new Set(["keyboard.type", "keyboard.key", "computer.computers", "computer.sessions", "computer.transcript"]);
 /** The methods a preview frame may not call, even when it holds the permission. */
 const PREVIEW_REFUSED = new Set(["games.save", "games.progress", "tile.set", "system.vibrate", "notify"]);
 
@@ -625,7 +626,11 @@ class HostApi extends Controller {
       const computer = /** @type {Emitter<unknown>} */ (event());
       session.events = { ...(session.events ?? {}), computerSessions: computer };
       session.stops.push(relay(port, { "computer.sessions": computer }));
-      computerSessions.frameOpened();
+      computerSessions.frameOpened(this._visible(record));
+      const visibility = effect(() => {
+        computerSessions.setVisible(this._visible(record));
+      });
+      session.stops.push({ dispose: () => visibility.dispose() });
     }
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
@@ -1887,6 +1892,13 @@ class HostApi extends Controller {
         throw new Error(read.error);
       }
       value = await computerSessions.answer(read.value);
+    } else if (method === "computer.approval") {
+      const read = readComputerApproval(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.approval(read.value);
     } else if (method === "computer.start") {
       const read = readComputerStart(args);
       if ("error" in read) {

@@ -725,6 +725,16 @@
       ],
       "level": 9
     },
+    "computer.approval": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 9
+    },
     "computer.computers": {
       "capability": "computer:sessions",
       "kinds": [

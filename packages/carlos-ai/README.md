@@ -21,15 +21,18 @@ rule, the models and the loop.
   loop here, at most eight rounds. `SYSTEM_PROMPT` is Carlos's one prompt.
 - `pairing.ts`: `pairWithHost({ url, name, staticKey, fetch })` runs the phone's Noise XX side over
   the three `/v2/pair/*` requests, answers `{ code, waitUntilPaired(signal?) }`, and polls
-  `/v2/pair/status` until the host accepts, then resolves with `{ hostKey, hostName, phoneId, url }`
+  `/v2/pair/status` until the host accepts, then resolves with `{ hostKey, hostName, phoneId, url, internet }`
   (or rejects with a plain message when it refuses or expires). `pairWithLink({ link, name,
   staticKey, fetch })` reads a `carlos-pair:1` QR link and runs the phone's Noise IK side over one
-  `/v2/pair/qr` request, resolving with the same `{ hostKey, hostName, phoneId, url }` (or rejecting
-  with the link's or the host's message).
+  `/v2/pair/qr` request, resolving with the same `{ hostKey, hostName, phoneId, url, internet }` (or
+  rejecting with the link's or the host's message). `internet` is the host's internet address from
+  the pairing completion, `""` when it has none.
 - `session.ts`: `PairedSession({ url, phoneId, staticKey, hostKey, fetch })` keeps one Noise KK
   session with a paired AI host. `request(path, value, signal?)` opens the session lazily, seals a
   JSON request, posts it, opens and parses the sealed answer, and reopens a session the host forgot
   once after a 400, 403 or 404. A plain JSON error body becomes an Error with its message.
+  `endpoints(signal?)` sends the sealed `{ }` to `/v2/endpoints` and reads `{ internet }`;
+  `pairedEndpoints(options)` does one such query on a fresh session and closes it.
   `close()` sends the sealed "close" and forgets the session.
 - `host-tasks.ts`: `hostTasks(options)` answers a `HostTasks` over one `PairedSession`:
   `projects()`, `tasks(project?)`, `add(change)`, `update(change)` and `close()`. It speaks the
@@ -52,11 +55,12 @@ rule, the models and the loop.
   seconds or 0 when unknown, and malformed entries are dropped),
   `rows(target, options?)` returns `{ revision, seq, rows, hasMore, lastRowId }`,
   `send(target, text)` returns `{ delivered, queued, why }`, `answer(target, request)` (with
-  `id`, optional `state`, `choice`, `answers`, `message`) returns `{ ok, why }`, and
+  `id`, optional `state`, `choice`, `answers`, `message`) returns `{ ok, why }`,
+  `approval(target, mode)` (`ask`, `auto`, `plan` or `full`) returns `{ ok, why }`, and
   `start({ folder?, prompt?, agent?, resume?, assistant? })` returns `{ started, pid, why }` for a
   new or resumed session or the assistant; `close()` closes the session. It speaks the host's sealed `/v2/sessions` operations. Summaries
   carry the live/recorded session fields (key, live, folder/project names, agent, harness, state,
-  title, model, cost, context, activity, times, ended), requests carry the open request's fields,
+  title, model, cost, context, activity, times, ended, approval), requests carry the open request's fields,
   and normalized rows keep message, tool (input, result, patch hunks, todos, subagent/children),
   plan, notice and request data as strings and numbers. Rows without an id or kind are dropped,
   numeric fields default to 0, and an `{ ok: false }` answer throws the host's message.

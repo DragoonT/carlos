@@ -90,6 +90,8 @@ export const MAX_SESSION_QUESTION = 2000;
 /** The most answers one `computer.answer` may carry, and labels per answer. */
 export const MAX_SESSION_ANSWERS = 50;
 export const MAX_SESSION_LABELS = 32;
+/** The approval modes a `computer.approval` call may set. */
+export const APPROVAL_MODES = Object.freeze(["ask", "auto", "plan", "full"]);
 
 /** The kinds of asset the media picker and the library hold. */
 export const MEDIA_KINDS = Object.freeze(["image", "video", "audio"]);
@@ -154,8 +156,8 @@ export const LEVELS = Object.freeze({
     summary: "Fullscreen and keeping the screen on, for any app (a game, a presentation, a workout).",
   }),
   9: Object.freeze({
-    released: null,
-    summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message and answering an open request, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
+    released: "0.6.12",
+    summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message, answering an open request and changing a session's approval mode, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
   }),
 });
 
@@ -321,6 +323,7 @@ export const CAPABILITIES = Object.freeze({
   "computer.transcript": "computer:sessions",
   "computer.send": "computer:sessions",
   "computer.answer": "computer:sessions",
+  "computer.approval": "computer:sessions",
   "computer.start": "computer:start",
 });
 
@@ -462,6 +465,7 @@ export const METHOD_LEVELS = Object.freeze({
   "computer.transcript": 9,
   "computer.send": 9,
   "computer.answer": 9,
+  "computer.approval": 9,
   "computer.start": 9,
 });
 
@@ -1986,6 +1990,29 @@ export const readComputerSend = (args) => {
 /** The agents a `computer.start` call may name (empty for the folder's default). */
 export const COMPUTER_START_AGENTS = Object.freeze(["claude", "codex", "opencode", "light-agent"]);
 
+
+/**
+ * A `computer.approval` call's one argument: the paired computer, the session target and the
+ * approval mode (`ask`, `auto`, `plan` or `full`).
+ * @param {unknown[]} args
+ * @returns {{ value: { computer: string, target: string, mode: string } } | { error: string }}
+ */
+export const readComputerApproval = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "computer.approval takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const computer = record.computer;
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.approval's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  const target = record.target;
+  if (typeof target !== "string" || target.length < 1 || target.length > MAX_SESSION_TARGET)
+    return { error: "computer.approval's target is 1 to " + String(MAX_SESSION_TARGET) + " characters" };
+  const mode = record.mode;
+  if (typeof mode !== "string" || !APPROVAL_MODES.includes(mode))
+    return { error: "computer.approval's mode is ask, auto, plan or full" };
+  return { value: { computer, target, mode } };
+};
+
 /**
  * A `computer.start` call's one argument: the paired computer, and the folder, prompt, agent,
  * resume and assistant fields that start a session or the assistant.
@@ -2359,6 +2386,10 @@ export const argumentError = (method, args) => {
   }
   if (method === "computer.answer") {
     const read = readComputerAnswer(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "computer.approval") {
+    const read = readComputerApproval(args);
     return "error" in read ? read.error : null;
   }
   if (method === "computer.start") {

@@ -245,6 +245,7 @@ const sessionRows = [
     updatedMs: 200,
     endedMs: 0,
     ended: false,
+    approval: "auto",
   },
   { key: "", title: "dropped" },
 ];
@@ -352,6 +353,7 @@ describe("hostSessions", () => {
         fetch: globalThis.fetch,
       });
       const snapshot = await client.snapshot({ ended: 5, limit: 20 });
+      assert.equal(snapshot.sessions[0]?.approval, "auto");
       assert.deepEqual(host.requests[0], { op: "snapshot", ended: 5, limit: 20 });
       assert.equal(snapshot.computer.name, "Studio");
       assert.equal(snapshot.generatedMs, 1234);
@@ -384,6 +386,7 @@ describe("hostSessions", () => {
         updatedMs: 200,
         endedMs: 0,
         ended: false,
+        approval: "auto",
       } as HostSessionSummary);
       assert.equal(snapshot.requests.length, 1);
       assert.equal(snapshot.requests[0]?.id, "r1");
@@ -476,6 +479,9 @@ describe("hostSessions", () => {
         if (body["op"] === "answer") {
           return { body: { ok: true, answer: { ok: false, why: "no open request r1" } } };
         }
+        if (body["op"] === "approval") {
+          return { body: { ok: true, answer: { ok: body["mode"] === "full", why: body["mode"] === "full" ? "" : "refused" } } };
+        }
         return { status: 400, body: { ok: false, message: "unexpected op" } };
       },
     });
@@ -510,6 +516,13 @@ describe("hostSessions", () => {
       const cancelled = await client.answer("claude-s1", { id: "r2", state: "cancelled" });
       assert.deepEqual(host.requests[2], { op: "answer", target: "claude-s1", id: "r2", state: "cancelled" });
       assert.deepEqual(cancelled, { ok: false, why: "no open request r1" });
+
+      const allowed = await client.approval("claude-s1", "full");
+      assert.deepEqual(host.requests[3], { op: "approval", target: "claude-s1", mode: "full" });
+      assert.deepEqual(allowed, { ok: true, why: "" });
+      const refusedMode = await client.approval("claude-s1", "plan");
+      assert.deepEqual(host.requests[4], { op: "approval", target: "claude-s1", mode: "plan" });
+      assert.deepEqual(refusedMode, { ok: false, why: "refused" });
       await client.close();
     } finally {
       await host.close();

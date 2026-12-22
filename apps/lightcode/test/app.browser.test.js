@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import manifest from "../.light/app.js";
+import sessions from "../src/controllers/sessions.js";
 import { setDevScenario } from "../src/lib/dev.js";
 
 const stylesheet = document.createElement("link");
@@ -505,7 +506,7 @@ describe("one live session and its transcript", () => {
     };
     try {
       const opened = await openAt("/session/studio/unix", 390);
-      await opened.shows("Polled update from the agent.");
+      await opened.shows("Polled update from the agent.", { timeout: 5000 });
       assert.ok(polls >= 2, "the open session is polled again");
     } finally {
       host.request = original;
@@ -898,6 +899,118 @@ describe("sending messages and answering requests", () => {
   });
 });
 
+describe("the session's approval mode", () => {
+  it("shows the current mode and changes it after the next snapshot", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = devHost();
+    host.calls.length = 0;
+    const control = document.querySelector("lightcode-session lc-select.lc-approval-select");
+    assert.ok(control);
+    assert.equal(disabled(control), false);
+    assert.equal(/** @type {HTMLSelectElement | null} */ (control.querySelector("select"))?.value, "auto");
+    assert.match(control.textContent ?? "", /Edits allowed/);
+
+    const select = /** @type {HTMLSelectElement | null} */ (control.querySelector("select"));
+    assert.ok(select);
+    select.value = "plan";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await until(() => host.calls.some((call) => call.method === "computer.approval"));
+    assert.deepEqual(lastCall("computer.approval", host.calls).args, [
+      { computer: "studio", target: "unix", mode: "plan" },
+    ]);
+    await opened.shows("Plan");
+    assert.equal(
+      /** @type {HTMLSelectElement | null} */ (document.querySelector("lightcode-session lc-select.lc-approval-select select"))?.value,
+      "plan",
+      "the mode shows after the next snapshot",
+    );
+  });
+
+  it("asks once before allowing everything and confirms the change", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = devHost();
+    host.calls.length = 0;
+    const select = /** @type {HTMLSelectElement | null} */ (document.querySelector("lightcode-session lc-select.lc-approval-select select"));
+    assert.ok(select);
+    select.value = "full";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await opened.shows("Everything this session does runs without asking you.");
+    assert.equal(host.calls.some((call) => call.method === "computer.approval"), false, "nothing is sent before confirmation");
+    const confirm = document.querySelector("lightcode-session .lc-approvalconfirm");
+    assert.ok(confirm);
+    const buttons = [...confirm.querySelectorAll("lc-button")];
+    assert.deepEqual(buttons.map((button) => (button.textContent ?? "").trim()), ["Allow all", "Cancel"]);
+    click(buttons[0] ?? document.body);
+    await until(() => host.calls.some((call) => call.method === "computer.approval"));
+    assert.deepEqual(lastCall("computer.approval", host.calls).args, [
+      { computer: "studio", target: "unix", mode: "full" },
+    ]);
+    await opened.shows("Allow all");
+    assert.equal(document.querySelector("lightcode-session .lc-approvalconfirm"), null);
+    assert.equal(/** @type {HTMLSelectElement | null} */ (document.querySelector("lightcode-session lc-select.lc-approval-select select"))?.value, "full");
+  });
+
+  it("cancels the Allow all confirmation without sending", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = devHost();
+    host.calls.length = 0;
+    const select = /** @type {HTMLSelectElement | null} */ (document.querySelector("lightcode-session lc-select.lc-approval-select select"));
+    assert.ok(select);
+    select.value = "full";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await opened.shows("Everything this session does runs without asking you.");
+    const buttons = [...document.querySelectorAll("lightcode-session .lc-approvalconfirm lc-button")];
+    click(buttons[1] ?? document.body);
+    await opened.settle();
+    assert.equal(document.querySelector("lightcode-session .lc-approvalconfirm"), null);
+    assert.equal(host.calls.some((call) => call.method === "computer.approval"), false);
+  });
+
+  it("shows the hub's reason when the mode is refused", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = devHost();
+    host.calls.length = 0;
+    const original = host.request.bind(host);
+    host.request = (method, args) => {
+      if (method === "computer.approval") {
+        host.calls.push({ method, args });
+        return Promise.resolve({ ok: false, why: "This agent cannot change mode." });
+      }
+      return original(method, args);
+    };
+    try {
+      const select = /** @type {HTMLSelectElement | null} */ (document.querySelector("lightcode-session lc-select.lc-approval-select select"));
+      assert.ok(select);
+      select.value = "plan";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      await opened.shows("This agent cannot change mode.");
+      await opened.settle();
+      assert.ok(document.querySelector("lightcode-session .lc-approvalerror"));
+    } finally {
+      host.request = original;
+    }
+  });
+
+  it("disables the control on an older session that has no approval field", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/linux/rev", 390);
+    await opened.shows("Review the AI host pairing change");
+    const control = document.querySelector("lightcode-session lc-select.lc-approval-select");
+    assert.ok(control);
+    assert.equal(disabled(control), true);
+    assert.match(document.querySelector("lightcode-session .lc-approval")?.textContent ?? "", /Restart this session to change its mode from here/);
+    assert.equal(/** @type {HTMLSelectElement | null} */ (control.querySelector("select"))?.value, "");
+  });
+});
+
 describe("the desktop window layout", () => {
   it("keeps the list beside the selected session and the waiting dialog at 480 px", async () => {
     setDevScenario("default");
@@ -1021,5 +1134,67 @@ describe("starting sessions, the assistant and saved folders", () => {
       row.textContent?.includes("custom"),
     );
     assert.equal(removed?.querySelector(".lc-folderremove") ?? null, null);
+  });
+});
+
+describe("polling, pausing and pairing changes", () => {
+  it("pauses on app.paused and hidden, resumes with a refresh, and only rereads computers on a pairing change", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    const host = devHost();
+    await until(() => typeof Reflect.get(host, "emit") === "function");
+    const emit = /** @type {(name: string, value?: unknown) => void} */ (Reflect.get(host, "emit"));
+    host.calls.length = 0;
+
+    await sessions.refresh();
+    await sessions.refresh();
+    assert.equal(
+      host.calls.filter((call) => call.method === "computer.computers").length,
+      0,
+      "ordinary refreshes only ask computer.sessions",
+    );
+    assert.ok(host.calls.some((call) => call.method === "computer.sessions"));
+    assert.equal(sessions._transcriptDelay(), 2500, "a working session's transcript polls every 2.5 s");
+
+    emit("app.paused", null);
+    assert.equal(sessions._listTimer, null);
+    assert.equal(sessions._transcriptTimer, null);
+    host.calls.length = 0;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.equal(host.calls.length, 0, "nothing polls while app.paused");
+
+    emit("app.resumed", null);
+    await until(() => host.calls.some((call) => call.method === "computer.sessions"));
+    await until(() => host.calls.some((call) => call.method === "computer.transcript"));
+    await until(() => sessions._listTimer !== null && sessions._transcriptTimer !== null);
+    assert.ok(sessions._transcriptDelay() === 2500);
+
+    host.calls.length = 0;
+    emit("computer.sessions", { changed: true });
+    await until(() => host.calls.some((call) => call.method === "computer.sessions"));
+
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    try {
+      document.dispatchEvent(new Event("visibilitychange"));
+      assert.equal(sessions._listTimer, null);
+      assert.equal(sessions._transcriptTimer, null);
+      host.calls.length = 0;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      assert.equal(host.calls.length, 0, "nothing polls while document.hidden");
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+      document.dispatchEvent(new Event("visibilitychange"));
+      await until(() => host.calls.some((call) => call.method === "computer.sessions"));
+    } finally {
+      Reflect.deleteProperty(document, "visibilityState");
+    }
+
+    host.calls.length = 0;
+    setDevScenario("empty");
+    await sessions.refresh();
+    assert.ok(
+      host.calls.some((call) => call.method === "computer.computers"),
+      "a pairing change rereads the computer list",
+    );
   });
 });
