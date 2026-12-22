@@ -77,6 +77,9 @@ export default defineExtension("build", {
       return;
     }
 
+    // The backend serves a bundle from files.json and answers index.html to a path; no static host does.
+    api.options.hosting = false;
+
     if (resolve(api.options.outDir) === resolve(root, ".deployed") && app.entry !== "") {
       api.options.outDir = resolve(root, app.entry);
       api.options.flat = true;

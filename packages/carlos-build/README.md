@@ -113,6 +113,12 @@ build (the phone's, `system/shell/build.sh`) does not need the app folders besid
 With no `--out`, the build goes straight into the folder `app.json`'s `entry` names (`bundle/`),
 replacing it (Light's `flat`). With `--out`, that folder is used and `--flat` is taken as passed.
 
+### No files for a static host
+
+Light's build also writes `404.html`, `robots.txt` and `_headers` for an app published on a static
+host. The backend serves an app's bundle itself, so the extension sets `api.options.hosting = false`
+and they are not written. The shell's own page, which is published, keeps them.
+
 ### The preview
 
 `lockscreen` and `home` records name their picture in `lock.preview` / `home.preview`. The step
