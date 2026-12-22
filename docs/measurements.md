@@ -885,6 +885,7 @@ the build after is the branch `engine-boundary` (d4f7b071), whose frames sit in 
 The difference is inside a run's spread: the boundary costs a framed app nothing measurable to
 open. The frame is made 154 to 206 ms after the call on both. Both builds give a site the same
 identity (`navigator.webdriver` false, no ControlledFrame brand, Android Chrome's user agent), and
-no frame started without the page's layers on the branch. A tab opened by the automation hook
-(`__browser.openTab`) while the Browser was open never loaded on either build, while the tab a
-session restores did: left to check by hand.
+no frame started without the page's layers on the branch. A tab a second DevTools client attaches
+to while the backend still holds it paused for its setup never loads; attached once the journal
+says it loaded, a site's pop-up opens as a new tab and a location request brings up carlOS's own
+sheet ("example.net wants to know where you are"), on `main` at 2b3f9de0.
