@@ -47,6 +47,16 @@ class Companions extends Controller {
   }
 
   /**
+   * Have the app's script put into its frame, which waits on about:blank; false when it could not be.
+   * @param {string} id
+   * @param {string} tag the frame's
+   * @returns {Promise<boolean>}
+   */
+  install(id, tag) {
+    return backend().call.openAppPage(tag, id);
+  }
+
+  /**
    * Hand a message to an app's page; false while the page is not there to take it.
    * @param {string} id
    * @param {string} text JSON

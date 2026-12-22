@@ -14,7 +14,6 @@ import { confineToHosts, frameCapabilities } from "../attach/frame.js";
 import { settleBlank } from "../attach/blank.js";
 import { applyFrameIdentity } from "../attach/identity.js";
 import { writeFrameTag } from "../attach/frame-tag.js";
-import { backend } from "../lib/backend/index.js";
 import { hostOf } from "../lib/browser.js";
 import { partitionFor } from "../lib/frame-kinds.js";
 import { tagOf } from "../lib/frame-tag.js";
@@ -71,7 +70,7 @@ class Companion extends View.props({
     let ready = false;
     try {
       await Promise.resolve(writeFrameTag(frame));
-      ready = await backend().call.openAppPage(tagOf(frame), this.app);
+      ready = await companions.install(this.app, tagOf(frame));
     } catch {}
     if (!frame.isConnected || frame !== this._mounted) return;
     if (!ready) {
