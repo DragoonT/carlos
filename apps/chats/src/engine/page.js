@@ -4,6 +4,7 @@
  * from outside itself. It only reads, except `send`, which sends one message the person wrote.
  */
 
+import { door } from "./door.js";
 import { guard } from "./guard.js";
 
 /** What wa-js must be told before it is evaluated: no analytics, no outside link previews. */
@@ -41,6 +42,7 @@ const waEngine = (WPP) => {
       state: mine ? state(m.ack ?? 1) : "",
       revoked,
       quote: words(m.quotedStanzaID),
+      ratio: m.width > 0 && m.height > 0 ? Math.min(2, Math.max(0.4, m.height / m.width)) : undefined,
     };
   };
 
@@ -52,7 +54,8 @@ const waEngine = (WPP) => {
       id: text(c.id),
       name: words(c.formattedTitle) || words(c.name),
       group: c.id?.server === "g.us",
-      last: row === null ? undefined : row.text || (row.kind === "text" ? "" : row.kind),
+      last: row === null ? undefined : row.text,
+      lastKind: row === null ? undefined : row.kind,
       at: (c.t ?? 0) * 1000,
       unread: Math.max(0, c.unreadCount ?? 0),
       pinned: (c.pin ?? 0) > 0,
@@ -117,6 +120,9 @@ const waEngine = (WPP) => {
       const sent = await WPP.chat.sendTextMessage(chat, body, { messageId: id, createChat: true, linkPreview: false });
       return { ack: sent.ack ?? 0 };
     },
+    seen: async (chat) => {
+      await WPP.chat.markIsRead(chat);
+    },
   };
 };
 
@@ -125,3 +131,22 @@ const waEngine = (WPP) => {
  * engine. The engine without its guard is not exported, so there is no way round the budgets.
  */
 export const ENGINE_SOURCE = `((WPP, options) => (${guard.toString()})((${waEngine.toString()})(WPP), options))`;
+
+/**
+ * The whole script of the app's companion page (`page.js` in the bundle, made by
+ * `scripts/page.js`): carlOS runs it before WhatsApp Web's own scripts, with `page`, the wire to the
+ * app. wa-js starts once the document is there.
+ * @param {string} wajs wa-js's own bundle
+ * @returns {string}
+ */
+export const pageScript = (wajs) => `const start = () => {
+  window.WPPConfig = ${JSON.stringify(WPP_CONFIG)};
+  (() => {
+${wajs}
+  })();
+  const engine = ${ENGINE_SOURCE}(window.WPP);
+  void (${door.toString()})(page, window.WPP, engine);
+};
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
+else start();
+`;

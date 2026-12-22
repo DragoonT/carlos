@@ -4,10 +4,20 @@ A simple WhatsApp app for carlOS: the chats, a conversation, text and photos. Wh
 of sight and does the signing in, the encryption and the network; [wa-js](https://github.com/wppconnect-team/wa-js)
 reads it from inside its page; this app draws from a store of its own.
 
-**In progress.** The store, the sync, the wa-js engine and its guard, the list of chats and a
-conversation are written and tested. `pnpm dev` runs them on invented people (`src/lib/demo-engine.js`).
-The hidden WhatsApp Web that carries the engine inside carlOS is not built, so the app does not reach
-a real account yet; nor are photos in the views, the Portuguese words, or the app's record (`app.json`).
+**In progress.** It reaches a real account: linking by the QR code, the list, a conversation, photo
+previews, sending and read marks. It is not in the Store (`"listed": false` in `app.json`) and
+installs as a developer bundle. Not there yet: seeing a photo whole, sending one, voice, reactions,
+people's pictures, search, and unlinking from inside the app (use the phone's Linked devices).
+
+`pnpm dev` runs it on invented people (`src/lib/demo-engine.js`). `pnpm build` writes `public/page.js`
+(wa-js and the engine, checked against wa-js's own checksum) and then the bundle.
+
+## How it reaches WhatsApp
+
+carlOS keeps WhatsApp Web in a hidden page for the app (`page` in `app.json`,
+[ARCHITECTURE](../../docs/ARCHITECTURE.md), "Apps"), which may only reach WhatsApp's hosts. `page.js`
+runs in it; the app and it exchange JSON through `page.send` and `page.message`. The page stays while
+the app is closed, so WhatsApp's own notifications come through as the app's.
 
 ## The pieces
 
@@ -18,8 +28,11 @@ a real account yet; nor are photos in the views, the Portuguese words, or the ap
 | `src/controllers/chats.js` | The live rows the views draw |
 | `src/lib/engine.js` | The one door to WhatsApp, as types; the tests have an engine in memory |
 | `src/views/` | The list and a conversation, drawn with Light's `lc-conversation-row`, `lc-message-list`, `lc-message` and `lc-composer` |
+| `src/lib/page-engine.js` | The engine as the app sees it: calls and events over `page.*` |
+| `src/lib/demo-engine.js` | The same engine over invented people |
 | `src/lib/rows.js` | What to write when a row is told again |
 | `src/engine/page.js` | The wa-js engine, which runs in WhatsApp Web's page |
+| `src/engine/door.js` | The page's side of the wire: its state (linking, syncing, ready) and the only calls it answers |
 | `src/engine/guard.js` | The budgets every call to WhatsApp passes |
 
 ## What the engine learned from a real account (2026-12-21, wa-js 4.8.6)
@@ -43,6 +56,7 @@ guarded engine, and no other file may name wa-js (`test/guard.test.js` checks it
 
 | Call | At most |
 |---|---|
+| Mark a chat read | 3 in 5 s, 20 a minute |
 | Send | 3 in 3 s, 15 a minute, 120 an hour, to 5 chats a minute |
 | Open a chat, load older messages | 8 in 5 s, 40 a minute |
 | Fill a chat's last line, in the background | 1 in 2 s, 20 a minute, for the 20 newest chats |

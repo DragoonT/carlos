@@ -34,7 +34,7 @@ export const demoEngine = () => {
   /** @param {string} id @param {string} name @param {Partial<ToldChat>} [given] @returns {ToldChat} */
   const talk = (id, name, given = {}) => {
     const last = messages.findLast((row) => row.chat === id);
-    return { id, name, group: false, last: last?.text ?? "", at: last?.at ?? 0, unread: 0, pinned: false, muted: false, archived: false, ...given };
+    return { id, name, group: false, last: last?.text ?? "", lastKind: last?.kind ?? "", at: last?.at ?? 0, unread: 0, pinned: false, muted: false, archived: false, ...given };
   };
 
   return {
@@ -51,6 +51,7 @@ export const demoEngine = () => {
       return { messages: all.slice(Math.max(0, end - count), end), more: end > count };
     },
     preview: async () => "",
+    seen: async () => {},
     newId: async (chat) => `${chat}-${made += 1}`,
     send: async (chat, id, text) => {
       messages.push({ ...wrote(chat, 0, text, "sent"), id, at: Date.now() });

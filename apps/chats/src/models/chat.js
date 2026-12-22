@@ -7,10 +7,12 @@ const chat = defineModel("chat", {
   picture: T.string({ defaultValue: "" }),
   group: T.boolean({ defaultValue: false }),
   last: T.string({ defaultValue: "" }),
+  lastKind: T.string({ defaultValue: "" }),
   at: T.number({ defaultValue: 0, index: true }),
   unread: T.number({ defaultValue: 0 }),
   pinned: T.boolean({ defaultValue: false }),
   muted: T.boolean({ defaultValue: false }),
+  draft: T.string({ defaultValue: "" }),
   archived: T.boolean({ defaultValue: false }),
 });
 

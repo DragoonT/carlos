@@ -4,7 +4,9 @@
  * then writes each event into its row. Writes run one after another, so an event that arrives
  * during a reconcile is applied after it.
  *
- * In a tab on its own the app follows the demo's engine, which reaches nobody.
+ * On carlOS the engine is in the app's companion page, which goes on without the app; while the
+ * account is not linked yet the page is let go as the app leaves the screen. In a tab on its own the
+ * app follows the demo's engine, which reaches nobody.
  *
  * A message deleted "for me" on another device is not reported by the engine and stays here.
  */
@@ -13,61 +15,122 @@ import { signal } from "@lightstart/light/signals";
 import chat from "../models/chat.js";
 import contact from "../models/contact.js";
 import message from "../models/message.js";
+import { whenCarlos } from "@carlos/host";
+import { pageEngine } from "../lib/page-engine.js";
 import { LOCAL, difference, further, hasGap, inOrder, stateOf } from "../lib/rows.js";
 
 /** @import { Engine, EngineEvent, ToldMessage } from "../lib/engine.js" */
 
 const PAGE = 50;
 const FILLED = 20;
+const AGAIN_MS = 5000;
 
 export class Sync extends Controller {
-  /** @type {import("@lightstart/light/signals").Signal<"offline" | "connecting" | "ready">} */
-  status = signal(/** @type {"offline" | "connecting" | "ready"} */ ("offline"));
+  /** @type {import("@lightstart/light/signals").Signal<"offline" | import("../lib/engine.js").EngineState>} */
+  status = signal(/** @type {"offline" | import("../lib/engine.js").EngineState} */ ("offline"));
+  code = signal("");
+  visible = signal(true);
 
   /** @type {Engine | null} */
   _engine = null;
   /** @type {Promise<unknown>} */
   _last = Promise.resolve();
   _made = 0;
+  _following = false;
+  _unlisten = () => {};
+  /** @type {Set<string>} */
+  _askedPreview = new Set();
 
   constructor() {
     super("sync");
   }
 
   connected() {
-    if (typeof window === "undefined" || Reflect.get(window, "__dev") === undefined) return null;
-    void import("../lib/demo-engine.js").then(({ demoEngine }) => this.connect(demoEngine()));
+    this.$own(() => this._unlisten());
+    if (typeof window === "undefined") return null;
+    if (Reflect.get(window, "__dev") !== undefined) void import("../lib/demo-engine.js").then(({ demoEngine }) => this.connect(demoEngine()));
+    else void whenCarlos().then((carlos) => {
+      if (carlos !== null) this.follow(/** @type {import("../lib/page-engine.js").Host} */ (/** @type {unknown} */ (carlos)));
+    });
     return null;
   }
 
+  /** @param {import("../lib/page-engine.js").Host} carlos */
+  follow(carlos) {
+    let engine = pageEngine(carlos);
+    let open = true;
+    const start = () => this.connect(engine).catch((error) => console.warn("[chats] WhatsApp was not followed", error));
+    this.$own(carlos.on("app.paused", () => {
+      this.visible.value = false;
+      if (this.status.value !== "link") return;
+      open = false;
+      engine.close().catch(() => {});
+    }));
+    this.$own(carlos.on("app.resumed", () => {
+      this.visible.value = true;
+      if (open) return;
+      open = true;
+      engine = pageEngine(carlos);
+      void start();
+    }));
+    void start();
+  }
+
   /**
-   * Follow an engine: apply what it tells, and reconcile once it is ready.
+   * Follow an engine: apply what it tells, and reconcile each time it becomes ready.
    * @param {Engine} engine
    * @returns {Promise<void>}
    */
   async connect(engine) {
+    this._unlisten();
     this._engine = engine;
-    this.status.value = "connecting";
-    this.$own(engine.listen((event) => {
+    this.status.value = "loading";
+    this._unlisten = engine.listen((event) => {
+      if (event.kind === "state") this._reached(event);
       this._queue(() => this._apply(event)).catch((error) => console.warn("[chats] an event was not kept", event.kind, error));
-    }));
+    });
     await this._queue(() => this._failInterrupted());
-    await engine.ready;
-    await this.reconcile();
-    this.status.value = "ready";
+    await this._follow();
+  }
+
+  /** @param {{ state: import("../lib/engine.js").EngineState, code: string }} told */
+  _reached({ state, code }) {
+    this.code.value = code;
+    if (state !== "ready") this.status.value = state;
+    else if (this.status.value !== "ready" && !this._following) this._follow().catch((error) => console.warn("[chats] the chats were not brought up to date", error));
+  }
+
+  async _follow() {
+    const engine = this._connected();
+    this._following = true;
+    try {
+      for (let done = false; !done;) {
+        await engine.ready;
+        if (engine !== this._engine) return;
+        try {
+          await this.reconcile();
+          done = true;
+        } catch (error) {
+          console.warn("[chats] the chats were not brought up to date yet", error);
+          await new Promise((next) => setTimeout(next, AGAIN_MS));
+        }
+      }
+      this.status.value = "ready";
+    } finally {
+      if (engine === this._engine) this._following = false;
+    }
     await this._fillLast();
   }
 
   async _fillLast() {
     const engine = this._connected();
-    for (const row of await chat.getAll({ where: { last: "" }, order: "-at", limit: FILLED })) {
+    for (const row of await chat.getAll({ where: { last: "", lastKind: "" }, order: "-at", limit: FILLED })) {
       const { messages } = await engine.messages(row.id, { count: 5, quiet: true });
       const last = messages.at(-1);
-      const line = last === undefined ? "" : last.text || (last.kind === "text" ? "" : last.kind);
-      if (line.length === 0) continue;
+      if (last === undefined) continue;
       await this._queue(async () => {
         const now = await chat.get(row.id);
-        if (now && now.last.length === 0) await chat.edit(row.id, { last: line });
+        if (now && now.lastKind.length === 0) await chat.edit(row.id, { last: last.text, lastKind: last.kind });
       });
     }
   }
@@ -104,7 +167,7 @@ export class Sync extends Controller {
       const held = await chat.getAll();
       await this._write(chat, held, chats);
       const told = new Set(chats.map((row) => row.id));
-      for (const row of held)
+      if (told.size > 0) for (const row of held)
         if (!told.has(row.id)) {
           await message.removeAll({ chat: row.id });
           await chat.remove(row.id);
@@ -161,6 +224,17 @@ export class Sync extends Controller {
           if (!row.id.startsWith(LOCAL)) await message.remove(row.id);
       await this._writeMessages(held, inOrder(page, held));
     });
+  }
+
+  /**
+   * The person has a chat in front of them, so what is in it is read.
+   * @param {string} id
+   */
+  async seen(id) {
+    const row = await chat.get(id);
+    if (!row || row.unread === 0 || !this.visible.value || this.status.value !== "ready") return;
+    await this._queue(() => chat.edit(id, { unread: 0 }));
+    await this._connected().seen(id);
   }
 
   /**
@@ -251,7 +325,9 @@ export class Sync extends Controller {
    */
   async preview(id) {
     const row = await message.get(id);
-    if (!row || row.kind !== "image" || row.preview.length > 0) return;
+    if (!row || row.kind !== "image" || row.revoked || row.preview.length > 0 || this._askedPreview.has(id)) return;
+    this._askedPreview.add(id);
+    await this._connected().ready;
     const preview = await this._connected().preview(id);
     await this._queue(async () => {
       const now = await message.get(id);
@@ -265,13 +341,14 @@ export class Sync extends Controller {
     const [newest] = await message.getAll({ where: { chat: told.chat }, order: "-at", limit: 1 });
     await this._writeMessages(held, inOrder([told], held, newest?.at));
     const its = await chat.get(told.chat);
-    if (its && told.at >= its.at) await chat.edit(its.id, { at: told.at, last: told.text });
+    if (its && told.at >= its.at) await chat.edit(its.id, { at: told.at, last: told.text, lastKind: told.kind });
   }
 
   /** @param {EngineEvent} event */
   async _apply(event) {
     if (event.kind === "message") return this._keep(event.message);
     if (event.kind === "logout") return this.wipe();
+    if (event.kind === "state") return event.state === "link" ? this.wipe() : undefined;
     if (event.kind === "ack") {
       for (const id of event.ids) await this._reach(id, stateOf(event.ack));
       return;
@@ -286,8 +363,12 @@ export class Sync extends Controller {
     }
     const row = await message.get(event.id);
     if (!row) return;
-    if (event.kind === "edit") await message.edit(row.id, { text: event.text, edited: true });
-    else if (event.kind === "revoke") await message.edit(row.id, { text: "", preview: "", revoked: true });
+    if (event.kind === "edit" || event.kind === "revoke") {
+      const text = event.kind === "edit" ? event.text : "";
+      await message.edit(row.id, event.kind === "edit" ? { text, edited: true } : { text, preview: "", revoked: true });
+      const [newest] = await message.getAll({ where: { chat: row.chat }, order: "-at", limit: 1 });
+      if (newest?.id === row.id && await chat.get(row.chat)) await chat.edit(row.chat, { last: text, lastKind: event.kind === "edit" ? row.kind : "deleted" });
+    }
     else {
       const reactions = { .../** @type {Record<string, string>} */ (row.reactions) };
       if (event.emoji.length > 0) reactions[event.author] = event.emoji;

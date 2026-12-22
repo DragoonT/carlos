@@ -23,12 +23,18 @@ importers:
       '@lightstart/highlight':
         specifier: link:../../../light/packages/highlight
         version: link:../../../light/packages/highlight
+      '@lightstart/i18n':
+        specifier: link:../../../light/packages/i18n
+        version: link:../../../light/packages/i18n
       '@lightstart/light':
         specifier: link:../../../light/packages/light
         version: link:../../../light/packages/light
       '@lightstart/markdown':
         specifier: link:../../../light/packages/markdown
         version: link:../../../light/packages/markdown
+      '@lightstart/qr':
+        specifier: link:../../../light/packages/qr
+        version: link:../../../light/packages/qr
       '@lightstart/router':
         specifier: link:../../../light/packages/router
         version: link:../../../light/packages/router
@@ -63,6 +69,9 @@ importers:
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.12
+      '@wppconnect/wa-js':
+        specifier: 4.8.6
+        version: 4.8.6
       eslint:
         specifier: ^9.17.0
         version: 9.39.5
@@ -206,6 +215,10 @@ packages:
   '@typescript-eslint/visitor-keys@8.77.0':
     resolution: {integrity: sha512-e9PamQeZQ8a69fJwJ4jX18GIGFUgnax2uKBVWJlXznN7wJI8crevWDo3hKIDE5Yw9MAwlb7ICG/uV3DAq4EfsQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@wppconnect/wa-js@4.8.6':
+    resolution: {integrity: sha512-A9DVHdUPBjt+2jdvmeL2Svc4hivZ7pbCtOmWLhINLya+Z4PGipKtcJX3eI9Mja9kq/G7oaYtNRMxvayIGkxz9g==}
+    engines: {whatsapp-web: '>=2.3000.1038792969-alpha'}
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -717,6 +730,8 @@ snapshots:
     dependencies:
       '@typescript-eslint/types': 8.77.0
       eslint-visitor-keys: 5.0.1
+
+  '@wppconnect/wa-js@4.8.6': {}
 
   acorn-jsx@5.3.2(acorn@8.19.2):
     dependencies:

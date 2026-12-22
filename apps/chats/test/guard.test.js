@@ -110,7 +110,7 @@ describe("the guard", () => {
     await assert.rejects(engine.send("ana", "m1", "hi"), /already sent/);
   });
 
-  it("is on the engine the page runs, and only the engine names wa-js", async () => {
+  it("is on the engine the page runs, and only the engine and its door name wa-js", async () => {
     let sent = 0;
     const make = /** @type {(wpp: unknown, options: unknown) => import("../src/lib/engine.js").Engine} */ ((0, eval)(ENGINE_SOURCE));
     const engine = make({ chat: { sendTextMessage: async () => { sent += 1; return { ack: 1 }; } } }, options());
@@ -118,6 +118,6 @@ describe("the guard", () => {
     assert.equal(sent, 3);
     const src = new URL("../src/", import.meta.url);
     const naming = readdirSync(src, { recursive: true }).map(String).filter((path) => path.endsWith(".js") && /\bWPP\b/.test(readFileSync(new URL(path, src), "utf8")));
-    assert.deepEqual(naming, ["engine/page.js"]);
+    assert.deepEqual(naming.sort(), ["engine/door.js", "engine/page.js"]);
   });
 });

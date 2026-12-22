@@ -37,6 +37,20 @@ class Chats extends Controller {
     this.current.value = id;
   }
 
+  /** @param {string} id @returns {Promise<string>} */
+  async draftOf(id) {
+    return (await chat.get(id))?.draft ?? "";
+  }
+
+  /**
+   * Keep what the person has written and not sent.
+   * @param {string} id
+   * @param {string} draft
+   */
+  async keepDraft(id, draft) {
+    if (await chat.get(id)) await chat.edit(id, { draft });
+  }
+
   more() {
     this.shown.value += SHOWN;
   }

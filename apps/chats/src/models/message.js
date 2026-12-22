@@ -18,6 +18,7 @@ const message = defineModel("message", {
   edited: T.boolean({ defaultValue: false }),
   revoked: T.boolean({ defaultValue: false }),
   quote: T.string({ defaultValue: "" }),
+  ratio: T.number({ defaultValue: 1 }),
   preview: T.string({ defaultValue: "" }),
   reactions: T.object({ defaultValue: {} }),
   $indexes: [{ fields: ["chat", "at"] }],

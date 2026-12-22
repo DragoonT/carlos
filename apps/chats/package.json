@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "light serve --watch",
-    "build": "light build",
+    "build": "node scripts/page.js && light build",
     "test": "light test test/*.test.*",
     "test:e2e": "node --test test/*.e2e.*",
     "check": "light check",
@@ -20,6 +20,8 @@
     "@lightstart/markdown": "link:../../../light/packages/markdown",
     "@lightstart/router": "link:../../../light/packages/router",
     "@lightstart/rpc": "link:../../../light/packages/rpc",
+    "@lightstart/i18n": "link:../../../light/packages/i18n",
+    "@lightstart/qr": "link:../../../light/packages/qr",
     "@carlos/host": "link:../../packages/carlos-host",
     "@carlos/ui": "link:../../packages/carlos-ui"
   },
@@ -37,7 +39,8 @@
     "@lightstart/dev": "link:../../../light/packages/dev",
     "@lightstart/build": "link:../../../light/packages/build",
     "@lightstart/server": "link:../../../light/packages/server",
-    "@carlos/build": "link:../../packages/carlos-build"
+    "@carlos/build": "link:../../packages/carlos-build",
+    "@wppconnect/wa-js": "4.8.6"
   },
   "light": {
     "packages": [

@@ -90,7 +90,7 @@ describe("the store beside the engine", () => {
     fake.state.chats = [aChat({ id: "ana", last: undefined, at: 4 }), aChat({ id: "bia", last: undefined })];
     fake.state.messages = [aMessage("bia", 1, { kind: "image", text: "" })];
     await start();
-    assert.deepEqual([(await chat.get("ana"))?.last, (await chat.get("ana"))?.at, (await chat.get("bia"))?.last], ["see you", 4, "image"]);
+    assert.deepEqual([(await chat.get("ana"))?.last, (await chat.get("ana"))?.at, (await chat.get("bia"))?.lastKind], ["see you", 4, "image"]);
   });
 
   it("applies a new message, an edit, a reaction, an ack and a deletion to one row", async () => {
@@ -108,12 +108,13 @@ describe("the store beside the engine", () => {
     const rows = await message.getAll({ where: { chat: "ana" } });
     assert.equal(rows.length, 1);
     assert.deepEqual([rows[0]?.text, rows[0]?.edited, rows[0]?.state, rows[0]?.reactions], ["fixed", true, "read", { bia: "👍" }]);
-    assert.equal((await chat.get("ana"))?.last, "message 10");
+    assert.equal((await chat.get("ana"))?.last, "fixed");
     tell({ kind: "reaction", id: "ana-10", author: "bia", emoji: "" });
     tell({ kind: "revoke", id: "ana-10" });
     await settled();
     const gone = await message.get("ana-10");
     assert.deepEqual([gone?.text, gone?.revoked, gone?.reactions], ["", true, {}]);
+    assert.deepEqual([(await chat.get("ana"))?.last, (await chat.get("ana"))?.lastKind], ["", "deleted"]);
   });
 
   it("draws the newest messages of the open chat, and a page more on asking", async () => {
@@ -181,6 +182,41 @@ describe("the store beside the engine", () => {
     fake.state.tell({ kind: "revoke", id: "ana-2" });
     await late;
     assert.deepEqual((await message.getAll({ order: "at" })).map((row) => row.preview), ["data:,ana-1", ""]);
+  });
+
+  it("marks a chat read once, and only while the person can see it", async () => {
+    fake.state.chats = [aChat({ id: "ana", unread: 2 }), aChat({ id: "bia" })];
+    await start();
+    sync.visible.value = false;
+    await sync.seen("ana");
+    sync.visible.value = true;
+    await sync.seen("bia");
+    assert.deepEqual(fake.state.seen, []);
+    await sync.seen("ana");
+    await sync.seen("ana");
+    assert.deepEqual(fake.state.seen, ["ana"]);
+    assert.equal((await chat.get("ana"))?.unread, 0);
+  });
+
+  it("brings the chats up to date again when the account comes back, and keeps them meanwhile", async () => {
+    fake.state.chats = [aChat({ id: "ana" })];
+    await start();
+    fake.state.tell({ kind: "state", state: "loading", code: "" });
+    await settled();
+    assert.deepEqual([sync.status.value, await chat.count()], ["loading", 1]);
+    fake.state.chats = [aChat({ id: "ana" }), aChat({ id: "bia" })];
+    fake.state.tell({ kind: "state", state: "ready", code: "" });
+    for (let i = 0; i < 50 && sync.status.value !== "ready"; i += 1) await new Promise((next) => setTimeout(next, 5));
+    assert.deepEqual([sync.status.value, await chat.count()], ["ready", 2]);
+  });
+
+  it("holds its chats when WhatsApp answers with none yet, and forgets them when it asks to be linked", async () => {
+    await chat.add(aChat({ id: "ana" }));
+    await start();
+    assert.equal(await chat.count(), 1);
+    fake.state.tell({ kind: "state", state: "link", code: "abc" });
+    await settled();
+    assert.deepEqual([sync.status.value, sync.code.value, await chat.count()], ["link", "abc", 0]);
   });
 
   it("forgets everything when the account is unlinked", async () => {

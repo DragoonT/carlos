@@ -26,6 +26,7 @@ export const guard = (engine, options = {}) => {
     quiet: [[1, 2000], [20, MINUTE]],
     preview: [[4, 5000], [30, MINUTE], [300, HOUR]],
     newId: [[5, 5000], [20, MINUTE]],
+    seen: [[3, 5000], [20, MINUTE]],
   };
   /** @type {[max: number, ms: number][]} */
   const SENDS = [[3, 3000], [15, MINUTE], [120, HOUR]];
@@ -100,6 +101,7 @@ export const guard = (engine, options = {}) => {
       made += 1;
       return read("newId", [chat, made], () => engine.newId(chat));
     },
+    seen: (chat) => read("seen", [chat], () => engine.seen(chat)),
     send: async (chat, id, text) => {
       const past = sends();
       if (past.some((one) => one.id === id)) throw new Error("this message was already sent once");
