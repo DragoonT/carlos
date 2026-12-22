@@ -66,4 +66,6 @@ export default {
   save: "Save",
   undoAll: "Undo all",
   keep: "Keep",
+  carrySecret: "I never read a secret",
+  carryPrivate: "I never read a private tab",
 };

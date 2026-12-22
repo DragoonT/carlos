@@ -137,9 +137,11 @@ On the Redmi Note 9 Pro Max, at build `52726820`, through DevTools:
    page's own scripts do not see it. So there is no event and no console line: the reader is
    installed once per document (`thingInstall`), called by name (`thingCall`), and its answer is
    the call's value (`thingAnswer`); a new document answers `gone` and is given it again.
-4. **Silence: not answered.** The phone records nothing at all: the capture device opens and
-   its position stays at 0, for Chromium, `pw-record` and `parecord` alike, so the fault is under
-   carlOS's page. To be fixed before Step 2's voice is tried on the phone. One rule comes of it: a
+4. **Silence: half answered.** The room, quiet, reads about -55 dBFS (-53 at most) with the
+   browser's noise suppression and gain on, from 15 readings while the phone was still starting;
+   speech and a noisy room are still to be measured, with a person speaking. The phone had been
+   recording nothing at all: the capture device opened and its position stayed at 0, for
+   Chromium, `pw-record` and `parecord` alike, until it was restarted. One rule comes of it: a
    recorder that got no bytes is "the phone cannot hear", not "nothing was said".
 5. **A picture of a rectangle: yes.** `Page.captureScreenshot` with a clip works on a controlled
    frame's target: 360 by 220 in about 260 ms and 9 kB at one pixel to one, 290 ms and 40 kB at
@@ -398,4 +400,4 @@ yet: the thing and its words (`packages/carlos-ai/thing.ts`, 19 tests), the type
 pointed at (`packages/carlos-models/things.ts`, 5), the reader (`lib/thing-script.js`, 25 in a
 browser), the gesture (`lib/carry.js`, 14), the card's place (`lib/card.js`, 12) and the quick
 actions (`lib/quick-actions.js`, 10). Step 0 is answered but for silence, which waits
-for the phone's microphone. Step 2 is next.
+for someone to speak to the phone. Step 2 is written, and not yet tried by hand on the phone.

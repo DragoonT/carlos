@@ -1,0 +1,85 @@
+/* The carry (design/ai): the mustache off the bar above the finger, the ring around the thing it
+   aims at, the outline left in the bar, and the dim over a refused thing. It takes no pointer
+   events, sits over the windows and the bar and under the lock, and reads only the theme's tokens. */
+:where(carlos-carry) {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  pointer-events: none;
+}
+:where(carlos-carry, carlos-carry *) {
+  pointer-events: none;
+}
+:where(carlos-carry) .carry {
+  position: fixed;
+  inset: 0;
+}
+:where(carlos-carry) .mark {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 48px;
+  color: var(--text-color);
+  filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--carlos-media-ground) 55%, transparent));
+  transition: none;
+}
+:where(carlos-carry) .mark svg {
+  display: block;
+  width: 48px;
+  height: auto;
+  overflow: visible;
+  fill: currentColor;
+  stroke: var(--canvas-background);
+  stroke-width: 12;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+:where(carlos-carry) .ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  box-shadow: 0 0 0 2px var(--canvas-background), 0 0 0 4px var(--text-color);
+  transition: transform 120ms var(--motion-ease), width 120ms var(--motion-ease), height 120ms var(--motion-ease);
+}
+:where(carlos-carry) .hole {
+  position: fixed;
+  left: 50%;
+  bottom: var(--layout-navbar-inset);
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: var(--layout-navbar);
+  margin-left: -36px;
+  color: var(--text-color);
+}
+:where(carlos-carry) .hole svg {
+  display: block;
+  width: 26px;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 10;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+:where(carlos-carry) .refuse {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--canvas-backdrop);
+  color: var(--text-color);
+}
+:where(carlos-carry) .refuse-line {
+  font: var(--font-body);
+  text-align: center;
+}
+:where(carlos-navbar) .carrying [data-nav="home"] lc-icon {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(carlos-carry) .ring {
+    transition: none;
+  }
+}

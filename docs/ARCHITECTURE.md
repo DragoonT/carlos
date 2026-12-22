@@ -348,6 +348,15 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   menu, and the document's events (activity, the power key, visibility, the fields' focus for the
   keyboard, the Browser's shortcuts); it also owns Music's audio element (`src/attach/audio.js`) and
   the automation hooks (`src/attach/automation.js`).
+- **The carry.** Holding the mustache in the bottom bar lifts it (`carlos-navbar`), and the finger
+  carries it over the screen while Carlos listens. `src/controllers/carry.js` holds the gesture and
+  asks what is under its aim, one question at a time, through `src/attach/point.js`: the shell's own
+  document is read directly, a frame through the reader kept in its script world
+  (`src/lib/thing-script.js`). Only carlOS's own screens and apps are believed when they say what a
+  thing is (`data-carlos-type`, `-id`, `-label`), an app's frame only while its page is still the
+  app's; a password field and a private tab are never read. `carlos-carry` draws the mustache, the
+  ring around the thing and the refusal. What it was let go on is kept in `carry.pointed`, which
+  nothing reads yet ([docs/carry-plan.md](carry-plan.md)).
 
 - **Slots and extensions.** The page leaves places open with Light's slots (`src/slots.js`): `apps`,
   the shell's own apps as `App` records, and `settings-pages`, Settings' pages with the view that

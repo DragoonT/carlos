@@ -10,6 +10,7 @@ import {
   inBar,
   lift,
   move,
+  ringBox,
   pointing,
   sameThing,
   shellBox,
@@ -139,5 +140,18 @@ describe("frames", () => {
     assert.deepEqual(shell, { x: 32.5, y: 125, w: 62.5, h: 37.5 });
     const aim = { x: shell.x, y: shell.y };
     assert.deepEqual(frameAim(aim, frame, 1.25), { x: 10, y: 20 });
+  });
+});
+
+describe("the ring", () => {
+  const screen = { width: 360, height: 800 };
+
+  it("goes around a thing away from the edges as it is", () => {
+    assert.deepEqual(ringBox({ x: 40, y: 200, w: 120, h: 40 }, screen), { x: 40, y: 200, w: 120, h: 40 });
+  });
+
+  it("stays on the screen around a thing as wide as it, or one that goes past it", () => {
+    assert.deepEqual(ringBox({ x: 0, y: 200, w: 360, h: 60 }, screen), { x: 4, y: 200, w: 352, h: 60 });
+    assert.deepEqual(ringBox({ x: 0, y: -900, w: 360, h: 4000 }, screen), { x: 4, y: 4, w: 352, h: 792 });
   });
 });

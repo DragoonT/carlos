@@ -9,6 +9,7 @@
 import View from "@lightstart/light";
 import { html } from "@lightstart/light/html";
 import carlos from "../controllers/carlos.js";
+import carry from "../controllers/carry.js";
 import apps from "../controllers/apps.js";
 import { confirmFrom, confirmHeadline, recipientOf } from "../lib/carlos-confirm.js";
 import { HEARD_LINE, PENDING_LINE, pendingLineId, stepLineId } from "../lib/carlos-correct.js";
@@ -52,7 +53,8 @@ class CarlosFace extends View {
     const typed = carlos.typed.value;
     const telling = carlos.telling.value;
     const strip = phase === "working" && !telling;
-    const open = (phase !== "idle" || typed) && !strip;
+    const carrying = carry.carry.value.phase !== "idle";
+    const open = (phase !== "idle" || typed) && !strip && !carrying;
     const eyebrow = label("carlos.eyebrow", "Carlos");
     const where = carlos.where.value;
     const whereText = telling && where.length > 0 ? say("carlos.pausedIn", "paused in {where}", { where }) : where;

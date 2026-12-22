@@ -14,8 +14,8 @@ import start from "../controllers/start.js";
 import device from "../controllers/device.js";
 import carlos from "../controllers/carlos.js";
 import carlosAi from "../controllers/carlos-ai.js";
-
-const CARLOS_CANCEL = 80;
+import carry from "../controllers/carry.js";
+import system from "../controllers/system.js";
 
 const NavBarBase = View.createClass("carlos-navbar", { mixins: [withPointerDrag({})] });
 
@@ -25,6 +25,8 @@ class NavBar extends NavBarBase {
 
   /** @type {{ at: number } | null} */
   _press = null;
+  /** @type {{ x: number, y: number }} */
+  _at = { x: 0, y: 0 };
   /** @type {ReturnType<typeof setTimeout> | null} */
   _hold = null;
   _consumed = false;
@@ -43,9 +45,22 @@ class NavBar extends NavBarBase {
     this._hold = null;
   }
 
-  /** @param {{ event: Event }} start */
-  onDragStart({ event }) {
+  /** The carry's view: the layout screen and the bar's own height, both in layout pixels. @returns {{ height: number, bar: number }} */
+  _carryView() {
+    const view = system.viewport();
+    return { height: view.height, bar: this.getBoundingClientRect().height / view.zoom };
+  }
+
+  /** @param {number} x @param {number} y @returns {{ x: number, y: number }} */
+  _layoutAt(x, y) {
+    const { zoom } = system.viewport();
+    return { x: x / zoom, y: y / zoom };
+  }
+
+  /** @param {{ event: Event, x: number, y: number }} start */
+  onDragStart({ event, x, y }) {
     this._press = { at: event.timeStamp };
+    this._at = { x, y };
     this._consumed = false;
     const target = event.target instanceof Element ? event.target.closest("button") : null;
     if (target !== null) device.tap();
@@ -59,18 +74,17 @@ class NavBar extends NavBarBase {
       this._hold = setTimeout(() => {
         this._hold = null;
         this._carlos = true;
+        carry.lift(this._layoutAt(this._at.x, this._at.y));
         carlos.startListening();
+        void device.vibrate("tap");
       }, HOLD_MS);
   }
 
-  /** @param {{ dx: number, dy: number }} move */
-  onDragMove({ dx, dy }) {
+  /** @param {{ x: number, y: number, dx: number, dy: number }} move */
+  onDragMove({ x, y, dx, dy }) {
+    this._at = { x, y };
     if (this._carlos) {
-      if (Math.hypot(dx, dy) > CARLOS_CANCEL) {
-        this._carlos = false;
-        this._consumed = true;
-        carlos.cancel();
-      }
+      carry.move(this._layoutAt(x, y), this._carryView());
       return;
     }
     if (this._consumed || this._press === null) return;
@@ -88,8 +102,17 @@ class NavBar extends NavBarBase {
     this._carlos = false;
     this._cancelHold();
     if (listening) {
-      if (cancelled) carlos.cancel();
-      else void carlos.stopListening();
+      if (cancelled) {
+        carry.cancel();
+        carlos.cancel();
+        return;
+      }
+      carry.move(this._layoutAt(x, y), this._carryView());
+      const how = carry.end();
+      if (how === "cancel") {
+        carry.cancel();
+        carlos.cancel();
+      } else void carlos.stopListening();
       return;
     }
     if (cancelled || press === null || this._consumed || held(press.at, performance.now())) return;
@@ -138,7 +161,8 @@ class NavBar extends NavBarBase {
   }
 
   render() {
-    return html`<carlos-nav-bar ?keyboard=${keyboard.shown.value} @press=${(/** @type {CustomEvent<{ id: string, keyed: boolean }>} */ event) => this._keyboard(event)}></carlos-nav-bar>`;
+    const carrying = carry.carry.value.phase !== "idle";
+    return html`<carlos-nav-bar class=${carrying ? "carrying" : ""} ?keyboard=${keyboard.shown.value} @press=${(/** @type {CustomEvent<{ id: string, keyed: boolean }>} */ event) => this._keyboard(event)}></carlos-nav-bar>`;
   }
 }
 

@@ -136,3 +136,23 @@ export const shellBox = (box, frame, scale) => ({
   w: box.w * scale,
   h: box.h * scale,
 });
+
+/** How far the ring is drawn outside its thing, in layout pixels. */
+export const RING = 4;
+
+/**
+ * Where the ring goes for a thing: around it, and on the screen where the thing meets or passes an edge.
+ * @param {Box} box
+ * @param {{ width: number, height: number }} screen
+ * @returns {Box}
+ */
+export const ringBox = (box, screen) => {
+  const x = Math.min(Math.max(box.x, RING), screen.width - RING);
+  const y = Math.min(Math.max(box.y, RING), screen.height - RING);
+  return {
+    x,
+    y,
+    w: Math.max(0, Math.min(box.x + box.w, screen.width - RING) - x),
+    h: Math.max(0, Math.min(box.y + box.h, screen.height - RING) - y),
+  };
+};

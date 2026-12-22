@@ -11,6 +11,7 @@ import { t } from "@lightstart/i18n";
 import { READING_NAMES } from "@carlos/models/device.ts";
 import { createTurnControl, hostModel, pairedHostModel, runTool, runTurn, toolNamed, undoSteps } from "@carlos/ai";
 import navigation from "./navigation.js";
+import permissions from "./permissions.js";
 import { act } from "../lib/actions.js";
 import { backend, isNative } from "../lib/backend/index.js";
 import { relayFetch } from "../lib/carlos-relay.js";
@@ -156,6 +157,8 @@ class Carlos extends Controller {
   _requestLabel = "";
   /** @type {ReturnType<typeof setTimeout> | null} */
   _noteTimer = null;
+  _micOn = false;
+  _micTurn = 0;
 
   /** @param {Options} [options] */
   constructor(options = {}) {
@@ -200,6 +203,12 @@ class Carlos extends Controller {
     void this._followLock();
     void this.refreshPairing();
     return null;
+  }
+
+  _micOff() {
+    if (!this._micOn) return;
+    this._micOn = false;
+    permissions.stopped("system:carlos", "microphone");
   }
 
   _loadAgent() {
@@ -301,7 +310,12 @@ class Carlos extends Controller {
       return;
     }
     void voice.prepare().catch(() => undefined);
-    void voice.start().catch(() => {
+    const turn = ++this._micTurn;
+    void voice.start().then(() => {
+      if (turn !== this._micTurn || this.phase.value !== "listening") return;
+      this._micOn = true;
+      permissions.started("system:carlos", t("carlos.eyebrow"), "microphone");
+    }, () => {
       if (takingNote) this._endTelling();
       else this._toTyping();
     });
@@ -317,12 +331,15 @@ class Carlos extends Controller {
       else this._toTyping();
       return;
     }
+    this._micTurn += 1;
     /** @type {Blob | null} */
     let blob = null;
     try {
       blob = await voice.stop();
     } catch {
       blob = null;
+    } finally {
+      this._micOff();
     }
     if (this.phase.value !== "listening") return;
     if (blob !== null) {
@@ -346,6 +363,8 @@ class Carlos extends Controller {
   /** Drop the hold without transcribing, or stop the turn at once when one is under way. @returns {void} */
   cancel() {
     this._speech.stop();
+    this._micTurn += 1;
+    this._micOff();
     if (this._voice !== null) void this._voice.cancel().catch(() => undefined);
     this.typed.value = false;
     if (this.telling.value) {
