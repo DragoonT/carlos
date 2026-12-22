@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "files": [
     {
       "path": "404.html",
@@ -63,8 +63,8 @@
     },
     {
       "path": "page.js",
-      "size": 610633,
-      "sha256": "ddabcdcfac21acffb1c2bc215c480aa93d575babd50b849523a1a40da7c048bd"
+      "size": 610833,
+      "sha256": "37f04a43bb245983b90a86529a57417050c330fc768a0633a9843f3e6325a2de"
     },
     {
       "path": "robots.txt",

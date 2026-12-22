@@ -21,7 +21,7 @@ const joined = () => {
   const heard = new Set();
   /** @type {((value: any) => void) | null} */
   let page = null;
-  const wpp = { isReady: false, isFullReady: false, authenticated: false, code: "", refreshed: 0 };
+  const wpp = { isReady: false, isFullReady: false, authenticated: false, code: "", refreshed: 0, idle: () => {} };
   /** @param {unknown} value */
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const load = () => {
@@ -30,6 +30,7 @@ const joined = () => {
       {
         get isReady() { return wpp.isReady; },
         get isFullReady() { return wpp.isFullReady; },
+        on: (/** @type {string} */ name, /** @type {() => void} */ fn) => { if (name === "conn.qrcode_idle") wpp.idle = fn; },
         conn: { isAuthenticated: () => wpp.authenticated, isMainReady: () => true, getAuthCode: async () => wpp.code === "" ? null : { fullCode: wpp.code }, refreshQR: async () => { wpp.refreshed += 1; } },
       },
       engine,
@@ -138,10 +139,12 @@ describe("the wire between the app and WhatsApp's page", () => {
     let code = "";
     engine.listen((event) => { if (event.kind === "state") code = event.code; });
     await until(() => code === "one");
+    wpp.idle();
+    assert.equal(wpp.refreshed, 1, "the last code is dead though it is still told");
     wpp.code = "";
     await until(() => code === "");
     await host.request("page.send", [{ kind: "hello" }]);
-    assert.equal(wpp.refreshed, 1);
+    assert.equal(wpp.refreshed, 2);
     await engine.close();
     assert.equal(calls.at(-1), "page.close");
   });

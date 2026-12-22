@@ -251,6 +251,11 @@ const start = () => {
     page.send({ kind: "event", event });
   });
 
+  // Unscanned for some minutes, WhatsApp stops making codes and leaves the last one, dead.
+  WPP.on("conn.qrcode_idle", () => {
+    if (state === "link") WPP.conn.refreshQR().catch(() => {});
+  });
+
   say();
   for (;;) {
     try {
