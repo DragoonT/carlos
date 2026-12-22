@@ -28,7 +28,7 @@ needed: Settings › AI, the `ai` folders, this document.
 
 | Piece | Where it runs | State |
 |---|---|---|
-| Carlos: the hold on the mustache, the listening sheet, confirmations | the shell's page | new |
+| Carlos: the hold on the mustache, the carry, the card, confirmations | the shell's page | new |
 | Speech to text (Whisper) | the phone | new |
 | The small model that operates the phone | the phone, or the AI host while testing | new |
 | Apps' `actions` blocks: what Carlos may do in an app | the apps' records | new |
@@ -37,7 +37,7 @@ needed: Settings › AI, the `ai` folders, this document.
 | Suggested: one thing to do, from messages, tasks and files | the person's computer | planned (`ROADMAP.md`) |
 
 What can run on the phone does. What leaves it goes only to the person's own computer, and the
-sheet says so ("answered by Claude on your Mac").
+card says so ("answered by Claude on your Mac").
 
 ## Asking Carlos
 
@@ -47,12 +47,26 @@ reachable on mainline.
 
 - **Hold the mustache.** Its tap (Start) and double tap (the switcher) stay as they are
   (`system/shell/src/views/carlos-navbar.js`); a hold past `HOLD_MS` (450 ms, `lib/navbar.js`) gives
-  the short vibration, the microphone's dot in the status bar, and a listening sheet rising from
-  the bar. Recording starts there, so a tap never touches the microphone. Windows Phone did the
+  the short vibration, the microphone's dot in the status bar, and lifts the mustache off the bar:
+  the mark alone, a little larger, floating above the finger. Nothing rises and nothing is
+  covered. Recording starts there, so a tap never touches the microphone. Windows Phone did the
   same: holding Start called Cortana.
-- **Speak while holding, let go to send, slide off to cancel**, as a voice message in a chat app.
-  Letting go is the end of speech, so no voice-activity model is needed.
-- **The sheet shows what was heard** before Carlos acts, then what it did or is about to do.
+- **Speak while holding, let go to send, put it back in the bar to cancel.** Letting go is the end
+  of speech, so no voice-activity model is needed.
+- **Carry it onto a thing to ask about that thing.** Moved off the bar, the mustache points: the
+  thing under it takes a ring. A thing is what the app says it is (a message, a photo, a contact);
+  where the app says nothing, it is the nearest paragraph, picture, link or row; between things it
+  is the whole they belong to, a conversation or a page. Letting go gives Carlos the words and
+  that one thing, never the rest of the screen, so "summarize this conversation" needs no name.
+  Over a password or a private tab the mustache takes nothing.
+- **One card answers**, in the system's second colour: beside the thing the mustache was let go
+  on, or over the bar when nothing was pointed at. It shows what was heard before Carlos acts,
+  then what he did or is about to do. There is no full-screen face; only the lock answers in its
+  own lines.
+- **Let go without a word and the card is a place to ask**: up to six quick actions, which are the
+  tools the apps declare (for the thing, for the whole it belongs to, and for a thing of its kind
+  in other apps), each with its app's mark; a field, which narrows them as it is typed in; and a
+  microphone, held to speak. Where the phone cannot hear, the card opens with the keyboard up.
 - **What cannot be undone waits for a tap**: a message sent, a call placed, something deleted.
   The rule is the phone's, from the tool's risk, never the model's judgement.
 - **Behind the lock, Carlos does nothing a stranger holding the phone could not already do.**
@@ -66,7 +80,7 @@ reachable on mainline.
   person ("Unlock to ask" for anyone else), so a friend cannot set an alarm as a joke. It is never
   what protects the person's data: a recording or a cloned voice passes it, and it errs both ways
   in a street or with a cold, which is why the rule above holds whatever it says.
-- **When Carlos cannot do it**, the sheet says so plainly, and offers the AI host when one is
+- **When Carlos cannot do it**, the card says so plainly, and offers the AI host when one is
   reachable.
 
 ## Carlos at work
@@ -93,7 +107,7 @@ a second a command; what follows was the plan before.
   the time from the end of speech to the text, and the memory, in `measurements.md`. Expected
   (not measured): about a second for base on a short command, a few for small.
 - While testing, the audio may go to the AI host instead (a large Whisper on the Mac), so the
-  sheet can be built before the spike ends.
+  card can be built before the spike ends.
 
 ## The model that operates the phone
 
@@ -353,8 +367,10 @@ state readable after each run.
 Before code, the boards, in a design folder of their own (`design/ai`), drawn and reviewed as the
 others are (`design/GUIDELINES.md`), with the interactions as canvases that can be tried:
 
-- the hold on the mustache, the vibration, the dot and the sheet rising;
-- the sheet listening, then the words heard, then what Carlos does;
+- the hold on the mustache, the vibration, the dot and the mustache lifting off the bar;
+- the carry: the ring on a thing and on the whole it belongs to, the put back, a password;
+- the card: the words heard, then what Carlos does; asked in silence, its quick actions, its field
+  and its microphone;
 - a confirmation for what cannot be undone;
 - an answer from the AI host, saying who answered;
 - "I can't do that here", with the host offered or not;
@@ -432,6 +448,17 @@ onnxruntime, Piper's phonemizer ported byte for byte) given the accent tuned by 
 time, played by `pw-play`; "The brightness is now at 70%" heard 3.9 s after the request. The
 development build carries the helper and its libraries (54 MB); the release wants a package that
 depends on Alpine's `onnxruntime` and `espeak-ng`, and the voice as a package of its own.
+
+**The carry and the card, 2026-12-22:** drawn, not built. `design/ai` has the mustache lifting off
+the bar, carried onto a thing, and one card answering beside it or over the bar, and `try.html`
+plays it. The shell still raises the full-screen face and cancels when the finger moves
+`CARLOS_CANCEL` (80 px) off the mustache. Building it needs: a layer script that answers what is
+under a point inside an app's frame (apps are other origins, so the shell can only ask the frame,
+and how far that lags the finger on the phone is to be measured first); the gesture in
+`carlos-navbar.js`; the thing in the turn's `context`, which already carries what is in front
+(`lib/tools-front.js`), so neither the loop nor the host's wire changes; and apps declaring their
+things and the tools that take them (only Messages, People, Phone and Video declare `actions`
+today).
 
 **Next:** pairing by a QR code instead of an address and a typed code (the host shows it in the
 terminal with `@lightstart/qr`, the phone's camera reads it: the address, the host's public key and a

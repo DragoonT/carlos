@@ -174,11 +174,14 @@ The whole plan, with what was decided and why, is [`docs/ai.md`](ai.md); its boa
 `design/ai`.
 
 - **Carlos**, asked by holding the mustache (its tap and double tap stay Start and the
-  switcher): past `HOLD_MS` a short vibration, the microphone's dot and a listening sheet; the
-  person speaks while holding, lets go to send, or slides off to cancel. Never listening
-  otherwise: no wake word, so nothing keeps the phone from suspending. The sheet shows what was
-  heard before Carlos acts, and what cannot be undone (a message sent, a call, a deletion) waits
-  for a tap. Behind the lock, only what touches none of the person's data: alarms, timers, music.
+  switcher): past `HOLD_MS` a short vibration, the microphone's dot, and the mustache lifts off
+  the bar; the person speaks while holding and lets go to send, carries it onto a thing (a
+  message, a photo, a paragraph) to ask about that thing, or puts it back to cancel. Never
+  listening otherwise: no wake word, so nothing keeps the phone from suspending. One card, beside
+  the thing or over the bar, shows what was heard before Carlos acts and, when nothing was said,
+  offers the apps' quick actions, a field and a microphone. What cannot be undone (a message
+  sent, a call, a deletion) waits for a tap. Behind the lock, only what touches none of the
+  person's data: alarms, timers, music.
 - **Speech to text** on the phone with whisper.cpp, the multilingual models (Portuguese and
   English), the contacts' names given as its prompt. A spike first: base against small on the
   phone's A76 cores, timed on short clips in both languages, in `measurements.md`.
