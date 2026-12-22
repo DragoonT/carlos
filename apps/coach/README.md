@@ -16,9 +16,9 @@ transcript, scripts, and progress. It draws Delivery from
   take's sound is written under `Music/Coach/takes/` with `files:music`,
   because `Documents` is not one of the media library's roots and the library
   only sees `Pictures`, `Videos` and `Music`. Otherwise, in a tab or when a
-  permission is refused, both folders fall back to this origin's IndexedDB and
-  a demo is seeded: two takes with synthetic transcripts and sound, and a
-  script.
+  permission is refused, both folders live in the `file` Light model in this
+  origin's IndexedDB and a demo is seeded: two takes with synthetic
+  transcripts and sound, and a script.
 - **The transcript** is the library's: once the sound is written, the take is
   queued with `library.transcribe`, its progress arrives on the
   `library.transcribe` event, and the words are read back when the job is

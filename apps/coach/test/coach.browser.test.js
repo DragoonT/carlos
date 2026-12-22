@@ -26,10 +26,6 @@ const until = async (check, timeout = 6000) => {
   }
 };
 
-/**
- * A microphone that is really an oscillator into a MediaStream, so MediaRecorder
- * records a real sound without a device.
- */
 const stubMicrophone = () => {
   const Context = /** @type {typeof AudioContext} */ (Reflect.get(globalThis, "AudioContext"));
   const context = new Context();

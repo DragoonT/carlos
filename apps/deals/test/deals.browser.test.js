@@ -8,7 +8,6 @@ import crm from "../src/controllers/crm.js";
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
 let page = null;
 
-/** What the stand-in answered for people.pick and people.save. */
 const people = { picked: 0, saved: 0 };
 
 const opened = () => {

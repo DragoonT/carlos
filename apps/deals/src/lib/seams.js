@@ -8,8 +8,8 @@
  * `FilesBackend` the unit reads, its deals at `Documents/Deals/deals/<slug>.md`
  * and the media kit at `Documents/Deals/branding/media-kit.md`. Posts' records
  * are read from `Documents/Posts/posts` for the kit's numbers. Otherwise (a tab,
- * or refused) the records live in IndexedDB under this origin, as `store.js`
- * explains, and the kit shows the numbers typed into it.
+ * or refused) the app keeps the records itself, in its `file` model, and the
+ * kit shows the numbers typed into it.
  *
  * People's picker needs no permission; its rows and save are asked for. A deal
  * keeps the person's id and name, and saving writes the card into Deals' own
@@ -17,18 +17,20 @@
  */
 
 import { whenCarlos } from "@carlos/host";
+import { carryOver } from "@carlos/host/carry-over";
 import { configureHost } from "@carlos/studio/host/index.js";
 import { carlosFiles, granted, objectOf, servedLevel, textOf } from "@carlos/studio/host/carlos.js";
+import { ModelFilesBackend, fileRow } from "@carlos/studio/host/model-files.js";
 import { parseMarkdown } from "@carlos/studio/lib/markdown.js";
 import { registerAddresses } from "@carlos/studio/uri.js";
 import crmUnit from "@carlos/studio/units/crm.js";
 import { configureCrm } from "@carlos/studio/units/crm/seams.js";
-import { createBackend, seedDemo } from "./store.js";
+import file from "../models/file.js";
+import { seedDemo } from "./store.js";
 
-/** The workspace's name in the unit's vocabulary while the records are in IndexedDB. */
+/** The workspace's name in the unit's vocabulary while the app keeps the records itself. */
 export const ROOT = "Deals";
 
-/** When carlOS grants `files:documents`, the workspace is the person's folder. */
 const LIVE_ROOT = "Documents/Deals";
 const POSTS_ROOT = "Documents/Posts";
 const LEVEL = 6;
@@ -112,11 +114,19 @@ const readPosts = async (carlos) => {
   return posts;
 };
 
+/** The files Deals keeps itself, starting with what an earlier version left, else the demo. */
+export const ownFiles = () =>
+  new ModelFilesBackend({
+    prepare: async (files) => {
+      await carryOver({ database: "deals", store: "files", model: file, toRow: fileRow });
+      await seedDemo(files, ROOT);
+    },
+  });
+
 /** @returns {Promise<void>} */
 const connect = async () => {
-  const backend = createBackend();
+  const backend = ownFiles();
   configureHost({ files: backend, root: ROOT, config: { title: "Deals", folders: [ROOT] } });
-  await seedDemo(/** @type {import("@carlos/studio/host/types.ts").FilesBackend} */ (backend), ROOT);
 
   const carlos = /** @type {Carlos | null} */ (/** @type {unknown} */ (await whenCarlos()));
   if (carlos === null) return;

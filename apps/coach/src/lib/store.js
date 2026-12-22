@@ -1,122 +1,16 @@
 /**
- * Coach's fallback workspace, kept in this origin.
+ * Coach's demo workspace and the transcript timing its demo takes use.
  *
  * When carlOS grants `files:documents` and `files:music`, `seams.js` writes the
  * person's `Documents/Coach` records and their `Music/Coach` sound through
  * carlOS's files. Outside carlOS, or when a permission is refused, the app
- * keeps both under IndexedDB and seeds a demo: two takes with synthetic
+ * keeps both under its `file` model and seeds a demo: two takes with synthetic
  * transcripts, their sound synthesised in the page, and one script.
  */
-import { MemoryFilesBackend } from "@carlos/studio/host/memory.js";
 import { encodeWav } from "@carlos/studio/format/audio.js";
 import { computeMetrics } from "@carlos/studio/units/delivery/lib/metrics.js";
 import { alignScript } from "@carlos/studio/units/delivery/lib/alignment.js";
 import { byId } from "@carlos/studio/units/delivery/drills/index.js";
-
-const DB_NAME = "coach";
-const STORE = "files";
-const VERSION = 1;
-
-/** @param {IDBRequest} request @returns {Promise<any>} */
-const answer = (request) =>
-  new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-
-class IndexedDbBackend {
-  /** @param {string} name */
-  constructor(name) {
-    this.name = name;
-  }
-
-  /** @type {Promise<IDBDatabase> | null} */
-  #db = null;
-
-  /** @returns {Promise<IDBDatabase>} */
-  #database() {
-    this.#db ??= new Promise((resolve, reject) => {
-      const request = indexedDB.open(this.name, VERSION);
-      request.onupgradeneeded = () => {
-        if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE);
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    return this.#db;
-  }
-
-  /** @template T @param {(store: IDBObjectStore) => IDBRequest<T>} run @returns {Promise<T>} */
-  async #use(run) {
-    const db = await this.#database();
-    return await answer(run(db.transaction(STORE, "readonly").objectStore(STORE)));
-  }
-
-  /** @param {string} path @returns {Promise<string | null>} */
-  async read(path) {
-    const value = await this.#use((store) => store.get(path));
-    if (value === undefined) return null;
-    return typeof value === "string" ? value : await value.text();
-  }
-
-  /** @param {string} path @returns {Promise<Blob | null>} */
-  async readBlob(path) {
-    const value = await this.#use((store) => store.get(path));
-    if (value === undefined) return null;
-    return typeof value === "string" ? new Blob([value]) : value;
-  }
-
-  /** @param {string} path @param {string | Blob} content */
-  async write(path, content) {
-    const db = await this.#database();
-    await answer(db.transaction(STORE, "readwrite").objectStore(STORE).put(content, path));
-  }
-
-  /** @param {string} path */
-  async delete(path) {
-    const db = await this.#database();
-    const prefix = `${path.replace(/\/+$/, "")}/`;
-    const keys = await answer(db.transaction(STORE, "readonly").objectStore(STORE).getAllKeys());
-    const tx = db.transaction(STORE, "readwrite");
-    for (const key of keys) if (typeof key === "string" && (key === path || key.startsWith(prefix))) tx.objectStore(STORE).delete(key);
-    await new Promise((resolve) => { tx.oncomplete = () => resolve(undefined); tx.onerror = () => resolve(undefined); });
-  }
-
-  /** @param {string} dir @returns {Promise<Array<import("@carlos/studio/host/types.ts").FileEntry>>} */
-  async list(dir) {
-    const base = dir.replace(/\/+$/, "");
-    const prefix = base === "" ? "" : `${base}/`;
-    const keys = await this.#use((store) => store.getAllKeys());
-    /** @type {Set<string>} */
-    const names = new Set();
-    for (const key of keys) {
-      if (typeof key !== "string" || !key.startsWith(prefix)) continue;
-      const rest = key.slice(prefix.length);
-      const slash = rest.indexOf("/");
-      if (rest !== "") names.add(slash < 0 ? rest : rest.slice(0, slash));
-    }
-    /** @type {Array<import("@carlos/studio/host/types.ts").FileEntry>} */
-    const out = [];
-    for (const name of [...names].sort()) {
-      const path = base === "" ? name : `${base}/${name}`;
-      const blob = await this.readBlob(path);
-      out.push({ path, name, kind: blob === null ? "dir" : "file", size: blob?.size ?? 0, modified: 0 });
-    }
-    return out;
-  }
-
-  /** @param {string} path */
-  async exists(path) {
-    const value = await this.#use((store) => store.get(path));
-    if (value !== undefined) return true;
-    const keys = await this.#use((store) => store.getAllKeys());
-    const prefix = `${path.replace(/\/+$/, "")}/`;
-    return keys.some((key) => typeof key === "string" && key.startsWith(prefix));
-  }
-}
-
-/** The backend Coach writes to: IndexedDB when the page has it, memory otherwise. */
-export const createBackend = () => (typeof indexedDB === "undefined" ? new MemoryFilesBackend() : new IndexedDbBackend(DB_NAME));
 
 /**
  * Time words from a script, so the demo and a demo recording have a transcript

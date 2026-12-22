@@ -7,17 +7,20 @@
  * (`files.read`, `files.write`, `files.list`, `files.stat`, `files.remove`).
  * A take's sound is then queued with `library.transcribe` and the words come
  * back from the library. Otherwise (a tab, or a refused permission) the app
- * keeps both folders in IndexedDB, seeds a demo, and synthesises a recorded
+ * keeps both folders in its `file` model, seeds a demo, and synthesises a recorded
  * take's transcript in the page.
  */
 
 import { whenCarlos } from "@carlos/host";
+import { carryOver } from "@carlos/host/carry-over";
 import { configureHost } from "@carlos/studio/host/index.js";
 import { carlosFiles, granted, objectOf, servedLevel, textOf } from "@carlos/studio/host/carlos.js";
+import { ModelFilesBackend, fileRow } from "@carlos/studio/host/model-files.js";
 import { registerAddresses } from "@carlos/studio/uri.js";
 import deliveryUnit from "@carlos/studio/units/delivery.js";
 import { configureDelivery } from "@carlos/studio/units/delivery/seams.js";
-import { createBackend, seedDemo, timedWords } from "./store.js";
+import file from "../models/file.js";
+import { seedDemo, timedWords } from "./store.js";
 
 /** The app's records folder, relative to the home. */
 export const RECORD_ROOT = "Documents/Coach";
@@ -42,12 +45,12 @@ const wordsOf = (value) => {
   /** @type {unknown[]} */
   let raw = [];
   if (Array.isArray(record["words"])) raw = record["words"];
-  else if (Array.isArray(record["segments"])) {
+  else if (Array.isArray(record["segments"]))
     for (const segment of record["segments"]) {
       const words = objectOf(segment)["words"];
       if (Array.isArray(words)) raw.push(...words);
     }
-  } else if (Array.isArray(value)) raw = value;
+   else if (Array.isArray(value)) raw = value;
   /** @type {Word[]} */
   const words = [];
   for (const item of raw) {
@@ -111,11 +114,6 @@ const liveSeams = (carlos) => {
   };
 };
 
-/**
- * The tab's seams: a recorded take's transcript is timed from its drill's
- * script and announced as a finished job, so the review shows its metrics
- * without a speech engine.
- */
 const demoSeams = () => {
   /** @type {Map<string, { text: string, words: Word[], language: string, duration: number }>} */
   const transcripts = new Map();
@@ -144,9 +142,18 @@ const demoSeams = () => {
   };
 };
 
+/** The files Coach keeps itself, starting with what an earlier version left, else the demo. */
+export const ownFiles = () =>
+  new ModelFilesBackend({
+    prepare: async (files) => {
+      await carryOver({ database: "coach", store: "files", model: file, toRow: fileRow });
+      await seedDemo(files, { recordRoot: RECORD_ROOT, audioRoot: AUDIO_ROOT });
+    },
+  });
+
 /** @returns {Promise<void>} */
 const connect = async () => {
-  const backend = createBackend();
+  const backend = ownFiles();
   configureHost({ files: backend, root: RECORD_ROOT, config: { title: "Coach", folders: [RECORD_ROOT] } });
 
   const carlos = /** @type {Carlos | null} */ (/** @type {unknown} */ (await whenCarlos()));
@@ -156,7 +163,6 @@ const connect = async () => {
     && granted(carlos, "files:music");
 
   if (!live) {
-    await seedDemo(backend, { recordRoot: RECORD_ROOT, audioRoot: AUDIO_ROOT });
     configureDelivery({ root: RECORD_ROOT, audioRoot: AUDIO_ROOT, ...demoSeams() });
     return;
   }

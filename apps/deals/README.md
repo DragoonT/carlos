@@ -12,8 +12,8 @@ send. It draws CRM's deals and media kit from
 - **Records**: deals are markdown records at `Documents/Deals/deals/<slug>.md`
   and the media kit is `Documents/Deals/branding/media-kit.md`, when carlOS
   grants `files:documents`. Otherwise, in a tab or when the permission is
-  refused, they fall back to this origin's IndexedDB and a demo is seeded: two
-  deals at different stages and a media kit.
+  refused, they live in the `file` Light model in this origin's IndexedDB, and
+  a demo is seeded: two deals at different stages and a media kit.
 - **People**: a deal's contact is a person from People. The picker needs no
   permission (`people.pick`); reading rows is `people:read` and saving is
   `people:write`. A deal keeps the person's id and name. Picking asks People;

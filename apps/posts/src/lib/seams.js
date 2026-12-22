@@ -7,15 +7,17 @@
  * `files.stat`, `files.list` and `files.remove` are wrapped as the
  * `FilesBackend` Studio reads, its posts at `Documents/Posts/posts/<slug>.md`
  * and accounts at `Documents/Posts/accounts/`, its `Media` folder beside them.
- * Otherwise (a tab, or refused) the records live in IndexedDB under this
- * origin, as `store.js` explains. Media is `media.pick` and `library.list`,
+ * Otherwise (a tab, or refused) the app keeps the records itself, in its
+ * `file` model. Media is `media.pick` and `library.list`,
  * whose URLs are shown directly. Instagram is the host's provider: with none,
  * every publishing path answers "not connected".
  */
 
 import { whenCarlos } from "@carlos/host";
+import { carryOver } from "@carlos/host/carry-over";
 import { configureHost } from "@carlos/studio/host/index.js";
 import { MemoryLibrary } from "@carlos/studio/host/memory.js";
+import { ModelFilesBackend, fileRow } from "@carlos/studio/host/model-files.js";
 import { kindForExt } from "@carlos/studio/host/assets.js";
 import { carlosFiles, extOf, granted, objectOf, servedLevel, textOf } from "@carlos/studio/host/carlos.js";
 import { registerAddresses } from "@carlos/studio/uri.js";
@@ -23,13 +25,13 @@ import { instagramProvider } from "@carlos/instagram";
 import seriesUnit from "@carlos/studio/units/series.js";
 import planningUnit from "@carlos/studio/units/planning.js";
 import insightsUnit from "@carlos/studio/units/insights.js";
-import { createBackend, seedDemo } from "./store.js";
+import file from "../models/file.js";
+import { seedDemo } from "./store.js";
 
-/** The workspace's name in Studio's vocabulary while the records are in IndexedDB. */
+/** The workspace's name in Studio's vocabulary while the app keeps the records itself. */
 export const ROOT = "Posts";
 export const MEDIA = "media";
 
-/** When carlOS grants `files:documents`, the workspace is the person's folder. */
 const LIVE_ROOT = "Documents/Posts";
 const LIVE_MEDIA = "Media";
 const LEVEL = 6;
@@ -64,7 +66,6 @@ const libraryFor = (carlos, backend, root) => {
       const fromMemory = memory.libraryHashFromUri(uri);
       if (fromMemory !== null) return fromMemory;
     } catch {
-      // a backend that is not the memory one still answers the pattern below
     }
     const match = /\/library\/([a-f0-9]+)\b/i.exec(uri);
     return match ? match[1] : null;
@@ -141,12 +142,20 @@ const libraryFor = (carlos, backend, root) => {
   return { library, pick };
 };
 
+/** The files Posts keeps itself, starting with what an earlier version left, else the demo. */
+export const ownFiles = () =>
+  new ModelFilesBackend({
+    prepare: async (files) => {
+      await carryOver({ database: "posts", store: "files", model: file, toRow: fileRow });
+      await seedDemo(files, ROOT);
+    },
+  });
+
 /** @returns {Promise<void>} */
 const connect = async () => {
-  const backend = createBackend();
+  const backend = ownFiles();
   const seed = libraryFor(null, backend, ROOT);
   configureHost({ files: backend, root: ROOT, media: MEDIA, config: { title: "Posts", folders: [ROOT] }, library: seed.library, social: { providers: { instagram: instagramProvider() } } });
-  await seedDemo(/** @type {import("@carlos/studio/host/types.ts").FilesBackend} */ (backend), ROOT);
 
   const carlos = /** @type {Carlos | null} */ (/** @type {unknown} */ (await whenCarlos()));
   if (carlos === null) return;

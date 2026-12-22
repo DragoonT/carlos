@@ -15,9 +15,9 @@ Planning and Insights units from
   in the person's `Documents/Posts` folder: posts at
   `Documents/Posts/posts/<slug>.md`, accounts at `Documents/Posts/accounts/`,
   and the rest under its `Media` folder (`Media/_social`). Otherwise, in a tab
-  or when the permission is refused, they fall back to the app's own IndexedDB
-  under this origin, so they persist across reloads but are not files the
-  person owns.
+  or when the permission is refused, they live in the `file` Light model in the
+  app's own IndexedDB under this origin, so they persist across reloads but are
+  not files the person owns.
 - **Media**: picked with `media.pick` (the system sheet) and read from the
   library's URLs (`library.list`). Video's, Image's and Carousel's renders are
   library items, so they can be chosen for a post's slides or cover.
@@ -26,7 +26,7 @@ Planning and Insights units from
   Until it is set, the account is "not connected" and publishing, comments and
   insights say so with a plain line. The provider comes from
   [`@carlos/instagram`](../../packages/carlos-instagram).
-- **Demo**: in the IndexedDB fallback, an empty workspace is seeded with a week
+- **Demo**: in the local model, an empty workspace is seeded with a week
   of three posts (one from a Carousel render), an idea, a series and a result
   row, so the pages have something to draw in a tab. The `Documents/Posts`
   workspace is the person's own and is not seeded.

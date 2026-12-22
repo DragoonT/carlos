@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
+import { IndexedDBAdapterType } from "@lightstart/app/web/indexeddb.ts";
 import manifest from "../.light/app.js";
 import { connectPosts } from "../src/lib/seams.js";
 import social from "../src/controllers/social.js";
@@ -9,7 +10,6 @@ import planning from "../src/controllers/planning.js";
 import insights from "../src/controllers/insights.js";
 import studio from "../src/controllers/studio.js";
 
-/** The controllers the pages below reach; importing them also keeps the app's checks happy. */
 const controllers = { social, series, planning, insights, studio };
 
 /** @param {() => boolean} check @param {number} [timeout] */
@@ -25,11 +25,13 @@ const until = async (check, timeout = 8000) => {
 /** @param {string} selector */
 const textOf = (selector) => document.querySelector(selector)?.textContent ?? "";
 
+const open = (/** @type {string} */ path) => openPage(manifest, { path, adapters: [new IndexedDBAdapterType()] });
+
 describe("Posts in a tab", () => {
   it("draws the calendar's week, opens a post and says Instagram is not connected", async () => {
     await connectPosts();
     assert.ok(controllers.social, "the social controller is loaded");
-    const page = await openPage(manifest, { path: "/social/calendar" });
+    const page = await open("/social/calendar");
     try {
       await page.find("social-calendar-view [data-week-card]");
       await until(() => textOf("[data-week-card]").includes("Posted"));
@@ -39,7 +41,7 @@ describe("Posts in a tab", () => {
       await page.stop();
     }
 
-    const post = await openPage(manifest, { path: "/social/post/post_sunrise" });
+    const post = await open("/social/post/post_sunrise");
     try {
       await post.find("social-post-editor-view [data-section=media]");
 
@@ -53,7 +55,7 @@ describe("Posts in a tab", () => {
 
   it("adds an idea and lists it on the board", async () => {
     await connectPosts();
-    const page = await openPage(manifest, { path: "/planning" });
+    const page = await open("/planning");
     try {
       await page.find("planning-ideas-view [data-capture]");
       const input = /** @type {HTMLElement & { value?: string }} */ (document.querySelector("[data-capture]"));
