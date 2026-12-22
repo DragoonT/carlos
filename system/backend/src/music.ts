@@ -26,12 +26,16 @@ import type { Dirent } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import type { MusicAlbum, MusicCover, MusicTrack, MusicTrackData } from "../contract.ts";
+import { boolOf, numberOf, recordOf, textOf } from "../host/check.ts";
+import { readJson, writeJson } from "../host/json-file.ts";
 import { run as defaultRun, type Runner } from "../host/run.ts";
 import { asyncMethod, defineService, type Service } from "../host/service.ts";
 
 export interface MusicOptions {
   run?: Runner;
   system?: string;
+  /** The file the tags read so far are kept in, so a start reads only new and changed songs; none when absent. */
+  index?: string;
 }
 
 const AUDIO = new Set([".flac", ".mp3", ".ogg", ".opus", ".m4a", ".wav"]);
@@ -150,6 +154,16 @@ interface Tagged {
   hasImage: boolean;
 }
 
+/** A song's tags as they were read, with the size and the time of the file they came from. */
+interface KeptTags {
+  size: number;
+  mtime: number;
+  tagged: Tagged;
+}
+
+/** How many songs are read between savings of the kept tags. */
+const SAVE_EVERY = 50;
+
 interface Cover {
   /** A sidecar image, or the first track whose embedded art is used. */
   path: string;
@@ -183,6 +197,8 @@ export class Music {
   cacheSet: boolean;
   scanning: Promise<void> | null;
   private watch: ReturnType<typeof setInterval> | null = null;
+  private indexFile: string;
+  private kept: Map<string, KeptTags>;
 
   constructor(home: string, options: MusicOptions = {}) {
     this.home = home;
@@ -199,6 +215,101 @@ export class Music {
     this.cacheSystemMtime = 0;
     this.cacheSet = false;
     this.scanning = null;
+    this.indexFile = options.index ?? "";
+    this.kept = new Map();
+    this.loadKept();
+  }
+
+  private loadKept(): void {
+    if (this.indexFile.length === 0) return;
+    const record = recordOf(readJson(this.indexFile));
+    const songs = record === null ? null : recordOf(record["songs"]);
+    if (songs === null) return;
+    for (const key of Object.keys(songs)) {
+      const song = recordOf(songs[key]);
+      if (song === null) continue;
+      this.kept.set(key, {
+        size: numberOf(song, "size", -1),
+        mtime: numberOf(song, "mtime", -1),
+        tagged: {
+          path: "",
+          relative: "",
+          kind: "",
+          title: textOf(song, "title"),
+          artist: textOf(song, "artist"),
+          albumArtist: textOf(song, "albumArtist"),
+          album: textOf(song, "album"),
+          year: numberOf(song, "year", 0),
+          track: numberOf(song, "track", 0),
+          duration: numberOf(song, "duration", 0),
+          hasImage: boolOf(song, "hasImage", false),
+        },
+      });
+    }
+  }
+
+  private saveKept(): void {
+    if (this.indexFile.length === 0) return;
+    const songs: Record<string, unknown> = {};
+    for (const [key, song] of this.kept) {
+      const tagged = song.tagged;
+      songs[key] = {
+        size: song.size,
+        mtime: song.mtime,
+        title: tagged.title,
+        artist: tagged.artist,
+        albumArtist: tagged.albumArtist,
+        album: tagged.album,
+        year: tagged.year,
+        track: tagged.track,
+        duration: tagged.duration,
+        hasImage: tagged.hasImage,
+      };
+    }
+    try {
+      writeJson(this.indexFile, { songs });
+    } catch {
+      // Not kept this time: the next start reads the songs again.
+    }
+  }
+
+  /** Every song's tags: the kept ones where the file did not change, the others read and kept. */
+  private async tagAll(paths: Array<{ path: string; relative: string; kind: string }>): Promise<Tagged[]> {
+    const tagged: Tagged[] = [];
+    const present = new Set<string>();
+    let read = 0;
+    for (const found of paths) {
+      const key = found.kind + ":" + found.relative;
+      present.add(key);
+      let size = -1;
+      let mtime = -1;
+      try {
+        const info = statSync(found.path);
+        size = info.size;
+        mtime = info.mtimeMs;
+      } catch {
+        // It went away since the walk; its name stands for its tags, as for any file not read.
+      }
+      const kept = this.kept.get(key);
+      if (kept !== undefined && size >= 0 && kept.size === size && kept.mtime === mtime) {
+        tagged.push({ ...kept.tagged, path: found.path, relative: found.relative, kind: found.kind });
+        continue;
+      }
+      const song = await this.tag(found.path, found.relative, found.kind);
+      tagged.push(song.tagged);
+      if (!song.read || size < 0) continue;
+      this.kept.set(key, { size, mtime, tagged: song.tagged });
+      read += 1;
+      if (read % SAVE_EVERY === 0) this.saveKept();
+    }
+    let gone = false;
+    for (const key of [...this.kept.keys()]) {
+      if (present.has(key)) continue;
+      this.kept.delete(key);
+      gone = true;
+    }
+    if (gone || read % SAVE_EVERY !== 0) this.saveKept();
+    return tagged;
   }
 
   /** Every album in Music, rescanning once if the folder's mtime has changed. */
@@ -336,8 +447,7 @@ export class Music {
 
   private async scan(mtime: number, systemMtime: number): Promise<void> {
     const paths = [...this.walk(this.root, "home"), ...this.walk(this.systemRoot, "system")];
-    const tagged: Tagged[] = [];
-    for (const found of paths) tagged.push(await this.tag(found.path, found.relative, found.kind));
+    const tagged = await this.tagAll(paths);
     const groups = new Map<string, Tagged[]>();
     for (const track of tagged) {
       const key = track.kind + "\u0000" + track.album + "\u0000" + track.albumArtist + "\u0000" + String(track.year);
@@ -481,7 +591,7 @@ export class Music {
     return found;
   }
 
-  private async tag(path: string, relativePath: string, kind: string): Promise<Tagged> {
+  private async tag(path: string, relativePath: string, kind: string): Promise<{ tagged: Tagged; read: boolean }> {
     const fallback: Tagged = {
       path,
       relative: relativePath,
@@ -496,10 +606,10 @@ export class Music {
       hasImage: false,
     };
     const result = await this.run("gst-discoverer-1.0", ["-v", path], { timeoutMs: 20000 });
-    if (result.code !== 0) return fallback;
+    if (result.code !== 0) return { tagged: fallback, read: false };
     const { duration, tags } = parseDiscoverer(result.stdout);
     const albumArtist = (tags["album artist"] ?? tags["artist"] ?? "").trim() || "Unknown artist";
-    return {
+    const tagged: Tagged = {
       path,
       relative: relativePath,
       kind,
@@ -512,6 +622,7 @@ export class Music {
       duration,
       hasImage: tags["image"] !== undefined,
     };
+    return { tagged, read: true };
   }
 
   private async coverFor(albumId: string): Promise<MusicCover | null> {

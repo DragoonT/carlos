@@ -142,7 +142,7 @@ const windowed = args.includes("--windowed");
 const iwaPort = Number(valueAfter(args, "--iwa-port") || "8471");
 const camera = new Camera();
 const musicSystemArg = valueAfter(args, "--music-system");
-const music = new Music(home, { system: musicSystemArg.length > 0 ? musicSystemArg : "/usr/share/carlos/music" });
+const music = new Music(home, { system: musicSystemArg.length > 0 ? musicSystemArg : "/usr/share/carlos/music", index: join(stateDir, "music-tags.json") });
 const app = new ChromiumApp({ web, launcher, chromium, userDataDir, home, downloads: downloadsArg.length > 0 ? downloadsArg : undefined, blocklist: blocklistArg.length > 0 ? blocklistArg : undefined, filters: filtersArg.length > 0 ? filtersArg : undefined, settings: settingsArg, stateDir, flags, iwa, iwaPort, camera, music, windowed });
 
 // The modules are built before the host exists; their emit callbacks look it up when an event

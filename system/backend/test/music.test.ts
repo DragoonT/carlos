@@ -127,6 +127,44 @@ const launchCount = (run: Runner): number =>
   ((run as Runner & { calls?: Array<{ command: string }> }).calls ?? []).filter((call) => call.command === "gst-launch-1.0").length;
 
 describe("music", () => {
+  it("reads only new and changed songs again after a restart", async () => {
+    await withHome(async (home) => {
+      const index = join(home, "state", "music-tags.json");
+      const first = file(home, "One/a.mp3", "aaaa");
+      const second = file(home, "One/b.mp3", "bbbb");
+      const table = new Map([
+        [first, discoverer({ title: "Song A", artist: "Ana", album: "One", track: "1" })],
+        [second, discoverer({ title: "Song B", artist: "Ana", album: "One", track: "2" })],
+      ]);
+      const run = runFor(table);
+      const before = await new Music(home, { run, index }).library();
+      assert.equal(count(run), 2);
+
+      const again = runFor(table);
+      const after = await new Music(home, { run: again, index }).library();
+      assert.equal(count(again), 0, "nothing changed, so nothing is read");
+      assert.deepEqual(after, before);
+
+      writeFileSync(second, "changed words");
+      const third = runFor(table);
+      await new Music(home, { run: third, index }).library();
+      assert.equal(count(third), 1, "only the changed song is read");
+    });
+  });
+
+  it("tries a song it could not read again at the next start", async () => {
+    await withHome(async (home) => {
+      const index = join(home, "state", "music-tags.json");
+      const song = file(home, "One/a.mp3", "aaaa");
+      const failing: Runner = async () => new RunResult(1, "", "", false);
+      await new Music(home, { run: failing, index }).library();
+      const run = runFor(new Map([[song, discoverer({ title: "Song A", artist: "Ana", album: "One" })]]));
+      const albums = await new Music(home, { run, index }).library();
+      assert.equal(count(run), 1);
+      assert.equal(albums[0]?.tracks[0]?.title, "Song A");
+    });
+  });
+
   it("parses gst-discoverer's tags and duration", () => {
     const parsed = parseDiscoverer(discoverer({ title: "A Song", album: "An Album", track: "2", year: "2021" }, "0:03:07.250000000"));
     assert.equal(parsed.duration, 187.25);
@@ -230,12 +268,13 @@ describe("music", () => {
       await music.library();
       const first = count(run);
       assert.ok(first > 0);
-      await music.library();
-      assert.equal(count(run), first);
       const root = join(home, "Music");
+      file(home, "Fields/02-second.flac");
+      assert.equal((await music.library()).flatMap((album) => album.tracks).length, 1, "no rescan while the folder's time is the same");
+      assert.equal(count(run), first);
       utimesSync(root, new Date(), new Date(Date.now() + 5000));
-      await music.library();
-      assert.equal(count(run), first * 2);
+      assert.equal((await music.library()).flatMap((album) => album.tracks).length, 2);
+      assert.equal(count(run), first + 1, "only the new song is read");
     });
   });
 
@@ -377,9 +416,10 @@ describe("music", () => {
         assert.equal(first, 2);
         await music.library();
         assert.equal(count(run), first);
+        systemFile(system, "Zoo/02-second.flac");
         utimesSync(system, new Date(), new Date(Date.now() + 5000));
-        await music.library();
-        assert.equal(count(run), first * 2);
+        assert.equal((await music.library()).flatMap((album) => album.tracks).length, 3);
+        assert.equal(count(run), first + 1, "only the new song is read");
       } finally {
         rmSync(system, { recursive: true, force: true });
       }

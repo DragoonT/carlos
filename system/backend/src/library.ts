@@ -3,7 +3,8 @@
  * Videos and Music, identified by its content (SHA-256 hex cut to 24 characters, the name
  * `@lightstart/library` uses) and left where it is. An index at `<state>/library/index.json` holds
  * each item and a cache of every path's size and mtime, so a file that did not change is never
- * hashed again. Sidecars sit beside the index in the same format the old library writes:
+ * hashed again; a large new file is hashed by `sha256sum`, so a folder of new music does not hold
+ * the thread the page is served from, and a scan saves as it goes. Sidecars sit beside the index in the same format the old library writes:
  * `<hash>.md` (flow-style YAML frontmatter and a notes body) and `<hash>.transcript.json`, so an
  * old `_library` folder can be imported by hash later without conversion.
  *
@@ -53,6 +54,12 @@ export { hashFile };
 const MISSING_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 /** How many files are hashed between yields of the scan. */
 const YIELD_EVERY = 8;
+/** Files over this size are hashed by `sha256sum`, off this thread, in bytes. */
+const HASH_APART = 1024 * 1024;
+/** How long `sha256sum` may take over one file before it is killed. */
+const HASH_TIMEOUT_MS = 300000;
+/** How many files a scan hashes between savings of what it has, so a stopped scan goes on from there. */
+const SAVE_EVERY = 50;
 /** The most items one list answers. */
 const MAX_LIMIT = 200;
 /** The most hashes one app's grants keep, the wildcard aside. */
@@ -608,9 +615,10 @@ export class Library {
     if (this.scanning !== null) return this.scanning;
     const running = this.scanNow();
     this.scanning = running;
-    void running.finally(() => {
+    const ended = (): void => {
       this.scanning = null;
-    });
+    };
+    running.then(ended, ended);
     return running;
   }
 
@@ -656,7 +664,7 @@ export class Library {
           this.dropPath(old.hash, rel, counts);
           this.cache.delete(rel);
         }
-        this.applyFound(found, now, counts);
+        await this.applyFound(found, now, counts);
         changed = true;
       }
       await this.yieldNow();
@@ -1052,17 +1060,35 @@ export class Library {
     if (changeTotal(change) > 0) this.emit("libraryChanged", change);
   }
 
+  /**
+   * A file's hash without holding the thread that serves the page: a large file is read by
+   * `sha256sum`, and here only when that is missing or fails. A test's own hasher is always used.
+   */
+  private async hashApart(file: Found): Promise<string> {
+    if (this.hasher !== hashFile || file.size <= HASH_APART) return this.hasher(file.path);
+    const result = await this.run("sha256sum", [file.path], { timeoutMs: HASH_TIMEOUT_MS });
+    const match = /^\\?([0-9a-f]{64})\s/.exec(result.stdout);
+    if (result.code === 0 && match !== null) return match[1].slice(0, 24);
+    return this.hasher(file.path);
+  }
+
   private async scanNow(): Promise<LibraryChange> {
     const found = this.walkAll();
     const counts = emptyChange();
     const byHash = new Map<string, Found[]>();
     const cache = new Map<string, CacheEntry>();
     let count = 0;
+    let hashed = 0;
     for (const file of found) {
       const cached = this.cache.get(file.rel);
       let hash: string;
       if (cached !== undefined && cached.size === file.size && cached.mtime === file.mtime) hash = cached.hash;
-      else hash = this.hasher(file.path);
+      else {
+        hash = await this.hashApart(file);
+        this.cache.set(file.rel, { size: file.size, mtime: file.mtime, hash });
+        hashed += 1;
+        if (hashed % SAVE_EVERY === 0) this.save();
+      }
       cache.set(file.rel, { size: file.size, mtime: file.mtime, hash });
       const group = byHash.get(hash);
       if (group === undefined) byHash.set(hash, [file]);
@@ -1270,11 +1296,11 @@ export class Library {
     };
   }
 
-  private applyFound(found: Found, now: number, counts: LibraryChange): void {
+  private async applyFound(found: Found, now: number, counts: LibraryChange): Promise<void> {
     const old = this.cache.get(found.rel);
     let hash: string;
     if (old !== undefined && old.size === found.size && old.mtime === found.mtime) hash = old.hash;
-    else hash = this.hasher(found.path);
+    else hash = await this.hashApart(found);
     if (old !== undefined && old.hash !== hash) this.dropPath(old.hash, found.rel, counts);
     else if (old === undefined) this.dropRel(found.rel, counts);
     const existing = this.items.get(hash);

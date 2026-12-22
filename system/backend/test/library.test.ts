@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, s
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
-import { RunResult } from "../host/run.ts";
+import { RunResult, run as defaultRun } from "../host/run.ts";
 import { Library, parseMediaInfo } from "../src/library.ts";
 
 /** A JPEG header with its SOF0: enough for the size, which is read without decoding. */
@@ -104,6 +104,64 @@ describe("the library's hashing", () => {
       now += 1000;
       await library.scan();
       assert.equal(reads, 2, "a changed file is hashed again");
+    });
+  });
+});
+
+describe("the library's large files", () => {
+  const large = (letter: string): Buffer => Buffer.alloc(1024 * 1024 + 1, letter);
+
+  it("hashes a large file with sha256sum, whatever its name, and here when that fails", async () => {
+    await withLibrary(async (home, dir) => {
+      const path = put(home, "Music/a \\ b\n c.mp3", large("a"));
+      const small = put(home, "Music/small.mp3", "few bytes");
+      const asked: string[] = [];
+      const real = new Library({
+        home,
+        dir,
+        run: async (command, args, options) => {
+          if (command !== "sha256sum") return new RunResult(1, "", "", false);
+          asked.push(args[0] ?? "");
+          return defaultRun(command, args, options);
+        },
+      });
+      await real.scan();
+      assert.equal(asked.length, 1, "only the large file is hashed apart");
+      const hashes = real.list({ kind: "audio" }).items.map((item) => item.hash).sort();
+      assert.deepEqual(hashes, [sha(path), sha(small)].sort());
+
+      const without = new Library({ home, dir: join(dir, "other"), run: async () => new RunResult(-1, "", "", false) });
+      await without.scan();
+      assert.deepEqual(without.list({ kind: "audio" }).items.map((item) => item.hash).sort(), hashes);
+    });
+  });
+
+  it("goes on from what a stopped scan had hashed", async () => {
+    await withLibrary(async (home, dir) => {
+      for (let i = 0; i < 60; i += 1) put(home, "Music/" + String(i).padStart(2, "0") + ".mp3", "song " + String(i));
+      let reads = 0;
+      const stopped = new Library({
+        home,
+        dir,
+        hash: (path) => {
+          reads += 1;
+          if (reads > 55) throw new Error("stopped");
+          return sha(path);
+        },
+      });
+      await assert.rejects(stopped.scan());
+      let again = 0;
+      const next = new Library({
+        home,
+        dir,
+        hash: (path) => {
+          again += 1;
+          return sha(path);
+        },
+      });
+      await next.scan();
+      assert.equal(again, 10, "the fifty saved are not read again");
+      assert.equal(next.list({ kind: "audio" }).total, 60);
     });
   });
 });

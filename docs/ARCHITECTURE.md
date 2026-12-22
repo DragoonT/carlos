@@ -165,7 +165,8 @@ never reaches it: only the page's own context at the page's origin may post on i
 - **Music** reads `~/Music` and a read-only system folder (`--music-system`, default
   `/usr/share/carlos/music`, where `carlos-sample-music` installs), one album per folder with
   its cover beside; the person's albums come first, and every stream is held inside the folder its
-  track was found in.
+  track was found in. The songs' tags are kept in `<state>/music-tags.json` by path, size and time,
+  so a start reads only new and changed songs; the page never waits for them.
 - **The media library** (`system/backend/src/library.ts`, [docs/creator-apps.md](creator-apps.md)):
   every image, video and sound under `~/Pictures`, `~/Videos` and `~/Music` is identified in place
   by its content hash (SHA-256, the first 24 hex characters, streamed), so a file keeps its title,
@@ -173,7 +174,8 @@ never reaches it: only the page's own context at the page's origin may post on i
   never hashed again) live in `<state>/library/`, with a `<hash>.md` sidecar and a
   `<hash>.transcript.json` in `@lightstart/library`'s formats; a file gone from every path is
   kept 30 days as missing, then dropped. The first scan runs in the background, a few files at a
-  time; listing, search over titles, tags, names and transcripts, and edits are the service's
+  time, a large file hashed by `sha256sum` in a process of its own and the index saved as it goes;
+  listing, search over titles, tags, names and transcripts, and edits are the service's
   `library*` methods. The carlOS API's level 6 serves it as rows (`library.*`) to apps the person
   allows and `media.pick` through the system's picker, a seam until its sheet is drawn; the
   loopback server streams a picked or `library:read` app's files from `/.carlos/media/<hash>` on
