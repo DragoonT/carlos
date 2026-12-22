@@ -163,10 +163,17 @@ never reaches it: only the page's own context at the page's origin may post on i
   screens and homes are these (`distribution/build.sh` lays out each `apps/<id>/` bundle the page carries as
   `share/carlos-shell/apps/`). `lockLooks()` and `homeLooks()` list the lockscreen and home packages.
 - **Music** reads `~/Music` and a read-only system folder (`--music-system`, default
-  `/usr/share/carlos/music`, where `carlos-sample-music` installs), one album per folder with
-  its cover beside; the person's albums come first, and every stream is held inside the folder its
-  track was found in. The songs' tags are kept in `<state>/music-tags.json` by path, size and time,
-  so a start reads only new and changed songs; the page never waits for them.
+  `/usr/share/carlos/music`, where `carlos-sample-music` installs). A folder is a record (a
+  `CD1`/`Disc 2` folder joins its album folder). Its name and artist are the tags' when at least
+  60% of its songs share them, else the folder's name; its year is the folder's name's, else the
+  tags'. Web addresses are cut from the tags, and an artist has one spelling in the whole
+  collection (`system/backend/src/music-records.ts`). `audio-tags.ts` reads the
+  tags and durations from the files' own headers (GStreamer only as a fallback), cached in
+  `<home>/.cache/carlos/music/index.json` by size and mtime so a later start answers at once. A
+  scan reading more than 40 files reports `musicReading` progress and the first scan syncs the
+  album and track rows about every 1.5 s; the person's records come first, and every stream is
+  held inside the folder its track was found in. Small JPEG/PNG covers beside the songs or
+  embedded are served directly, and only larger or other pictures go through `gst-launch-1.0`.
 - **The media library** (`system/backend/src/library.ts`, [docs/creator-apps.md](creator-apps.md)):
   every image, video and sound under `~/Pictures`, `~/Videos` and `~/Music` is identified in place
   by its content hash (SHA-256, the first 24 hex characters, streamed), so a file keeps its title,

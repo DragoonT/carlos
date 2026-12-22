@@ -1,0 +1,300 @@
+{
+  "v": 3,
+  "title": "carlOS · Music (Compact)",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Crate.dc.html": {
+      "x": 0,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "Artists: their records behind them"
+    },
+    "Artist.dc.html": {
+      "x": 510,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "An artist"
+    },
+    "Records.dc.html": {
+      "x": 1020,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "Records: every sleeve, edge to edge"
+    },
+    "Songs.dc.html": {
+      "x": 1530,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "Songs: by name"
+    },
+    "Find.dc.html": {
+      "x": 2040,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "Songs: found"
+    },
+    "Record.dc.html": {
+      "x": 0,
+      "y": 1642,
+      "w": 390,
+      "h": 844,
+      "title": "A record, one of its songs playing"
+    },
+    "Mix.dc.html": {
+      "x": 510,
+      "y": 1642,
+      "w": 390,
+      "h": 844,
+      "title": "A folder of mixed songs"
+    },
+    "Now.dc.html": {
+      "x": 0,
+      "y": 3045,
+      "w": 390,
+      "h": 844,
+      "title": "Now playing"
+    },
+    "NowOpening.dc.html": {
+      "x": 510,
+      "y": 3045,
+      "w": 390,
+      "h": 844,
+      "title": "The song is opening"
+    },
+    "NowFailed.dc.html": {
+      "x": 1020,
+      "y": 3045,
+      "w": 390,
+      "h": 844,
+      "title": "The song cannot be played"
+    },
+    "NowLong.dc.html": {
+      "x": 1530,
+      "y": 3045,
+      "w": 390,
+      "h": 844,
+      "title": "A long name, and no picture"
+    },
+    "NowQueue.dc.html": {
+      "x": 2040,
+      "y": 3045,
+      "w": 390,
+      "h": 844,
+      "title": "Up next"
+    },
+    "Reading.dc.html": {
+      "x": 0,
+      "y": 4429,
+      "w": 390,
+      "h": 844,
+      "title": "Reading the folder for the first time"
+    },
+    "Empty.dc.html": {
+      "x": 510,
+      "y": 4429,
+      "w": 390,
+      "h": 844,
+      "title": "No music yet"
+    },
+    "CratePalette.dc.html": {
+      "x": 0,
+      "y": 5832,
+      "w": 390,
+      "h": 844,
+      "title": "Palette"
+    },
+    "CrateDay.dc.html": {
+      "x": 510,
+      "y": 5832,
+      "w": 390,
+      "h": 844,
+      "title": "Day"
+    },
+    "NowNight.dc.html": {
+      "x": 1020,
+      "y": 5832,
+      "w": 390,
+      "h": 844,
+      "title": "Night"
+    }
+  },
+  "order": [
+    "Crate.dc.html",
+    "Artist.dc.html",
+    "Records.dc.html",
+    "Songs.dc.html",
+    "Find.dc.html",
+    "Record.dc.html",
+    "Mix.dc.html",
+    "Now.dc.html",
+    "NowOpening.dc.html",
+    "NowFailed.dc.html",
+    "NowLong.dc.html",
+    "NowQueue.dc.html",
+    "Reading.dc.html",
+    "Empty.dc.html",
+    "CratePalette.dc.html",
+    "CrateDay.dc.html",
+    "NowNight.dc.html"
+  ],
+  "notes": {
+    "band-0": {
+      "x": 0,
+      "y": 0,
+      "text": "The crate · Dec 22",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-0-note": {
+      "x": 0,
+      "y": 80,
+      "w": 900,
+      "text": "A record shop's crate: the artist's name is the divider and the records stand behind it. It follows the collection a person really has, a few artists with many records, so 74 folders become some twenty names. Three places: artists, records, songs. A folder is a record: the tags inside it name its songs, never split it."
+    },
+    "Crate": {
+      "x": 0,
+      "y": 1113,
+      "w": 390,
+      "text": "The artist last played comes first and larger, the rest by name. A row moves under the finger; the name opens the artist. The strip is what plays: a tap opens it."
+    },
+    "Artist": {
+      "x": 510,
+      "y": 1113,
+      "w": 390,
+      "text": "Records by year. Play starts the first record; shuffle mixes all twelve."
+    },
+    "Records": {
+      "x": 1020,
+      "y": 1113,
+      "w": 390,
+      "text": "By name. The sleeves carry their own names, so nothing is written under them; each has its name for a screen reader."
+    },
+    "Songs": {
+      "x": 1530,
+      "y": 1113,
+      "w": 390,
+      "text": "A thumb down the alphabet jumps to the letter. The list draws only the rows on the screen, so 1,246 songs scroll like twenty."
+    },
+    "Find": {
+      "x": 2040,
+      "y": 1113,
+      "w": 390,
+      "text": "Accents and capitals do not matter: tropic finds Tropicana, lamina finds Lâmina."
+    },
+    "band-1": {
+      "x": 0,
+      "y": 1441,
+      "text": "A record · Dec 22",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-1-note": {
+      "x": 0,
+      "y": 1521,
+      "w": 900,
+      "text": "The sleeve, one big play, the songs. A song tapped plays from there to the end of the record."
+    },
+    "Record": {
+      "x": 0,
+      "y": 2516,
+      "w": 390,
+      "text": "The song playing is the selected row. The play block shows pause because this record is the one playing."
+    },
+    "Mix": {
+      "x": 510,
+      "y": 2516,
+      "w": 390,
+      "text": "A folder with many artists stays one record; each song then says whose it is, and there are no track numbers, which would come from other albums."
+    },
+    "band-2": {
+      "x": 0,
+      "y": 2825,
+      "text": "Now playing · Dec 22",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-2-note": {
+      "x": 0,
+      "y": 2905,
+      "w": 900,
+      "text": "The sleeve from edge to edge, then the home's music line grown to the size of a screen. The cream block is the one solid thing, and it is play. A press always answers: the song opens, or the screen says why not."
+    },
+    "Now": {
+      "x": 0,
+      "y": 3919,
+      "w": 390,
+      "text": "The line is dragged to move in the song. A swipe on the sleeve goes to the next or the previous song."
+    },
+    "NowOpening": {
+      "x": 510,
+      "y": 3919,
+      "w": 390,
+      "text": "Shown at once on the press, and only if the song is not already sounding: the block keeps its place and a line runs inside it, under the bars."
+    },
+    "NowFailed": {
+      "x": 1020,
+      "y": 3919,
+      "w": 390,
+      "text": "Says what is wrong and what to do. In a queue it moves on by itself after five seconds."
+    },
+    "NowLong": {
+      "x": 1530,
+      "y": 3919,
+      "w": 390,
+      "text": "Past two lines the name steps down to 30 px, then ends in an ellipsis. The sleeve is the one carlOS draws."
+    },
+    "NowQueue": {
+      "x": 2040,
+      "y": 3919,
+      "w": 390,
+      "text": "A tap on Next raises the queue as a sheet in the theme's second colour. A tap plays that song; a swipe takes it out."
+    },
+    "band-3": {
+      "x": 0,
+      "y": 4228,
+      "text": "First time · Dec 22",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-3-note": {
+      "x": 0,
+      "y": 4308,
+      "w": 900,
+      "text": "Music can be used while it is still reading: what was found is already there and plays."
+    },
+    "Reading": {
+      "x": 0,
+      "y": 5303,
+      "w": 390,
+      "text": "Only the first time, or after many songs were copied. After that the crate is there as the app opens."
+    },
+    "Empty": {
+      "x": 510,
+      "y": 5303,
+      "w": 390,
+      "text": "The empty crate, what goes in it, and the folder to put it in."
+    },
+    "band-4": {
+      "x": 0,
+      "y": 5612,
+      "text": "In other themes · Dec 22",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-4-note": {
+      "x": 0,
+      "y": 5692,
+      "w": 900,
+      "text": "Music brings no colours of its own: the ground, the ink and the play block are the theme's. Only the sleeves are colourful."
+    }
+  },
+  "designSystems": []
+}

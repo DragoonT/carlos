@@ -8,13 +8,13 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 10 — not released yet
 
-A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two. A home's notification line opens the newest waiting notice of its app.
+A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two. A home's notification line opens the newest waiting notice of its app. The player's status, its queue replacement and the music scan's progress.
 
 Added:
 
-- Methods: `home.live.open`, `page.close`, `page.open`, `page.send`.
+- Methods: `home.live.open`, `media.queue`, `page.close`, `page.open`, `page.send`.
 - Events: `page.message`.
-- Mirrored values: none.
+- Mirrored values: `media.status`, `music.reading`.
 - Models: none.
 - Capabilities: `page` (install).
 

@@ -1,5 +1,6 @@
 /**
- * @file Demo albums and tracks for the sleep check only. `light carlos:check --sleep` runs the built bundle
+ * @file Demo albums and tracks for the sleep check and the screenshots (test/shots.mjs, which gives its
+ * own in `window.__carlosDev.rows`). `light carlos:check --sleep` runs the built bundle
  * through the host API's stand-in with `window.__carlosDev` set; a tab opened by hand, the tests and
  * carlOS itself leave it unset, so the app starts with no music there.
  */
@@ -49,6 +50,6 @@ const demoTracks = () => {
 const asked = typeof globalThis !== "undefined" ? Reflect.get(globalThis, "__carlosDev") : undefined;
 
 /** @type {Readonly<Record<string, readonly Record<string, unknown>[]>>} */
-const seed = asked === undefined || asked === null ? {} : { album: demoAlbums(), track: demoTracks() };
+const seed = asked === undefined || asked === null ? {} : (Reflect.get(Object(asked), "rows") ?? { album: demoAlbums(), track: demoTracks() });
 
 export default seed;

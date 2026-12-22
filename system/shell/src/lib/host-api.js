@@ -163,7 +163,7 @@ export const LEVELS = Object.freeze({
   }),
   10: Object.freeze({
     released: null,
-    summary: "A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two. A home's notification line opens the newest waiting notice of its app.",
+    summary: "A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two. A home's notification line opens the newest waiting notice of its app. The player's status, its queue replacement and the music scan's progress.",
   }),
 });
 
@@ -249,6 +249,7 @@ export const CAPABILITIES = Object.freeze({
   "tile.set": "tile",
   "system.vibrate": "vibrate",
   "media.play": "media",
+  "media.queue": "media",
   "media.toggle": "media",
   "media.next": "media",
   "media.previous": "media",
@@ -381,6 +382,7 @@ export const METHOD_LEVELS = Object.freeze({
   "files.stat": 6,
   "files.storage": 2,
   "media.play": 2,
+  "media.queue": 10,
   "media.toggle": 2,
   "media.next": 2,
   "media.previous": 2,
@@ -2513,14 +2515,14 @@ export const argumentError = (method, args) => {
     return args.length === 2 && isFilePaths(args[0]) && isPath(args[1])
       ? null
       : method + " takes 1 to " + String(MAX_FILE_BATCH) + " paths, each 1 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL, and a folder path of 0 to " + String(MAX_PATH) + " characters, relative to the home, with no NUL";
-  if (method === "media.play") {
+  if (method === "media.play" || method === "media.queue") {
     if (args.length !== 2 || !isTrackIds(args[0]))
-      return "media.play takes 1 to " + String(MAX_MEDIA_TRACKS) + " track ids, each 1 to " + String(MAX_MEDIA_TRACK_ID) + " characters, and an index";
+      return method + " takes 1 to " + String(MAX_MEDIA_TRACKS) + " track ids, each 1 to " + String(MAX_MEDIA_TRACK_ID) + " characters, and an index";
     const length = /** @type {unknown[]} */ (args[0]).length;
     const index = args[1];
     return typeof index === "number" && Number.isInteger(index) && index >= 0 && index < length
       ? null
-      : "media.play's index is a whole number from 0 to " + String(length - 1);
+      : method + "'s index is a whole number from 0 to " + String(length - 1);
   }
   if (method === "media.seek")
     return args.length === 1 && typeof args[0] === "number" && Number.isFinite(args[0]) && args[0] >= 0 && args[0] <= 1 ? null : "media.seek takes a ratio from 0 to 1";

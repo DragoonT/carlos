@@ -44,6 +44,7 @@ import { boolOf, numberOf, recordOf, stringsOf, textOf } from "../host/check.ts"
 import { readJson, writeJson } from "../host/json-file.ts";
 import { run as defaultRun, type Runner } from "../host/run.ts";
 import { asyncMethod, defineService, method, type Service } from "../host/service.ts";
+import { readAudioTags } from "./audio-tags.ts";
 import { hashFile } from "./hash.ts";
 import { thumbDataUrl } from "./photos.ts";
 import { conversionFor, playableFor, type PlayableSource } from "./playable.ts";
@@ -1441,8 +1442,12 @@ export class Library {
     return changed;
   }
 
-  /** `gst-discoverer-1.0`'s facts for one file; null when it could not read it or is not installed. */
+  /** A sound's duration from its own tags (falling back to `gst-discoverer-1.0` when unreadable); a video's facts from the discoverer. */
   private async readFacts(path: string): Promise<MediaInfo | null> {
+    if (kindForExt(extOf(path)) === "audio") {
+      const tags = readAudioTags(path);
+      if (tags !== null) return { duration: Math.round(tags.duration * 1000), width: 0, height: 0, codec: "", audio: false };
+    }
     const result = await this.run("gst-discoverer-1.0", ["-v", path], { timeoutMs: DISCOVER_TIMEOUT_MS });
     // A spawn that failed without timing out means the tool is not installed: nothing else is tried.
     if (result.code === -1 && !result.timedOut) {

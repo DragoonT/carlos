@@ -1003,3 +1003,19 @@ the background, and a start stopped half way goes on where it was. Before that, 
 music was copied never got to the page in two tries of three: hashing the files held the backend's
 one thread, at about 25 MB/s. That start is not measured with the fix, since the phone's files were
 already hashed.
+
+## Music with 1,246 songs (2026-12-22)
+
+The Redmi Note 9 Pro Max with 1,246 songs in `~/Music`. Music read a song's tags by starting
+`gst-discoverer-1.0` for it; it now reads them from the file's own header
+(`system/backend/src/audio-tags.ts`), and the app (2.0.0) is new.
+
+| | Before | After |
+|---|---|---|
+| Reading every song's tags for the first time | about 217 s (14 songs took 2.44 s) | under 8 s |
+| Music opened soon after a start: its first paint | 28.3 s | 0.4 s |
+| Music opened soon after a start: its first records drawn | | 1.3 s |
+
+The first row's "before" is 174 ms a song times 1,246, not a whole run. Its "after" is the time from
+the backend's start to the finished index on disk, so it holds the rest of the start too. Each of the
+other rows is one opening, over the DevTools protocol.

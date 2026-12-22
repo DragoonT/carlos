@@ -38,6 +38,7 @@ export const BACKEND_EVENTS = [
   "workoutAnnounce",
   "activity",
   "libraryChanged",
+  "musicReading",
   "transcribe",
   "speechModel",
   "heartDevices",

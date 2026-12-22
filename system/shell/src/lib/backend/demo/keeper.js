@@ -188,7 +188,12 @@ export const demoKeeper = (load) => {
         if (await photo.exists({ id: name })) await photo.remove(name);
         return null;
       },
-      "music.scan": () => null,
+      "music.scan": async () => {
+        const tracks = await track.getAll();
+        const total = tracks.length;
+        relay["musicReading"]?.emit({ done: total, total });
+        return null;
+      },
       "messages.sync": () => null,
       "messages.read": async (payload) => {
         const number = textField(payload, "number");
