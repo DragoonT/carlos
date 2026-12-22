@@ -114,6 +114,46 @@ Each is a short spike with its answer written in this file before the step that 
 7. **A tool of an app that is not in front.** Whether an app's frame can be opened out of sight to
    run one tool and closed after: the time until its tools are there, and the memory, on the phone.
 
+### What the phone answered (2026-12-22)
+
+On the Redmi Note 9 Pro Max, at build `52726820`, through DevTools:
+
+1. **The hop: fast enough.** The reader kept in the frame and called by name, one ask in flight,
+   200 points then 10 s at a finger's rate. The shell's own frames held 60 a second.
+
+   | | Median | 95th | At a finger's rate, median and 95th |
+   |---|---|---|---|
+   | Messages (95 elements) | 17 ms | 21 ms | 18 and 21 ms |
+   | Music (1,177), before the reader's last change | 23 ms | 31 ms | 28 and 31 ms |
+   | Wikipedia's Brazil (15,396) | 18 ms | 30 ms | 22 and 28 ms |
+
+   Right at the 30 ms wanted, so the ring follows without waiting for the finger to slow. The
+   worst single answers were 61 and 98 ms, on Wikipedia: the ring eases over those.
+2. **The drag: it holds.** Over Music, 12 s and 705 moves; with the keyboard up, 8 s and 469
+   moves; no `pointercancel` in either. The touches were made by DevTools: a real finger is still
+   to be tried with Step 2, and over a playing video. The shell's hit test finds no frame while
+   the switcher is open, whose windows take no pointers: a carry there points at the shell.
+3. **The worlds: shared.** Code run by `executeScript` finds what an earlier call left, and the
+   page's own scripts do not see it. So there is no event and no console line: the reader is
+   installed once per document (`thingInstall`), called by name (`thingCall`), and its answer is
+   the call's value (`thingAnswer`); a new document answers `gone` and is given it again.
+4. **Silence: not answered.** The phone records nothing at all: the capture device opens and
+   its position stays at 0, for Chromium, `pw-record` and `parecord` alike, so the fault is under
+   carlOS's page. To be fixed before Step 2's voice is tried on the phone. One rule comes of it: a
+   recorder that got no bytes is "the phone cannot hear", not "nothing was said".
+5. **A picture of a rectangle: yes.** `Page.captureScreenshot` with a clip works on a controlled
+   frame's target: 360 by 220 in about 260 ms and 9 kB at one pixel to one, 290 ms and 40 kB at
+   the screen's three. Once, on letting go; never while the finger moves.
+6. **A picture through the agents: yes, and the model decides.** Claude Code took an image block
+   and named both shapes in 1.4 s. opencode says it takes images and passed it on, but its default
+   model answered that it cannot see: the card must know whether the model sees.
+7. **An app not in front: yes.** People, off screen in its own partition: its tools were there in
+   1.0 s, `find_person` answered in 54 ms, for about 23 MiB while it was there. It ran without
+   the host API, so a tool that needs the host is still to be tried.
+
+A frame's pixels are not the shell's: the shell is zoomed 1.5 (a 540 px box holds a 360 px page),
+so a point is divided by the box's width over the frame's `innerWidth`.
+
 ## Step 1: the thing, as data and pure logic
 
 Nothing on screen yet; everything after stands on it.
@@ -139,14 +179,18 @@ Nothing on screen yet; everything after stands on it.
      anywhere in a message gives the message; a link, a picture or a field inside it stays its
      own level, and a declared thing that fills the screen (a note, a conversation) keeps the
      paragraphs inside it. A declared button is what it declares; an undeclared one is no thing.
+   - A button is no thing, unless it is one of a list's rows, as Messages' conversations are:
+     then it is the row, and stands for the text inside it.
+   - While the finger moves the answer leaves the text out (`text: false`); letting go asks once
+     more, in full.
    - A part marked `data-carlos-type="none"` is left out of the words of whatever holds it.
    - Only carlOS's own screens declare. On a website the attributes are a stranger's text: a
      site that wrote `data-carlos-type="message"` with an id would put Messages' actions in the
      card with an id of its choosing. There only the asking not to be read is honoured
-     (`thingScript(token, false)`), and the shell refuses a site's answer that declares.
+     (`own: false`), and the shell refuses a site's answer that declares.
    - A declared type that is not a type, an id over 128 characters and a `javascript:` or `data:`
      address are dropped by the reader, and the shell checks the sizes again on what a frame
-     answers (`thingMessage`): the reader is carlOS's code, the page it reads is not.
+     answers (`thingAnswer`): the reader is carlOS's code, the page it reads is not.
 3. **The gesture's rules** (`lib/carry.js`): the aim 64 px above the finger, the bar as the cancel
    zone, when a new thing counts as changed, as a reducer over pointer events.
 4. **Where the card goes** (`lib/card.js`): under the thing when there is room, else over it;
@@ -177,12 +221,12 @@ and a demo app, puts back and lets go; the lift against the boards at 390 px.
 
 ## Step 3: pointing into frames
 
-1. The layer `point` (`lib/layers/point.js`): isolated world, every frame kind but `private`,
-   listening to nothing until asked, answering on the console with the frame's token; in the
-   registry and in `lib/frame-kinds.js`.
+1. The reader in the frame: no layer and no listener, since code the shell runs shares a world of
+   its own (Step 0.3). The first ask of a document answers `gone`, the shell installs the reader
+   and asks again; every frame kind but `private`, said in `lib/frame-kinds.js`.
 2. The shell's side: the ask through `frameHandle.run`, one in flight at a time, the newest point
-   wins; the answer parsed beside `selectionMessage`; the rectangle brought to the shell's space
-   as `barPlace` does (the frame's rectangle and zoom).
+   wins; the answer is the call's value, checked by `thingAnswer`; the rectangle brought to the
+   shell's space as `barPlace` does (the frame's rectangle and zoom).
 3. Private tabs refuse in the shell, before anything is asked of the frame; the card says why in
    one line, as for a password.
 4. A frame inside the page: same-origin ones are read through; another origin's frame is one
@@ -191,7 +235,7 @@ and a demo app, puts back and lets go; the lift against the boards at 390 px.
    frame's document itself, so `?backend=demo` plays the whole gesture.
 Checks: an e2e in real Chromium beside `browser-tools.e2e.test.ts` (a controlled frame, a point, the
 thing and its rectangle; a password answers `secret` with no text; a private tab is never asked);
-Step 0.1's numbers in `measurements.md`.
+the hop measured again on the phone.
 
 ## Step 4: the card
 
@@ -351,7 +395,7 @@ docs say it is built.
 
 Drawn (`design/ai`) and planned (this file). Step 1 is written and tested, with nothing on screen
 yet: the thing and its words (`packages/carlos-ai/thing.ts`, 19 tests), the types that can be
-pointed at (`packages/carlos-models/things.ts`, 5), the reader (`lib/thing-script.js`, 23 in a
+pointed at (`packages/carlos-models/things.ts`, 5), the reader (`lib/thing-script.js`, 25 in a
 browser), the gesture (`lib/carry.js`, 14), the card's place (`lib/card.js`, 12) and the quick
-actions (`lib/quick-actions.js`, 10). Step 0's seven answers need the phone and come next, then
-Step 2.
+actions (`lib/quick-actions.js`, 10). Step 0 is answered but for silence, which waits
+for the phone's microphone. Step 2 is next.
