@@ -90,7 +90,8 @@ class Windows extends Controller {
     }));
     this.$own(navigation.onHome(() => {
       const id = this.front.value;
-      if (id !== null && this.departure !== null) this.departure(id, () => this.minimizeAll());
+      const last = this._z;
+      if (id !== null && this.departure !== null) this.departure(id, () => this.minimizeAll(last));
       else this.minimizeAll();
     }));
     let front = this.front.peek();
@@ -275,9 +276,14 @@ class Windows extends Controller {
     this._retile();
   }
 
-  minimizeAll() {
-    this.list.value = this.list.value.map((win) => ({ ...win, minimized: true }));
-    this.focused.value = null;
+  /**
+   * Puts every window away. Home does it once its app has shrunk into its tile, so it names the
+   * newest window there was when it was pressed: an app opened meanwhile stays.
+   * @param {number} [last]
+   */
+  minimizeAll(last = this._z) {
+    this.list.value = this.list.value.map((win) => (win.z > last ? win : { ...win, minimized: true }));
+    this.focused.value = this.topVisible();
   }
 
   maximizeAll() {
