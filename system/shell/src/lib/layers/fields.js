@@ -1,10 +1,12 @@
 /**
  * @file The script that tells the shell when a field in a frame takes or loses the focus (and takes
  * it again when the page comes back into view): a console line carrying the frame's token and
- * `{ "edit": true, "field": { its attributes } }` or `{ "edit": false }`, which the shell's frame
- * hears as a console message. It runs in the content scripts' own world, so the page cannot read
- * the token to speak for it.
+ * `{ "edit": true, "field": { its attributes }, "text": … }` or `{ "edit": false }`, which the
+ * shell's frame hears as a console message, and a second kind of line `{ "text": … }` while the
+ * field is edited. It runs in the content scripts' own world, so the page cannot read the token to
+ * speak for it.
  */
+import { readFieldText } from "../../attach/field-text.js";
 
 /**
  * @param {string} token
@@ -12,6 +14,7 @@
  */
 export const fieldScript = (token) => `(() => {
   const token = ${JSON.stringify(token)};
+  const read = ${readFieldText.toString()};
   const editable = (node) => node instanceof Element && (node.isContentEditable || node.matches("input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=password], input[type=number], input[type=tel], textarea"));
   const attrs = (node) => ({ tag: node.tagName.toLowerCase(), type: node.getAttribute("type") || "", inputmode: node.getAttribute("inputmode") || "", enterkeyhint: node.getAttribute("enterkeyhint") || "", autocapitalize: node.getAttribute("autocapitalize") || "", autocorrect: node.getAttribute("autocorrect") || "", spellcheck: node.getAttribute("spellcheck") || "", multiline: node instanceof HTMLTextAreaElement || node.isContentEditable, keyboard: node.getAttribute("data-keyboard") || "" });
   const typeOf = (node) => (node.getAttribute("type") || "").toLowerCase();
@@ -49,9 +52,34 @@ export const fieldScript = (token) => `(() => {
     for (const old of document.querySelectorAll("[data-carlos-field]")) if (old !== node) old.removeAttribute("data-carlos-field");
     node.setAttribute("data-carlos-field", "");
   };
+  let pending = false;
+  let lastText = "";
   const report = (node) => {
     mark(node);
-    console.log(token + JSON.stringify({ edit: true, field: attrs(node), origin: location.origin, role: roleOf(node) }));
+    lastText = "";
+    console.log(token + JSON.stringify({ edit: true, field: attrs(node), text: read(node), origin: location.origin, role: roleOf(node) }));
+  };
+  const activeNode = () => {
+    let node = document.activeElement;
+    while (node && node.shadowRoot && node.shadowRoot.activeElement) node = node.shadowRoot.activeElement;
+    return node;
+  };
+  const sendText = () => {
+    pending = false;
+    let node = activeNode();
+    if (!editable(node)) node = document.querySelector("[data-carlos-field]");
+    if (!editable(node)) return;
+    const text = read(node);
+    if (!text) return;
+    const line = JSON.stringify({ text: text, origin: location.origin });
+    if (line === lastText) return;
+    lastText = line;
+    console.log(token + line);
+  };
+  const queueText = () => {
+    if (pending) return;
+    pending = true;
+    setTimeout(sendText, 0);
   };
   addEventListener("focusin", (event) => {
     if (editable(event.target)) report(event.target);
@@ -59,6 +87,8 @@ export const fieldScript = (token) => `(() => {
   addEventListener("focusout", (event) => {
     if (editable(event.target)) console.log(token + JSON.stringify({ edit: false, origin: location.origin }));
   }, true);
+  addEventListener("input", queueText, true);
+  document.addEventListener("selectionchange", queueText);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && editable(document.activeElement)) report(document.activeElement);
   });
@@ -101,7 +131,7 @@ export const fields = {
   kinds: ["tab", "private", "site", "app"],
   replaces: [],
   wraps: [],
-  listens: ["focusin", "focusout", "visibilitychange", "submit", "keydown", "click"],
+  listens: ["focusin", "focusout", "input", "selectionchange", "visibilitychange", "submit", "keydown", "click"],
   answers: "console line",
   urlPatterns: (context) => context.urlPatterns ?? ["http://*/*", "https://*/*"],
   source: ({ fieldToken, token }) => fieldScript(fieldToken ?? token ?? ""),

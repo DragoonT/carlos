@@ -13,7 +13,7 @@ import {
   isSentenceEnd,
   isWordChar,
   digitFor,
-  digitHints,
+  hintFor,
   modifierMask,
   shiftAfterChar,
   shiftAfterSpace,
@@ -58,8 +58,29 @@ describe("digit hints", () => {
     assert.equal(digitFor("qwertyuiop", "p"), "0");
     assert.equal(digitFor("qwerty", "y"), "6");
     assert.equal(digitFor("qwerty", "a"), "");
-    assert.equal(digitHints("qwertyuiop"), "1234567890");
-    assert.equal(digitHints("qwert"), "12345");
+  });
+});
+
+describe("second options", () => {
+  it("gives a letter its digit on the first row and its symbols-page sign on the others", () => {
+    assert.equal(hintFor(LETTERS, SYMBOLS, "q"), "1");
+    assert.equal(hintFor(LETTERS, SYMBOLS, "p"), "0");
+    assert.equal(hintFor(LETTERS, SYMBOLS, "a"), "@");
+    assert.equal(hintFor(LETTERS, SYMBOLS, "l"), ")");
+    assert.equal(hintFor(LETTERS, SYMBOLS, "z"), "*");
+    assert.equal(hintFor(LETTERS, SYMBOLS, "m"), "?");
+    assert.equal(hintFor(LETTERS, SYMBOLS, "x"), "\"");
+    assert.equal(hintFor(LETTERS, SYMBOLS, "A"), "@");
+    assert.equal(hintFor(LETTERS, SYMBOLS, ","), "");
+    assert.equal(hintFor(LETTERS, SYMBOLS, "ç"), "");
+  });
+
+  it("follows the layout's own rows and answers nothing past the symbols page", () => {
+    assert.equal(hintFor(["qwert", "asdfghjklç", "zx"], SYMBOLS, "t"), "5");
+    assert.equal(hintFor(["qwert", "asdfghjklç", "zx"], SYMBOLS, "ç"), "/");
+    assert.equal(hintFor(["qwert", "asdfghjklç", "zx"], SYMBOLS, "x"), "\"");
+    assert.equal(hintFor(LETTERS, ["12", "@", ""], "s"), "");
+    assert.equal(hintFor(LETTERS, ["12", "@", ""], "z"), "");
   });
 });
 

@@ -79,7 +79,6 @@ describe("createSuggest", () => {
 });
 
 describe("accented", () => {
-  /** The words by rank: "não" second and "nao" far down; "está" and "esta" both near the top. */
   const LIST = ["de", "não", "que", "você", "um", "está", "para"].join("\n") + "\n" + Array.from({ length: 100 }, (_, i) => "filler" + String(i)).join("\n") + "\nesta\n" + Array.from({ length: 1500 }, (_, i) => "more" + String(i)).join("\n") + "\nnao\nvoce\n";
 
   it("puts the accents back where the accented word is far the commoner", async () => {
@@ -96,5 +95,77 @@ describe("accented", () => {
     assert.equal(suggest.accented("xyz"), null);
     suggest.learn("nao");
     assert.equal(suggest.accented("nao"), null, "once the person keeps it");
+  });
+});
+
+describe("correct", () => {
+  /** @param {number} count @returns {string} */
+  const filler = (count) => Array.from({ length: count }, (_, i) => "w" + String(i).replace(/\d/g, (digit) => "abcdefghij"[Number(digit)])).join("\n");
+
+  it("fixes a substitution", async () => {
+    const suggest = await suggestWith("atrasado\n");
+    assert.equal(suggest.correct("atrazado"), "atrasado");
+  });
+
+  it("puts the accents of the fix back", async () => {
+    const suggest = await suggestWith("também\n");
+    assert.equal(suggest.correct("tanbém"), "também");
+    assert.equal(suggest.correct("tanbem"), "também");
+  });
+
+  it("fixes a deletion, an insertion and a transposition", async () => {
+    const suggest = await suggestWith("obrigado\n");
+    assert.equal(suggest.correct("obrigadoo"), "obrigado");
+    assert.equal(suggest.correct("obrgado"), "obrigado");
+    assert.equal(suggest.correct("obirgado"), "obrigado");
+  });
+
+  it("follows the case of what was typed", async () => {
+    const suggest = await suggestWith("atrasado\n");
+    assert.equal(suggest.correct("Atrazado"), "Atrasado");
+    assert.equal(suggest.correct("ATRAZADO"), "ATRASADO");
+  });
+
+  it("answers null for a word in the list, a short word and one with a digit", async () => {
+    const suggest = await suggestWith("atrasado\ncasa\n");
+    assert.equal(suggest.correct("atrasado"), null);
+    assert.equal(suggest.correct("caz"), null);
+    assert.equal(suggest.correct("atraz4do"), null);
+  });
+
+  it("answers null for one of the person's own", async () => {
+    const suggest = await suggestWith("atrasado\n");
+    suggest.learn("atrazado");
+    assert.equal(suggest.correct("atrazado"), null);
+  });
+
+  it("answers null for a word two edits from anything", async () => {
+    const suggest = await suggestWith("casa\n");
+    assert.equal(suggest.correct("czza"), null);
+  });
+
+  it("answers null when the only neighbour is rare", async () => {
+    const suggest = await suggestWith(filler(5200) + "\natrasado\n");
+    assert.equal(suggest.correct("atrazado"), null);
+  });
+
+  it("keeps the first letter, but allows the first two swapped", async () => {
+    const casa = await suggestWith("casa\n");
+    assert.equal(casa.correct("zasa"), null);
+    const obrigado = await suggestWith("obrigado\n");
+    assert.equal(obrigado.correct("borigado"), "obrigado");
+  });
+
+  it("puts right the accents of a word typed with the wrong ones, and leaves its bare letters to accented", async () => {
+    const suggest = await suggestWith("você\nvoce\n");
+    assert.equal(suggest.correct("voçe"), "você");
+    assert.equal(suggest.correct("Voçe"), "Você");
+    assert.equal(suggest.correct("você"), null);
+    assert.equal(suggest.correct("voce"), null);
+  });
+
+  it("offers the commoner of two neighbours", async () => {
+    const suggest = await suggestWith("casa\ncapa\n");
+    assert.equal(suggest.correct("caza"), "casa");
   });
 });

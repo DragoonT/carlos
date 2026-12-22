@@ -18,7 +18,9 @@ rule, the models and the loop.
   session across turns; `pairedHostModel` speaks the same protocol over Noise KK, sealing the turn,
   each streamed line and each tool result with the keys pairing left, and reopening a session the
   host forgot once; `chatModel` speaks OpenAI-style chat completions with tools and runs the tool
-  loop here, at most eight rounds. `SYSTEM_PROMPT` is Carlos's one prompt.
+  loop here, at most eight rounds. `SYSTEM_PROMPT` is Carlos's one prompt; a host model made with
+  `system` sends that prompt in its place, for a conversation that is not Carlos's (the keyboard's
+  rewrite, which offers no tools).
 - `pairing.ts`: `pairWithHost({ url, name, staticKey, fetch })` runs the phone's Noise XX side over
   the three `/v2/pair/*` requests, answers `{ code, waitUntilPaired(signal?) }`, and polls
   `/v2/pair/status` until the host accepts, then resolves with `{ hostKey, hostName, phoneId, url, internet }`

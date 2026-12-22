@@ -10,7 +10,7 @@
 /** @typedef {"letters" | "symbols" | "symbols2" | "more" | "pad" | "emoji"} Layer */
 /** @typedef {"Backspace"|"Enter"|"Tab"|"Escape"|"Delete"|"Insert"|"Home"|"End"|"PageUp"|"PageDown"|"ArrowLeft"|"ArrowRight"|"ArrowUp"|"ArrowDown"|"F1"|"F2"|"F3"|"F4"|"F5"|"F6"|"F7"|"F8"|"F9"|"F10"|"F11"|"F12"} KeyName */
 /** @typedef {{ ctrl?: boolean, alt?: boolean, shift?: boolean, meta?: boolean }} KeyMods */
-/** One edit a keyboard sends to the focused field: text at the caret, a key, or one character with modifiers. @typedef {{ text: string } | ({ key: KeyName } & KeyMods) | ({ chord: string } & KeyMods)} KeyOp */
+/** One edit a keyboard sends to the focused field: text at the caret (in place of the `replace` characters before it, or of the whole text, when it says so), a key, or one character with modifiers. @typedef {{ text: string, replace?: number | "all" } | ({ key: KeyName } & KeyMods) | ({ chord: string } & KeyMods)} KeyOp */
 /** @typedef {"text" | "password" | "email" | "number" | "tel" | "url" | "search"} FieldKind */
 /** @typedef {"enter" | "done" | "go" | "next" | "previous" | "search" | "send"} EnterKey */
 /** @typedef {"sentences" | "words" | "characters" | "none"} Capitalize */
@@ -73,15 +73,16 @@ const ORDINALS = { a: "ª", o: "º" };
 /**
  * The accents or symbols a held key offers, in the case the layout is drawn in: a letter's from the
  * layout's long-press letters (carlOS's by default) with its ordinal after them, a symbol's from
- * the symbols' own. A top-row letter's digit comes first when one is given.
+ * the symbols' own. A letter's second option (its digit on the first row, a sign on the others)
+ * comes first when one is given.
  * @param {Layer} layer
  * @param {string} char the key's layout character
  * @param {Shift} shift
  * @param {Readonly<Record<string, string>>} [letters] the layout's long-press letters
- * @param {string} [digit] the digit the key's corner shows, offered first
+ * @param {string} [hint] the second option the key's corner shows, offered first
  * @returns {string[]}
  */
-export const variantsFor = (layer, char, shift, letters = LETTER_VARIANTS, digit = "") => {
+export const variantsFor = (layer, char, shift, letters = LETTER_VARIANTS, hint = "") => {
   if (layer === "pad" || layer === "emoji" || layer === "more") return [];
   if (layer === "letters") {
     const lower = char.toLowerCase();
@@ -90,7 +91,7 @@ export const variantsFor = (layer, char, shift, letters = LETTER_VARIANTS, digit
     const variants = list === undefined ? [] : [...list].map((variant) => (shift !== "off" ? variant.toUpperCase() : variant));
     const ordinal = ORDINALS[lower];
     if (ordinal !== undefined && !variants.includes(ordinal)) variants.push(ordinal);
-    return digit === "" ? variants : [digit, ...variants];
+    return hint === "" ? variants : [hint, ...variants];
   }
   const list = SYMBOL_VARIANTS[char];
   return list === undefined ? [] : [...list];
@@ -111,11 +112,26 @@ export const digitFor = (row, char) => {
 };
 
 /**
- * The digit hints for a row, one per key in order.
- * @param {string} row
+ * The second option a letter key carries in its corner and offers first when held: on the first
+ * row its digit (`digitFor`), on the second and third the sign at the same place on the symbols'
+ * page; "" for a key that has none or is in no row.
+ * @param {ReadonlyArray<string>} letters the layout's three rows of letters
+ * @param {ReadonlyArray<string>} symbols the layout's three rows of symbols
+ * @param {string} char
  * @returns {string}
  */
-export const digitHints = (row) => [...row].map((_, index) => digitFor(row, [...row][index] ?? "")).join("");
+export const hintFor = (letters, symbols, char) => {
+  const lower = char.toLowerCase();
+  for (let row = 0; row < letters.length; row += 1) {
+    const keys = [...(letters[row] ?? "")];
+    const index = keys.indexOf(lower);
+    if (index < 0) continue;
+    if (row === 0) return digitFor(letters[0] ?? "", lower);
+    if (row <= 2) return [...(symbols[row] ?? "")][index] ?? "";
+    return "";
+  }
+  return "";
+};
 
 /**
  * Chrome DevTools' Input.dispatchKeyEvent modifier bitmask: Alt 1, Ctrl 2, Meta 4, Shift 8.

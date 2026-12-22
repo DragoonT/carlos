@@ -8,6 +8,7 @@ import apps from "../controllers/apps.js";
 import browser from "../controllers/browser.js";
 import desktop from "../controllers/desktop.js";
 import keyboard from "../controllers/keyboard.js";
+import assist from "../controllers/keyboard-assist.js";
 import keyboardLook from "../controllers/keyboard-look.js";
 import lock from "../controllers/lock.js";
 import notifications from "../controllers/notifications.js";
@@ -49,6 +50,10 @@ import windows from "../controllers/windows.js";
  *   focus: (app: string) => void,
  *   switcher: () => void,
  *   keyboard: () => void,
+ *   keyboardLayer: (layer: import("../lib/keyboard.js").Layer) => void,
+ *   keyboardExtra: (on: boolean) => void,
+ *   keyboardAssist: (answer: string | null) => Promise<void>,
+ *   keyboardType: (text: string) => void,
  *   useKeyboard: (id: string) => unknown,
  *   quick: () => void,
  *   notify: (options: Parameters<typeof notifications.notify>[0]) => string,
@@ -115,6 +120,19 @@ export const attachAutomation = () => {
       focus: (app) => windows.focus(app),
       switcher: () => switcher.open(),
       keyboard: () => keyboard.toggle(),
+      keyboardLayer: (layer) => {
+        keyboard.layer.value = layer;
+      },
+      keyboardExtra: (on) => {
+        keyboard.extraKeys.value = on;
+      },
+      keyboardAssist: (answer) => {
+        assist.use({ provider: { available: async () => answer !== null, converse: async () => ({ ask: async () => answer ?? "", close: async () => undefined }) } });
+        return assist.refresh();
+      },
+      keyboardType: (text) => {
+        for (const char of text) keyboard.typeChar(char);
+      },
       useKeyboard: (id) => keyboardLook.setLook(id),
       quick: () => quick.toggle(),
       notify: (options) => notifications.notify(options),

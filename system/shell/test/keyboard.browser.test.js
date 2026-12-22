@@ -9,9 +9,10 @@ import keyboardLook from "../src/controllers/keyboard-look.js";
 import lock from "../src/controllers/lock.js";
 import system from "../src/controllers/system.js";
 import { CARET_STEP, REPEAT_DELAY, VARIANT_DELAY } from "../src/lib/keyboard.js";
-import { typeCode, typeInto } from "../src/attach/type.js";
+import { readWhole, typeCode, typeInto } from "../src/attach/type.js";
 import { fieldScript } from "../src/lib/frame.js";
 import { createSuggest } from "../src/lib/suggest.js";
+import { DEFAULT_LAYOUT } from "../src/lib/keyboard-layout.js";
 import windows from "../src/controllers/windows.js";
 
 /** @type {Awaited<ReturnType<typeof openPage>> | null} */
@@ -187,6 +188,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
         calls.push("text" in op ? ["insertText", op.text] : ["pressKey", "key" in op ? op.key : op.chord]);
         return typeInto(op);
       },
+      read: async (max) => readWhole(max),
     });
     system.width.value = 390;
     lock.unlock();
@@ -308,8 +310,31 @@ describe("the on-screen keyboard, on the demo backend", () => {
     const at = down(offer, 4);
     point(keyboardElement(), "pointerup", at);
     await until(() => recorded("insertText").includes("hello "));
-    assert.equal(recorded("pressKey").length, 3);
+    assert.equal(recorded("pressKey").length, 0);
     assert.equal(document.activeElement, input());
+  });
+
+  it("takes a suggestion as one edit", async () => {
+    await focusField("");
+    for (const key of ["char:h", "char:e", "char:l"]) await tap(keyOf(key));
+    await until(() => input().value === "Hel");
+    keyboard.offers.value = ["held", "hello", "help"];
+    await opened().settle();
+    let inputs = 0;
+    const count = () => {
+      inputs += 1;
+    };
+    input().addEventListener("input", count);
+    try {
+      const offer = [...keyboardElement().querySelectorAll(".sugg button")].find((button) => button.textContent === "hello");
+      assert.ok(offer instanceof Element);
+      const at = down(offer, 4);
+      point(keyboardElement(), "pointerup", at);
+      await until(() => input().value === "hello ");
+      assert.equal(inputs, 1);
+    } finally {
+      input().removeEventListener("input", count);
+    }
   });
 
   it("locks the capitals on a second tap of shift, however slow, until shift is tapped again", async () => {
@@ -557,6 +582,9 @@ describe("the on-screen keyboard, on the demo backend", () => {
     assert.ok(w.classList.contains("d"));
     assert.equal(w.querySelector("sup")?.textContent, "2");
     assert.equal(keyOf("char:p").querySelector("sup")?.textContent, "0");
+    assert.ok(keyOf("char:a").classList.contains("d"));
+    assert.equal(keyOf("char:a").querySelector("sup")?.textContent, "@");
+    assert.equal(keyOf("char:m").querySelector("sup")?.textContent, "?");
     const at = down(w, 8);
     await until(() => keyboardElement().querySelector('.variants[data-press="8"] .variant[data-char="2"]') !== null, VARIANT_DELAY + 3000);
     const variants = [...keyboardElement().querySelectorAll('.variants[data-press="8"] .variant')].map((variant) => variant.getAttribute("data-char"));
@@ -577,7 +605,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
     down(keyOf("char:a"), 10);
     await until(() => keyboardElement().querySelector('.variants[data-press="10"] .variant[data-char="ª"]') !== null, VARIANT_DELAY + 3000);
     const aVariants = [...keyboardElement().querySelectorAll('.variants[data-press="10"] .variant')].map((variant) => variant.getAttribute("data-char"));
-    assert.equal(aVariants.at(-1), "ª");
+    assert.deepEqual(aVariants, ["@", "á", "à", "â", "ã", "ä", "ª"]);
     const variant = keyboardElement().querySelector('.variants[data-press="10"] .variant[data-char="ª"]');
     assert.ok(variant instanceof Element);
     const rect = variant.getBoundingClientRect();
@@ -614,11 +642,12 @@ describe("the on-screen keyboard, on the demo backend", () => {
   it("swaps suggestions and the extra keys row behind the keycap toggle, and remembers it per app", async () => {
     windows.open("tasks");
     await opened().settle();
-    await focusField("m");
+    await focusField("");
     assert.equal(keyboardElement().querySelector(".xk"), null);
-    const toggle = keyboardElement().querySelector("[data-toggle-extra]");
+    assert.ok(keyboardElement().querySelector(".tools") !== null);
+    const toggle = keyboardElement().querySelector('.tools [data-tool="keys"]');
     assert.ok(toggle instanceof Element);
-    assert.equal(toggle.getAttribute("aria-label"), "Show extra keys");
+    assert.equal(toggle.getAttribute("aria-label"), "Extra keys");
     let at = down(toggle, 12);
     point(keyboardElement(), "pointerup", at);
     await opened().settle();
@@ -630,6 +659,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
     assert.ok(back.classList.contains("on"));
     windows.open("settings");
     await opened().settle();
+    await focusField("m");
     await until(() => keyboardElement().querySelector(".sugg") !== null);
     assert.equal(keyboardElement().querySelector(".xk"), null, "another app keeps its suggestions");
     windows.open("tasks");
@@ -643,6 +673,75 @@ describe("the on-screen keyboard, on the demo backend", () => {
     await until(() => keyboardElement().querySelector(".sugg") !== null);
     windows.close("tasks");
     windows.close("settings");
+  });
+
+  describe("the tools", () => {
+    it("shows the tools while no word is offered", async () => {
+      await focusField("");
+      const tools = keyboardElement().querySelector(".tools");
+      assert.ok(tools instanceof Element);
+      const buttons = [...tools.querySelectorAll("button")];
+      assert.deepEqual(buttons.map((button) => button.getAttribute("data-tool")), ["emoji", "keys"]);
+      assert.equal(keyboardElement().querySelector(".sugg"), null);
+    });
+
+    it("gives the bar to the words while one is typed", async () => {
+      await focusField("");
+      await tap(keyOf("char:b"));
+      await tap(keyOf("char:o"));
+      await until(() => keyboardElement().querySelector(".sugg") !== null);
+      assert.equal(keyboardElement().querySelector(".tools"), null);
+      const first = keyboardElement().querySelector(".sugg > :first-child");
+      assert.ok(first instanceof Element);
+      assert.ok(first.hasAttribute("data-tools"));
+    });
+
+    it("brings the tools back from the grid, until the next key", async () => {
+      await focusField("");
+      await tap(keyOf("char:b"));
+      await tap(keyOf("char:o"));
+      await until(() => keyboardElement().querySelector(".sugg [data-tools]") !== null);
+      const grid = keyboardElement().querySelector(".sugg [data-tools]");
+      assert.ok(grid instanceof Element);
+      await tap(grid);
+      await until(() => keyboardElement().querySelector(".tools") !== null);
+      await tap(keyOf("char:o"));
+      await until(() => keyboardElement().querySelector(".sugg") !== null);
+      assert.equal(keyboardElement().querySelector(".tools"), null);
+    });
+
+    it("opens the emoji from its tool", async () => {
+      await focusField("");
+      const emoji = keyboardElement().querySelector('[data-tool="emoji"]');
+      assert.ok(emoji instanceof Element);
+      await tap(emoji);
+      assert.equal(keyboard.layer.value, "emoji");
+    });
+
+    it("opens the extra keys from its tool", async () => {
+      await focusField("");
+      const keys = keyboardElement().querySelector('[data-tool="keys"]');
+      assert.ok(keys instanceof Element);
+      await tap(keys);
+      await until(() => keyboardElement().querySelector(".xk") !== null);
+      const back = keyboardElement().querySelector(".xk [data-toggle-extra]");
+      assert.ok(back instanceof Element);
+      await tap(back);
+      await until(() => keyboardElement().querySelector(".xk") === null);
+    });
+
+    it("offers translation and Carlos only where a model can be asked", async () => {
+      await focusField("");
+      keyboard.assist.value = true;
+      try {
+        await until(() => keyboardElement().querySelectorAll(".tools button").length === 4);
+        const buttons = [...keyboardElement().querySelectorAll(".tools button")];
+        assert.deepEqual(buttons.map((button) => button.getAttribute("data-tool")), ["translate", "carlos", "emoji", "keys"]);
+      } finally {
+        keyboard.assist.value = false;
+      }
+      await until(() => keyboardElement().querySelectorAll(".tools button").length === 2);
+    });
   });
 
   it("holds Ctrl for one key, locks it on a second tap, and sends chords with Shift", async () => {
@@ -738,6 +837,490 @@ describe("the on-screen keyboard, on the demo backend", () => {
     await wait(700);
     assert.equal(keyboard.shown.value, true);
     keyboard.fieldLeft();
+  });
+
+  describe("the line", () => {
+    before(async () => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "/src/styles.css";
+      await new Promise((resolve, reject) => {
+        link.onload = () => resolve(undefined);
+        link.onerror = () => reject(new Error("the page's stylesheet did not load"));
+        document.head.append(link);
+      });
+    });
+
+    it("follows the text of the shell's own field", async () => {
+      await focusField("Bom dia");
+      assert.deepEqual(keyboard.line.value, { before: "Bom dia", selected: "", after: "", secret: false, label: "" });
+      await tap(keyOf("action:layer"));
+      await opened().settle();
+      await tap(keyOf("char:!"));
+      await until(() => keyboard.line.value?.before === "Bom dia!");
+      await tap(keyOf("action:layer"));
+      await opened().settle();
+    });
+
+    it("follows the caret and the selection", async () => {
+      await focusField("Bom dia");
+      input().setSelectionRange(3, 3);
+      document.dispatchEvent(new Event("selectionchange"));
+      await until(() => keyboard.line.value?.before === "Bom" && keyboard.line.value?.after === " dia");
+      input().setSelectionRange(4, 7);
+      document.dispatchEvent(new Event("selectionchange"));
+      await until(() => keyboard.line.value?.selected === "dia");
+    });
+
+    it("shows a password as dots", async () => {
+      const box = document.createElement("input");
+      box.type = "password";
+      box.value = "ab";
+      input().blur();
+      await opened().settle();
+      document.body.append(box);
+      box.setSelectionRange(2, 2);
+      box.focus();
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      await opened().settle();
+      await until(() => keyboard.line.value?.secret === true);
+      const text = keyboard.line.value;
+      assert.ok(text !== null);
+      assert.deepEqual({ before: text.before, selected: text.selected, after: text.after, secret: text.secret }, { before: "••", selected: "", after: "", secret: true });
+      box.remove();
+    });
+
+    it("takes a frame's field and its text lines", async () => {
+      keyboard.frameField(true, { focus: () => undefined, type: async () => true }, { tag: "input", type: "text" }, { before: "Oi", selected: "", after: "", secret: false, label: "Message" });
+      await opened().settle();
+      assert.equal(keyboard.line.value?.before, "Oi");
+      keyboard.frameText({ before: "Oi Ana", selected: "", after: "", secret: false, label: "Message" });
+      assert.equal(keyboard.line.value?.before, "Oi Ana");
+      keyboard.fieldLeft();
+      assert.equal(keyboard.line.value, null);
+      keyboard.frameText({ before: "Outra", selected: "", after: "", secret: false, label: "Message" });
+      assert.equal(keyboard.line.value, null);
+    });
+
+    it("comes back when the keyboard opens again on the same field", async () => {
+      await focusField("Bom dia");
+      keyboard.close();
+      assert.equal(keyboard.line.value, null);
+      keyboard.open();
+      assert.deepEqual(keyboard.line.value, { before: "Bom dia", selected: "", after: "", secret: false, label: "" });
+    });
+
+    it("draws the text before and after the caret", async () => {
+      await focusField("Bom dia");
+      input().setSelectionRange(3, 3);
+      document.dispatchEvent(new Event("selectionchange"));
+      await until(() => keyboardElement().querySelector(".line .line-text")?.textContent === "Bom");
+      await until(() => keyboardElement().querySelector(".line .line-after")?.textContent === " dia");
+      await until(() => keyboardElement().querySelector(".line .line-more") === null);
+      assert.ok(keyboardElement().querySelector(".line .line-caret") !== null);
+    });
+
+    it("draws a selection in place of the caret", async () => {
+      await focusField("Bom dia");
+      input().setSelectionRange(4, 7);
+      document.dispatchEvent(new Event("selectionchange"));
+      await until(() => keyboardElement().querySelector(".line .line-selected")?.textContent === "dia");
+      assert.equal(keyboardElement().querySelector(".line .line-caret"), null);
+    });
+
+    it("draws a password as dots", async () => {
+      const box = await ownField({ type: "password" });
+      box.value = "ab";
+      box.setSelectionRange(2, 2);
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      await until(() => keyboardElement().querySelector(".line .line-text")?.textContent === "••");
+      box.remove();
+    });
+
+    it("shows an empty field's label", async () => {
+      const box = await ownField({ placeholder: "Message" });
+      await until(() => keyboardElement().querySelector(".line .line-label")?.textContent === "Message");
+      box.value = "a";
+      box.setSelectionRange(1, 1);
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      await until(() => keyboardElement().querySelector(".line .line-label") === null);
+      box.remove();
+    });
+
+    it("keeps the caret in view when the text is long", async () => {
+      await focusField("W".repeat(120));
+      await until(() => keyboardElement().querySelector(".line .line-more") !== null);
+      const line = keyboardElement().querySelector(".line");
+      const caret = keyboardElement().querySelector(".line .line-caret");
+      assert.ok(line instanceof Element);
+      assert.ok(caret instanceof Element);
+      const lineRect = line.getBoundingClientRect();
+      const caretRect = caret.getBoundingClientRect();
+      assert.ok(caretRect.left >= lineRect.left, "the caret is past the line's start");
+      assert.ok(caretRect.right <= lineRect.right, "the caret is before the line's end");
+    });
+
+    it("shows no ellipsis while the text fits", async () => {
+      for (const text of ["a", "ab", "abc", "Bom", "Bom dia", "atrazado", "Oi Ana", "il", "W", "mmm", "1.5", "você"]) {
+        await focusField(text);
+        await until(() => keyboardElement().querySelector(".line .line-text")?.textContent === text);
+        await opened().settle();
+        assert.equal(keyboardElement().querySelector(".line .line-more"), null, `no ellipsis for "${text}"`);
+      }
+    });
+
+    it("types nothing when the line is pressed", async () => {
+      await focusField("Bom dia");
+      const line = keyboardElement().querySelector(".line");
+      assert.ok(line instanceof Element);
+      const at = down(line, 20);
+      point(keyboardElement(), "pointerup", at);
+      await wait(80);
+      await opened().settle();
+      assert.equal(input().value, "Bom dia");
+    });
+  });
+
+  describe("a misspelt word", () => {
+    const LEARNED = "carlos.keyboard.words";
+    /** @type {string | null} */
+    let saved = null;
+
+    const words = ["atrasado\natrasada\ncasa\ntambém\n"];
+    const reset = async () => {
+      localStorage.removeItem(LEARNED);
+      keyboard.useLayout(DEFAULT_LAYOUT, words);
+      await keyboard._suggest.load();
+    };
+
+    before(async () => {
+      saved = localStorage.getItem(LEARNED);
+      await reset();
+    });
+    beforeEach(reset);
+
+    after(() => {
+      if (saved === null) localStorage.removeItem(LEARNED);
+      else localStorage.setItem(LEARNED, saved);
+      keyboard.useLayout(DEFAULT_LAYOUT);
+    });
+
+    /** @param {string} word */
+    const typeWord = async (word) => {
+      for (const char of word) await tap(keyOf("char:" + char));
+    };
+
+    it("offers the correction in the middle and the word itself first", async () => {
+      const box = await ownField({ autocapitalize: "off" });
+      try {
+        await typeWord("atrazado");
+        await until(() => box.value === "atrazado" && keyboard.fix.value);
+        assert.equal(keyboard.offers.value[0], "atrazado");
+        assert.equal(keyboard.offers.value[1], "atrasado");
+        await until(() => keyboardElement().querySelector(".sugg button.kept") !== null);
+        const first = keyboardElement().querySelector('.sugg button[data-offer="0"]');
+        const middle = keyboardElement().querySelector('.sugg button[data-offer="1"]');
+        assert.ok(first instanceof HTMLElement && middle instanceof HTMLElement);
+        assert.equal(first.textContent, "“atrazado”");
+        assert.ok(first.classList.contains("kept"));
+        assert.ok(middle.classList.contains("fix"));
+        assert.ok(middle.classList.contains("best"));
+      } finally {
+        box.remove();
+      }
+    });
+
+    it("replaces the word with the correction on a tap", async () => {
+      const box = await ownField({ autocapitalize: "off" });
+      try {
+        await typeWord("atrazado");
+        await until(() => keyboard.fix.value && keyboard.line.value?.before === "atrazado" && keyboardElement().querySelector(".sugg button.fix") !== null);
+        const middle = keyboardElement().querySelector(".sugg button.fix");
+        assert.ok(middle instanceof Element);
+        await tap(middle);
+        await until(() => box.value === "atrasado ");
+        await opened().settle();
+        assert.equal(keyboard.fix.value, false);
+      } finally {
+        box.remove();
+      }
+    });
+
+    it("keeps the word on a tap and does not correct it again", async () => {
+      const box = await ownField({ autocapitalize: "off" });
+      try {
+        await typeWord("atrazado");
+        await until(() => keyboard.fix.value && keyboard.line.value?.before === "atrazado" && keyboardElement().querySelector(".sugg button.kept") !== null);
+        const first = keyboardElement().querySelector(".sugg button.kept");
+        assert.ok(first instanceof Element);
+        await tap(first);
+        await until(() => box.value === "atrazado ");
+        await opened().settle();
+        assert.equal(keyboard.fix.value, false);
+        await typeWord("atrazado");
+        await until(() => box.value === "atrazado atrazado");
+        await opened().settle();
+        assert.equal(keyboard.fix.value, false);
+      } finally {
+        box.remove();
+      }
+    });
+
+    it("still offers it after the space", async () => {
+      const box = await ownField({ autocapitalize: "off" });
+      try {
+        await typeWord("atrazado");
+        await until(() => box.value === "atrazado" && keyboard.line.value?.before === "atrazado");
+        await tap(keyOf("action:space"));
+        await until(() => box.value === "atrazado " && keyboard.fix.value && keyboard.line.value?.before === "atrazado ");
+        assert.deepEqual(keyboard.offers.value, ["atrazado", "atrasado", ""]);
+        await until(() => keyboardElement().querySelector(".sugg button.fix") !== null);
+        const middle = keyboardElement().querySelector(".sugg button.fix");
+        assert.ok(middle instanceof Element);
+        await tap(middle);
+        await until(() => box.value === "atrasado ");
+        await opened().settle();
+        assert.equal(box.value, "atrasado ");
+        assert.equal(keyboard.fix.value, false);
+      } finally {
+        box.remove();
+      }
+    });
+
+    it("forgets it at the next key", async () => {
+      const box = await ownField({ autocapitalize: "off" });
+      try {
+        await typeWord("atrazado");
+        await until(() => box.value === "atrazado" && keyboard.line.value?.before === "atrazado");
+        await tap(keyOf("action:space"));
+        await until(() => box.value === "atrazado " && keyboard.fix.value);
+        await tap(keyOf("char:c"));
+        await until(() => box.value === "atrazado c");
+        await until(() => keyboard.offers.value[1] === "casa");
+        assert.equal(keyboard.fix.value, false);
+        assert.equal(keyboard.offers.value[0], "c");
+      } finally {
+        box.remove();
+      }
+    });
+
+    it("changes nothing when the caret has left", async () => {
+      const box = await ownField({ autocapitalize: "off" });
+      try {
+        await typeWord("atrazado");
+        await until(() => box.value === "atrazado" && keyboard.line.value?.before === "atrazado");
+        await tap(keyOf("action:space"));
+        await until(() => box.value === "atrazado " && keyboard.fix.value);
+        box.setSelectionRange(0, 0);
+        document.dispatchEvent(new Event("selectionchange"));
+        await until(() => keyboard.line.value?.before === "");
+        await opened().settle();
+        const middle = keyboardElement().querySelector(".sugg button.fix");
+        assert.ok(middle instanceof Element);
+        await tap(middle);
+        await wait(80);
+        await opened().settle();
+        assert.equal(box.value, "atrazado ");
+      } finally {
+        box.remove();
+      }
+    });
+
+    it("never corrects in a password field", async () => {
+      const box = await ownField({ type: "password" });
+      try {
+        await typeWord("atrazado");
+        await until(() => box.value === "atrazado");
+        await opened().settle();
+        assert.equal(keyboard.fix.value, false);
+        assert.equal(keyboardElement().querySelector(".sugg button.fix"), null);
+      } finally {
+        box.remove();
+      }
+    });
+  });
+
+  describe("the whole text", () => {
+    it("reads the field's whole text after what was typed", async () => {
+      await focusField("Oi Ana");
+      keyboard.typeChar("a");
+      const text = await keyboard.readAll(100);
+      assert.equal(text, "Oi Anaa");
+    });
+
+    it("never reads a password", async () => {
+      const previous = input().type;
+      input().type = "password";
+      try {
+        await focusField("segredo");
+        assert.equal(await keyboard.readAll(100), null);
+      } finally {
+        input().type = previous;
+      }
+    });
+
+    it("replaces the whole text as one edit", async () => {
+      await focusField("oi ana");
+      /** @type {InputEvent[]} */
+      const events = [];
+      /** @param {Event} event */
+      const listen = (event) => events.push(/** @type {InputEvent} */ (event));
+      input().addEventListener("input", listen);
+      try {
+        await keyboard.replaceAll("Oi, Ana.");
+        assert.equal(input().value, "Oi, Ana.");
+        assert.equal(events.length, 1);
+        assert.equal(events[0]?.inputType, "insertReplacementText");
+      } finally {
+        input().removeEventListener("input", listen);
+      }
+    });
+  });
+
+  describe("a held text", () => {
+    /** @returns {{ heard: { changed: string[], passed: number, ended: number }, hold: import("../src/controllers/keyboard.js").Hold }} */
+    const holder = () => {
+      const heard = { changed: /** @type {string[]} */ ([]), passed: 0, ended: 0 };
+      return {
+        heard,
+        hold: {
+          label: () => "Write here",
+          changed: (text) => heard.changed.push(text),
+          passed: () => { heard.passed += 1; },
+          ended: () => { heard.ended += 1; },
+        },
+      };
+    };
+
+    it("takes the typing in place of the field", async () => {
+      await focusField("abc");
+      const h = holder();
+      assert.equal(keyboard.hold(h.hold), true);
+      keyboard.typeChar("o");
+      keyboard.typeChar("i");
+      await opened().settle();
+      assert.equal(input().value, "abc");
+      assert.equal(keyboard.held.value, "oi");
+      assert.deepEqual(h.heard.changed, ["o", "oi"]);
+      assert.equal(keyboard.line.value?.before, "oi");
+      keyboard.release();
+    });
+
+    it("shows its label while it is empty", async () => {
+      await focusField("abc");
+      const h = holder();
+      keyboard.hold(h.hold);
+      assert.deepEqual(keyboard.line.value, { before: "", selected: "", after: "", secret: false, label: "Write here" });
+      keyboard.release();
+    });
+
+    it("offers and takes words for the held text", async () => {
+      await focusField("x");
+      const h = holder();
+      keyboard.hold(h.hold);
+      keyboard.typeChar("b");
+      keyboard.typeChar("o");
+      const middle = keyboard.offers.value[1];
+      assert.ok(middle.length > 0, "a middle word is offered");
+      await keyboard.acceptOffer(1);
+      assert.equal(keyboard.held.value, middle + " ");
+      assert.equal(input().value, "x");
+      keyboard.release();
+    });
+
+    it("puts the accents back in the held text", async () => {
+      const lists = { pt: "eu\nnão\nque\n" + Array.from({ length: 1000 }, (_, i) => "w" + String(i)).join("\n") + "\nnao\n", en: "" };
+      keyboard._suggest = createSuggest({ fetchText: async (url) => (url.includes("pt") ? lists.pt : lists.en) });
+      await keyboard._suggest.load();
+      await focusField("x");
+      const h = holder();
+      keyboard.hold(h.hold);
+      for (const char of "nao") keyboard.typeChar(char);
+      keyboard.typeSpace();
+      await opened().settle();
+      assert.equal(keyboard.held.value, "não ");
+      keyboard.release();
+    });
+
+    it("takes Backspace until it is empty, then gives it to the field", async () => {
+      await focusField("xy");
+      const h = holder();
+      keyboard.hold(h.hold);
+      keyboard.typeChar("a");
+      keyboard.typeChar("b");
+      keyboard.pressBackspace();
+      assert.equal(keyboard.held.value, "a");
+      keyboard.pressBackspace();
+      assert.equal(keyboard.held.value, "");
+      assert.equal(h.heard.passed, 0);
+      keyboard.pressBackspace();
+      await until(() => input().value === "x");
+      assert.equal(h.heard.passed, 1);
+      keyboard.release();
+    });
+
+    it("lets Enter go to the field", async () => {
+      await focusField("ab");
+      const h = holder();
+      keyboard.hold(h.hold);
+      keyboard.typeChar("o");
+      keyboard.pressEnter();
+      assert.equal(h.heard.passed, 1);
+      assert.equal(keyboard.held.value, "");
+      keyboard.release();
+    });
+
+    it("writes under the held text", async () => {
+      await focusField("abc");
+      const h = holder();
+      keyboard.hold(h.hold);
+      const held = keyboard.held.value;
+      await keyboard.typeUnder("Hello");
+      assert.equal(input().value, "abcHello");
+      await keyboard.typeUnder("Hello there", 5);
+      assert.equal(input().value, "abcHello there");
+      assert.equal(keyboard.held.value, held);
+      keyboard.release();
+    });
+
+    it("keeps its line when the field reports", async () => {
+      await focusField("abc");
+      const h = holder();
+      keyboard.hold(h.hold);
+      keyboard.typeChar("o");
+      keyboard.typeChar("i");
+      keyboard.fieldChanged({
+        word: "zzz",
+        empty: false,
+        info: keyboard._field.info,
+        text: { before: "zzz", selected: "", after: "", secret: false, label: "" },
+      });
+      assert.equal(keyboard.line.value?.before, "oi");
+      assert.equal(keyboard.under(), "zzz");
+      keyboard.release();
+      assert.equal(keyboard.line.value?.before, "zzz");
+      keyboard.release();
+    });
+
+    it("ends when the keyboard closes", async () => {
+      await focusField("abc");
+      const h = holder();
+      keyboard.hold(h.hold);
+      keyboard.typeChar("o");
+      keyboard.close();
+      assert.equal(h.heard.ended, 1);
+      assert.equal(keyboard.held.value, null);
+      keyboard.release();
+    });
+
+    it("holds nothing in a password field", async () => {
+      const h = holder();
+      const box = await ownField({ type: "password" });
+      assert.equal(keyboard.hold(h.hold), false);
+      assert.equal(keyboard.held.value, null);
+      box.remove();
+      keyboard.release();
+    });
   });
 });
 

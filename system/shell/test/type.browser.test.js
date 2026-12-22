@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fieldAttrs, typeInto } from "../src/attach/type.js";
+import { fieldAttrs, readCode, readWhole, typeInto } from "../src/attach/type.js";
 import { fieldScript } from "../src/lib/frame.js";
 
 const KEY_CODES = {
@@ -235,6 +235,242 @@ describe("typeInto sends every PC key", () => {
       assert.equal(edit?.field?.keyboard, "terminal");
     } finally {
       frame.remove();
+    }
+  });
+});
+
+describe("replacing", () => {
+  it("replaces text before the caret in an input as one beforeinput and input", () => {
+    const box = textInput("Bom dai");
+    try {
+      box.setSelectionRange(7, 7);
+      const events = record(box, ["keydown", "beforeinput", "input"]);
+      assert.equal(typeInto({ text: "dia", replace: 3 }), true);
+      assert.equal(box.value, "Bom dia");
+      assert.equal(box.selectionStart, 7);
+      assert.equal(events.length, 2);
+      assert.equal(events.filter((event) => event.type === "beforeinput").length, 1);
+      assert.equal(events.filter((event) => event.type === "input").length, 1);
+      for (const event of events) {
+        const input = /** @type {InputEvent} */ (/** @type {unknown} */ (event));
+        assert.equal(input.inputType, "insertReplacementText");
+        assert.equal(input.data, "dia");
+      }
+    } finally {
+      box.remove();
+    }
+  });
+
+  it("replaces text before the caret in a text area", () => {
+    const area = textArea("um dois tres");
+    try {
+      area.setSelectionRange(7, 7);
+      assert.equal(typeInto({ text: "DOIS", replace: 4 }), true);
+      assert.equal(area.value, "um DOIS tres");
+      assert.equal(area.selectionStart, 7);
+    } finally {
+      area.remove();
+    }
+  });
+
+  it("replaces no more than what is before the caret", () => {
+    const box = textInput("ab");
+    try {
+      box.setSelectionRange(2, 2);
+      assert.equal(typeInto({ text: "x", replace: 9 }), true);
+      assert.equal(box.value, "x");
+    } finally {
+      box.remove();
+    }
+  });
+
+  it("replaces the whole value with all", () => {
+    const box = textInput("velho texto");
+    try {
+      assert.equal(typeInto({ text: "Tudo novo", replace: "all" }), true);
+      assert.equal(box.value, "Tudo novo");
+    } finally {
+      box.remove();
+    }
+  });
+
+  it("replaces text in an email input with no selection", () => {
+    const box = document.createElement("input");
+    box.type = "email";
+    box.value = "ana@exmaple";
+    document.body.append(box);
+    box.focus();
+    try {
+      assert.equal(typeInto({ text: "example", replace: 7 }), true);
+      assert.equal(box.value, "ana@example");
+      assert.equal(typeInto({ text: "outro@example.com", replace: "all" }), true);
+      assert.equal(box.value, "outro@example.com");
+    } finally {
+      box.remove();
+    }
+  });
+
+  it("replaces text in a contenteditable element", () => {
+    const editable = document.createElement("div");
+    editable.contentEditable = "true";
+    document.body.append(editable);
+    editable.textContent = "Oi Ana";
+    editable.focus();
+    try {
+      const selection = /** @type {Selection} */ (editable.ownerDocument.getSelection());
+      const range = editable.ownerDocument.createRange();
+      range.selectNodeContents(editable);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      assert.equal(typeInto({ text: "Bia", replace: 3 }), true);
+      assert.equal(editable.textContent, "Oi Bia");
+      assert.equal(typeInto({ text: "Tchau", replace: "all" }), true);
+      assert.equal(editable.textContent, "Tchau");
+    } finally {
+      editable.remove();
+    }
+  });
+
+  it("selects what a cancelled replacement would replace", () => {
+    const box = textInput("Bom dai");
+    try {
+      box.setSelectionRange(7, 7);
+      box.addEventListener("beforeinput", (event) => event.preventDefault());
+      assert.equal(typeInto({ text: "dia", replace: 3 }), true);
+      assert.equal(box.value, "Bom dai");
+      assert.deepEqual([box.selectionStart, box.selectionEnd], [4, 7]);
+    } finally {
+      box.remove();
+    }
+  });
+
+  it("stops selecting backwards once an emoji has counted for both of its units", () => {
+    const editable = document.createElement("div");
+    editable.contentEditable = "true";
+    document.body.append(editable);
+    editable.textContent = "ab Oi 👍";
+    editable.focus();
+    try {
+      const selection = /** @type {Selection} */ (editable.ownerDocument.getSelection());
+      const range = editable.ownerDocument.createRange();
+      range.selectNodeContents(editable);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      assert.equal(typeInto({ text: "X", replace: 5 }), true);
+      assert.equal(editable.textContent, "ab X");
+    } finally {
+      editable.remove();
+    }
+  });
+
+  it("treats a replace of 0 as a plain one-character insert", () => {
+    const box = textInput();
+    try {
+      const events = record(box, ["keydown", "beforeinput", "input"]);
+      assert.equal(typeInto({ text: "a", replace: 0 }), true);
+      assert.equal(box.value, "a");
+      assert.equal(events.filter((event) => event.type === "keydown").length, 1);
+      const input = /** @type {InputEvent} */ (/** @type {unknown} */ (events.find((event) => event.type === "input")));
+      assert.equal(input.inputType, "insertText");
+    } finally {
+      box.remove();
+    }
+  });
+});
+
+describe("reading the whole text", () => {
+  it("reads an input's whole value", () => {
+    const box = textInput("Oi Ana");
+    try {
+      assert.equal(readWhole(100), "Oi Ana");
+    } finally {
+      box.remove();
+    }
+  });
+
+  it("reads a textarea's whole value with its line break", () => {
+    const area = textArea("um\ndois");
+    try {
+      assert.equal(readWhole(100), "um\ndois");
+    } finally {
+      area.remove();
+    }
+  });
+
+  it("reads a password input as false", () => {
+    const box = document.createElement("input");
+    box.type = "password";
+    box.value = "segredo";
+    document.body.append(box);
+    box.focus();
+    try {
+      assert.equal(readWhole(100), false);
+    } finally {
+      box.remove();
+    }
+  });
+
+  it("reads a contenteditable element's lines joined by a line break", () => {
+    const editable = document.createElement("div");
+    editable.contentEditable = "true";
+    const first = document.createElement("div");
+    first.textContent = "um";
+    const second = document.createElement("div");
+    second.textContent = "dois";
+    editable.append(first, second);
+    document.body.append(editable);
+    editable.focus();
+    try {
+      assert.equal(readWhole(100), "um\ndois");
+    } finally {
+      editable.remove();
+    }
+  });
+
+  it("gives one character past max when the text is longer", () => {
+    const box = textInput("abcdefgh");
+    try {
+      const text = readWhole(5);
+      assert.equal(typeof text, "string");
+      assert.equal(/** @type {string} */ (text).length, 6);
+    } finally {
+      box.remove();
+    }
+  });
+
+  it("gives false with no field focused and no fallback", () => {
+    /** @type {HTMLElement | null} */ (document.activeElement instanceof HTMLElement ? document.activeElement : null)?.blur();
+    assert.equal(readWhole(100), false);
+  });
+
+  it("reads the fallback field when the focus is not on a field", () => {
+    const box = document.createElement("input");
+    box.value = "guardado";
+    const button = document.createElement("button");
+    document.body.append(box, button);
+    button.focus();
+    try {
+      assert.equal(readWhole(100, box), "guardado");
+    } finally {
+      box.remove();
+      button.remove();
+    }
+  });
+
+  it("evaluates readCode to the same answer as readWhole", () => {
+    const box = document.createElement("input");
+    box.value = "abcdefgh";
+    box.setAttribute("data-carlos-field", "");
+    document.body.append(box);
+    box.focus();
+    try {
+      const fromCode = /** @type {string | false} */ ((0, eval)(readCode(5)));
+      assert.equal(fromCode, readWhole(5, box));
+      assert.equal(fromCode, "abcdef");
+    } finally {
+      box.remove();
     }
   });
 });

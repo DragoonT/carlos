@@ -11,7 +11,7 @@ import { clientCode } from "../lib/layers/host-client.js";
 import { noMenu } from "../lib/layers/no-menu.js";
 import { addressOf } from "../lib/installed.js";
 import { attachLightFrame } from "../lib/light-frame.js";
-import { typeCode } from "./type.js";
+import { readCode, typeCode } from "./type.js";
 import { descriptorsFor } from "./frame-layers.js";
 import { frameHandle } from "./frame-handle.js";
 import { writeFrameTag } from "./frame-tag.js";
@@ -211,7 +211,7 @@ export const frameGo = async (frame, direction) => {
  * @param {FrameElement & HTMLElement} frame
  * @returns {import("../controllers/keyboard.js").KeyTarget}
  */
-export const frameTarget = (frame) => ({ focus: () => frame.focus(), type: (op) => runInFrames(frame, typeCode(op)) });
+export const frameTarget = (frame) => ({ focus: () => frame.focus(), type: (op) => runInFrames(frame, typeCode(op)), read: (max) => runInFrames(frame, readCode(max)) });
 
 /**
  * Refuses, before it leaves, every request of a frame that `allowed` does not answer true for; each

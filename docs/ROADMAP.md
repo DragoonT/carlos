@@ -132,10 +132,18 @@ The designs exist; what's left are decisions about the catalogue and the build:
 
 ## 4. Daily use
 
-- **Keyboard.** First check the rewrite on the phone. Then:
+- **Keyboard.** First check the rewrite on the phone, and the rework of Dec 22 with it (keys
+  edge to edge with a second option each, the line, the tools, the spelling fix, Carlos's
+  rewrite and translation): it is built and tested in the browser, and has not yet run on the
+  phone or against a paired computer's model. Then:
   - Word suggestions above the keys (Portuguese and English frequency lists, learning the
     person's own words).
   - A light vibration per key through feedbackd, which the settings can turn off.
+  - The tools drawn but not built: the clipboard (the shell's page may not read it yet), moving
+    the caret, and dictation through the recorder Carlos already uses.
+  - Translation without a computer: a model on the phone as the second provider behind the same
+    seam, and choosing other languages than the first pair from the chip.
+  - Settings for it: the line on or off, and the keyboard's height.
 - **Notifications.** One centre for the hub, sites, Messages and calls. They show on the lock
   screen, play sound and vibration through feedbackd, and let you act from the notification
   (reply, mark as read).

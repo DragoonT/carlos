@@ -14,7 +14,7 @@ class KeyboardPreview extends View.props({
   render() {
     return html`${this.items.map((preview) => {
       const style = "left:" + String(preview.left) + "px;width:" + String(preview.width) + "px;bottom:" + String(preview.bottom) + "px";
-      return html`<div class="preview" style=${style}>${preview.text}</div>`;
+      return html`<div class="key-preview" style=${style}>${preview.text}</div>`;
     })}`;
   }
 }

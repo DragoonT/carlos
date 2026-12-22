@@ -9,7 +9,7 @@ import journal from "../controllers/journal.js";
 import keyboard from "../controllers/keyboard.js";
 import passwords from "../controllers/passwords.js";
 import { hostOf, opensInFrame } from "../lib/browser.js";
-import { FRAME_READY, fieldEdit, newWindowRequest, originOfUrl, sentLogin, unnavigated } from "../lib/frame.js";
+import { FRAME_READY, fieldEdit, fieldText, newWindowRequest, originOfUrl, sentLogin, unnavigated } from "../lib/frame.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import { attachFrameAccess } from "../attach/frame-access.js";
 import { addLayers } from "../attach/frame-layers.js";
@@ -230,8 +230,13 @@ class AppSite extends View {
       const editing = fieldEdit(token, message);
       if (editing !== null) {
         const target = /** @type {FrameElement & HTMLElement} */ (frame);
-        keyboard.frameField(editing.edit, frameTarget(target), editing.field);
+        keyboard.frameField(editing.edit, frameTarget(target), editing.field, editing.text);
         void passwords.field(editing.edit, editing.origin, editing.role, { fill: async (login, options) => filledInFrame(await runInFrames(target, fillCode(login, options))) });
+        return;
+      }
+      const typed = fieldText(token, message);
+      if (typed !== null) {
+        keyboard.frameText(typed.text);
         return;
       }
       const sent = sentLogin(token, message);

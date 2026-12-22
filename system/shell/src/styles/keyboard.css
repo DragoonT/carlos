@@ -1,12 +1,14 @@
-/* The keyboard (Compact; system/backend/keyboard.js): over the navigation bar, the app shrinking above it. Square
-   keys on the bar's surface, a step lighter for letters, the accent for a pressed key and for Enter. */
+/* The keyboard (Compact; system/backend/keyboard.js): over the navigation bar, the app shrinking
+   above it. A line with the text being typed, a bar of words or extra keys, then the keys edge to
+   edge: no gaps and no tiles, so each key is its whole cell, as large as the screen allows. Only
+   the space bar and Enter have a shape; a pressed key fills its cell with the accent. */
 :where(carlos-keyboard)#keyboard[hidden] {
   display: none;
 }
 :root[data-size="compact"] {
-  --carlos-keyboard: 262px;
+  --carlos-keyboard: 304px;
 }
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard {
+:where(html)[data-size="compact"] :where(carlos-keyboard) {
   position: absolute;
   left: 0;
   right: 0;
@@ -14,12 +16,476 @@
   z-index: 45;
   display: flex;
   flex-direction: column;
-  gap: 6px;
   /* It reaches the bottom edge, so the transparent navigation bar sits on the keyboard's colour. */
   height: calc(var(--carlos-keyboard) + var(--layout-navbar-clear));
-  padding: 8px 3px calc(6px + var(--layout-navbar-clear));
+  padding: 0 0 var(--layout-navbar-clear);
   background: var(--color-bar);
   touch-action: none;
+  /* The shape of the space bar and of the line's field: the ink, faint, so it shows on the bar
+     in every theme. */
+  --carlos-keyboard-shape: color-mix(in srgb, var(--text-color) 12%, transparent);
+
+  /* The line: the text being typed around the caret, in a field of the keyboard's own, drawn on
+     the bar in the space bar's shape so it shows in every theme. The end of what comes before the
+     caret stays in view; what follows gives way first. */
+  & .line {
+    flex: none;
+    display: flex;
+    height: 44px;
+    padding: 6px 8px;
+  }
+  & .line .line-box {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    background: var(--carlos-keyboard-shape);
+    color: var(--text-color);
+    font: 400 17px/1.4 var(--font-family-base);
+    white-space: pre;
+    overflow: hidden;
+  }
+  & .line .line-more {
+    flex: none;
+    color: var(--text-secondary);
+  }
+  & .line .line-before {
+    flex: 0 1 auto;
+    min-width: 0;
+    display: flex;
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+  & .line .line-text {
+    flex: none;
+  }
+  & .line .line-selected {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--color-primary-soft);
+  }
+  & .line .line-caret {
+    flex: none;
+    width: 2px;
+    height: 22px;
+    background: var(--color-primary);
+  }
+  & .line .line-after {
+    flex: 0 1000 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .line .line-label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-secondary);
+  }
+  /* Translation's two languages at the line's end, in the bar's colour on the field: a tap swaps
+     them; quieter while a translation is on its way, in the accent when it did not come. */
+  & .line .line-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    margin-left: 8px;
+    padding: 0 8px;
+    border: 0;
+    background-color: var(--color-bar);
+    color: var(--text-secondary);
+    font: 500 12px/1 var(--font-family-base);
+    white-space: nowrap;
+  }
+  & .line .line-chip lc-icon {
+    width: 12px;
+    height: 12px;
+  }
+  & .line .line-chip.waiting {
+    color: var(--text-muted);
+  }
+  & .line .line-chip.failed {
+    color: var(--text-accent);
+  }
+  & .keyrow {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+  }
+  /* A row of nine keys under one of ten: half a key of room at each end. */
+  & .keyrow.inset {
+    padding: 0 5%;
+  }
+  & .key {
+    flex: 1 1 0;
+    align-self: stretch;
+    height: auto;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    background-color: transparent;
+    color: var(--text-color);
+    font: 400 22px/1 var(--font-family-base);
+    text-align: center;
+  }
+  /* A letter's second option, in its corner. */
+  & .key.d {
+    position: relative;
+  }
+  & .key.d sup {
+    position: absolute;
+    top: 6px;
+    right: 7px;
+    font: 400 12px/1 var(--font-family-base);
+    color: var(--text-secondary);
+  }
+  & .key.mod {
+    flex-grow: 1.5;
+    color: var(--text-secondary);
+    font: var(--font-label);
+  }
+  /* The space bar is drawn inside its cell; the whole cell takes the touch. */
+  & .key.space {
+    flex-grow: 5;
+    padding: 7px 4px;
+    background-color: var(--carlos-keyboard-shape);
+    background-clip: content-box;
+    color: var(--text-secondary);
+    font: var(--font-label);
+  }
+  & .key.enter {
+    flex-grow: 1.5;
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  & .key.enter.word {
+    font: var(--font-label);
+  }
+  /* The emoji: eight a row, drawn in the system's colour emoji. */
+  & .key.emoji {
+    font-size: 24px;
+  }
+  /* The number pad: three wide keys a row, its digits larger than the letters'. */
+  & .key.pad {
+    font-size: 24px;
+  }
+  /* A PIN's pad has no key beside 0: the place is kept, empty. */
+  & .key.pad.blank {
+    pointer-events: none;
+  }
+  /* The more keys page: Home, End, the page keys, Ins, Del and F1 to F12, in smaller type. */
+  & .key.more-key {
+    font-size: 14px;
+  }
+  & .key svg,
+  & .key lc-icon {
+    width: 22px;
+    height: 22px;
+  }
+  & .key.shift.on {
+    color: var(--color-primary);
+  }
+  & .key.shift.lock,
+  & .key.down {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  & .key.down sup {
+    color: inherit;
+  }
+
+  /* The alternates of a held key: a row above it on the raised surface with the level 3 shadow,
+     each 40 px wide at least, the one under the finger in the accent. */
+  & .variants {
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--color-raised);
+    box-shadow: var(--shadow-3);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  & .variants .variant {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: 44px;
+    padding: 0 6px;
+    background-color: transparent;
+    color: var(--text-color);
+    font: 400 20px/1 var(--font-family-base);
+    text-align: center;
+    touch-action: none;
+  }
+  & .variants .variant.over {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  /* The key under a finger, shown above it (the thumb hides the key itself): a tile a little wider
+     than the key, in the accent, the letter large and light, with the level 3 shadow. */
+  & .key-preview {
+    position: absolute;
+    z-index: 1;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font: 300 32px/1 var(--font-family-base);
+    box-shadow: var(--shadow-3);
+    pointer-events: none;
+  }
+
+  /* The words above the keys: three, the likeliest in the middle and a step brighter; a tap types
+     it whole with a space after. Empty between words, so nothing flickers. */
+  & .sugg {
+    flex: none;
+    display: flex;
+    height: 44px;
+  }
+  & .sugg button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: 400 16px/1 var(--font-family-base);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .sugg button.best {
+    color: var(--text-color);
+    font-weight: 600;
+  }
+  /* A correction of the word: the one thing in the bar that matters. */
+  & .sugg button.fix {
+    color: var(--text-accent);
+  }
+  /* In a login field the bar offers buttons, not words: each sized to its whole text with its icon,
+     on the surface, the strong password in the accent; more than fit scroll sideways. */
+  & .sugg.logins {
+    gap: 6px;
+    padding: 4px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  & .sugg.logins button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: none;
+    padding: 0 12px;
+    background: var(--color-surface);
+    color: var(--text-color);
+    font: 400 15px/1 var(--font-family-base);
+    overflow: visible;
+  }
+  & .sugg.logins button.strong {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  & .sugg.logins lc-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* The tools, in the bar while no word is offered: a seventh of the width each, from the start, so
+     a tool keeps its place as others come; the one that is on is in the accent. */
+  & .tools {
+    flex: none;
+    display: flex;
+    height: 44px;
+  }
+  & .tools .tool {
+    flex: 0 0 calc(100% / 7);
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+  & .tools .tool.on {
+    color: var(--text-accent);
+  }
+  & .tools .tool lc-icon {
+    width: 20px;
+    height: 20px;
+  }
+  /* Carlos's rewrite, in the bar: back to the keys, then the four ways to rewrite, the chosen one
+     in the ink. */
+  & .rewrite {
+    flex: none;
+    display: flex;
+    height: 44px;
+  }
+  & .rewrite button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: 400 15px/1 var(--font-family-base);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .rewrite button.on {
+    color: var(--text-color);
+    font-weight: 600;
+  }
+  & .rewrite .rewrite-back {
+    flex: 0 0 44px;
+    display: grid;
+    place-items: center;
+  }
+  & .rewrite .rewrite-back lc-icon {
+    width: 18px;
+    height: 18px;
+  }
+  /* The rewrite in the keys' place, so the keyboard keeps its height: the text, scrolling when it
+     is long, over the two buttons; taking it is the accent, keeping one's own is quiet. */
+  & .panel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 8px 16px 10px;
+  }
+  & .panel .panel-text {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    color: var(--text-color);
+    font: 400 15px/1.45 var(--font-family-base);
+    overflow-wrap: anywhere;
+  }
+  & .panel .panel-text p {
+    margin: 0;
+  }
+  & .panel .panel-proposal {
+    white-space: pre-wrap;
+  }
+  & .panel .panel-wait,
+  & .panel .panel-problem {
+    color: var(--text-secondary);
+  }
+  & .panel .panel-text .panel-note,
+  & .panel .panel-text .panel-detail {
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+  & .panel .panel-buttons {
+    flex: none;
+    display: flex;
+    gap: 8px;
+  }
+  & .panel .panel-buttons button {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 48px;
+    padding: 0 12px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background-color: var(--carlos-keyboard-shape);
+    color: var(--text-color);
+    font: 500 16px/1 var(--font-family-base);
+  }
+  & .panel .panel-buttons button.panel-use {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: 600;
+  }
+  /* The extra keys in the words' place: flat keys 44 px tall, Ctrl and Alt in the accent when held
+     for one key and filled when locked. */
+  & .xk {
+    flex: none;
+    display: flex;
+    height: 44px;
+  }
+  & .xk .xk-key {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background-color: transparent;
+    color: var(--text-color);
+    font: 500 13px/1 var(--font-family-base);
+  }
+  & .xk .xk-key svg,
+  & .xk .xk-key lc-icon {
+    width: 20px;
+    height: 20px;
+  }
+  & .xk .xk-key.once {
+    color: var(--color-primary);
+  }
+  & .xk .xk-key.lock,
+  & .xk .xk-key.down {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  & .xk .xk-toggle,
+  & .sugg .sugg-toggle {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+  }
+  & .xk .xk-toggle.on {
+    color: var(--color-primary);
+  }
+  & .xk .xk-toggle lc-icon,
+  & .sugg .sugg-toggle lc-icon {
+    width: 18px;
+    height: 18px;
+  }
+  /* ⋯ draws os-more's small dots: larger here, so it reads as a key beside the arrows. */
+  & .xk .xk-key[data-action="more"] lc-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* A keyboard package: the component's frame across the keyboard's width, at the height it asked for. */
+  & .keyboard-frame {
+    position: relative;
+    display: block;
+    width: 100%;
+  }
+  & .keyboard-frame-view {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
 }
 /* With the keyboard up, the app and home end above it (the bar stays under the keyboard). */
 :where(html)[data-size="compact"] body.keyboard-open #windows,
@@ -41,284 +507,7 @@
 :where(html)[data-size="compact"] body.keyboard-open .fwin .win-content {
   padding-bottom: 0;
 }
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .keyrow {
-  flex: 1;
-  display: flex;
-  gap: 4px;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .keyrow.inset {
-  padding: 0 calc((100% - 4px * 9) / 20);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key {
-  flex: 1 1 0;
-  align-self: stretch;
-  height: auto;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  background: var(--color-raised);
-  color: var(--text-color);
-  font: 400 20px/1 var(--font-family-base);
-  text-align: center;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.d {
-  position: relative;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.d sup {
-  position: absolute;
-  top: 3px;
-  right: 4px;
-  font: 400 12px/1 var(--font-family-base);
-  color: var(--text-secondary);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.mod {
-  flex-grow: 1.5;
-  background: var(--color-surface);
-  font: var(--font-label);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.space {
-  flex-grow: 5;
-  color: var(--text-secondary);
-  font: var(--font-label);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.enter {
-  flex-grow: 1.5;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-/* A keyboard package: the component's frame across the keyboard's width, at the height it asked for. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .keyboard-frame {
-  position: relative;
-  display: block;
-  width: 100%;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .keyboard-frame-view {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  display: block;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.enter.word {
-  font: var(--font-label);
-}
-/* The emoji: eight a row, drawn in the system's colour emoji at the size of a letter. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.emoji {
-  font-size: 24px;
-  background: transparent;
-}
-/* The number pad: three wide keys a row, its digits larger than the letters'. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.pad {
-  font-size: 24px;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key svg {
-  width: 20px;
-  height: 20px;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.shift.on {
-  color: var(--color-primary);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.shift.lock {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.down {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-/* The variants of a letter held down: a row above the key, on the raised surface with the level 3
-   shadow, each key 40 px wide at least. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .variants {
-  position: absolute;
-  z-index: 1;
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--color-raised);
-  box-shadow: var(--shadow-3);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .variants .variant {
-  display: grid;
-  place-items: center;
-  min-width: 40px;
-  height: 44px;
-  padding: 0 6px;
-  background: var(--color-chrome);
-  color: var(--text-color);
-  font: 400 20px/1 var(--font-family-base);
-  text-align: center;
-  touch-action: none;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .variants .variant.over {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-/* The key under a finger, shown above it (the thumb hides the key itself): a tile a little wider
-   than the key, in the accent, the letter large and light, with the level 3 shadow. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .preview {
-  position: absolute;
-  z-index: 1;
-  height: 58px;
-  display: grid;
-  place-items: center;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font: 300 32px/1 var(--font-family-base);
-  box-shadow: var(--shadow-3);
-  pointer-events: none;
-}
-/* Suggestions above the keys: three words, the likeliest in the middle and a step brighter; a tap
-   types it whole with a space after. Empty between words, so nothing flickers. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg {
-  flex: none;
-  display: flex;
-  height: 44px;
-  margin: -4px -3px 0;
-  border-bottom: 1px solid var(--color-surface);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg button {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  font: 400 16px/1 var(--font-family-base);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg button + button {
-  border-left: 1px solid var(--color-surface);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg button.best {
-  color: var(--text-color);
-  font-weight: 600;
-}
-
-/* A PIN's pad has no key beside 0: the place is kept, empty. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.pad.blank {
-  background: transparent;
-  box-shadow: none;
-  pointer-events: none;
-}
-
-/* In a login field the strip offers buttons, not words: each sized to its whole text with its icon,
-   on the surface, the strong password in the accent; more than fit scroll sideways. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins {
-  gap: 6px;
-  padding: 4px 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins button {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: none;
-  padding: 0 12px;
-  background: var(--color-surface);
-  color: var(--text-color);
-  font: 400 15px/1 var(--font-family-base);
-  overflow: visible;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins button + button {
-  border-left: 0;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins button.strong {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins lc-icon {
-  width: 16px;
-  height: 16px;
-}
-
-/* The extra keys row in the suggestion strip's place: flat keys 44 px tall, Ctrl and Alt outlined
-   when held for one key and filled when locked. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk {
-  flex: none;
-  display: flex;
-  gap: 4px;
-  height: 44px;
-  margin: -4px -3px 0;
-  padding: 0 3px;
-  border-bottom: 1px solid var(--color-surface);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 44px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  background: transparent;
-  color: var(--text-color);
-  font: 500 13px/1 var(--font-family-base);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key svg {
-  width: 18px;
-  height: 18px;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key.once {
-  box-shadow: inset 0 0 0 2px var(--color-primary);
-  color: var(--color-primary);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key.lock {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key.down {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-toggle,
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg .sugg-toggle {
-  flex: 0 0 44px;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-toggle.on {
-  color: var(--color-primary);
-  box-shadow: inset 0 0 0 2px var(--color-primary);
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg.logins .sugg-toggle {
-  flex: 0 0 44px;
-}
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-toggle lc-icon,
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .sugg .sugg-toggle lc-icon {
-  width: 18px;
-  height: 18px;
-}
-/* The more keys page: Home, End, the page keys, Ins, Del and F1 to F12, in smaller type. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key.more-key {
-  font-size: 14px;
-}
-
-/* The keyboard's parts draw their rows and tiles straight into the board's layout. */
-:where(carlos-keyboard-keys, carlos-keyboard-strip, carlos-keyboard-row, carlos-keyboard-third, carlos-keyboard-bottom, carlos-keyboard-preview, carlos-keyboard-variants, carlos-keyboard-pad, carlos-keyboard-enter, carlos-keyboard-emoji, carlos-keyboard-extra, carlos-keyboard-more) {
+/* The keyboard's parts draw their rows and bars straight into the keyboard's own layout. */
+:where(carlos-keyboard-board, carlos-keyboard-strip, carlos-keyboard-tools, carlos-keyboard-rewrite, carlos-keyboard-panel, carlos-keyboard-line, carlos-keyboard-preview, carlos-keyboard-variants, carlos-keyboard-extra) {
   display: contents;
-}
-
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .key lc-icon {
-  width: 20px;
-  height: 20px;
-}
-
-/* ⋯ draws os-more's small dots: larger here, so it reads as a key beside the arrows. */
-:where(html)[data-size="compact"] :where(carlos-keyboard, carlos-keyboard *, carlos-navbar, carlos-navbar *, carlos-onboarding, carlos-onboarding *, carlos-root, carlos-root *).keyboard .xk .xk-key[data-action="more"] lc-icon {
-  width: 24px;
-  height: 24px;
 }

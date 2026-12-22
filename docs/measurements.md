@@ -961,6 +961,32 @@ Before, a whole `light design mobile` took about 3 minutes with the laptop busy 
 it does not compare directly with the first row. Side by side in 28 s each, one page rendered 90
 boards and four pages 160, with the 90 boards in both byte for byte the same.
 
+## The keyboard's keys, edge to edge (2026-12-22)
+
+carlOS's keyboard drew each key as a tile with 4 px between tiles and 6 px between rows. It now
+draws no tiles and no gaps: a key is its whole cell. On the 390 × 844 page (`?backend=demo`,
+headless Chromium on the laptop), the letters' layer:
+
+| | Before | After |
+|---|---|---|
+| A letter (q), as drawn | 35 × 46 px | 39 × 54 px |
+| The space bar's cell | | 199 × 54 px (its bar drawn 191 × 40 inside) |
+| Enter | | 57 × 54 px |
+| The bar of words | 44 px | 44 px |
+| The keyboard, above the navigation bar | 262 px | 304 px |
+
+The "before" tile is read from the 2× capture of the old keyboard, the "after" sizes are the
+elements' boxes (`getBoundingClientRect`). A touch already went to the nearest key before, so what
+grows is what the finger aims at and sees: 1610 to 2106 px² a letter, 31 % more. The keyboard is
+42 px taller, which the app above it loses: 44 px are the new line with the text being typed; the
+four rows went from 46 px each, 6 px apart, to 54 px each, in the room the padding and gaps took.
+
+A suggestion taken, the accents the space bar puts back and the double space's full stop were each
+a run of Backspace keys and an insert, one edit after another (in a frame, each one a script run in
+every frame of the page). They are one edit now (`{ text, replace }`): taking "hello" for "Hel" was
+three Backspaces and an insert, and is one replacement (`test/keyboard.browser.test.js`, "types a
+suggestion tapped in the strip": 3 key presses recorded before, 0 after).
+
 ## Starting with 9.3 GB of music (2026-12-22)
 
 The Redmi Note 9 Pro Max, with 1,384 files in `~/Music`, from the journal: the time from "page

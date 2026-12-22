@@ -2,10 +2,12 @@
  * @file How the keyboard's keys reach a field (ARCHITECTURE.md, "The keyboard"): one way for
  * every field, the shell's own and a frame's alike. `typeInto` acts on the document it runs in:
  * the key's events (a page that cancels the keydown handles the key itself), then the edit at the
- * caret and the input event, so the text lands whether or not that document has the focus (a tap
+ * caret (a text may replace what is before the caret or the whole text) and the input event, so
+ * the text lands whether or not that document has the focus (a tap
  * on the keyboard takes it from a frame, and focusing the frame element does not give it back to
  * the page inside). The shell's page calls it directly; a frame runs its source (`typeCode`) in
- * each of its frames. It reads nothing from around it, so its source runs anywhere.
+ * each of its frames. It reads nothing from around it, so its source runs anywhere. The keyboard
+ * can also read the field's whole text the same way.
  */
 
 /** @import { FieldAttrs } from "../lib/keyboard.js" */
@@ -15,8 +17,9 @@
  * focused, when the focus has gone to something that is not one: a keyboard package's frame,
  * touched): true where a field took it, false where none is there. Every key of a PC keyboard and
  * its modifiers reach the field as key events; where the page does not cancel the keydown the
- * field's default happens (text, Backspace, Delete, Enter, Tab in a text area or editable element,
- * the arrows and Home/End moving the caret, and chords with Ctrl, Alt or Meta only sending events).
+ * field's default happens (text, which may replace what is before the caret or the whole text,
+ * Backspace, Delete, Enter, Tab in a text area or editable element, the arrows and Home/End moving
+ * the caret, and chords with Ctrl, Alt or Meta only sending events).
  * @param {import("../lib/keyboard.js").KeyOp} op
  * @param {Element | null} [fallback]
  * @returns {boolean}
@@ -78,7 +81,9 @@ export function typeInto(op, fallback) {
       : isChord ? usCodes[chord] : undefined;
   const code = isKey ? keyName : isChord ? (info === undefined ? "" : info[0]) : "";
   const keyCode = isKey ? (keyCodes[keyName] ?? 0) : isChord ? (info === undefined ? 0 : info[1]) : 0;
-  const single = isKey || isChord || (isText && [...op.text].length === 1);
+  const replace = isText && "replace" in op ? op.replace : undefined;
+  const replacement = replace === "all" || (typeof replace === "number" && replace > 0);
+  const single = isKey || isChord || (isText && !replacement && [...op.text].length === 1);
   /** @param {string} type */
   const keyEvent = (type) => target.dispatchEvent(new KeyboardEvent(type, {
     key: keyName,
@@ -292,8 +297,27 @@ export function typeInto(op, fallback) {
   const deleteForward = isKey && op.key === "Delete";
   const tab = isKey && op.key === "Tab";
   const text = isText ? op.text : isChord ? chord : isKey ? (op.key === "Enter" ? "\n" : tab ? "\t" : "") : "";
-  const inputType = backspace ? "deleteContentBackward" : deleteForward ? "deleteContentForward" : isKey ? (op.key === "Enter" ? "insertLineBreak" : "insertText") : "insertText";
+  const inputType = replacement ? "insertReplacementText" : backspace ? "deleteContentBackward" : deleteForward ? "deleteContentForward" : isKey ? (op.key === "Enter" ? "insertLineBreak" : "insertText") : "insertText";
   const data = backspace || deleteForward ? null : text;
+  let replaceByValue = false;
+  if (replacement) {
+    const selection = target.ownerDocument.getSelection();
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+      /** @type {number | null} */
+      let start = null;
+      /** @type {number | null} */
+      let end = null;
+      try {
+        start = target.selectionStart;
+        end = target.selectionEnd;
+      } catch {}
+      if (start === null || end === null) replaceByValue = true;
+      else if (replace === "all") setSelection(target, 0, target.value.length);
+      else setSelection(target, Math.max(0, start - /** @type {number} */ (replace)), end);
+    } else if (selection && replace === "all") selection.selectAllChildren(target);
+    else if (selection && selection.isCollapsed) for (let i = 0; i < /** @type {number} */ (replace) && selection.toString().length < /** @type {number} */ (replace); i++) selection.modify("extend", "backward", "character");
+  }
+
   const before = target.dispatchEvent(new InputEvent("beforeinput", { inputType, data, bubbles: true, cancelable: true, composed: true }));
   if (before) {
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
@@ -305,7 +329,9 @@ export function typeInto(op, fallback) {
         start = target.selectionStart;
         end = target.selectionEnd;
       } catch {}
-      if (start === null || end === null) target.value = backspace ? target.value.slice(0, -1) : deleteForward ? target.value.slice(1) : target.value + text;
+      if (start === null || end === null) target.value = replaceByValue
+        ? (replace === "all" ? text : target.value.slice(0, Math.max(0, target.value.length - /** @type {number} */ (replace))) + text)
+        : backspace ? target.value.slice(0, -1) : deleteForward ? target.value.slice(1) : target.value + text;
       else if (backspace) {
         if (start === end && start > 0) target.setRangeText("", start - 1, end, "end");
         else if (start !== end) target.setRangeText("", start, end, "end");
@@ -341,6 +367,35 @@ export function typeInto(op, fallback) {
  * @returns {string}
  */
 export const typeCode = (op) => "(" + typeInto.toString() + ")(" + JSON.stringify(op) + ', document.querySelector("[data-carlos-field]"))';
+
+/**
+ * The whole text of the focused field of the document this runs in (or of `fallback`, the field
+ * last focused), for the keyboard's rewrite: at most `max` characters and one more when it is
+ * longer, false where no field is there. A password's text never leaves its page: false. It reads
+ * nothing from around it, so its source runs anywhere.
+ * @param {number} max
+ * @param {Element | null} [fallback]
+ * @returns {string | false}
+ */
+export function readWhole(max, fallback) {
+  /** @param {Element | null | undefined} node */
+  const editable = (node) => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || (node instanceof HTMLElement && node.isContentEditable);
+  /** @type {Element | null} */
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+  if (!editable(el) && fallback && fallback.isConnected && editable(fallback)) el = fallback;
+  if (el instanceof HTMLInputElement) return el.type === "password" ? false : el.value.slice(0, max + 1);
+  if (el instanceof HTMLTextAreaElement) return el.value.slice(0, max + 1);
+  if (el instanceof HTMLElement && el.isContentEditable) return el.innerText.replace(/\n$/, "").slice(0, max + 1);
+  return false;
+}
+
+/**
+ * `readWhole` as a script for a frame.
+ * @param {number} max
+ * @returns {string}
+ */
+export const readCode = (max) => "(" + readWhole.toString() + ")(" + JSON.stringify(max) + ', document.querySelector("[data-carlos-field]"))';
 
 /**
  * A field's attributes, as the keyboard reads what it asks for (lib/keyboard.js, describeField).
