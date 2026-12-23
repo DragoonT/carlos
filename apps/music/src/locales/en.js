@@ -42,6 +42,7 @@ export default {
     },
     now: {
       nothing: "Nothing playing",
+      collection: "Open your music",
       opening: "Opening the song",
       seek: "Seek",
       next: "Next",

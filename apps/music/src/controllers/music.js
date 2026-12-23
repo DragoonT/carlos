@@ -466,9 +466,16 @@ class Music extends Controller {
     navigate("/now");
   }
 
+  /** Back to the page before; to the collection when Music opened right on this one, as the player's tile does. */
   goBack() {
-    if (typeof globalThis.history?.back === "function") globalThis.history.back();
-    else navigate("/");
+    const pages = /** @type {{ canGoBack?: boolean } | undefined} */ (Reflect.get(globalThis, "navigation"));
+    if (pages?.canGoBack === true) globalThis.history.back();
+    else this.openCollection();
+  }
+
+  /** @returns {void} */
+  openCollection() {
+    navigate("/");
   }
 
   _showFailedBoard() {

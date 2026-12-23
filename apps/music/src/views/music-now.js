@@ -95,7 +95,8 @@ class MusicNow extends NowBase {
     if (info === null)
       return html`<div class="music-app now-app">
         ${back}
-        <div class="now-layout"><div class="now1"><div class="say t">${t("music.now.nothing")}</div></div></div>
+        <div class="now-layout"><div class="now1"><div class="say t">${t("music.now.nothing")}</div>
+          <div class="acts2"><lc-button primary size="lg" @click=${() => music.openCollection()}>${t("music.now.collection")}</lc-button></div></div></div>
         <music-queue></music-queue>
       </div>`;
     const status = music.playStatus.value;

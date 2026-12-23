@@ -1,15 +1,15 @@
 {
-  "version": "2.0.0",
+  "version": "2.0.1",
   "files": [
     {
       "path": "index.html",
       "size": 341,
-      "sha256": "9c263fa8f1515adaa9e9922a7d8cfe64dd2de6ded55a7dc1a53389b6e9f17659"
+      "sha256": "183315796acd37b88a706a3b105e94b41e0e408ede16eaea9090d465aa521def"
     },
     {
-      "path": "module-0-FUN23V4A.js",
-      "size": 282879,
-      "sha256": "ce66c973ca336bc41ceb5054d43c85ade1b28055e0dff4aeba0756a90a6459a3"
+      "path": "module-0-CR3CXKJG.js",
+      "size": 283129,
+      "sha256": "6d3305a224f430f5bf99152a8ba1d3da8352ba32a319179e3016eb390162ab41"
     },
     {
       "path": "style-0-ABZ5ZHMJ.css",

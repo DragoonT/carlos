@@ -40,6 +40,24 @@ describe("Music on a phone", () => {
     }
   });
 
+  for (const [way, selector] of [["the back arrow", "music-now .now-back"], ["the button", "music-now .acts2 lc-button"]])
+    it(`opened at Now playing with nothing playing, leads to the collection by ${way}`, async () => {
+      setWidth(390);
+      const host = installHost({});
+      const page = await openPage(manifest, { path: "/now" });
+      try {
+        await waitRows(["lamina"]);
+        await until(() => document.querySelector(selector) !== null);
+        /** @type {HTMLElement} */ (document.querySelector(selector)).click();
+        await until(() => document.querySelector("music-collection .crate") !== null);
+        assert.equal(document.querySelector("music-now"), null);
+      } finally {
+        await page.stop();
+        host.restore();
+        restoreWidth();
+      }
+    });
+
   it("draws the rows while music.scan never answers", async () => {
     setWidth(390);
     const host = installHost({ "music.scan": () => new Promise(() => {}) });
