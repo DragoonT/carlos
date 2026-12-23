@@ -2188,6 +2188,9 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("aiOpen", () => Promise.resolve(""));
   app.handle("aiCancel", () => Promise.resolve(undefined));
   app.handle("aiEndpoints", () => Promise.resolve(undefined));
+  app.handle("controlRun", () => Promise.reject(new Error("the demo runs no commands")));
+  app.handle("controlStop", () => Promise.resolve(undefined));
+  app.handle("controlHold", () => Promise.resolve(undefined));
   // The demo has no controlled frames, so no page registers WebMCP tools.
   app.handle("webmcpTools", () => Promise.resolve([]));
   app.handle("webmcpCall", () => Promise.resolve({ status: "gone", output: "", error: "the demo has no frames" }));

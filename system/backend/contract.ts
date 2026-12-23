@@ -427,6 +427,15 @@ export interface Api {
   aiOpen(url: string, path: string, body: string): string;
   /** Stop a streamed turn; its events end and no end is sent. */
   aiCancel(id: string): void;
+
+  // The person's paired computer runs commands on this phone (docs/phone-control.md). The page
+  // decides whether it may; the output and the end arrive as "control" events.
+  /** Run a shell command as the session's user; `stdin` is base64, at most 512 KB decoded. */
+  controlRun(id: string, command: string, stdin: string, timeoutMs: number): void;
+  /** Stop one command and everything it started; "" stops every one. */
+  controlStop(id: string): void;
+  /** Keep the phone from suspending for this many milliseconds, an hour at most; 0 lets it go. */
+  controlHold(ms: number): void;
   /** Replace the learned internet endpoints (http or https origins) the relay may reach. */
   aiEndpoints(urls: string[]): void;
   // WebMCP: the tools the apps' and sites' controlled frames register with their pages, gathered
@@ -1601,6 +1610,18 @@ export interface TerminalEvent {
   status: number;
 }
 
+/** What a command run for the paired computer wrote, or its end. */
+export interface ControlEvent {
+  id: string;
+  kind: "out" | "err" | "exit";
+  /** The bytes written, base64; "" for "exit". */
+  data: string;
+  /** The exit code for "exit" (-1 when it was stopped or never started); 0 otherwise. */
+  code: number;
+  /** Why it was ended for it, or "" when it ended by itself. */
+  reason: "" | "timeout" | "stopped" | "too-much" | "failed";
+}
+
 /** One line of an AI relay's streamed turn, or its end. */
 export interface AiEvent {
   id: string;
@@ -1881,6 +1902,8 @@ export interface Events {
   terminal: TerminalEvent;
   /** A line of an AI relay's streamed turn, or its end. */
   ai: AiEvent;
+  /** A command run for the paired computer: its output and its end. */
+  control: ControlEvent;
   /** The machine's memory, sent when its level changes and once at start. */
   memory: MemoryEvent;
   /** The installed apps after an install, an update or an uninstall. */
