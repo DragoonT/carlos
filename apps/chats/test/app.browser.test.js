@@ -55,6 +55,29 @@ describe("the chats in a tab", () => {
     }
   });
 
+  it("shows only people or only groups, and is on the same tab after a chat", async () => {
+    const page = await openPage(manifest, { path: "/" });
+    const names = () => ["Ana Souza", "Beach trip", "Dentist"].filter((name) => row(name));
+    /** @param {string} label */
+    const tab = (label) => /** @type {HTMLElement | undefined} */ ([...document.querySelectorAll(".chats-tabs button, .chats-tabs [role=radio], .chats-tabs [role=tab]")].find((one) => one.textContent?.trim() === label))?.click();
+    try {
+      await until(() => names().length === 3);
+      tab("People");
+      await until(() => names().join() === "Ana Souza,Dentist");
+      tab("Groups");
+      await until(() => names().join() === "Beach trip");
+      press("Beach trip");
+      await page.shows("Who is driving?");
+      navigate("/");
+      await until(() => document.querySelector(".chats-tabs"));
+      await until(() => names().join() === "Beach trip");
+      tab("All");
+      await until(() => names().length === 3);
+    } finally {
+      await page.stop();
+    }
+  });
+
   it("says who spoke last in a group, and not elsewhere", async () => {
     const page = await openPage(manifest, { path: "/" });
     try {

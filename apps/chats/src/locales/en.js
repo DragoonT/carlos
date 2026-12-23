@@ -1,7 +1,17 @@
 export default {
   chats: {
     title: "Chats",
-    empty: "No chats yet.",
+    tabs: {
+      label: "Which chats",
+      all: "All",
+      people: "People",
+      groups: "Groups",
+    },
+    empty: {
+      all: "No chats yet.",
+      people: "No chats with people yet.",
+      groups: "No groups yet.",
+    },
     back: "Back",
     message: "Message",
     deleted: "This message was deleted",

@@ -1,7 +1,17 @@
 export default {
   chats: {
     title: "Conversas",
-    empty: "Nenhuma conversa ainda.",
+    tabs: {
+      label: "Quais conversas",
+      all: "Todas",
+      people: "Pessoas",
+      groups: "Grupos",
+    },
+    empty: {
+      all: "Nenhuma conversa ainda.",
+      people: "Nenhuma conversa com pessoas ainda.",
+      groups: "Nenhum grupo ainda.",
+    },
     back: "Voltar",
     message: "Mensagem",
     deleted: "Esta mensagem foi apagada",

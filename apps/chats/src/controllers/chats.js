@@ -1,4 +1,4 @@
-/** @file The chats: the list, newest first with the pinned ones on top, the open one and its messages as the views draw them, and opening one with a person. */
+/** @file The chats: the list, newest first with the pinned ones on top, and the tab it shows, the open one and its messages as the views draw them, and opening one with a person. */
 import { Controller } from "@lightstart/light/controller/class";
 import { liveRows } from "@lightstart/light/model/binder";
 import { computed, signal } from "@lightstart/light/signals";
@@ -12,7 +12,12 @@ import whatsapp from "./whatsapp.js";
 /** @import { Chat } from "../models/chat.js" */
 /** @import { Message } from "../models/message.js" */
 
+/** @typedef {"all" | "people" | "groups"} Tab */
+
 const SHOWN = 60;
+
+/** The list's tabs. @type {readonly Tab[]} */
+export const TABS = ["all", "people", "groups"];
 
 class Chats extends Controller {
   current = signal("");
@@ -22,6 +27,15 @@ class Chats extends Controller {
 
   /** @type {import("@lightstart/light/signals").Computed<Chat[]>} the last spoken in first, pinned or not */
   newest = computed(() => [...this.rows.value].sort((a, b) => b.at - a.at));
+
+  /** The list's tab, kept while the app is open. @type {import("@lightstart/light/signals").Signal<Tab>} */
+  tab = signal(/** @type {Tab} */ ("all"));
+
+  /** @type {import("@lightstart/light/signals").Computed<Chat[]>} the chats of the tab, from what the app holds */
+  listed = computed(() => {
+    const tab = this.tab.value;
+    return tab === "all" ? this.rows.value : this.rows.value.filter((row) => row.group === (tab === "groups"));
+  });
 
   shown = signal(SHOWN);
 
@@ -36,6 +50,11 @@ class Chats extends Controller {
 
   constructor() {
     super("chats");
+  }
+
+  /** @param {string} tab */
+  pick(tab) {
+    this.tab.value = TABS.find((one) => one === tab) ?? "all";
   }
 
   /** @param {string} id */

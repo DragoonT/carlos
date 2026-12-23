@@ -5,7 +5,8 @@ messages. WhatsApp Web runs out
 of sight and does the signing in, the encryption and the network; [wa-js](https://github.com/wppconnect-team/wa-js)
 reads it from inside its page; this app draws from a store of its own.
 
-**In progress.** It reaches a real account: linking by the QR code, the list, a conversation, photos
+**In progress.** It reaches a real account: linking by the QR code, the list (all, people or groups, from
+what the app holds: no call to WhatsApp), a conversation, photos
 (small, and whole with a tap), chats' pictures, playing voice messages and audio, sending, read marks,
 starting a chat with someone from the address book, and a notification that opens its chat. It is not in
 the Store (`"listed": false` in `app.json`) and installs as a developer bundle. Not there yet: sending a
