@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "WhatsApp Web on a phone",
   "description": "Makes WhatsApp Web usable on a phone-sized screen: one pane at a time, with a back button. Layout only; never reads or sends messages.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "content_scripts": [
     {
       "matches": [

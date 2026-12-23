@@ -2,7 +2,7 @@
   "id": "whatsapp",
   "kind": "site",
   "name": "WhatsApp",
-  "description": "WhatsApp Web with a phone layout: one pane at a time, a back button, a bottom bar.",
+  "description": "WhatsApp Web with a phone layout: tabs for people and groups, one pane at a time, a back button, a bottom bar.",
   "icon": {
     "name": "app-whatsapp",
     "url": "",
@@ -31,7 +31,7 @@
     "microphone",
     "camera"
   ],
-  "version": "2026.11.21",
+  "version": "2026.12.22",
   "tested": [
     {
       "date": "2026-11-21",
@@ -39,5 +39,5 @@
       "os": "postmarketOS v26.06, Phosh"
     }
   ],
-  "notes": "Layout only: never reads or sends messages. WhatsApp's terms forbid modified clients; no bans reported for layout-only extensions, but the risk isn't zero."
+  "notes": "Layout and chat list tabs: never reads or sends messages. WhatsApp's terms forbid modified clients; no bans reported for layout-only extensions, but the risk isn't zero, and the People tab goes a step past layout."
 }

@@ -93,3 +93,32 @@ html[data-wam-on] [data-wam="root"] > header[data-testid="chatlist-header"] [dat
 html[data-wam-on][data-wam-page="2"] [data-wam="root"] > header[data-testid="chatlist-header"] {
   display: none !important;
 }
+
+/* The tabs over the chat list: All, People, Groups. adapter.js puts them right above WhatsApp's row
+   of filter pills. */
+#wam-tabs {
+  display: flex;
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--WDS-lines-divider, rgba(134, 150, 160, 0.2));
+}
+#wam-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--WDS-content-deemphasized, rgb(134, 150, 160));
+  font: 500 15px/45px system-ui, sans-serif;
+}
+#wam-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--WDS-accent, rgb(33, 192, 99));
+  color: var(--WDS-accent, rgb(33, 192, 99));
+}
+/* WhatsApp's own All and Groups pills say the same as the tabs; Unread and the lists stay. */
+#wam-tabs + [data-testid="chat_list_filters_row"] :is(#all-filter, #group-filter) {
+  display: none !important;
+}

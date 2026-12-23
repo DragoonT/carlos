@@ -41,7 +41,7 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 | [Solitaire](solitaire/) | Klondike solitaire: draw one or three and bring every card home. | light | phone, desktop | not tested yet |
 | [Streaming](streaming/) | Plays films from open providers, starting with the Internet Archive's public-domain films. | light | phone, desktop | not tested yet |
 | [Telegram](telegram/) | Telegram: fast messaging, groups and channels on the web. | site | phone, desktop | not tested yet |
-| [WhatsApp](whatsapp/) | WhatsApp Web with a phone layout: one pane at a time, a back button, a bottom bar. | site | phone, desktop | Xiaomi Redmi Note 9 Pro Max (excalibur), postmarketOS v26.06, Phosh (2026-11-21) |
+| [WhatsApp](whatsapp/) | WhatsApp Web with a phone layout: tabs for people and groups, one pane at a time, a back button, a bottom bar. | site | phone, desktop | Xiaomi Redmi Note 9 Pro Max (excalibur), postmarketOS v26.06, Phosh (2026-11-21) |
 <!-- CATALOGUE:END -->
 
 `light carlos:catalogue` writes the table above and [`catalogue.json`](catalogue.json) from
@@ -170,7 +170,9 @@ never reads content), and change CSS live while you look at the phone. The rules
 
 - Select by ids, roles and `data-testid` attributes, never by generated class names.
 - If an anchor is missing, switch the whole adapter off: the stock site is better than a broken one.
-- Only change layout. Never read, store or send the person's content.
+- Only change layout. Never read, store or send the person's content. Where layout alone can't do it
+  (WhatsApp's People and Groups tabs), call the site's own function, keep it to that, and say so in
+  the app's README.
 - Check the service's terms, and say plainly in the app's README what they are.
 
 With the carlOS skill installed, ask your assistant to "build a phone app for <site>" and it
