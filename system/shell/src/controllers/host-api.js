@@ -897,7 +897,7 @@ class HostApi extends Controller {
         throw new Error(reason);
       }
       // A home's music block shows the song that plays, so its tap opens Music at Now playing.
-      if (id === "music") void apps.open(id, "/now");
+      if (id === "music" && player.hasTrack.value) void apps.open(id, "/now");
       else void apps.launch(id);
     } else {
       this._log(session, method, "no app " + id);

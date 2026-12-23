@@ -32,7 +32,8 @@ class PlayerTile extends View.props({
     this.setAttribute("role", "button");
     this.addEventListener("click", (event) => {
       if (event.target instanceof Element && event.target.closest("button") !== null) return;
-      void apps.open("music", "/now");
+      if (player.hasTrack.value) apps.open("music", "/now");
+      else apps.launch("music");
     });
   }
 
