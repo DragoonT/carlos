@@ -47,6 +47,30 @@ const bodyOf = (init) => {
   return typeof body === "string" ? body : "";
 };
 
+/** How long the computer has to answer the first contact of a conversation, in milliseconds. */
+export const HELLO_MS = 8000;
+
+/**
+ * The answer, or a failure once the time is over: the first contact is one small exchange, so a
+ * computer that takes longer is off or on another network.
+ * @template T
+ * @param {Promise<T>} answer
+ * @param {number} ms
+ * @returns {Promise<T>}
+ */
+const within = async (answer, ms) => {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
+  const late = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error("no answer in " + String(ms / 1000) + " seconds")), ms);
+  });
+  try {
+    return await Promise.race([answer, /** @type {Promise<never>} */ (late)]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 /** @param {unknown} error @returns {string} */
 const messageOf = (error) => (error instanceof Error ? error.message : String(error));
 
@@ -111,7 +135,8 @@ const relay = async (backend, input, init) => {
     return new Response(bodyOfTurn(backend, id), { status: 200, headers: { "content-type": "application/x-ndjson" } });
   }
   try {
-    const answer = await backend.call.aiRequest(base, path, body);
+    const asked = backend.call.aiRequest(base, path, body);
+    const answer = await (path === "/v2/session" ? within(asked, HELLO_MS) : asked);
     return new Response(answer.body, { status: answer.status });
   } catch (error) {
     throw new TypeError(messageOf(error));

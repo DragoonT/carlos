@@ -747,8 +747,13 @@ class CarlosCard extends View {
     const rows = this._rows(state, false);
     return html`${this._said(false)}
       <div class="cc-hi">${headline}</div>
+      ${carlos.unreachable.value ? html`<div class="cc-line dim">${label("carlos.unreachableHint", "Check that it is on, and that this phone is on Wi-Fi.")}</div>` : nothing}
       ${rows.length > 0 ? html`<dl class="cc-rows">${rows}</dl>` : nothing}
-      ${editing.length > 0 ? this._editActions(editing) : nothing}`;
+      ${editing.length > 0
+        ? this._editActions(editing)
+        : carlos.unreachable.value
+          ? html`<div class="cc-acts"><button type="button" class="cf-act" @click=${() => void carlos.startAgain()}>${label("carlos.tryAgain", "Try again")}</button></div>`
+          : nothing}`;
   }
 
   /** @returns {TemplateValue} */

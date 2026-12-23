@@ -329,7 +329,8 @@ test("a host that cannot be reached leaves the face on the error, not on Done", 
   const carlos = new Carlos(config(env, unreachable));
   await carlos.ask("set the brightness to 40 percent");
   assert.equal(carlos.phase.value, "error");
-  assert.match(carlos.error.value, /could not be reached/);
+  assert.equal(carlos.unreachable.value, true);
+  assert.equal(carlos.error.value, t("carlos.unreachable"));
 });
 
 test("a message waiting for Send names the contact the phone found", async () => {

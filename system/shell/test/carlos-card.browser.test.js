@@ -84,13 +84,17 @@ let asked = [];
 /** @type {string} */
 let voiceText = "what is this";
 
-/** @param {{ answer?: string, run?: (runTool: (name: string, input: unknown) => Promise<unknown>) => Promise<void>, tools?: () => Promise<import("@carlos/ai").Tool[]> }} [options] */
+/** @param {{ answer?: string, unreachable?: () => boolean, run?: (runTool: (name: string, input: unknown) => Promise<unknown>) => Promise<void>, tools?: () => Promise<import("@carlos/ai").Tool[]> }} [options] */
 const useModel = (options = {}) =>
   carlos.use({
     model: {
       answeredBy: "Test",
       async *turn(text, _tools, runTool) {
         asked.push(text);
+        if (options.unreachable?.() === true) {
+          yield { type: "error", message: "The AI host could not be reached: no answer" };
+          return;
+        }
         if (options.run !== undefined) await options.run(runTool);
         yield { type: "text", text: options.answer ?? "Okay." };
         yield { type: "done" };
@@ -359,6 +363,22 @@ describe("Carlos's card on the demo backend", () => {
     const ring = document.querySelector("carlos-card .ring");
     assert.ok(ring !== null && (ring.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0, "the ring is drawn before it");
     assert.equal(getComputedStyle(ring).zIndex, getComputedStyle(element).zIndex, "so the answer covers the ring");
+  });
+
+  it("says in plain words that the computer did not answer, and tries again", async () => {
+    await reset();
+    let away = true;
+    useModel({ unreachable: () => away, answer: "Here now." });
+    carry.pointed.value = thing({ x: 16, y: 360, w: 226, h: 40 });
+    await carlos.ask("explain this");
+    const element = await placed();
+    assert.ok(!element.textContent.includes("AI host"), "no internal words");
+    assert.ok(element.textContent.includes("Wi-Fi"), "what to check");
+    away = false;
+    /** @type {HTMLElement} */ (element.querySelector(".cc-acts .cf-act")).click();
+    await until(() => carlos.phase.value === "done");
+    await frame();
+    assert.ok(document.querySelector("carlos-card .ccard")?.textContent.includes("Here now."), "the same question is answered");
   });
 
   it("folds More on Back, then closes the card on Back", async () => {

@@ -87,6 +87,8 @@ class Carlos extends Controller {
   steps = signal(/** @type {Step[]} */ ([]));
   /** The turn's steps as the loop recorded them (what ran, where, and its undo). @type {import("@lightstart/light/signals").Signal<StepRecord[]>} */
   records = signal(/** @type {StepRecord[]} */ ([]));
+  /** Whether the last turn failed because the computer did not answer. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  unreachable = signal(false);
   /** Whether the turn is waiting on the person's Continue. @type {import("@lightstart/light/signals").Signal<boolean>} */
   paused = signal(false);
   /** Whether the person has taken the app over while Carlos waits. @type {import("@lightstart/light/signals").Signal<boolean>} */
@@ -471,6 +473,7 @@ class Carlos extends Controller {
       const pairing = await this._currentPairing();
       if (turn !== this._turn) return;
       if (pairing === null && config.token.length === 0) {
+        this.unreachable.value = false;
         this.phase.value = "error";
         this.error.value = t("carlos.notSetUp");
         return;
@@ -854,10 +857,7 @@ class Carlos extends Controller {
       }
       case "error":
         if (this._stopping || this.phase.value === "stopped") break;
-        this._endTalk();
-        this.error.value = event.message;
-        this.phase.value = "error";
-        this._endActing();
+        this._failed(event.message);
         break;
       default:
         break;
@@ -942,8 +942,14 @@ class Carlos extends Controller {
   /** @param {unknown} error @param {number} turn */
   _fail(error, turn) {
     if (turn !== this._turn || this._stopping || this.phase.value === "stopped") return;
+    this._failed(error instanceof Error ? error.message : String(error));
+  }
+
+  /** End the turn on its error; a computer that did not answer is said in plain words. @param {string} message @returns {void} */
+  _failed(message) {
     this._endTalk();
-    this.error.value = error instanceof Error ? error.message : String(error);
+    this.unreachable.value = message.startsWith("The AI host could not be reached");
+    this.error.value = this.unreachable.value ? t("carlos.unreachable") : message;
     this.phase.value = "error";
     this._endActing();
   }

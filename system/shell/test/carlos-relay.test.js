@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { relayFetch, useRelayBackend } from "../src/lib/carlos-relay.js";
+import { HELLO_MS, relayFetch, useRelayBackend } from "../src/lib/carlos-relay.js";
 
 /** @import { AiEvent } from "../../backend/contract.ts" */
 
@@ -96,6 +96,20 @@ describe("relayFetch", () => {
     const { backend } = fake({ request: async () => { throw new Error("connect ECONNREFUSED 192.168.1.5:8765"); } });
     useRelayBackend(backend);
     await assert.rejects(relayFetch("http://192.168.1.5:8765/v2/tasks", { method: "POST", body: "{}" }), (error) => error instanceof TypeError && /ECONNREFUSED/.test(error.message));
+  });
+
+  it("gives up on a computer that does not answer the first contact, and waits for any other request", async (context) => {
+    context.mock.timers.enable({ apis: ["setTimeout"] });
+    const { backend } = fake({ request: () => new Promise(() => {}) });
+    useRelayBackend(backend);
+    const hello = relayFetch("http://192.168.1.5:8765/v2/session", { method: "POST", body: "{}" });
+    const other = relayFetch("http://192.168.1.5:8765/v2/tasks", { method: "POST", body: "{}" });
+    let ended = false;
+    other.then(() => { ended = true; }, () => { ended = true; });
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    context.mock.timers.tick(HELLO_MS);
+    await assert.rejects(hello, (error) => error instanceof TypeError && /no answer in 8 seconds/.test(error.message));
+    assert.equal(ended, false);
   });
 
   it("cancels the backend's stream when the reader cancels", async () => {
