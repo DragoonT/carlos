@@ -32,7 +32,7 @@ const USING = /** @type {Readonly<Record<string, { name: string, tone: string, i
  * A permission's words, tone and icon, or its id, a plain tone and no icon (a dot) when the table
  * has no entry.
  * @param {string} id
- * @returns {{ name: string, tone: string, icon: string }}
+ * @returns {{ name: string, tone: string, icon: string, whole?: boolean }}
  */
 const usingOf = (id) => USING[id] ?? { name: id.length > 0 ? id[0].toUpperCase() + id.slice(1) : "Permission", tone: "other", icon: "" };
 
