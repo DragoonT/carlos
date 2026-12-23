@@ -97,6 +97,29 @@ network` before any pairing work. The sealed session routes (`/v2/session`, `/v2
 `/v2/sessions`, `/v2/tasks`, `/v2/links`, `/v2/endpoints` and their siblings) still answer from
 anywhere.
 
+## Controlling the phone from the computer
+
+A paired phone with **Settings › AI › "Control from your computer"** set to **At home** or
+**Anywhere** lets the person's own computer run commands on it through the AI host, with no port
+open on the phone. The first request asks the person on the phone to allow it; Stop turns it off.
+**Anywhere** ends after an hour by itself, and a command runs at most once.
+
+```bash
+node system/ai/host/phone.ts --port 8765 status
+node system/ai/host/phone.ts --port 8765 run [--timeout S] [--reason TEXT] -- CMD...
+node system/ai/host/phone.ts --port 8765 push LOCAL REMOTE
+node system/ai/host/phone.ts --port 8765 pull REMOTE LOCAL
+```
+
+The command reads `CARLOS_AI_HOST_TOKEN` or the token file like `main.ts`, never printing it, and
+talks to the host on `127.0.0.1` (port 8765 by default). `run` passes the command's output through
+and exits with its code: 124 when its time ran out, 130 when it was stopped on the phone, 255 when
+it never ran or its answer was lost. `push` and `pull` move
+files in 512 KB pieces and check their size and SHA-256. With `--ssh HOST[,HOST]` or
+`CARLOS_PHONE_HOSTS`, it first tries those ssh aliases (a development image with ssh) and uses the
+first that answers in two seconds, else it uses the host. The full rules are in
+[`docs/phone-control.md`](../../../docs/phone-control.md).
+
 ## The internet path
 
 For a computer reached from outside the home network, the owner puts the external port and the

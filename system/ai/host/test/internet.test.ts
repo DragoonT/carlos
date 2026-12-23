@@ -9,14 +9,12 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  decodeBase64,
   encodeBase64,
   exportPublicKey,
   generateKeyPair,
   newPairSecret,
   qrPairInitiator,
   sessionInitiator,
-  type KeyPair,
 } from "@carlos/pair";
 import { createHost } from "../server.ts";
 import { PairingWindow, PhoneStore } from "../pairing.ts";
@@ -224,8 +222,7 @@ test("a pairing completion carries the internet address", async () => {
   const hostKey = await loadOrCreateHostKey(dir);
   const phones = new PhoneStore(join(dir, "phones.json"));
   const secret = newPairSecret();
-  let resolveCode: (code: string) => void = () => undefined;
-  const code = new Promise<string>((resolve) => { resolveCode = resolve; });
+  const code = new Promise<string>(() => undefined);
   const pairing = new PairingWindow({ hostKey, phones, hostName: "test-host", internet: "http://pc.trycarlos.dev:8765", askCode: () => code, qrSecret: secret, say: () => undefined });
   pairing.open();
   const host = await createHost({ token: "t", start: new FakeAgents().start, port: 0, v2: { hostKey, phones, pairing, internet: "http://pc.trycarlos.dev:8765" } });

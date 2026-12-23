@@ -52,12 +52,15 @@ jobs already handed over that the computer gave up on.
 Report:
 
 ```
-→ { "op": "report", "events": Event[] }                 ← { "ok": true, "unknown": string[] }
+→ { "op": "report", "batch": string, "events": Event[] }  ← { "ok": true, "unknown": string[] }
 Event = { "id": string, "kind": "start" | "out" | "err" | "exit", "data": base64, "code": number,
           "reason": "" | "timeout" | "stopped" | "too-much" | "failed" }
 → { "op": "refuse" }    the person said no: every waiting job fails       ← { "ok": true }
 → { "op": "stop" }      control was turned off: every job fails           ← { "ok": true }
 ```
+
+`batch` is a fresh id for each report, kept when the same one is sent again because its answer never
+came: the host answers a batch it has already taken without taking it twice.
 
 `unknown` names jobs the host no longer has; the phone stops those.
 
@@ -75,17 +78,18 @@ POST /v1/control/run    { "phone"?: id, "command", "stdin"?: base64, "timeoutMs"
 ```
 
 The last line is always `exit` or `error`. The client hanging up cancels the job. With no `phone`,
-the only listening one is used; none or several is an error that says so. A job nobody allowed in
-two minutes fails.
+the only listening one is used; none or several is an error that says so. A job nobody allowed, or
+no phone took, in two minutes fails.
 
 ## `phone.ts`
 
 `node system/ai/host/phone.ts <command>`: `status`, `run [--timeout S] [--reason TEXT] -- CMD…`,
-`push LOCAL REMOTE`, `pull REMOTE LOCAL`. The exit code is the command's; 255 means it never ran or
-its answer was lost, with why on stderr. Files go in 512 KB pieces over `run`, into a temporary name
+`push LOCAL REMOTE`, `pull REMOTE LOCAL`. The exit code is the command's, 124 when
+its time ran out, 130 when it was stopped on the phone, 1 when it wrote too much, and 255 when it
+never ran or its answer was lost, with why on stderr. Files go in 512 KB pieces over `run`, into a temporary name
 renamed at the end, and are checked by size and SHA-256.
 
-With `--ssh HOST[,HOST]` or `CARLOS_PHONE_SSH`, it first tries those ssh aliases (USB or Wi-Fi on a
+With `--ssh HOST[,HOST]` or `CARLOS_PHONE_HOSTS`, it first tries those ssh aliases (USB or Wi-Fi on a
 development image) and uses the first that answers in two seconds.
 
 ## Limits

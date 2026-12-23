@@ -12,6 +12,7 @@ import { answerSessionRequest } from "./session-ops.ts";
 import { HostSessions, type StartAgent } from "./sessions.ts";
 import { parseTools, parseTurn } from "./turn.ts";
 import { SecureSessions } from "./secure.ts";
+import { PhoneControl, type ControlOptions } from "./control.ts";
 import type { PairingWindow, PhoneStore } from "./pairing.ts";
 
 const MAX_BODY = 1_048_576;
@@ -30,6 +31,8 @@ export interface V2Options {
   idleMs?: number;
   /** The host's internet address told to phones inside the sealed channel, or "". */
   internet?: string;
+  /** Timings and limits for the computer's phone control. */
+  control?: ControlOptions;
 }
 
 /** What `createHost` takes. */
@@ -186,18 +189,22 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
   });
   const hub = options.lightcodeHub ?? new LightcodeHub();
   const v2 = options.v2;
-  const secure =
-    v2 === undefined
-      ? undefined
-      : new SecureSessions({
-          hostKey: v2.hostKey,
-          phones: v2.phones,
-          sessions,
-          hub,
-          idleMs: v2.idleMs,
-          hostName: name,
-          internet: v2.internet,
-        });
+  let control: PhoneControl | undefined;
+  let secure: SecureSessions | undefined;
+  if (v2 !== undefined) {
+    const phoneControl = new PhoneControl({ ...v2.control, phones: v2.phones });
+    control = phoneControl;
+    secure = new SecureSessions({
+      hostKey: v2.hostKey,
+      phones: v2.phones,
+      sessions,
+      hub,
+      idleMs: v2.idleMs,
+      hostName: name,
+      internet: v2.internet,
+      control: phoneControl,
+    });
+  }
 
   const handleV2 = async (path: string, record: Record<string, unknown>, res: ServerResponse): Promise<void> => {
     if (v2 === undefined || secure === undefined) {
@@ -253,6 +260,11 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       send(res, reply.status, reply.body);
       return;
     }
+    if (path === "/v2/control") {
+      const reply = await secure.control(record);
+      send(res, reply.status, reply.body);
+      return;
+    }
     fail(res, 404, "not found");
   };
 
@@ -300,6 +312,14 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       send(res, 200, { ok: true, name, agents: ["claude", "opencode"] });
       return;
     }
+    if (req.method === "GET" && path === "/v1/control") {
+      if (control === undefined) {
+        fail(res, 404, "not found");
+        return;
+      }
+      send(res, 200, { phones: control.phones() });
+      return;
+    }
     if (req.method !== "POST") {
       fail(res, 405, "only POST");
       return;
@@ -308,6 +328,26 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
     if (body === null) return;
     const record = recordOf(body.value);
     if (record !== null) {
+      if (path === "/v1/control/run") {
+        if (control === undefined) {
+          fail(res, 404, "not found");
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8" });
+        res.flushHeaders();
+        let done = false;
+        const job = control.run(record, (event) => {
+          if (!res.writableEnded && !res.destroyed) res.write(JSON.stringify(event) + "\n");
+          if (event.type === "exit" || event.type === "error") {
+            done = true;
+            if (!res.writableEnded) res.end();
+          }
+        });
+        res.on("close", () => {
+          if (!done) job.cancel();
+        });
+        return;
+      }
       if (path === "/v1/turn") {
         turn(record, res);
         return;
@@ -408,6 +448,7 @@ export const createHost = async (options: HostOptions): Promise<Host> => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await sessions.close();
       if (secure !== undefined) await secure.close();
+      control?.close();
     },
   };
 };

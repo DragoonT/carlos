@@ -16,12 +16,14 @@ import {
   type KeyPair,
   type Session,
 } from "@carlos/pair";
+import { equalBytes } from "@carlos/pair/bytes.ts";
 import { HttpChannel } from "./channel.ts";
 import { answerLinkRequest, answerTaskRequest, type Hub } from "./lightcode-hub.ts";
 import { answerSessionRequest } from "./session-ops.ts";
 import { parseTools, parseTurn } from "./turn.ts";
 import type { PhoneStore } from "./pairing.ts";
 import type { HostSessions } from "./sessions.ts";
+import type { PhoneControl } from "./control.ts";
 
 /** What `SecureSessions` takes. */
 export interface SecureOptions {
@@ -39,6 +41,8 @@ export interface SecureOptions {
   hostName?: string;
   /** The host's internet address told through the sealed endpoints op, or "". */
   internet?: string;
+  /** The computer's control jobs, shared with the v1 route. */
+  control: PhoneControl;
 }
 
 /** A request's answer when it is a small JSON body rather than a stream. */
@@ -63,6 +67,8 @@ class Serial {
 
 interface ActiveSession {
   readonly id: string;
+  readonly phoneId: string;
+  readonly remoteStatic: Bytes;
   readonly send: Channel;
   readonly receive: Channel;
   readonly sendLock: Serial;
@@ -155,6 +161,7 @@ export class SecureSessions {
   private readonly idleMs: number;
   private readonly hostName: string;
   private readonly internet: string;
+  private readonly phoneControl: PhoneControl;
   private readonly active = new Map<string, ActiveSession>();
 
   constructor(options: SecureOptions) {
@@ -165,6 +172,7 @@ export class SecureSessions {
     this.idleMs = options.idleMs ?? IDLE_MS;
     this.hostName = options.hostName ?? "";
     this.internet = options.internet ?? "";
+    this.phoneControl = options.control;
   }
 
   /** Answer `/v2/session`: run KK with the known phones and return the new session id. */
@@ -176,7 +184,8 @@ export class SecureSessions {
       return { status: 400, body: { ok: false, message: "the message is not base64" } };
     }
     const channel = new HttpChannel();
-    const completion = sessionResponder(this.hostKey, this.phones.known(), channel);
+    const known = this.phones.known();
+    const completion = sessionResponder(this.hostKey, known, channel);
     completion.catch((error: unknown) => channel.fail(error instanceof Error ? error : new Error(String(error))));
     channel.push(message);
     let reply: Bytes;
@@ -191,9 +200,21 @@ export class SecureSessions {
     } catch (error: unknown) {
       return failure(error);
     }
+    let phoneId: string | null = null;
+    for (const [knownId, key] of known) {
+      if (equalBytes(key, session.remoteStatic)) {
+        phoneId = knownId;
+        break;
+      }
+    }
+    if (phoneId === null) {
+      return { status: 403, body: { ok: false, message: "unknown phone" } };
+    }
     const id = randomUUID();
     const active: ActiveSession = {
       id,
+      phoneId,
+      remoteStatic: session.remoteStatic.slice(),
       send: session.send,
       receive: session.receive,
       sendLock: new Serial(),
@@ -376,6 +397,59 @@ export class SecureSessions {
     this.sessions.cancel(active.id);
     this.touch(active);
     return this.sealedReply(active, { ok: true });
+  }
+
+  /**
+   * Answer `/v2/control`: check the phone is still paired with the same key, open the sealed
+   * request, run the listen or report through `PhoneControl`, and seal the answer. The lock is
+   * only held while sealing or opening one message, never during a held listen.
+   */
+  async control(body: Record<string, unknown>): Promise<SecureReply> {
+    const active = this.active.get(str(body["session"]));
+    if (active === undefined) return { status: 404, body: { ok: false, message: "no such session" } };
+    const key = this.phones.known().get(active.phoneId);
+    if (key === undefined || !equalBytes(key, active.remoteStatic)) {
+      this.forget(active);
+      this.phoneControl.forget(active.phoneId);
+      await this.sessions.closeSession(active.id);
+      return { status: 403, body: { ok: false, message: "unknown phone" } };
+    }
+    const plaintext = await this.openMessage(active, body);
+    if (typeof plaintext === "string") return { status: 400, body: { ok: false, message: plaintext } };
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(new TextDecoder().decode(plaintext));
+    } catch {
+      return { status: 400, body: { ok: false, message: "the control request is not JSON" } };
+    }
+    const record = recordOf(parsed);
+    if (record === null) {
+      return { status: 400, body: { ok: false, message: "the control request is not an object" } };
+    }
+    const op = record["op"];
+    this.touch(active);
+    let answer: unknown;
+    if (op === "listen") {
+      const listening = await this.phoneControl.listen(active.phoneId, record);
+      if (!listening.ok) return { status: 400, body: listening };
+      answer = listening;
+    } else if (op === "report") {
+      const reported = this.phoneControl.report(active.phoneId, record);
+      if (!reported.ok) return { status: 400, body: reported };
+      answer = reported;
+    } else if (op === "refuse") {
+      const refused = this.phoneControl.refuse(active.phoneId, record);
+      if (!refused.ok) return { status: 400, body: refused };
+      answer = refused;
+    } else if (op === "stop") {
+      const stopped = this.phoneControl.stop(active.phoneId, record);
+      if (!stopped.ok) return { status: 400, body: stopped };
+      answer = stopped;
+    } else {
+      return { status: 400, body: { ok: false, message: "op must be listen, report, refuse or stop" } };
+    }
+    this.touch(active);
+    return this.sealedReply(active, answer);
   }
 
   /** Answer `/v2/close`: open "close", end the agent and forget the session. */
