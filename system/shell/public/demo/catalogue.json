@@ -809,6 +809,780 @@
       ]
     }
   ],
+  "system": [
+    {
+      "id": "audio",
+      "kind": "light",
+      "name": "Audio",
+      "description": "Record and cut sound: a voice-over, an episode, a music bed; edited by its transcript, levels and noise reduction, exported as audio or handed to Video.",
+      "icon": {
+        "name": "mic",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#a0522d",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:music",
+        "library:read",
+        "library:write",
+        "microphone"
+      ],
+      "version": "0.1.10",
+      "filesHash": "66748797e71960acba50e7c273d39282c4e428f7947f711c493d015002f11d3a",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6,
+      "system": true,
+      "folder": "studio"
+    },
+    {
+      "id": "camera",
+      "kind": "light",
+      "name": "Camera",
+      "description": "Take a photo.",
+      "icon": {
+        "name": "app-camera",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#fa6800",
+      "categories": [
+        "Photo"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 520,
+        "height": 820,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "camera"
+      ],
+      "version": "1.0.2",
+      "filesHash": "1e1d93b2acfafc362dc0860122b7a95160c78a49a81ab86f61388ef6f2c453a7",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 2,
+      "system": true
+    },
+    {
+      "id": "carousel",
+      "kind": "light",
+      "name": "Carousel",
+      "description": "Arrange a carousel: slides in order, crops, covers, alt text and a caption, exported as a numbered set.",
+      "icon": {
+        "name": "gridview",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#5b4ee8",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:pictures",
+        "library:read"
+      ],
+      "version": "0.1.12",
+      "filesHash": "b79fe476cfa084aa95caf07a5aef886647e46680b79c879a80a0b51e1b0dc016",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6,
+      "system": true,
+      "folder": "studio"
+    },
+    {
+      "id": "coach",
+      "kind": "light",
+      "name": "Coach",
+      "description": "Speaking practice: drills, a take recorded and reviewed with its waveform and transcript, scripts, and progress.",
+      "icon": {
+        "name": "activity",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#0e7c66",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:documents",
+        "files:music",
+        "library:read",
+        "library:write",
+        "microphone"
+      ],
+      "version": "0.1.11",
+      "filesHash": "3bb7921e3d7ae7e0eb615560ebffb1f0c8719f9eccc75da197aad61282675603",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6,
+      "system": true,
+      "folder": "studio"
+    },
+    {
+      "id": "deals",
+      "kind": "light",
+      "name": "Deals",
+      "description": "Brand partnerships: a deal's stages, its brief, and the media kit as a page to send.",
+      "icon": {
+        "name": "doc",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#b07d2b",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:documents",
+        "people:read",
+        "people:write",
+        "library:read"
+      ],
+      "version": "0.1.11",
+      "filesHash": "4ba5a62e292cc7e151bba62b178ebef81e330df9c3a7b96ecd7a2962217a27df",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6,
+      "system": true,
+      "folder": "studio"
+    },
+    {
+      "id": "files",
+      "kind": "light",
+      "name": "Files",
+      "description": "Browse the files on this machine.",
+      "icon": {
+        "name": "app-files",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#f0a30a",
+      "categories": [
+        "Utility"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1500,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:all"
+      ],
+      "version": "1.2.2",
+      "filesHash": "478ec67bb371233685321a3604e982d5ec1d25782b33014641c5a45ac612c5b3",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 3,
+      "system": true
+    },
+    {
+      "id": "gallery",
+      "kind": "light",
+      "name": "Gallery",
+      "description": "The photos and videos on this machine.",
+      "icon": {
+        "name": "app-gallery",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#008a00",
+      "categories": [
+        "Photo"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 520,
+        "height": 820,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "photos:read",
+        "photos:write",
+        "library:all"
+      ],
+      "version": "1.4.2",
+      "filesHash": "f94caba0a04d71b1c999c24ec23145e49fbab6d0a174a4181c150f31206099a4",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 8,
+      "system": true
+    },
+    {
+      "id": "image",
+      "kind": "light",
+      "name": "Image",
+      "description": "Make one image: a photo retouched and cropped, or a designed card, exported as an image.",
+      "icon": {
+        "name": "image",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#6a00ff",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:pictures",
+        "library:read"
+      ],
+      "version": "0.2.12",
+      "filesHash": "8ea4cd25188512be3a9048a3d113acea33f36de253aba4d1d63fb3195a98cbe6",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6,
+      "system": true,
+      "folder": "studio"
+    },
+    {
+      "id": "lightcode",
+      "kind": "light",
+      "name": "Lightcode",
+      "description": "Follow your lightcode agent sessions on your paired computers and see what each one is doing.",
+      "icon": {
+        "name": "terminal",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#00aba9",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1100,
+        "height": 760,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "computer:sessions",
+        "computer:start"
+      ],
+      "version": "0.1.12",
+      "filesHash": "2b9cdd1cb8cdbf70e5789a3b0050976cdbc38c9a1b12142ac9b6f0a6ff4360bf",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 9,
+      "system": true
+    },
+    {
+      "id": "messages",
+      "kind": "light",
+      "name": "Messages",
+      "description": "Text conversations from every provider, in one place.",
+      "icon": {
+        "name": "app-messages",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#00aba9",
+      "categories": [
+        "Communication"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 520,
+        "height": 820,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "messages:all",
+        "people:all"
+      ],
+      "version": "1.0.6",
+      "filesHash": "aa3f333e12e9b8259edad95c9167179403b34ad64e399c8a686f011bff1580dc",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "needs": [
+        "modem"
+      ],
+      "actions": [
+        {
+          "name": "read_conversation",
+          "description": "Read a conversation's latest messages"
+        },
+        {
+          "name": "send_message",
+          "description": "Send a text message"
+        }
+      ],
+      "api": 4,
+      "system": true
+    },
+    {
+      "id": "music",
+      "kind": "light",
+      "name": "Music",
+      "description": "Play the music on this machine.",
+      "icon": {
+        "name": "app-music",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#d80073",
+      "categories": [
+        "Music"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1060,
+        "height": 760,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "music:read",
+        "media"
+      ],
+      "version": "2.0.1",
+      "filesHash": "7ae1751512814235d411a280d26909137172d972de515c16c102b2860c53529d",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 10,
+      "system": true
+    },
+    {
+      "id": "people",
+      "kind": "light",
+      "name": "People",
+      "description": "The people you know, their numbers and mail, and the records they come from.",
+      "icon": {
+        "name": "app-people",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#6a00ff",
+      "categories": [
+        "Contacts"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 900,
+        "height": 700,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "people:all"
+      ],
+      "version": "1.0.6",
+      "filesHash": "93b0a60a35d910dcb4ad3a40dd903a0942ab96bd52b481fd801a90956e535121",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "actions": [
+        {
+          "name": "find_person",
+          "description": "Find a person by name, number or email"
+        },
+        {
+          "name": "add_person",
+          "description": "Add a person to the contacts"
+        }
+      ],
+      "api": 4,
+      "system": true
+    },
+    {
+      "id": "phone",
+      "kind": "light",
+      "name": "Phone",
+      "description": "Call, redial and keep your people close: recents, favourites and a keypad.",
+      "icon": {
+        "name": "app-phone",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#60a917",
+      "categories": [
+        "Phone"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 420,
+        "height": 820,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "calls:all",
+        "people:all"
+      ],
+      "version": "1.0.5",
+      "filesHash": "cbadb816768fcfae8648b8de3d7cce460d8298fa9043cff703302205f75be834",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "needs": [
+        "modem"
+      ],
+      "actions": [
+        {
+          "name": "recent_calls",
+          "description": "List the recent calls"
+        },
+        {
+          "name": "place_call",
+          "description": "Call a phone number"
+        }
+      ],
+      "api": 4,
+      "system": true
+    },
+    {
+      "id": "posts",
+      "kind": "light",
+      "name": "Posts",
+      "description": "Plan and publish: ideas and hooks, the calendar, a post and its variants, series that recur, and results.",
+      "icon": {
+        "name": "send",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#f472d0",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "library:read",
+        "media",
+        "files:documents"
+      ],
+      "version": "0.1.12",
+      "filesHash": "a2fe84b44827526775c4e3452a6478d45aa6156abd9624f76b104f4158e1e03c",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 6,
+      "system": true,
+      "folder": "studio"
+    },
+    {
+      "id": "terminal",
+      "kind": "light",
+      "name": "Terminal",
+      "description": "A shell on this machine.",
+      "icon": {
+        "name": "app-terminal",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#0b0e14",
+      "categories": [
+        "Development"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1000,
+        "height": 640,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "terminal"
+      ],
+      "version": "1.0.6",
+      "filesHash": "7d50851cd54fbde57eed780a68adc2766a4f810efcde56163e4e1108f574ba98",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "api": 2,
+      "system": true
+    },
+    {
+      "id": "video",
+      "kind": "light",
+      "name": "Video",
+      "description": "Make a video: the timeline, the canvas, captions, filters, and renders to MP4.",
+      "icon": {
+        "name": "camera",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#a20025",
+      "categories": [
+        "Make"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 1440,
+        "height": 900,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "files:videos",
+        "library:read",
+        "media",
+        "screen"
+      ],
+      "version": "0.3.16",
+      "filesHash": "b9c3a48492a8a4862e8cc74599147a6fc2a8da137f15f09a3711e04bd585ec4d",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "actions": [
+        {
+          "name": "read_transcript",
+          "description": "Read a project's words with their times"
+        },
+        {
+          "name": "find_moments",
+          "description": "Find where something is said"
+        },
+        {
+          "name": "list_changes",
+          "description": "What changed in a project, and who did it"
+        },
+        {
+          "name": "remove_fillers",
+          "description": "Remove filler words like um and so"
+        },
+        {
+          "name": "tighten_pauses",
+          "description": "Shorten long pauses"
+        },
+        {
+          "name": "cut_words",
+          "description": "Cut words and their video"
+        },
+        {
+          "name": "cut_range",
+          "description": "Cut a span of time"
+        },
+        {
+          "name": "duck_music",
+          "description": "Lower the music while someone speaks"
+        },
+        {
+          "name": "split_at",
+          "description": "Split the clip at a time"
+        },
+        {
+          "name": "trim_clip",
+          "description": "Move a clip's start or end"
+        },
+        {
+          "name": "move_clip",
+          "description": "Move a clip in time"
+        },
+        {
+          "name": "set_volume",
+          "description": "Set a clip's volume"
+        },
+        {
+          "name": "add_text",
+          "description": "Add a title or a caption"
+        },
+        {
+          "name": "reframe",
+          "description": "Reframe for 9:16, 1:1 or 16:9"
+        },
+        {
+          "name": "undo",
+          "description": "Undo the last change"
+        },
+        {
+          "name": "undo_changes",
+          "description": "Undo every change since a point or of a task"
+        },
+        {
+          "name": "list_projects",
+          "description": "List the video projects"
+        },
+        {
+          "name": "make_project",
+          "description": "Make a video project"
+        },
+        {
+          "name": "render",
+          "description": "Export a project to Videos"
+        },
+        {
+          "name": "delete_project",
+          "description": "Delete a project"
+        }
+      ],
+      "api": 7,
+      "system": true,
+      "folder": "studio"
+    }
+  ],
   "defaults": [
     {
       "id": "hacker-news",

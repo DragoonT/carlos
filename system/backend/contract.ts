@@ -1034,6 +1034,8 @@ export interface Catalogue {
   /** The address relative paths in the records (icon.file, adapter, a light app's entry) are resolved against: "<base><id>/<path>". */
   base: string;
   apps: App[];
+  /** carlOS's own apps, as their newest published versions: updates for the ones that ship with the system, never apps to install. */
+  system: App[];
   /** The apps a fresh machine starts with, in the order to install them. */
   defaults: CatalogueDefault[];
   fetchedAt: number;

@@ -217,7 +217,7 @@ class Store extends Controller {
   /** Every installed app the catalogue has a newer version of. @returns {{ entry: Installed, app: App }[]} */
   updates() {
     const catalogue = this.catalogue.value;
-    return catalogue === null ? [] : updatesFor(apps.installed.value, catalogue.apps);
+    return catalogue === null ? [] : updatesFor(apps.installed.value, catalogue);
   }
 
   /** @param {string} id @returns {App | null} */
@@ -225,7 +225,7 @@ class Store extends Controller {
     const entry = this.installedFor(id);
     const catalogue = this.catalogue.value;
     if (entry === null || catalogue === null) return null;
-    return updateOf(entry, catalogue.apps);
+    return updateOf(entry, catalogue);
   }
 
   /** @param {string} id @returns {boolean} */

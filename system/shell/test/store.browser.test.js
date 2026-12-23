@@ -95,6 +95,39 @@ describe("the Store on the demo backend", () => {
     await opened().shows(`0.9.0 → ${notes.version}`, { timeout: 5000 });
   });
 
+  it("offers an update for an app that ships with carlOS, and to take it off, never to remove the app", async () => {
+    await store.setPlace("installed");
+    await waitFor(() => store.catalogue.value !== null);
+    const catalogue = store.catalogue.value;
+    const notes = catalogue?.apps.find((entry) => entry.id === "notes");
+    if (catalogue === null || notes === undefined) throw new Error("the catalogue lists Notes");
+    const music = { ...notes, id: "music", name: "Music", system: true };
+    const had = await installed.get("music");
+    const row = { ...music, version: "0.9.0", source: "shell", granted: [], refused: [], media: [], start: true, notifications: false, addedAt: 1, updatedAt: 1 };
+    if (had === null) await installed.add(row);
+    else await installed.edit("music", row);
+    try {
+      store.catalogue.value = { ...catalogue, system: [music] };
+      const update = '.store-installed [data-app-id="music"] [data-action="update"]';
+      await waitFor(() => document.querySelector(update) !== null);
+      const words = () => [...document.querySelectorAll(".store-menu [role=menuitem]")].map((entry) => entry.textContent?.trim());
+      store.openMenu("music");
+      await waitFor(() => words().length > 0);
+      assert.equal(words().includes("Remove"), false, "it ships with carlOS");
+      assert.equal(words().includes("Remove the update"), false, "it has none yet");
+      store.closeMenu();
+      await installed.edit("music", { version: music.version, source: "catalogue" });
+      await waitFor(() => document.querySelector(update) === null);
+      store.openMenu("music");
+      await waitFor(() => words().includes("Remove the update"));
+    } finally {
+      store.closeMenu();
+      store.catalogue.value = catalogue;
+      if (had === null) await installed.remove("music");
+      else await installed.edit("music", had);
+    }
+  });
+
   it("finds Excalidraw in the store from search", async () => {
     await act("apps.uninstall", { id: "excalidraw" });
     system.width.value = 390;

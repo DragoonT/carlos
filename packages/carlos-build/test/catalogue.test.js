@@ -201,11 +201,22 @@ test("writeCatalogue writes the JSON, table and demo copy", () => {
     );
     mkdirSync(join(root, "apps", "later"), { recursive: true });
     writeFileSync(join(root, "apps", "later", "app.json"), JSON.stringify(site({ id: "later", listed: false })));
+    const own = join(root, "apps", "terminal");
+    mkdirSync(join(own, "bundle"), { recursive: true });
+    const page = "<!doctype html><title>Terminal</title>";
+    writeFileSync(join(own, "bundle", "index.html"), page);
+    const files = JSON.stringify({ version: "1.0.0", files: [{ path: "index.html", size: page.length, sha256: createHash("sha256").update(page).digest("hex") }] });
+    writeFileSync(join(own, "bundle", "files.json"), files);
+    writeFileSync(join(own, "app.json"), JSON.stringify(site({ id: "terminal", name: "Terminal", kind: "light", entry: "bundle/", version: "1.0.0", adapter: null, system: true })));
     const count = writeCatalogue(root, data);
-    assert.equal(count, 1);
+    assert.equal(count, 1, "carlOS's own app is not one of the Store's");
     const catalogue = readFileSync(join(root, "apps", "catalogue.json"), "utf8");
     assert.equal(catalogue, readFileSync(join(root, "system", "shell", "public", "demo", "catalogue.json"), "utf8"));
-    assert.equal(JSON.parse(catalogue).apps[0].id, "hello");
+    assert.deepEqual(JSON.parse(catalogue).apps.map((entry) => entry.id), ["hello"]);
+    const [system] = JSON.parse(catalogue).system;
+    assert.equal(system.id, "terminal");
+    assert.equal(system.version, "1.0.0");
+    assert.equal(system.filesHash, createHash("sha256").update(files).digest("hex"), "its files are bound by the signed catalogue");
     assert.match(readFileSync(join(root, "apps", "README.md"), "utf8"), /\| \[Hello\]\(hello\/\) \| A site\. \| site \|/);
   } finally {
     rmSync(root, { recursive: true, force: true });

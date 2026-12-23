@@ -34,6 +34,7 @@ describe("the loopback server's Light app origins", () => {
   let light: string;
   let state: string;
   let system: string;
+  let updated = false;
   let server: LoopbackServer;
 
   before(async () => {
@@ -79,6 +80,7 @@ describe("the loopback server's Light app origins", () => {
       dir: state,
       systemDir: system,
       installed: (id) => id === "demo" || id === "lock-mustache",
+      updated: (id) => id === "lock-mustache" && updated,
     });
   });
 
@@ -92,6 +94,16 @@ describe("the loopback server's Light app origins", () => {
     const got = await answer(server.port, "lock-mustache.apps.localhost:" + String(server.port), "/");
     assert.equal(got.status, 200);
     assert.equal(got.body.toString("utf8"), "<h1>a system lock</h1>");
+  });
+
+  it("serves a system app's update from the person's folder while it stands", async () => {
+    updated = true;
+    try {
+      const got = await answer(server.port, "lock-mustache.apps.localhost:" + String(server.port), "/");
+      assert.equal(got.body.toString("utf8"), "<h1>a copy from before it was built in</h1>");
+    } finally {
+      updated = false;
+    }
   });
 
   it("serves index.html at / from the app's origin", async () => {

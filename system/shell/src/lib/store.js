@@ -4,9 +4,10 @@
  * its tested entry makes, and matching what a person types.
  */
 
-/** @import { App, Installed } from "../../../backend/contract.ts" */
+/** @import { App, Catalogue, Installed } from "../../../backend/contract.ts" */
 
 import { t } from "@lightstart/i18n";
+import { servesApi } from "./components.js";
 import { installGrants, labelOf } from "./permissions.js";
 import { dayMonth } from "./locale.js";
 
@@ -236,16 +237,19 @@ export const compareVersions = (a, b) => {
 };
 
 /**
- * The catalogue's app that is newer than the installed one, or null. A system app updates with
- * carlOS and a developer's with its address, so neither is updated from the catalogue.
+ * The catalogue's app that is newer than the installed one, or null. An app that ships with carlOS
+ * is looked up in the catalogue's own list of them, and only a version this carlOS can run is
+ * offered; a developer's app updates from its address, never from the catalogue.
  * @param {Installed} installed
- * @param {ReadonlyArray<App>} apps
+ * @param {Pick<Catalogue, "apps" | "system">} catalogue
  * @returns {App | null}
  */
-export const updateOf = (installed, apps) => {
-  if (installed.system === true || installed.source === "developer" || installed.source === "shell") return null;
-  const candidate = apps.find((app) => app.id === installed.id);
+export const updateOf = (installed, catalogue) => {
+  const system = installed.system === true;
+  if (installed.source === "developer" || (installed.source === "shell" && !system)) return null;
+  const candidate = (system ? catalogue.system : catalogue.apps).find((app) => app.id === installed.id);
   if (candidate === undefined || candidate.version.length === 0) return null;
+  if (system && !servesApi(candidate)) return null;
   return compareVersions(candidate.version, installed.version) > 0 ? candidate : null;
 };
 
@@ -254,14 +258,14 @@ export const updateOf = (installed, apps) => {
 /**
  * Every installed app the catalogue has a newer version of, with that version.
  * @param {ReadonlyArray<Installed>} installed
- * @param {ReadonlyArray<App>} apps
+ * @param {Pick<Catalogue, "apps" | "system">} catalogue
  * @returns {AppUpdate[]}
  */
-export const updatesFor = (installed, apps) => {
+export const updatesFor = (installed, catalogue) => {
   /** @type {AppUpdate[]} */
   const updates = [];
   for (const entry of installed) {
-    const app = updateOf(entry, apps);
+    const app = updateOf(entry, catalogue);
     if (app !== null) updates.push({ entry, app });
   }
   return updates;

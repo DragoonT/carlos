@@ -2134,6 +2134,7 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   const storeCatalogue = (): Catalogue => ({
     base: catalogueFile.base,
     apps: catalogueFile.apps.map(cloneApp),
+    system: [],
     defaults: catalogueFile.defaults.map((entry) => ({ ...entry })),
     fetchedAt: now(),
     offline: false,

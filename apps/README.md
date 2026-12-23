@@ -47,9 +47,12 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 `light carlos:catalogue` writes the table above and [`catalogue.json`](catalogue.json) from
 every `apps/<id>/app.json`. The Store fetches `catalogue.json` from this repository's `main`
 branch and keeps it for an hour. carlOS's own apps (`"system": true`, the ids in
-[`docs/api/current.json`](../docs/api/current.json)'s `systemApps`) are not in the catalogue:
-they ship with the system in the page (`system/shell/public/apps/<id>/`) and the phone image's
-system packages, and update with carlOS. An app being worked on says `"listed": false`: it is
+[`docs/api/current.json`](../docs/api/current.json)'s `systemApps`) are not
+apps to install: they ship with the system in the page (`system/shell/public/apps/<id>/`) and the
+phone image's system packages. The catalogue lists the Light ones apart, in `system`, so the Store
+updates them between carlOS releases: raise the version, rebuild, run `light carlos:catalogue`, sign
+the catalogue and push, and phones are offered it within the hour. Their `api` must name the level
+they need, since a phone may run an older carlOS than `main`. An app being worked on says `"listed": false`: it is
 checked like the others but stays out of the catalogue, and installs from its own address
 (Developer options).
 

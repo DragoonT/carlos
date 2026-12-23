@@ -72,7 +72,11 @@ class StoreInstalled extends View {
               @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => void permissions.set("app:" + record.id, permission, /** @type {"allow" | "ask" | "refuse"} */ (event.detail.value))}></lc-segmented>
           </div>`;
         })}
-        <button type="button" role="menuitem" class="danger" @click=${() => store.askRemove(entry.id)}>${t("store.installed.remove")}</button>
+        ${record.system !== true
+          ? html`<button type="button" role="menuitem" class="danger" @click=${() => store.askRemove(entry.id)}>${t("store.installed.remove")}</button>`
+          : record.source === "catalogue"
+            ? html`<button type="button" role="menuitem" data-action="remove-update" @click=${() => void store.uninstall(entry.id)}>${t("store.installed.removeUpdate")}</button>`
+            : nothing}
       </div>`;
   }
 

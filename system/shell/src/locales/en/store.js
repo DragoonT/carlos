@@ -87,6 +87,7 @@ export default {
     notificationsOff: "Notifications off",
     permissions: "Permissions",
     remove: "Remove",
+    removeUpdate: "Remove the update",
     updates: "Updates available",
     updateAll: "Update all",
     update: "Update",

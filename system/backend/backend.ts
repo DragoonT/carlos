@@ -301,7 +301,7 @@ const store = new Store({
     await gatt.forgetApp(id);
   },
 });
-setLightApps({ dir: stateDir, systemDir: systemAppsDir, installed: (id) => store.isLightApp(id) });
+setLightApps({ dir: stateDir, systemDir: systemAppsDir, installed: (id) => store.isLightApp(id), updated: (id) => store.updatedSystem(id) });
 app.pageOf = (id) => store.appPage(id);
 
 // carlOS's own logins for sites live in the state folder, on the phone only.

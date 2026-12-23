@@ -738,10 +738,21 @@ const copyApp = (app: App): App => ({
 const copyCatalogue = (catalogue: Catalogue): Catalogue => ({
   base: catalogue.base,
   apps: catalogue.apps.map(copyApp),
+  system: catalogue.system.map(copyApp),
   defaults: catalogue.defaults.map((entry) => ({ ...entry })),
   fetchedAt: catalogue.fetchedAt,
   offline: catalogue.offline,
 });
+
+/** The catalogue's list of carlOS's own Light apps; an older catalogue has none. */
+const systemListOf = (value: unknown): App[] => {
+  const apps: App[] = [];
+  for (const entry of Array.isArray(value) ? value : []) {
+    const app = appOf(entry);
+    if (app !== null && app.kind === "light" && app.system === true && app.source === "catalogue") apps.push(app);
+  }
+  return apps;
+};
 
 /** An installed app as the model's row: every field of its record, as JSON keeps it. */
 const rowOf = (app: Installed): Record<string, unknown> => {
@@ -1044,6 +1055,41 @@ export class Store {
   }
 
   /**
+   * Whether a system app's row is an update that still stands: from the signed catalogue, newer than
+   * the version this carlOS ships, within the API it serves, and whole on disk.
+   */
+  private updateStands(shipped: App, row: Installed): boolean {
+    if (row.system !== true || row.source !== "catalogue" || shipped.kind !== "light" || row.kind !== "light") return false;
+    if (compareVersions(row.version, shipped.version) <= 0 || servedRefusal(row).length > 0) return false;
+    const root = join(this.dir, "apps", row.id);
+    return readText(join(root, "current")).trim() === row.version && this.hasCurrent(root);
+  }
+
+  /** Whether the system app `id` runs an update from the catalogue rather than the version carlOS ships. */
+  updatedSystem(id: string): boolean {
+    const shipped = this.systemApp(id);
+    const row = this.apps.find((entry) => entry.id === id);
+    return shipped !== undefined && row !== undefined && this.updateStands(shipped, row);
+  }
+
+  /** The installed row of a system app at `app`'s version: what it may do, and the person's choices from `existing`. */
+  private systemRow(app: App, existing: Installed | null): Installed {
+    const now = this.clock();
+    const notifications = app.uses.includes("notifications") && (existing === null || existing.notifications);
+    const kept = keptOf(systemGrantsOf(app.uses), [], app.uses, notifications);
+    return {
+      ...app,
+      granted: kept.granted,
+      refused: [],
+      media: existing === null ? [] : [...(existing.media ?? [])],
+      start: existing === null ? true : existing.start,
+      notifications: kept.granted.includes("notifications"),
+      addedAt: existing === null ? now : existing.addedAt,
+      updatedAt: now,
+    };
+  }
+
+  /**
    * Carry an installed system `photos` row (before the app was renamed Gallery) into `gallery`:
    * the person's tile, notifications, shared media and addedAt move over and the old row goes.
    */
@@ -1087,27 +1133,19 @@ export class Store {
   /**
    * Give every system Light app the installed row the page reads: carlOS's own, every use it
    * declares granted, a tile on Start, and refreshed when the package's version changes while the
-   * person's tile and notifications choices stay.
+   * person's tile and notifications choices stay. An update from the catalogue stays while it is
+   * newer than the package and fits this carlOS; otherwise the package is used again and the
+   * update's files go.
    */
   private async syncSystem(): Promise<void> {
-    const now = this.clock();
     for (const app of this.systemApps) {
       if (app.kind !== "light") continue;
       const row = await installedModel.get(app.id);
       const existing = row === null ? null : installedOf(row, 0);
       if (existing !== null && existing.version === app.version && existing.source === "shell" && existing.system === true) continue;
-      const notifications = app.uses.includes("notifications") && (existing === null || existing.notifications);
-      const kept = keptOf(systemGrantsOf(app.uses), [], app.uses, notifications);
-      const installed: Installed = {
-        ...app,
-        granted: kept.granted,
-        refused: [],
-        media: existing === null ? [] : [...(existing.media ?? [])],
-        start: existing === null ? true : existing.start,
-        notifications: kept.granted.includes("notifications"),
-        addedAt: existing === null ? now : existing.addedAt,
-        updatedAt: now,
-      };
+      if (existing !== null && this.updateStands(app, existing)) continue;
+      if (existing !== null && existing.system === true && existing.source === "catalogue") this.dropBundle(app.id);
+      const installed = this.systemRow(app, existing);
       if (existing === null) await installedModel.add(rowOf(installed));
       else await installedModel.edit(app.id, rowOf(installed));
     }
@@ -1164,6 +1202,7 @@ export class Store {
     return {
       base: textOf(item["base"]),
       apps,
+      system: systemListOf(item["system"]),
       defaults: defaultsOf(item["defaults"]),
       fetchedAt,
       offline: false,
@@ -1175,6 +1214,7 @@ export class Store {
       writeJson(this.cacheFile, {
         base: catalogue.base,
         apps: catalogue.apps,
+        system: catalogue.system,
         defaults: catalogue.defaults,
         fetchedAt: catalogue.fetchedAt,
       });
@@ -1221,6 +1261,7 @@ export class Store {
     return {
       base: textOf(item["base"]),
       apps,
+      system: systemListOf(item["system"]),
       defaults: defaultsOf(item["defaults"]),
       fetchedAt: this.clock(),
       offline: false,
@@ -1239,7 +1280,7 @@ export class Store {
     } catch (error) {
       process.stderr.write("carlos-shell: the catalogue could not be checked: " + messageOf(error) + "\n");
       if (cached !== null) return copyCatalogue({ ...cached, offline: true });
-      return { base: "", apps: [], defaults: [], fetchedAt: 0, offline: true };
+      return { base: "", apps: [], system: [], defaults: [], fetchedAt: 0, offline: true };
     }
   }
 
@@ -1349,6 +1390,15 @@ export class Store {
     }
   }
 
+  /** Remove an app's own bundle files; a failure leaves files nothing reads. */
+  private dropBundle(id: string): void {
+    try {
+      rmSync(join(this.dir, "apps", id), { recursive: true, force: true });
+    } catch {
+      // The row decides which version runs, so files left behind are only space.
+    }
+  }
+
   /** Every file's body, checked against files.json's size and (when given) sha256. */
   private async fetchBundleFiles(
     name: string,
@@ -1399,7 +1449,8 @@ export class Store {
       const fetched = await this.catalogue(false);
       base = fetched.base;
     }
-    const listed = this.cached?.apps.find((entry) => entry.id === app.id && entry.version === app.version);
+    const lists = app.system === true ? this.cached?.system : this.cached?.apps;
+    const listed = lists?.find((entry) => entry.id === app.id && entry.version === app.version);
     const expected = listed?.filesHash ?? "";
     if (expected.length === 0) throw new Error("could not fetch " + app.name + ": the catalogue does not list its files");
 
@@ -1532,14 +1583,15 @@ export class Store {
   /**
    * Install the catalogue's newer version of an installed app, keeping the person's grants, tile
    * and notifications. A newer use the person has not answered yet stays asked rather than granted.
-   * A system app and a developer's app are not updated from the catalogue; a bundle is checked and
+   * A Light app that ships with carlOS updates from the catalogue's own list of them and keeps
+   * every use it declares; a developer's app is not updated from the catalogue; a bundle is checked and
    * written like an install, so a failure keeps the old version. A site's adapter is fetched again.
    */
   async upgradeApp(id: string): Promise<Installed[]> {
     const existing = this.apps.find((entry) => entry.id === id);
     if (existing === undefined) return this.list();
     const system = this.systemApp(id);
-    if (system !== undefined) throw new Error(system.name + " is part of the system");
+    if (system !== undefined) return this.upgradeSystem(system, existing);
     if (existing.source === "developer") {
       throw new Error(existing.name + " was installed from an address and is not updated from the catalogue");
     }
@@ -1577,6 +1629,21 @@ export class Store {
       writeText(join(folder, "adapter.js"), adapter.js);
     }
     await installedModel.edit(id, rowOf(installed));
+    await this.reload();
+    return this.announce();
+  }
+
+  /** Install the catalogue's newer version of an app that ships with carlOS, beside the shipped one. */
+  private async upgradeSystem(shipped: App, existing: Installed): Promise<Installed[]> {
+    if (shipped.kind !== "light") throw new Error(shipped.name + " is part of the system");
+    const catalogue = await this.catalogue(false);
+    const listed = catalogue.system.find((entry) => entry.id === shipped.id);
+    if (listed === undefined || bundlePathOf(listed.version) === null) return this.list();
+    if (compareVersions(listed.version, existing.version) <= 0) return this.list();
+    const newer = servedRefusal(listed);
+    if (newer.length > 0) throw new Error(newer);
+    await this.installLight(listed);
+    await installedModel.edit(shipped.id, rowOf(this.systemRow(listed, existing)));
     await this.reload();
     return this.announce();
   }
@@ -1712,12 +1779,21 @@ export class Store {
     return this.announce();
   }
 
-  /** Remove an app and clear the data its frame stored; a failed clear is logged, not thrown. */
+  /**
+   * Remove an app and clear the data its frame stored; a failed clear is logged, not thrown. An app
+   * that ships with carlOS stays: removing it takes its update off, back to the shipped version,
+   * with its data kept.
+   */
   async uninstallApp(id: string): Promise<Installed[]> {
     const system = this.systemApp(id);
     if (system !== undefined) {
-      if (system.kind === "light") throw new Error(system.name + " is part of the system");
-      return this.list();
+      if (system.kind !== "light") return this.list();
+      const row = this.apps.find((entry) => entry.id === id);
+      if (row === undefined || !this.updateStands(system, row)) throw new Error(system.name + " is part of the system");
+      await installedModel.edit(id, rowOf(this.systemRow(system, row)));
+      await this.reload();
+      this.dropBundle(id);
+      return this.announce();
     }
     const app = this.apps.find((entry) => entry.id === id);
     if (app === undefined) return this.list();

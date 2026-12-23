@@ -605,6 +605,8 @@ const compareText = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 export const writeCatalogue = (rootDir, data) => {
   const here = join(rootDir, "apps");
   const entries = [];
+  /** carlOS's own Light apps, whose updates the Store offers between system releases. */
+  const system = [];
   const names = readdirSync(here, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -615,12 +617,14 @@ export const writeCatalogue = (rootDir, data) => {
     const raw = JSON.parse(readFileSync(manifest, "utf8"));
     // `listed: false` is an app being worked on: checked like the others, kept out of the Store.
     if (isPlainObject(raw) && (raw.system === true || raw.listed === false)) {
-      appOf(raw, manifest, false, data);
+      const checked = appOf(raw, manifest, false, data);
+      if (raw.system === true && raw.listed !== false && checked.kind === "light") system.push(checked);
       continue;
     }
     entries.push(appOf(raw, manifest, true, data));
   }
   entries.sort((left, right) => compareText(left.id, right.id));
+  system.sort((left, right) => compareText(left.id, right.id));
 
   const defaults = [];
   const defaultsFile = join(here, "defaults.json");
@@ -658,7 +662,7 @@ export const writeCatalogue = (rootDir, data) => {
   const endAt = afterStart.indexOf(end);
   const after = afterStart.slice(endAt + end.length);
   writeFileSync(readme, `${before}${start}\n${table.join("\n")}\n${end}${after}`);
-  const catalogue = JSON.stringify({ base: BASE, apps: entries, defaults }, null, 2) + "\n";
+  const catalogue = JSON.stringify({ base: BASE, apps: entries, system, defaults }, null, 2) + "\n";
   writeFileSync(join(here, "catalogue.json"), catalogue);
   const demo = join(rootDir, "system", "shell", "public", "demo", "catalogue.json");
   mkdirSync(dirname(demo), { recursive: true });

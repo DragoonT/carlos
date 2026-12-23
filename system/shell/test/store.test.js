@@ -1,3 +1,4 @@
+import { API_LEVEL } from "../src/lib/host-api.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -134,20 +135,29 @@ test("the update list names each app the catalogue has a newer version of", () =
   const same = app({ id: "lichess", name: "Lichess", version: "1.0.0" });
   const other = installedApp({ id: "lichess", name: "Lichess", version: "1.0.0" });
 
-  const updates = updatesFor([current, other], [newer, same]);
+  const updates = updatesFor([current, other], { apps: [newer, same], system: [] });
   assert.deepEqual(updates.map((entry) => entry.entry.id), ["notes"]);
   assert.equal(updates[0]?.app.version, "1.0.1");
-  assert.equal(updateOf(other, [newer, same]), null);
-  assert.equal(updateOf(current, [newer])?.version, "1.0.1");
+  assert.equal(updateOf(other, { apps: [newer, same], system: [] }), null);
+  assert.equal(updateOf(current, { apps: [newer], system: [] })?.version, "1.0.1");
 });
 
-test("a system app and a developer's app are never updated from the catalogue", () => {
+test("an app that ships with carlOS updates from the catalogue's own list, up to what this carlOS serves", () => {
+  const shipped = installedApp({ id: "music", name: "Music", version: "2.0.0", system: true, source: "shell" });
+  const updated = installedApp({ id: "music", name: "Music", version: "2.0.1", system: true, source: "catalogue" });
+  const newer = app({ id: "music", name: "Music", version: "2.0.1", system: true, api: API_LEVEL });
+  const ahead = app({ id: "music", name: "Music", version: "3.0.0", system: true, api: API_LEVEL + 1 });
+  assert.equal(updateOf(shipped, { apps: [], system: [newer] })?.version, "2.0.1");
+  assert.equal(updateOf(updated, { apps: [], system: [newer] }), null);
+  assert.equal(updateOf(shipped, { apps: [], system: [ahead] }), null, "it needs a newer carlOS");
+  assert.equal(updateOf(shipped, { apps: [newer], system: [] }), null, "an app of the Store with its id is not its update");
+});
+
+test("a developer's app is never updated from the catalogue", () => {
   const newer = app({ id: "notes", name: "Notes", version: "2.0.0" });
-  const system = installedApp({ id: "notes", name: "Notes", version: "1.0.0", system: true });
   const developer = installedApp({ id: "notes", name: "Notes", version: "1.0.0", source: "developer" });
-  assert.equal(updateOf(system, [newer]), null);
-  assert.equal(updateOf(developer, [newer]), null);
-  assert.deepEqual(updatesFor([system, developer], [newer]), []);
+  assert.equal(updateOf(developer, { apps: [newer], system: [newer] }), null);
+  assert.deepEqual(updatesFor([developer], { apps: [newer], system: [] }), []);
 });
 
 test("the Store offers an app only where the hardware it needs is", () => {

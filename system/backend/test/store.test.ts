@@ -134,8 +134,8 @@ const withStore = async (run: (harness: Harness) => Promise<void> | void): Promi
   }
 };
 
-const catalogueBody = (apps: unknown[], base = BASE, defaults: unknown[] = []): string =>
-  JSON.stringify({ base, apps, defaults });
+const catalogueBody = (apps: unknown[], base = BASE, defaults: unknown[] = [], system: unknown[] = []): string =>
+  JSON.stringify({ base, apps, system, defaults });
 
 const lightRecord = (overrides: Record<string, unknown> = {}): Record<string, unknown> =>
   validApp({
@@ -626,7 +626,7 @@ describe("store catalogue", () => {
     await withStore(async (harness) => {
       harness.failures.add(CATALOGUE_URL);
       const answer: Catalogue = await (await harness.store()).catalogue(false);
-      assert.deepEqual(answer, { base: "", apps: [], defaults: [], fetchedAt: 0, offline: true });
+      assert.deepEqual(answer, { base: "", apps: [], system: [], defaults: [], fetchedAt: 0, offline: true });
     });
   });
 
@@ -678,7 +678,7 @@ describe("store catalogue signatures", () => {
       harness.failures.add(CATALOGUE_URL + ".sig");
 
       const strict = await (await harness.store()).catalogue(false);
-      assert.deepEqual(strict, { base: "", apps: [], defaults: [], fetchedAt: 0, offline: true });
+      assert.deepEqual(strict, { base: "", apps: [], system: [], defaults: [], fetchedAt: 0, offline: true });
 
       const unsigned = await (await harness.store({ allowUnsigned: true })).catalogue(false);
       assert.equal(unsigned.offline, false);
@@ -1342,11 +1342,86 @@ describe("store upgrades", () => {
     });
   });
 
-  it("refuses to update a system app from the catalogue", async () => {
+  const publishSystem = (harness: Harness, version: string, changes: Record<string, unknown> = {}): void => {
+    const hash = setBundle(harness, "music", version, [{ path: "index.html", body: "music " + version }]);
+    harness.bodies.set(CATALOGUE_URL, catalogueBody([], BASE, [], [lightRecord({ id: "music", name: "Music", version, system: true, filesHash: hash, ...changes })]));
+  };
+  const shipMusic = (harness: Harness, version: string): void => {
+    rmSync(join(harness.system, "music"), { recursive: true, force: true });
+    writeSystem(harness.system, lightRecord({ id: "music", name: "Music", version, uses: ["notifications", "music:read"], system: true }), version, "shipped " + version);
+  };
+
+  it("updates an app that ships with carlOS, keeps it over a restart, and takes the update off", async () => {
     await withStore(async (harness) => {
-      writeSystem(harness.system, lightRecord({ id: "terminal", name: "Terminal", system: true }), "1.0.0", "system");
+      shipMusic(harness, "2.0.0");
       const store = await harness.store({ systemDir: harness.system });
-      await assert.rejects(store.upgradeApp("terminal"), /Terminal is part of the system/);
+      assert.equal(store.updatedSystem("music"), false);
+      await store.updateInstalled("music", { granted: ["music:read"], start: false, notifications: false });
+      publishSystem(harness, "2.0.1", { uses: ["notifications", "music:read", "media"] });
+      await store.catalogue(true);
+
+      const row = (await store.upgradeApp("music")).find((app) => app.id === "music");
+      assert.deepEqual([row?.version, row?.source, row?.system], ["2.0.1", "catalogue", true]);
+      assert.deepEqual(row?.granted, ["media", "music:read"], "every use it declares, notifications as the person left them");
+      assert.equal(row?.start, false, "the person's tile choice stays");
+      assert.equal(store.updatedSystem("music"), true);
+      assert.equal(readFileSync(join(harness.share, "apps", "music", "2.0.1", "index.html"), "utf8"), "music 2.0.1");
+
+      const again = await harness.store({ systemDir: harness.system });
+      assert.equal(again.list().find((app) => app.id === "music")?.version, "2.0.1", "a restart keeps the update");
+      assert.equal(again.updatedSystem("music"), true);
+
+      const back = (await again.uninstallApp("music")).find((app) => app.id === "music");
+      assert.deepEqual([back?.version, back?.source, back?.start], ["2.0.0", "shell", false]);
+      assert.equal(again.updatedSystem("music"), false);
+      assert.equal(existsSync(join(harness.share, "apps", "music")), false);
+      await assert.rejects(again.uninstallApp("music"), /Music is part of the system/);
+    });
+  });
+
+  it("uses the shipped version again once carlOS ships the same or a newer one, or the update's files are gone", async () => {
+    await withStore(async (harness) => {
+      const versionOf = (store: Store): string => store.list().find((app) => app.id === "music")?.version ?? "";
+      shipMusic(harness, "2.0.0");
+      publishSystem(harness, "2.0.1");
+      await (await harness.store({ systemDir: harness.system })).upgradeApp("music");
+      shipMusic(harness, "2.1.0");
+      const newer = await harness.store({ systemDir: harness.system });
+      assert.equal(versionOf(newer), "2.1.0");
+      assert.equal(newer.updatedSystem("music"), false);
+      assert.equal(existsSync(join(harness.share, "apps", "music")), false, "the old update's files go");
+
+      harness.clock.advance(HOUR + 1);
+      publishSystem(harness, "2.1.1");
+      await newer.upgradeApp("music");
+      assert.equal(newer.updatedSystem("music"), true);
+      rmSync(join(harness.share, "apps", "music", "2.1.1"), { recursive: true });
+      const broken = await harness.store({ systemDir: harness.system });
+      assert.equal(versionOf(broken), "2.1.0");
+    });
+  });
+
+  it("refuses a system app's update that is changed, needs a newer carlOS, or comes from the Store's apps", async () => {
+    await withStore(async (harness) => {
+      shipMusic(harness, "2.0.0");
+      const store = await harness.store({ systemDir: harness.system });
+      const same = (): void => {
+        assert.equal(store.list().find((app) => app.id === "music")?.version, "2.0.0");
+        assert.equal(store.updatedSystem("music"), false);
+      };
+      publishSystem(harness, "2.0.1", { filesHash: "0".repeat(64) });
+      await store.catalogue(true);
+      await assert.rejects(store.upgradeApp("music"), /files.json does not match the catalogue/);
+      same();
+      publishSystem(harness, "2.0.1", { api: 11 });
+      await store.catalogue(true);
+      await assert.rejects(store.upgradeApp("music"), /Music needs api 11/);
+      same();
+      const hash = setBundle(harness, "music", "9.0.0", [{ path: "index.html", body: "not carlOS's" }]);
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ id: "music", version: "9.0.0", filesHash: hash })]));
+      await store.catalogue(true);
+      await store.upgradeApp("music");
+      same();
     });
   });
 

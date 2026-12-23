@@ -22,8 +22,10 @@ import { conversionFor, playableFor, setPlayable, type Playable, type PlayableSt
 export interface LightApps {
   /** The state folder where `apps/<id>/<version>/` and `apps/<id>/current` live. */
   dir: string;
-  /** A read-only system folder, each `<id>/<version>/` and `<id>/current`; tried first, since a system app is carlOS's own and a copy in the state folder is only one kept from before it was built in. */
+  /** A read-only system folder, each `<id>/<version>/` and `<id>/current`; tried first, unless `updated` says the state folder holds the app's update: any other copy there is only one kept from before it was built in. */
   systemDir?: string;
+  /** Whether the system app `id` runs an update kept in the state folder. */
+  updated?: (id: string) => boolean;
   /** Whether `id` names an installed Light app with a current version on disk. */
   installed: (id: string) => boolean;
 }
@@ -78,9 +80,9 @@ const isDir = (path: string): boolean => {
   }
 };
 
-/** A bundle's current folder: the system folder first, then the state folder. */
+/** A bundle's current folder: the system folder first, unless the app runs an update, then the state folder. */
 const currentFolder = (apps: LightApps, id: string): string | null => {
-  if (apps.systemDir !== undefined && apps.systemDir.length > 0) {
+  if (apps.systemDir !== undefined && apps.systemDir.length > 0 && apps.updated?.(id) !== true) {
     const systemRoot = join(apps.systemDir, id);
     const systemVersion = readTextFile(join(systemRoot, "current")).trim();
     if (bundlePathOf(systemVersion) !== null && isDir(join(systemRoot, systemVersion))) {
