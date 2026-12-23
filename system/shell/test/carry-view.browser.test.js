@@ -172,7 +172,7 @@ describe("the carry on the demo backend", () => {
     try {
       assert.equal(carry.carry.value.phase, "lifted");
       assert.equal(carlos.phase.value, "listening");
-      assert.equal(document.querySelector("carlos-face .face.open"), null, "the face stays closed while carrying");
+      assert.equal(document.querySelector("carlos-card .ccard"), null, "the face stays closed while carrying");
       await until(() => document.querySelector("carlos-carry .mark") !== null && document.querySelector("carlos-carry .hole") !== null, 2000);
       const homeIcon = document.querySelector('carlos-navbar [data-nav="home"] lc-icon');
       assert.ok(homeIcon instanceof Element);
@@ -242,9 +242,9 @@ describe("the carry on the demo backend", () => {
       await until(() => carlos.phase.value !== "listening", 2000);
       await moveFinger(6, { x: 195, y: 360 });
       await until(() => carry.carry.value.phase === "carrying", 2000);
-      assert.equal(document.querySelector("carlos-face .face.open"), null, "nothing covers what is being pointed at");
+      assert.equal(document.querySelector("carlos-card .ccard"), null, "nothing covers what is being pointed at");
       await releaseFinger(6, { x: 195, y: 360 });
-      await until(() => document.querySelector("carlos-face .face.open") !== null, 2000);
+      await until(() => document.querySelector("carlos-card .ccard") !== null, 2000);
     } finally {
       reset();
       carlos.attachVoice({ ...voice, start: async () => undefined });
@@ -261,7 +261,7 @@ describe("the carry on the demo backend", () => {
       await releaseFinger(3, { x: 195, y: 800 });
       await until(() => carry.carry.value.phase === "idle", 2000);
       assert.equal(carlos.phase.value, "idle");
-      assert.equal(document.querySelector("carlos-face .face.open"), null, "nothing is said about a mustache put back");
+      assert.equal(document.querySelector("carlos-card .ccard"), null, "nothing is said about a mustache put back");
       assert.equal(carry.pointed.value, null);
       assert.equal(document.querySelector("carlos-carry .mark"), null);
     } finally {

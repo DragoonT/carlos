@@ -27,7 +27,7 @@ export const attachToolsEdge = (document, options = {}) => {
     const lockElement = document.querySelector("carlos-lock");
     if (lockElement !== null && !lockElement.hasAttribute("hidden")) return true;
     if (carlos.phase.peek() !== "idle" || carlos.typed.peek()) return true;
-    return document.querySelector("carlos-face .face.open") !== null;
+    return document.querySelector("carlos-card .ccard.open") !== null;
   };
   const width = () => (options.width !== undefined ? options.width() : globalThis.innerWidth);
 

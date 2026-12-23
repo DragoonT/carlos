@@ -362,8 +362,13 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   (`src/lib/thing-script.js`). Only carlOS's own screens and apps are believed when they say what a
   thing is (`data-carlos-type`, `-id`, `-label`), an app's frame only while its page is still the
   app's; a password field and a private tab are never read. `carlos-carry` draws the mustache, the
-  ring around the thing and the refusal. What it was let go on is kept in `carry.pointed`, which
-  nothing reads yet ([docs/carry-plan.md](carry-plan.md)).
+  ring around the thing and the refusal. What it was let go on is kept in `carry.pointed`:
+  Carlos's turn tells the model about it as data, and one conversation lasts while the card is
+  open. `carlos-card` is where every state of Carlos is drawn (asking, listening, working,
+  confirming, done, stopped, error): a small card placed by `src/lib/card.js` beside the thing, or
+  over the bar when there is none or no room. Its quick actions are Carlos's own
+  (`src/lib/card-actions.js`), each a request to the model; the apps' come later
+  ([docs/carry-plan.md](carry-plan.md)).
 
 - **Slots and extensions.** The page leaves places open with Light's slots (`src/slots.js`): `apps`,
   the shell's own apps as `App` records, and `settings-pages`, Settings' pages with the view that

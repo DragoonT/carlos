@@ -1,0 +1,454 @@
+/* Carlos's card (design/ai): the system's second colour, the one every sheet and menu takes, with
+   its own ink, dim and field roles, square corners, no border and the sheet's shadow. It floats
+   beside what the mustache was let go on, or over the bar when nothing was. Only the theme's tokens
+   are read; its own names are --carlos-card-*. */
+
+:where(carlos-card) {
+  display: contents;
+}
+:where(carlos-card) .scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: transparent;
+  pointer-events: auto;
+}
+:where(carlos-card) .ccard {
+  --carlos-card-ground: var(--color-layer, var(--color-chrome));
+  --carlos-card-ink: var(--color-layer-text, var(--text-color));
+  --carlos-card-dim: var(--color-layer-text-secondary, var(--text-secondary));
+  --carlos-card-field: var(--color-layer-quiet, var(--color-surface));
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 39;
+  padding: 20px 16px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--carlos-card-ground);
+  color: var(--carlos-card-ink);
+  box-shadow: var(--shadow-4);
+  pointer-events: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:where(carlos-card) .ccard.over {
+  padding: 14px 16px 20px;
+}
+:where(carlos-card) .ccard.open {
+  animation: carlos-card-in var(--motion-enter) var(--motion-ease);
+}
+:where(carlos-card) .ccard.tall {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+@keyframes carlos-card-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+:where(carlos-card) .cc-said {
+  display: block;
+  font: 400 15px/1.35 var(--font-family-base);
+  color: var(--carlos-card-dim);
+}
+:where(carlos-card) .cc-said.cc-said-btn {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+:where(carlos-card) .cc-said.edit {
+  margin-bottom: 4px;
+}
+:where(carlos-card) .cc-hi {
+  margin: 8px 0 0 -1px;
+  font: 300 26px/1.15 var(--font-family-base);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+:where(carlos-card) .cc-line {
+  margin: 6px 0 0;
+  font: 400 16px/1.4 var(--font-family-base);
+  overflow-wrap: anywhere;
+}
+:where(carlos-card) .cc-line.dim {
+  color: var(--carlos-card-dim);
+}
+:where(carlos-card) .cc-eyebrow {
+  font: var(--font-eyebrow);
+  letter-spacing: var(--font-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--carlos-card-dim);
+}
+:where(carlos-card) .cc-sub {
+  margin-top: 3px;
+  font: var(--font-caption);
+  color: var(--carlos-card-dim);
+}
+:where(carlos-card) .cc-note {
+  margin-top: 4px;
+  font: var(--font-caption);
+  color: var(--carlos-card-ink);
+}
+
+/* The lines: the home's two columns, a small uppercase label left, the text right, editable in place. */
+:where(carlos-card) .cc-rows {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 8px 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  align-items: baseline;
+}
+:where(carlos-card) .cc-rows dt {
+  line-height: 1.5;
+}
+:where(carlos-card) .cc-rows dt.eyebrow {
+  font: var(--font-eyebrow);
+  letter-spacing: var(--font-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--carlos-card-dim);
+}
+:where(carlos-card) .cc-rows dd {
+  margin: 0;
+  min-width: 0;
+  font: 400 16px/1.4 var(--font-family-base);
+  overflow-wrap: anywhere;
+}
+:where(carlos-card) .cc-rows dd.edit {
+  margin: -9px 0;
+  padding: 9px 12px;
+  background: var(--carlos-card-field);
+  box-shadow: inset 0 -2px 0 var(--carlos-card-ink);
+}
+:where(carlos-card) .cc-rows dd.pending {
+  color: var(--carlos-card-dim);
+}
+:where(carlos-card) .cc-line-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+:where(carlos-card) .cc-edit {
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--carlos-card-ink);
+  font: 400 16px/1.35 var(--font-family-base);
+  outline: none;
+}
+:where(carlos-card) .cc-edit::placeholder {
+  color: var(--carlos-card-dim);
+}
+:where(carlos-card) .you {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 6px;
+  vertical-align: 1px;
+  background: var(--carlos-card-ink);
+  color: var(--carlos-card-ground);
+  font: var(--font-eyebrow);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:where(carlos-card) .where {
+  color: var(--carlos-card-dim);
+}
+
+/* The actions at the foot: words in the ink, the one that commits the solid block. */
+:where(carlos-card) .cc-acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 8px -6px 0 0;
+  position: sticky;
+  bottom: 0;
+  background: var(--carlos-card-ground);
+  box-shadow: 0 20px 0 var(--carlos-card-ground);
+}
+:where(carlos-card) .cc-acts .cf-level {
+  margin: 0 auto 0 0;
+}
+:where(carlos-card) .cf-act {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--carlos-card-ink);
+  font: 400 17px/1 var(--font-family-base);
+  white-space: nowrap;
+}
+:where(carlos-card) .cf-act.commit {
+  height: 48px;
+  padding: 0 22px;
+  background: var(--carlos-card-ink);
+  color: var(--carlos-card-ground);
+  font-weight: 600;
+}
+
+/* Quick actions: an app's mark or Carlos's mustache and a word, in two columns. */
+:where(carlos-card) .cc-quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+:where(carlos-card) .qa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--carlos-card-ink);
+  font: 400 15px/1.2 var(--font-family-base);
+  text-align: left;
+}
+:where(carlos-card) .qa > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:where(carlos-card) .qa-own {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  background: var(--carlos-card-ink);
+  color: var(--carlos-card-ground);
+}
+:where(carlos-card) .qa-own svg {
+  display: block;
+  width: 18px;
+  height: auto;
+  fill: currentColor;
+  stroke: none;
+}
+:where(carlos-card) .qa-more {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+:where(carlos-card) .qa-more lc-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* More: the stretched card, its list scrolling above the field and fading at its foot. */
+:where(carlos-card) .cc-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(to bottom, var(--carlos-card-ink) calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--carlos-card-ink) calc(100% - 32px), transparent);
+}
+:where(carlos-card) .cc-group {
+  padding: 12px 0 2px;
+  font: 400 15px/1.2 var(--font-family-base);
+  color: var(--carlos-card-dim);
+}
+:where(carlos-card) .cc-list > .cc-group:first-child {
+  padding-top: 0;
+}
+:where(carlos-card) .ccard.tall .cc-ask {
+  flex: none;
+}
+
+/* The field and the microphone: tap to type, hold to speak; with text it is Send. */
+:where(carlos-card) .cc-ask {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+:where(carlos-card) .ccard > .cc-ask:first-child {
+  margin-top: 0;
+}
+:where(carlos-card) .cc-field {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--carlos-card-field);
+  color: var(--carlos-card-ink);
+  font: 400 16px/1 var(--font-family-base);
+  outline: none;
+}
+:where(carlos-card) .cc-field:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--carlos-card-ink);
+}
+:where(carlos-card) .cc-field::placeholder {
+  color: var(--carlos-card-dim);
+}
+:where(carlos-card) .cc-mic {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--carlos-card-field);
+  color: var(--carlos-card-ink);
+  touch-action: none;
+  user-select: none;
+}
+:where(carlos-card) .cc-mic.on {
+  background: var(--carlos-card-ink);
+  color: var(--carlos-card-ground);
+}
+:where(carlos-card) .cc-mic lc-icon {
+  width: 22px;
+  height: 22px;
+}
+:where(carlos-card) .cc-hear {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 48px;
+  padding: 0 14px;
+  background: var(--carlos-card-field);
+  color: var(--carlos-card-dim);
+  font: 400 15px/1 var(--font-family-base);
+}
+:where(carlos-card) .cc-hear span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The voice's ticks: short vertical ticks in the ink, animated gently, still in reduced motion. */
+:where(carlos-card) .cf-level {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 48px;
+  margin: 24px 0 0;
+}
+:where(carlos-card) .cf-level.small {
+  height: 26px;
+  margin: 14px 0 0;
+}
+:where(carlos-card) .cc-hear .cf-level,
+:where(carlos-card) .cc-hear .cf-level.small {
+  margin: 0;
+  flex: none;
+}
+:where(carlos-card) .cf-level i {
+  width: 4px;
+  flex: none;
+  background: var(--carlos-card-ink);
+  transform-origin: center;
+  animation: carlos-card-tick 1s ease-in-out infinite alternate;
+}
+:where(carlos-card) .cf-level.small i {
+  width: 3px;
+}
+@keyframes carlos-card-tick {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* The mark on the card's seam or foot, the ring around the thing, and the bar's outline. */
+:where(carlos-card) .mark {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 48;
+  width: 38px;
+  color: var(--text-color);
+  filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--carlos-media-ground) 55%, transparent));
+  pointer-events: none;
+}
+:where(carlos-card) .mark svg {
+  display: block;
+  width: 38px;
+  height: auto;
+  overflow: visible;
+  fill: currentColor;
+  stroke: var(--canvas-background);
+  stroke-width: 12;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+:where(carlos-card) .ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 39;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--canvas-background), 0 0 0 4px var(--text-color);
+  transition: transform 120ms var(--motion-ease), width 120ms var(--motion-ease), height 120ms var(--motion-ease);
+}
+:where(carlos-card) .hole {
+  position: fixed;
+  left: 50%;
+  bottom: var(--layout-navbar-inset);
+  z-index: 48;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: var(--layout-navbar);
+  margin-left: -36px;
+  color: var(--text-color);
+  pointer-events: none;
+}
+:where(carlos-card) .hole svg {
+  display: block;
+  width: 26px;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 10;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+:where(html) body:has(carlos-card .mark) :where(carlos-navbar) [data-nav="home"] lc-icon {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(carlos-card) .ccard.open {
+    animation: none;
+  }
+  :where(carlos-card) .cf-level i {
+    animation: none;
+    transform: scaleY(1);
+  }
+  :where(carlos-card) .ring {
+    transition: none;
+  }
+}
