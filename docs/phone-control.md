@@ -93,6 +93,9 @@ development image) and uses the first that answers in two seconds.
 One MB a request; a job's stdin 512 KB; its output 4 MB, then it is stopped with `too-much`; its
 time 10 minutes at most, 60 seconds by default; four jobs at once.
 
+Stop ends the running commands with everything they started. What a command left running on purpose
+after it ended (`nohup … &`) goes on: control is a shell as the person, and Stop is not an undo.
+
 ## Later
 
 Asking again before a command that deletes or changes the system; screenshots and the DevTools of

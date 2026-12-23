@@ -56,6 +56,7 @@ import type { Terminals } from "./src/terminal.ts";
 import { terminalService } from "./src/terminal.ts";
 import type { AiRelay } from "./src/ai-relay.ts";
 import { aiService } from "./src/ai-relay.ts";
+import { PhoneControl, controlService } from "./src/control.ts";
 import type { Voice } from "./src/voice.ts";
 import { voiceService } from "./src/voice.ts";
 import type { Passwords } from "./src/passwords.ts";
@@ -97,6 +98,7 @@ export interface Parts {
   store: Store;
   terminals: Terminals;
   ai: AiRelay;
+  control?: PhoneControl;
   voice: Voice;
   passwords: Passwords;
   memory: MemoryWatch;
@@ -117,6 +119,7 @@ export const composeServices = (parts: Parts): Service[] => {
   const heart = parts.heart ?? new Heart({ dir: stateDir, workout, gatt, emit: (event, value) => parts.app.emit(event, value) });
   const bluetooth = parts.bluetooth ?? new Bluetooth({ emit: (event, value) => parts.app.emit(event, value) });
   const hotspot = parts.hotspot ?? new Hotspot({ network: parts.network, configFile: join(stateDir, "hotspot.json"), run: parts.network.run });
+  const control = parts.control ?? new PhoneControl({ home: parts.files.home, emit: (value) => parts.app.emit("control", value) });
   return [
     shellService(parts.app),
     accessService(parts.app),
@@ -149,6 +152,7 @@ export const composeServices = (parts: Parts): Service[] => {
     storeService(parts.store),
     terminalService(parts.terminals),
     aiService(parts.ai),
+    controlService(control),
     webmcpService(parts.app.webmcp),
     voiceService(parts.voice),
     passwordsService(parts.passwords),

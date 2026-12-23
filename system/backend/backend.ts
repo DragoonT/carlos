@@ -25,6 +25,7 @@ import { Transcribe } from "./src/transcribe.ts";
 import { Settings } from "./src/settings.ts";
 import { Terminals } from "./src/terminal.ts";
 import { AiRelay } from "./src/ai-relay.ts";
+import { PhoneControl } from "./src/control.ts";
 import { Voice } from "./src/voice.ts";
 import { Security } from "./src/security.ts";
 import { Messages } from "./src/messages.ts";
@@ -320,6 +321,8 @@ const terminals = new Terminals({
 // The page's bytes to the paired AI host on the home network, which its Isolated Web App cannot
 // reach itself; a streamed turn's lines come back as `ai` events.
 const ai = new AiRelay({ emit: (value) => route("ai", "ai", value) });
+// Commands from the paired computer: the page decides whether they may run, this runs them.
+const control = new PhoneControl({ home, emit: (value) => route("control", "control", value) });
 // Carlos's voice: the helper beside this binary, the voice under the person's state, played by PipeWire.
 const voice = new Voice({ home });
 // The machine's memory, watched so the page can put the least recently used hidden app to sleep;
@@ -360,6 +363,7 @@ host = new ServiceHost(
     store,
     terminals,
     ai,
+    control,
     voice,
     passwords,
     memory,
@@ -480,6 +484,7 @@ const shutdown = (signal: string): void => {
   nativePlayer.stop();
   bluetooth.stop();
   gatt.stop();
+  control.close();
   app.quit();
   const child = app.child;
   const deadline = Date.now() + 5000;
