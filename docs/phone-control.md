@@ -65,7 +65,8 @@ came: the host answers a batch it has already taken without taking it twice.
 `unknown` names jobs the host no longer has; the phone stops those.
 
 A phone is *listening* while a listen is held or ended less than 10 seconds ago. A job handed over
-with no event for 60 seconds, while its phone is not listening, is lost.
+with no event for 60 seconds, while its phone is not listening, is lost; so is one that is past its
+time by that much, listening or not.
 
 ## `/v1/control`, loopback with the host's token
 

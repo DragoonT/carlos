@@ -118,6 +118,8 @@ interface Job {
   reason: string;
   onEvent(event: RunEvent): void;
   askTimer: ReturnType<typeof setTimeout> | null;
+  /** Ends a job whose phone still listens but never says how it went. */
+  endTimer: ReturnType<typeof setTimeout> | null;
   lastActivity: number;
   outputBytes: number;
   started: boolean;
@@ -471,6 +473,7 @@ export class PhoneControl {
       reason: parsed.reason,
       onEvent,
       askTimer: null,
+      endTimer: null,
       lastActivity: this.now(),
       outputBytes: 0,
       started: false,
@@ -579,6 +582,7 @@ export class PhoneControl {
           job.askTimer = null;
         }
         state.handed.set(job.id, job);
+        this.watchEnd(job, job.timeoutMs + this.lostMs);
         jobs.push({
           id: job.id,
           command: job.command,
@@ -632,9 +636,23 @@ export class PhoneControl {
     held.resolve(answer);
   }
 
+  private watchEnd(job: Job, ms: number): void {
+    job.endTimer = setTimeout(() => {
+      job.endTimer = null;
+      if (job.ended) return;
+      const quiet = this.now() - job.lastActivity;
+      if (quiet >= this.lostMs) this.loseJob(job);
+      else this.watchEnd(job, this.lostMs - quiet);
+    }, ms);
+  }
+
   private finish(job: Job, event: RunEvent): boolean {
     if (job.ended) return false;
     job.ended = true;
+    if (job.endTimer !== null) {
+      clearTimeout(job.endTimer);
+      job.endTimer = null;
+    }
     if (job.askTimer !== null) {
       clearTimeout(job.askTimer);
       job.askTimer = null;

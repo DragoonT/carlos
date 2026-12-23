@@ -301,6 +301,14 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   site. It fetches when Links opens and every five minutes while it is open, and keeps the last
   good answer with its time in the `tasks` store; offline the cached links and covers are read
   only.
+- **The paired computer controls the phone.** With Settings › AI › Control from your computer on At
+  home or Anywhere, `controllers/phone-control.js` listens for the paired computer's commands over
+  the same sealed channel (`POST /v2/control`, `@carlos/ai` `hostControl`): the phone opens every
+  connection and nothing listens on it. The person allows it on the phone, for an hour at most;
+  the backend runs each command as the session's user (`system/backend/src/control.ts`:
+  `controlRun`, `controlStop`, `controlHold`, the `control` event), and the computer's side is
+  `system/ai/host/control.ts` with the `phone.ts` command. The rules, the messages and the limits
+  are in [`phone-control.md`](phone-control.md).
 - **Sessions and the paired computers.** An app declaring the asked `computer:sessions`
   permission may call `computer.computers`, `computer.sessions`, `computer.transcript`,
   `computer.send`, `computer.answer` and `computer.approval`, and one declaring the asked `computer:start` permission

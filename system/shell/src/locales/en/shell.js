@@ -4,6 +4,8 @@ export default {
     screen: "Your screen",
     microphone: "Microphone",
     location: "Location",
+    control: "Controlled by your computer",
+    "system:control": "Controlled by your computer",
     inUse: "{name} in use",
     quiet: "Do not disturb",
     battery: "Battery {level}%",

@@ -9,11 +9,16 @@ import { t } from "@lightstart/i18n";
 import language from "../controllers/language.js";
 import carlos from "../controllers/carlos.js";
 import carlosAi from "../controllers/carlos-ai.js";
+import phoneControl from "../controllers/phone-control.js";
 import settings from "../controllers/settings.js";
 import carlosSpeech from "../lib/carlos-speech.js";
 import { LANGUAGE_CHOICES, choiceLabel } from "../lib/settings.js";
+import { clockText } from "../lib/time.js";
 import { actionItem, button, choices, group, item, toggle, valueText } from "./carlos-settings-parts.js";
 import { publicRoutes } from "../lib/host-routes.js";
+
+/** How many of the commands that ran the page lists. */
+const RAN_SHOWN = 10;
 
 class SettingsAi extends View {
   connected() {
@@ -60,6 +65,61 @@ class SettingsAi extends View {
         () => carlosAi.openPairing(),
       ),
     ];
+  }
+
+  controlCaption() {
+    const mode = phoneControl.mode.value;
+    if (mode === "home") return t("settings.ai.controlCaptionHome");
+    if (mode === "anywhere") {
+      const until = phoneControl.until.value;
+      return until > 0
+        ? t("settings.ai.controlCaptionAnywhere", { time: clockText(new Date(until)) })
+        : t("settings.ai.controlCaptionAnywhereNoTime");
+    }
+    return t("settings.ai.controlCaptionOff");
+  }
+
+  controlGroup() {
+    const mode = phoneControl.mode.value;
+    const options = [
+      { value: "off", label: t("settings.ai.controlOff") },
+      { value: "home", label: t("settings.ai.controlAtHome") },
+      { value: "anywhere", label: t("settings.ai.controlAnywhere") },
+    ];
+    const entries = [
+      item(
+        t("settings.ai.controlMode"),
+        this.controlCaption(),
+        choices(t("settings.ai.controlMode"), options, mode, (value) => phoneControl.setMode(/** @type {"off" | "home" | "anywhere"} */ (value))),
+      ),
+    ];
+    const active = phoneControl.active.value;
+    if (active !== null) {
+      entries.push(
+        item(
+          t("settings.ai.controlActive", { name: active.name }),
+          t("settings.ai.controlActiveUntil", { time: clockText(new Date(active.until)) }),
+          button(t("settings.ai.controlStop"), () => phoneControl.stop()),
+        ),
+      );
+    }
+    const ran = phoneControl.ran.value.slice(0, RAN_SHOWN);
+    if (ran.length > 0) {
+      entries.push(html`
+        <div class="settings-control-ran">
+          <div class="settings-control-ran-title">${t("settings.ai.controlRan")}</div>
+          ${ran.map((entry) => html`
+            <div class="settings-control-ran-row" data-command-id=${entry.id}>
+              <code class="settings-control-ran-command">${entry.command}</code>
+              <span class="settings-control-ran-meta">
+                ${clockText(new Date(entry.at))} · ${entry.code === null ? t("settings.ai.controlRunning") : t("settings.ai.controlExit", { code: entry.code })}
+              </span>
+            </div>
+          `)}
+        </div>
+      `);
+    }
+    return group(t("settings.ai.controlGroup"), entries);
   }
 
   render() {
@@ -110,6 +170,7 @@ class SettingsAi extends View {
           valueText(t("settings.ai.behindLockAlarms")),
         ),
       ])}
+      ${carlosAi.computers.value.length > 0 ? this.controlGroup() : nothing}
       <p class="settings-note settings-ai-note">${t("settings.ai.note")}</p>
       ${carlosAi.pairingOpen.value ? html`<carlos-settings-ai-pair></carlos-settings-ai-pair>` : nothing}
     `;

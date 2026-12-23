@@ -3,6 +3,8 @@ export default {
     camera: "Câmera",
     microphone: "Microfone",
     location: "Localização",
+    control: "Controlado pelo seu computador",
+    "system:control": "Controlado pelo seu computador",
     screen: "Sua tela",
     inUse: "{name} em uso",
     quiet: "Não perturbe",

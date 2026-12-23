@@ -9,6 +9,35 @@
 :where(carlos-settings-ai, carlos-settings-ai *).settings-ai-note {
   margin-top: 18px;
 }
+:where(carlos-settings-ai, carlos-settings-ai *).settings-control-ran {
+  margin-top: 8px;
+  padding: 12px 16px;
+  background: var(--color-raised);
+}
+:where(carlos-settings-ai, carlos-settings-ai *).settings-control-ran-title {
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-settings-ai, carlos-settings-ai *).settings-control-ran-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+:where(carlos-settings-ai, carlos-settings-ai *).settings-control-ran-command {
+  min-width: 0;
+  color: var(--text-color);
+  font: var(--font-body);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+:where(carlos-settings-ai, carlos-settings-ai *).settings-control-ran-meta {
+  flex: none;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
 
 /* The pairing sheet: a panel from the bottom, as the other Settings sheets. */
 :where(carlos-settings-ai-pair, carlos-settings-ai-pair *) carlos-sheet {

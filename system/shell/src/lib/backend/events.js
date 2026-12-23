@@ -26,6 +26,7 @@ export const BACKEND_EVENTS = [
   "shortcut",
   "terminal",
   "ai",
+  "control",
   "memory",
   "installed",
   "reminder",

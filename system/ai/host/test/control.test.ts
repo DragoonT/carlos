@@ -244,6 +244,21 @@ test("a lost listen answer does not hand the job over again", async () => {
   }
 });
 
+test("a job whose phone keeps listening but never says how it went is lost in time", async () => {
+  const control = fast({ holdMs: 10, listeningMs: 500, lostMs: 40, minTimeoutMs: 1 });
+  try {
+    const held = control.listen("p1", { mode: "home", until: 0, allowed: true, asked: false });
+    const job = startRun(control, { command: "true", timeoutMs: 20 });
+    await held;
+    for (let n = 0; n < 14 && last(job.events).type !== "error"; n += 1) {
+      await control.listen("p1", { mode: "home", until: 0, allowed: true, asked: false });
+    }
+    assert.deepEqual(last(job.events), { type: "error", message: "the job was lost" });
+  } finally {
+    control.close();
+  }
+});
+
 test("the same report sent again is answered again and its output is not doubled", async () => {
   const control = fast({ holdMs: 30 });
   try {

@@ -15,6 +15,7 @@ class Prompts extends View {
   render() {
     return html`
       <carlos-permission-prompt></carlos-permission-prompt>
+      <carlos-control-prompt></carlos-control-prompt>
       <carlos-password-prompt></carlos-password-prompt>
       <carlos-people-picker></carlos-people-picker>
       <carlos-compose-sheet></carlos-compose-sheet>

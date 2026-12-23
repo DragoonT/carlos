@@ -58,8 +58,8 @@ class StatusBar extends StatusBarBase {
 
   render() {
     const using = [...new Set(permissions.inUse.value
-      .filter((entry) => permissionOf(entry.permission)?.sign === true)
-      .map((entry) => entry.permission))];
+      .map((entry) => (entry.key === "system:control" ? "system:control" : permissionOf(entry.permission)?.sign === true ? entry.permission : ""))
+      .filter((id) => id.length > 0))];
     const state = bluetooth.state.value;
     const mark = state === null || state.available !== true
       ? null

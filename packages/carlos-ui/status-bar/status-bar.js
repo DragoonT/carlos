@@ -19,12 +19,13 @@ const fill = (text, params) => text.replace(/\{(\w+)\}/g, (match, key) => (key i
 const word = (key, english, params = {}) => translate("shell.statusbar." + key, params) ?? fill(english, params);
 
 /** The words for the permissions that show a sign, the colour it takes and its icon. */
-const USING = /** @type {Readonly<Record<string, { name: string, tone: string, icon: string }>>} */ (Object.freeze({
+const USING = /** @type {Readonly<Record<string, { name: string, tone: string, icon: string, whole?: boolean }>>} */ (Object.freeze({
   camera: { name: "Camera", tone: "camera", icon: "os-camera" },
   microphone: { name: "Microphone", tone: "microphone", icon: "os-mic" },
   location: { name: "Location", tone: "location", icon: "os-location" },
   screen: { name: "Screen", tone: "screen", icon: "os-screen" },
   workout: { name: "Workout", tone: "workout", icon: "os-activity" },
+  "system:control": { name: "Controlled by your computer", tone: "location", icon: "os-computer", whole: true },
 }));
 
 /**
@@ -56,7 +57,9 @@ export default defineComponent({
       <span class="statusbar-state" part="carlos-status-bar-state">
         ${this.using.map((id) => {
           const sign = usingOf(id);
-          return html`<span class=${"using " + sign.tone} part="carlos-status-bar-using" aria-label=${word("inUse", "{name} in use", { name: word(id, sign.name) })} title=${word("inUse", "{name} in use", { name: word(id, sign.name) })}>${sign.icon.length > 0 ? html`<lc-icon name=${sign.icon}></lc-icon>` : nothing}</span>`;
+          const named = word(id, sign.name);
+          const label = sign.whole === true ? named : word("inUse", "{name} in use", { name: named });
+          return html`<span class=${"using " + sign.tone} part="carlos-status-bar-using" aria-label=${label} title=${label}>${sign.icon.length > 0 ? html`<lc-icon name=${sign.icon}></lc-icon>` : nothing}</span>`;
         })}
         ${this.quiet ? html`<span class="quiet" part="carlos-status-bar-quiet" aria-label=${word("quiet", "Do not disturb")}><lc-icon name="os-moon"></lc-icon></span>` : nothing}
         ${cell === null ? nothing : html`<span part="carlos-status-bar-signal" class=${"signal" + (cell.data ? "" : " data-off")}>

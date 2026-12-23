@@ -1,7 +1,8 @@
-/* The permission prompt: a sheet from the bottom of a phone (a centred dialog in a desktop window)
-   naming the app, the permission and the choice. Square, solid and quiet, as the other sheets are;
-   the app's name is bold, the three answers stack full width with Allow in the accent. */
-:where(carlos-permission-prompt, carlos-permission-prompt *) carlos-sheet {
+/* The permission prompt and the computer control question: a sheet from the bottom of a phone (a
+   centred dialog in a desktop window) naming who asks and the choice. Square, solid and quiet, as
+   the other sheets are; the name is bold, the answers stack full width with Allow in the accent. */
+:where(carlos-permission-prompt, carlos-permission-prompt *) carlos-sheet,
+:where(carlos-control-prompt, carlos-control-prompt *) carlos-sheet {
   --carlos-sheet-gap: 0;
   --carlos-sheet-padding: 24px;
   --carlos-sheet-max-width: calc(100% - 48px);
@@ -14,18 +15,21 @@
   --carlos-sheet-animation: carlos-sheet-in var(--motion-enter) var(--motion-ease);
 }
 
-:where(carlos-permission-prompt, carlos-permission-prompt *).perm-head {
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-head,
+:where(carlos-control-prompt, carlos-control-prompt *).perm-head {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
   margin: 16px 0 0;
 }
-:where(carlos-permission-prompt, carlos-permission-prompt *) .perm-icon carlos-app-mark {
+:where(carlos-permission-prompt, carlos-permission-prompt *) .perm-icon carlos-app-mark,
+:where(carlos-control-prompt, carlos-control-prompt *) .perm-icon carlos-app-mark {
   --carlos-app-mark-size: 56px;
   --carlos-app-mark-glyph-size: 50%;
 }
-:where(carlos-permission-prompt, carlos-permission-prompt *).perm-globe {
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-globe,
+:where(carlos-control-prompt, carlos-control-prompt *).perm-globe {
   display: grid;
   place-items: center;
   width: 56px;
@@ -33,22 +37,40 @@
   background: var(--color-surface);
   color: var(--text-secondary);
 }
-:where(carlos-permission-prompt, carlos-permission-prompt *).perm-ask {
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-ask,
+:where(carlos-control-prompt, carlos-control-prompt *).perm-ask {
   margin: 0;
   color: var(--text-color);
   font: 300 26px/1.2 var(--font-family-base);
 }
-:where(carlos-permission-prompt, carlos-permission-prompt *).perm-ask b {
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-ask b,
+:where(carlos-control-prompt, carlos-control-prompt *).perm-ask b {
   font-weight: 600;
 }
 
-:where(carlos-permission-prompt, carlos-permission-prompt *).perm-actions {
+:where(carlos-control-prompt, carlos-control-prompt *).control-line {
+  margin: 20px 0 0;
+  color: var(--text-secondary);
+  font: var(--font-body);
+}
+:where(carlos-control-prompt, carlos-control-prompt *).control-reason {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  background: var(--color-field);
+  color: var(--text-color);
+  font: var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-actions,
+:where(carlos-control-prompt, carlos-control-prompt *).perm-actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-top: 24px;
 }
-:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice {
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice,
+:where(carlos-control-prompt, carlos-control-prompt *).perm-choice {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -63,23 +85,28 @@
   text-align: left;
   cursor: default;
 }
-:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice.primary {
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice.primary,
+:where(carlos-control-prompt, carlos-control-prompt *).perm-choice.primary {
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-weight: 600;
 }
-:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice:active {
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice:active,
+:where(carlos-control-prompt, carlos-control-prompt *).perm-choice:active {
   transform: scale(0.99);
 }
-:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice:focus-visible {
+:where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice:focus-visible,
+:where(carlos-control-prompt, carlos-control-prompt *).perm-choice:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
-  :where(carlos-permission-prompt, carlos-permission-prompt *) carlos-sheet {
+  :where(carlos-permission-prompt, carlos-permission-prompt *) carlos-sheet,
+  :where(carlos-control-prompt, carlos-control-prompt *) carlos-sheet {
     --carlos-sheet-animation: none;
   }
-  :where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice:active {
+  :where(carlos-permission-prompt, carlos-permission-prompt *).perm-choice:active,
+  :where(carlos-control-prompt, carlos-control-prompt *).perm-choice:active {
     transform: none;
   }
 }
