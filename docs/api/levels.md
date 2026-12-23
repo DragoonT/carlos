@@ -6,7 +6,7 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
-## Level 10 — not released yet
+## Level 10 — carlOS 0.6.13
 
 A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two. A home's notification line opens the newest waiting notice of its app. The player's status, its queue replacement and the music scan's progress.
 

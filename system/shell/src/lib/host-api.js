@@ -162,7 +162,7 @@ export const LEVELS = Object.freeze({
     summary: "Your paired computers' agent sessions: the computers, their sessions, a live session's transcript rows, sending a message, answering an open request and changing a session's approval mode, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
   }),
   10: Object.freeze({
-    released: null,
+    released: "0.6.13",
     summary: "A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two. A home's notification line opens the newest waiting notice of its app. The player's status, its queue replacement and the music scan's progress.",
   }),
 });
