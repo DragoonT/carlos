@@ -12,7 +12,7 @@ import { hotspotValue } from "./hotspot.js";
 
 /**
  * @typedef {{ id: string, name: string, icon: string, tint: string, caption: string, view: string, order: number, hidden?: boolean }} Page
- * @typedef {{ network: Network | null, bluetooth: BluetoothState | null, hotspot: Hotspot | null, display: Display | null, brightness: Brightness | null, sound: Volume | null, privacy: Privacy | null, security: Pick<SecurityState, "encrypted" | "unlock"> | null, updates: Updates | null, about: About | null }} SummaryState
+ * @typedef {{ network: Network | null, bluetooth: BluetoothState | null, hotspot: Hotspot | null, display: Display | null, brightness: Brightness | null, sound: Volume | null, privacy: Privacy | null, security: Pick<SecurityState, "encrypted" | "unlock"> | null, updates: Updates | null, about: About | null, person?: string }} SummaryState
  * @typedef {ReadonlyArray<readonly [number | string, string, string?]>} Choices
  */
 
@@ -30,6 +30,7 @@ const tr = (key, fallback, params) => {
 
 /** @type {ReadonlyArray<Page>} */
 export const PAGES = Object.freeze([
+  { id: "you", name: "You", icon: "user", tint: "cobalt", caption: "Your name and picture, as this phone shows them.", view: "carlos-settings-you", order: 0 },
   { id: "network", name: "Network", icon: "globe", tint: "cobalt", caption: "What this machine is connected to, and how.", view: "carlos-settings-network", order: 1 },
   { id: "bluetooth", name: "Bluetooth", icon: "bluetooth", tint: "cobalt", caption: "What this phone pairs with, and how it is seen.", view: "carlos-settings-bluetooth", order: 1 },
   { id: "hotspot", name: "Hotspot", icon: "hotspot", tint: "cobalt", caption: "Share this phone's mobile data with a laptop or another phone over Wi-Fi.", view: "carlos-settings-hotspot", order: 1 },
@@ -448,6 +449,7 @@ export const securitySummary = (state) => {
  * @returns {string}
  */
 export const summaryFor = (id, state) => {
+  if (id === "you") return state.person ?? "";
   if (id === "network") {
     const network = state.network;
     if (network === null || network.interfaces.length === 0) return "";

@@ -6,15 +6,11 @@ import boot from "./boot.js";
 import lock from "./lock.js";
 import navigation, { LAYER } from "./navigation.js";
 import person from "./person.js";
-import { act } from "../lib/actions.js";
-import photo from "../models/photo.js";
 import { backend } from "../lib/backend/index.js";
 import { languageFrom, shouldStart, STEP_COUNT } from "../lib/onboarding.js";
 import language from "./language.js";
 
 /** @import { PhotoThumb } from "../../../backend/contract.ts" */
-
-const PHOTO_LIMIT = 24;
 
 class Onboarding extends Controller {
   /** Whether the steps are on screen. @type {import("@lightstart/light/signals").Signal<boolean>} */
@@ -161,12 +157,8 @@ class Onboarding extends Controller {
     this.photoLoading.value = true;
     this.photos.value = [];
     try {
-      await act("photos.scan", null);
-      const rows = await photo.getAll({ order: [{ field: "takenAt", direction: "desc" }], limit: PHOTO_LIMIT });
-      const names = rows.map((row) => row.name).filter((name) => name.length > 0);
-      if (names.length === 0) return;
-      const thumbs = await backend().call.photoThumbs(names);
-      if (this.photoShown.value) this.photos.value = Array.isArray(thumbs) ? thumbs.filter((thumb) => typeof thumb.data === "string") : [];
+      const thumbs = await person.recentPhotos();
+      if (this.photoShown.value) this.photos.value = thumbs;
     } catch {
       this.photos.value = [];
     } finally {

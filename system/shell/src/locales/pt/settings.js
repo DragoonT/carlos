@@ -4,6 +4,7 @@ export default {
     back: "Voltar para Configurações",
   },
   pages: {
+    you: { name: "Você", caption: "Seu nome e sua foto, como este telefone os mostra." },
     network: { name: "Rede", caption: "A que esta máquina está conectada, e como." },
     bluetooth: { name: "Bluetooth", caption: "O que este telefone pareia, e como ele é visto." },
     hotspot: { name: "Ponto de acesso", caption: "Compartilhe os dados móveis deste telefone com um notebook ou outro telefone por Wi-Fi." },
@@ -27,6 +28,15 @@ export default {
     reset: { name: "Redefinir", caption: "Recomeçar: redefinir suas configurações, apagar tudo, ou salvar e restaurar seus dados." },
     developer: { name: "Desenvolvedor", caption: "Instalar um app Light de um endereço, para criar apps." },
     api: { name: "API do carlOS", caption: "O nível de API que esta máquina serve, e o que cada nível traz." },
+  },
+  you: {
+    name: "Seu nome",
+    shown: "Onde aparece",
+    shownCaption: "Na saudação do Hoje, na tela de bloqueio e no seu bloco",
+    save: "Salvar",
+    picture: "Sua foto",
+    saveFailed: "Não foi possível salvar. Tente de novo.",
+    photosFailed: "Não foi possível abrir suas fotos.",
   },
   choices: {
     screenOff: {

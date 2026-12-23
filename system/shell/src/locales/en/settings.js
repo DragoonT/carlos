@@ -4,6 +4,7 @@ export default {
     back: "Back to Settings",
   },
   pages: {
+    you: { name: "You", caption: "Your name and picture, as this phone shows them." },
     network: { name: "Network", caption: "What this machine is connected to, and how." },
     bluetooth: { name: "Bluetooth", caption: "What this phone pairs with, and how it is seen." },
     hotspot: { name: "Hotspot", caption: "Share this phone's mobile data with a laptop or another phone over Wi-Fi." },
@@ -27,6 +28,15 @@ export default {
     reset: { name: "Reset", caption: "Start again: reset your settings, erase everything, or save and restore your data." },
     developer: { name: "Developer", caption: "Install a Light app from an address, for making apps." },
     api: { name: "carlOS API", caption: "The API level this machine serves, and what each level brings." },
+  },
+  you: {
+    name: "Your name",
+    shown: "Where it shows",
+    shownCaption: "The greeting on Today, the lock screen and your tile",
+    save: "Save",
+    picture: "Your picture",
+    saveFailed: "That could not be saved. Try again.",
+    photosFailed: "Your photos could not be opened.",
   },
   choices: {
     screenOff: {

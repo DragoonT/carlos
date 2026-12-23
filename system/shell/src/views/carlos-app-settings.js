@@ -3,6 +3,7 @@ import { element, html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import bluetooth from "../controllers/bluetooth.js";
 import hotspot from "../controllers/hotspot.js";
+import person from "../controllers/person.js";
 import settings from "../controllers/settings.js";
 import system from "../controllers/system.js";
 import updates from "../controllers/updates.js";
@@ -52,6 +53,7 @@ class SettingsApp extends View {
       security: settings.security.value,
       updates: updates.updates.value,
       about: settings.about.value,
+      person: person.name.value,
     };
     return html`
       <div class=${"settings-app" + (listing ? " settings-list-view" : "")}>
