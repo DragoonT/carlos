@@ -233,6 +233,8 @@ export interface Frame {
   binding(name: string, listener: (payload: string) => void): Promise<void>;
   /** Run one expression in the frame and answer its value. */
   evaluate(expression: string): Promise<unknown>;
+  /** Run one expression, its value left out; asked of a paused frame, it runs before the first document. */
+  run(expression: string): Promise<void>;
   /** Set the frame's user agent and client hints. */
   setIdentity(identity: { userAgent: string; hints?: ClientHints }): Promise<void>;
   /**

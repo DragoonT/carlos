@@ -31,6 +31,10 @@ class ChromiumFrame implements Frame {
   private cdp: Cdp;
   private toolsImpl: ChromiumTools | null;
   private bindings = new Map<string, (payload: string) => void>();
+  /** Whether the frame is held before its first document (`start` ends it). */
+  private held = false;
+  /** The scripts added while held, by the identifier handed out for each: Chromium's own comes later. */
+  private heldScripts = new Map<string, Promise<string>>();
 
   constructor(cdp: Cdp, id: string, partition: string | null, webmcp = true) {
     this.cdp = cdp;
@@ -38,6 +42,34 @@ class ChromiumFrame implements Frame {
     this.partition = partition;
     this.toolsImpl = webmcp ? new ChromiumTools(cdp, id) : null;
     this.tools = this.toolsImpl;
+  }
+
+  /** Hold the frame's setup calls to sending: see `set`. */
+  hold(): void {
+    this.held = true;
+  }
+
+  /** Let the frame run its first document, after everything sent to it so far. */
+  async start(): Promise<void> {
+    this.held = false;
+    await this.cdp.send("Runtime.runIfWaitingForDebugger", {}, this.id);
+  }
+
+  /**
+   * Send one setup call. While the frame is held its answer is not waited for: a frame that shares
+   * its process with another tab of the same site answers only once it runs (Chromium 159), and the
+   * calls of a session take effect in the order they were sent, so all of them come before `start`.
+   * @param method
+   * @param params
+   */
+  async set(method: string, params: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const answer = this.cdp.send(method, params, this.id);
+    if (!this.held) return await answer;
+    answer.catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      process.stderr.write("carlos-shell: a new frame refused " + method + ": " + message + "\n");
+    });
+    return {};
   }
 
   async tag(): Promise<string | null> {
@@ -61,17 +93,28 @@ class ChromiumFrame implements Frame {
   }
 
   async addPageScript(source: string): Promise<string> {
-    const result = await this.cdp.send("Page.addScriptToEvaluateOnNewDocument", { source }, this.id);
-    const identifier = result["identifier"];
-    return typeof identifier === "string" ? identifier : "";
+    const added = this.cdp.send("Page.addScriptToEvaluateOnNewDocument", { source }, this.id).then((result) => {
+      const identifier = result["identifier"];
+      return typeof identifier === "string" ? identifier : "";
+    });
+    if (!this.held) return await added;
+    const id = "held-" + String(this.heldScripts.size + 1);
+    this.heldScripts.set(id, added);
+    added.catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      process.stderr.write("carlos-shell: a new frame refused a page script: " + message + "\n");
+    });
+    return id;
   }
 
   async removePageScript(id: string): Promise<void> {
-    await this.cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: id }, this.id);
+    const added = this.heldScripts.get(id);
+    const identifier = added === undefined ? id : await added;
+    await this.cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier }, this.id);
   }
 
   async binding(name: string, listener: (payload: string) => void): Promise<void> {
-    await this.cdp.send("Runtime.addBinding", { name }, this.id);
+    await this.set("Runtime.addBinding", { name });
     this.bindings.set(name, listener);
   }
 
@@ -82,17 +125,21 @@ class ChromiumFrame implements Frame {
     return undefined;
   }
 
+  async run(expression: string): Promise<void> {
+    await this.set("Runtime.evaluate", { expression });
+  }
+
   async setIdentity(identity: { userAgent: string; hints?: ClientHints }): Promise<void> {
-    await this.cdp.send("Emulation.setUserAgentOverride", { userAgent: identity.userAgent, userAgentMetadata: identity.hints }, this.id);
+    await this.set("Emulation.setUserAgentOverride", { userAgent: identity.userAgent, userAgentMetadata: identity.hints });
   }
 
   async keepAwake(): Promise<void> {
-    await this.cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true }, this.id);
+    await this.set("Emulation.setFocusEmulationEnabled", { enabled: true });
   }
 
   async setPosition(position: Position | null): Promise<void> {
     if (position === null) {
-      await this.cdp.send("Emulation.clearGeolocationOverride", {}, this.id);
+      await this.set("Emulation.clearGeolocationOverride", {});
       return;
     }
     const params: Record<string, unknown> = {
@@ -101,7 +148,7 @@ class ChromiumFrame implements Frame {
       accuracy: position.accuracy,
     };
     if (position.altitude !== undefined) params["altitude"] = position.altitude;
-    await this.cdp.send("Emulation.setGeolocationOverride", params, this.id);
+    await this.set("Emulation.setGeolocationOverride", params);
   }
 
   async print(): Promise<Uint8Array> {
@@ -252,6 +299,7 @@ export class ChromiumFrames implements Frames {
     const frame = controlled ? new ChromiumFrame(this.cdp, id, partition, this.webmcp) : null;
     let configured = (): void => undefined;
     if (frame !== null) {
+      frame.hold();
       this.frames.set(id, frame);
       this.configuring.set(id, new Promise((resolve) => {
         configured = resolve;
@@ -265,7 +313,8 @@ export class ChromiumFrames implements Frames {
     } finally {
       this.configuring.delete(id);
       configured();
-      await this.cdp.send("Runtime.runIfWaitingForDebugger", {}, id);
+      if (frame !== null) await frame.start();
+      else await this.cdp.send("Runtime.runIfWaitingForDebugger", {}, id);
     }
     if (frame === null) return;
     for (const listener of this.runningListeners.slice()) await listener(frame);
@@ -277,24 +326,9 @@ export class ChromiumFrames implements Frames {
    * @param frame
    */
   private async prelude(frame: ChromiumFrame): Promise<void> {
-    try {
-      await this.cdp.send("Network.enable", {}, frame.id);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      process.stderr.write("carlos-shell: could not read a frame's response headers: " + message + "\n");
-    }
-    try {
-      await this.cdp.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: this.downloadsDir }, frame.id);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      process.stderr.write("carlos-shell: a frame's downloads could not be allowed: " + message + "\n");
-    }
-    try {
-      await this.cdp.send("Page.enable", {}, frame.id);
-      await this.cdp.send("Runtime.enable", {}, frame.id);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      process.stderr.write("carlos-shell: a frame's notifications could not be caught: " + message + "\n");
-    }
+    await frame.set("Network.enable", {});
+    await frame.set("Page.setDownloadBehavior", { behavior: "allow", downloadPath: this.downloadsDir });
+    await frame.set("Page.enable", {});
+    await frame.set("Runtime.enable", {});
   }
 }

@@ -550,7 +550,6 @@ export class ChromiumApp {
       frameAttached: (frame) => this.configureFrame(frame),
       frameRunning: async (frame) => {
         if (this.webmcpEnabled) await this.webmcp.attach(frame);
-        await frame.evaluate("console.debug(" + JSON.stringify(FRAME_READY) + ")");
       },
       frameGone: (frame) => {
         this.frameLayerIds.delete(frame.id);
@@ -658,6 +657,9 @@ export class ChromiumApp {
     }
     const identity = await this.identityOf(this.mobile ? "mobile" : "desktop");
     await frame.setIdentity({ userAgent: identity.userAgent, hints: identity.metadata });
+    // Last, and before the first document: the Browser takes it as a load's start, so after a quick
+    // page it would clear what that page blocked and show it loading for good.
+    await frame.run("console.debug(" + JSON.stringify(FRAME_READY) + ")");
   }
 
   /** Wait for the page's layers; a frame that starts without them goes on after the bound. */

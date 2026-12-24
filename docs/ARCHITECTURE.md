@@ -474,7 +474,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   interceptor, cosmetic CSS as content scripts, and scriptlets installed in the frame's main world
   by the backend before its first document); uninstalling an app clears its own partition
   (`persist:app-<id>`, through a frame briefly made in it, `clearPartition`, the engine's, in `engine/chromium/engine.ts`). The
-  backend pauses every controlled frame as it starts and gives it Chrome's identity (user agent
+  backend pauses every controlled frame as it starts, sends its setup without waiting for the
+  answers (a frame sharing its process with another tab of its site answers only once it runs) and
+  gives it Chrome's identity (user agent
   and client hints) before its first request; on a phone the frames present Android Chrome's
   mobile identity, so sites such as YouTube serve their phone layout instead of a desktop one
   squeezed into the screen. A site may need another identity: before a site's frame navigates, the

@@ -96,6 +96,7 @@ const fakeFrame = (id: string, sent: SentPosition[]): Frame => ({
   url: () => Promise.resolve(null),
   addPageScript: () => Promise.resolve(""),
   removePageScript: () => Promise.resolve(),
+  run: () => Promise.resolve(),
   binding: () => Promise.resolve(),
   evaluate: () => Promise.resolve(undefined),
   setIdentity: () => Promise.resolve(),
