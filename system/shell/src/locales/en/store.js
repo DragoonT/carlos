@@ -41,6 +41,7 @@ export default {
     install: "Install",
     installing: "Installing…",
     openInGames: "Open in Games",
+    useStores: "Use the Store's version",
     update: "Update",
     developerBuild: "Developer build: installed from an address, not reviewed or signed.",
     phoneLayout: "Phone layout",

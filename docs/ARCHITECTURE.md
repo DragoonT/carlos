@@ -660,7 +660,8 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   `apps/<id>/<version>/` before `current` moves to it, the previous version is kept, and the
   person's grants, tile and notifications stay; a use the new version adds stays asked. A site or
   PWA has no bundle, so its adapter is fetched again. An app that ships with carlOS updates the same
-  way, from the catalogue's own list (`system`), and a developer's app updates from its own address.
+  way, from the catalogue's own list (`system`), and a developer's app updates from its own address,
+  until the person takes the Store's version on its page, which replaces it and keeps its data.
 - **carlOS's own Light apps** (Terminal, Camera, Gallery, Files, Music, Lightcode) are system packages like the looks: at
   open the backend lists each as an installed row (`source: "shell"`, `system: true`), grants every
   use it declares since it is the system's, and puts it on Start; it refreshes the row when the

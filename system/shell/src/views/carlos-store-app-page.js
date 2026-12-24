@@ -56,6 +56,7 @@ class StoreAppPage extends View {
         ${installing ? html`<carlos-busy-ring ?busy=${true}><lc-icon name="os-download" size="16"></lc-icon></carlos-busy-ring>` : nothing}
         <span>${installing ? t("store.app.installing") : entry !== null ? t("store.app.open") : t("store.app.install")}</span>
       </button>
+      ${entry?.source === "developer" && app.source === "catalogue" ? html`<button type="button" class="store-btn wide" data-action="store-version" ?disabled=${installing} @click=${() => store.openSheet(app, null)}>${t("store.app.useStores")}</button>` : nothing}
       ${entry === null || !isGame(app) ? nothing : html`<button type="button" class="store-btn wide" data-action="open-in-games" @click=${() => games.openInGames(app)}>${t("store.app.openInGames")}</button>`}
     </div>`;
   }

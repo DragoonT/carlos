@@ -1446,6 +1446,46 @@ describe("store upgrades", () => {
     });
   });
 
+  it("puts the catalogue's app in place of the one installed from an address, clears nothing, and updates it from then on", async () => {
+    await withStore(async (harness) => {
+      const routes = new Map<string, string>();
+      routes.set("/app.json", JSON.stringify(lightRecord({ version: "1.0.0" })));
+      routes.set(
+        "/files.json",
+        JSON.stringify({ version: "1.0.0", files: [{ path: "index.html", size: 3, sha256: createHash("sha256").update(Buffer.from("one")).digest("hex") }] }),
+      );
+      routes.set("/index.html", "one");
+      const server = await serveRoutes(routes);
+      const cleared: string[] = [];
+      const publish = (version: string): Record<string, unknown> => {
+        const record = lightRecord({ version, filesHash: setBundle(harness, "notes", version, [{ path: "index.html", body: "store " + version }]) });
+        harness.bodies.set(CATALOGUE_URL, catalogueBody([record]));
+        return record;
+      };
+      try {
+        const store = await harness.store({
+          clearPartition: (partition: string) => {
+            cleared.push(partition);
+            return Promise.resolve();
+          },
+        });
+        const addedAt = (await store.installDeveloper(server.url))[0]?.addedAt;
+        const record = publish("1.0.0");
+        await store.catalogue(true);
+        await store.installApp(record, choiceOf());
+        assert.deepEqual([store.list()[0]?.source, store.list()[0]?.addedAt], ["catalogue", addedAt]);
+        publish("1.1.0");
+        await store.catalogue(true);
+        await store.upgradeApp("notes");
+        assert.equal(store.list()[0]?.version, "1.1.0");
+        assert.equal(store.list().length, 1);
+        assert.deepEqual(cleared, []);
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
   it("keeps the old version when the newer bundle does not check", async () => {
     await withStore(async (harness) => {
       const store = await installOld(harness);

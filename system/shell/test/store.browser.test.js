@@ -95,6 +95,28 @@ describe("the Store on the demo backend", () => {
     await opened().shows(`0.9.0 → ${notes.version}`, { timeout: 5000 });
   });
 
+  it("offers the Store's version of an app installed from an address, on its page", async () => {
+    store.setPlace("discover");
+    const notes = store.catalogue.value?.apps.find((app) => app.id === "notes");
+    assert.ok(notes !== undefined);
+    const had = apps.installed.value.find((app) => app.id === "notes");
+    assert.ok(had !== undefined);
+    const button = () => document.querySelector('carlos-store-app-page [data-action="store-version"]');
+    store.openApp(notes);
+    await opened().settle();
+    assert.equal(button(), null, "the Store's own has nothing to change");
+    await installed.edit("notes", { source: "developer" });
+    await waitFor(() => button() !== null);
+    /** @type {HTMLButtonElement} */ (button()).click();
+    await opened().settle();
+    assert.equal(store.sheet.value?.app.id, "notes");
+    assert.equal(store.sheet.value?.app.source, "catalogue");
+    store.closeSheet();
+    await installed.edit("notes", { source: had.source });
+    store.closeApp();
+    await opened().settle();
+  });
+
   it("offers an update for an app that ships with carlOS, and to take it off, never to remove the app", async () => {
     await store.setPlace("installed");
     await waitFor(() => store.catalogue.value !== null);
