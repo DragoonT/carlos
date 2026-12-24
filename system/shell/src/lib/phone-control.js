@@ -20,6 +20,9 @@ export const LISTEN_BACKOFF_MS = Object.freeze([2000, 5000, 15000, 30000]);
 /** The mode a stored value names, off for anything unknown. @param {unknown} value @returns {ControlMode} */
 export const modeOf = (value) => (value === "home" || value === "anywhere" ? value : "off");
 
+/** The mode a tap on Quick settings' button goes to: off, at home, anywhere, and off again. @param {ControlMode} mode @returns {ControlMode} */
+export const modeAfter = (mode) => (mode === "off" ? "home" : mode === "home" ? "anywhere" : "off");
+
 /** @param {unknown} value @returns {Record<string, unknown>} */
 const recordOf = (value) =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? /** @type {Record<string, unknown>} */ (value) : {};

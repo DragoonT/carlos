@@ -7,6 +7,8 @@ Nothing listens on the phone, the firewall is unchanged and no SSH server is nee
 ## The rules
 
 1. **Off by default.** Settings › AI › "Control from your computer": Off, At home, Anywhere.
+   With a computer paired, Quick settings has a "Remote control" button that goes through the three
+   (behind the lock it only turns control off); holding it opens the setting.
 2. **Anywhere ends by itself** an hour after it is chosen. A stored end more than an hour away (the
    clock moved) counts as over.
 3. **The person allows it on the phone.** The first request shows "<computer> wants to control this

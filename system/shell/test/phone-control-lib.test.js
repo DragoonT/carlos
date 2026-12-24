@@ -13,6 +13,7 @@ import {
   finishRan,
   isConnectionFailure,
   listenBackoff,
+  modeAfter,
   modeOf,
   nextAllowUntil,
   readRan,
@@ -72,6 +73,12 @@ describe("phone control state", () => {
     assert.equal(allowance.endedMode, false);
     assert.deepEqual(allowance.endedAllowed, ["c1"]);
     assert.deepEqual(allowance.state.allowed, { c2: now + 500 });
+  });
+
+  it("goes through the three modes a tap at a time", () => {
+    assert.equal(modeAfter("off"), "home");
+    assert.equal(modeAfter("home"), "anywhere");
+    assert.equal(modeAfter("anywhere"), "off");
   });
 
   it("keeps the last fifty commands that ran, newest first", () => {

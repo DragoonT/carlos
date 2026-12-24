@@ -7,6 +7,7 @@ import manifest from "../.light/app.js";
 import desktop from "../src/controllers/desktop.js";
 import device from "../src/controllers/device.js";
 import lock from "../src/controllers/lock.js";
+import phoneControl from "../src/controllers/phone-control.js";
 import quick from "../src/controllers/quick.js";
 import system from "../src/controllers/system.js";
 
@@ -286,6 +287,33 @@ describe("quick settings and the desktop Start, on the demo backend", () => {
     desktop.close();
     system.width.value = 390;
     await opened().settle();
+  });
+
+  it("goes through who may control the phone, a tap at a time, once a computer is paired", async () => {
+    quick.open();
+    await opened().settle();
+    const tile = () => document.querySelector('carlos-quick carlos-quick-toggle[icon="os-computer"]');
+    assert.equal(tile(), null, "no computer, no button");
+    phoneControl.use({ storage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } });
+    phoneControl.paired.value = true;
+    await opened().settle();
+    const tap = async () => {
+      tile()?.querySelector("button")?.click();
+      await opened().settle();
+    };
+    /** @type {string[]} */
+    const modes = [phoneControl.mode.value];
+    for (let i = 0; i < 3; i += 1) {
+      await tap();
+      modes.push(phoneControl.mode.value);
+    }
+    assert.deepEqual(modes, ["off", "home", "anywhere", "off"]);
+    lock.locked.value = true;
+    phoneControl.cycleMode();
+    assert.equal(phoneControl.mode.value, "off", "never turned on behind the lock");
+    lock.locked.value = false;
+    phoneControl.paired.value = false;
+    quick.close();
   });
 
   it("opens the list behind Wi-Fi when its tile is held, and does not toggle it", async () => {

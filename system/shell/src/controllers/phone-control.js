@@ -24,6 +24,7 @@ import {
   finishRan,
   isConnectionFailure,
   listenBackoff,
+  modeAfter,
   modeOf,
   nextAllowUntil,
   readState,
@@ -132,6 +133,8 @@ const unknownOf = (answer) => {
 class PhoneControl extends Controller {
   /** The chosen mode, off until the person turns it on. @type {import("@lightstart/light/signals").Signal<ControlMode>} */
   mode = signal(/** @type {ControlMode} */ ("off"));
+  /** Whether a computer is paired, so there is something to allow. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  paired = signal(false);
   /** When Anywhere ends, ms since the epoch; 0 for At home or Off. @type {import("@lightstart/light/signals").Signal<number>} */
   until = signal(0);
   /** The question waiting for the person: the computer and its reason, or null. @type {import("@lightstart/light/signals").Signal<ControlAsk | null>} */
@@ -383,6 +386,7 @@ class PhoneControl extends Controller {
     const records = await this._readPairings();
     if (token !== this._refreshToken || !this._connected) return;
     this._pairingList = records;
+    this.paired.value = records.length > 0;
     this._reconcile(records);
     if (isNative()) void registerEndpoints(records);
   }
@@ -1093,6 +1097,11 @@ class PhoneControl extends Controller {
     for (const pair of this._pairs.values()) if (!pair.listening && !pair.closed) void this._listenLoop(pair);
     this._kickAll();
     this._publish();
+  }
+
+  /** The next mode, as Quick settings' button asks; behind the lock it only turns control off. */
+  cycleMode() {
+    this.setMode(lock.locked.peek() ? "off" : modeAfter(this.mode.peek()));
   }
 
   /** Stop ends the running commands and turns control off. */

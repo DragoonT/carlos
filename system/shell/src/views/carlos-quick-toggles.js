@@ -2,17 +2,18 @@
  * @file Quick settings' toggles: Wi-Fi, mobile data, airplane mode, blocking, Do not disturb, power
  * and the way into all settings, each a tile; one the system cannot back is hidden. On the phone's
  * panel (`wide`) each tile names its state, and power and all settings live in the head. Holding
- * Wi-Fi or Bluetooth opens its list in Settings.
+ * Wi-Fi or Bluetooth opens its list in Settings. With a computer paired, one tile goes through who
+ * may control the phone: off, at home, anywhere for an hour (docs/phone-control.md).
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import quick from "../controllers/quick.js";
-import { formatCount } from "../lib/locale.js";
+import { clockText, formatCount } from "../lib/locale.js";
 
 /** @typedef {{ present: boolean, on: boolean, connected?: boolean, network?: string, carrier?: string, tech?: string, name?: string, battery?: number, clients?: number }} Radio */
-/** @typedef {"wifi" | "bluetooth" | "hotspot" | "mobile" | "airplane" | "blocking" | "quiet" | "location" | "power" | "stop-recording" | "settings" | "wifi-list" | "bluetooth-list" | "hotspot-list" | "location-settings"} ToggleEventType */
+/** @typedef {"wifi" | "bluetooth" | "hotspot" | "mobile" | "airplane" | "blocking" | "quiet" | "location" | "power" | "stop-recording" | "settings" | "wifi-list" | "bluetooth-list" | "hotspot-list" | "location-settings" | "control" | "control-settings"} ToggleEventType */
 /** @typedef {{ type: ToggleEventType }} TogglesEvent */
 
 const TogglesProps = View.props({
@@ -25,6 +26,9 @@ const TogglesProps = View.props({
   quiet: T.boolean({ defaultValue: false }),
   location: T.boolean({ defaultValue: true }),
   locationUsing: /** @type {import("@lightstart/light/types").TypeDefinition<string[]>} */ (T.array({ defaultValue: [] })),
+  /** Who may control the phone, "" while no computer is paired. */
+  control: T.string({ defaultValue: "" }),
+  controlUntil: T.number({ defaultValue: 0 }),
   locationPlace: T.string({ defaultValue: "" }),
   recording: T.boolean({ defaultValue: false }),
   wide: T.boolean({ defaultValue: false }),
@@ -34,6 +38,15 @@ class QuickToggles extends TogglesProps {
   /** @param {ToggleEventType} type */
   _toggle(type) {
     this.$emit("carlos-quick-toggles", { type });
+  }
+
+  _control() {
+    if (this.control === "") return nothing;
+    const detail = this.control === "off" ? t("shell.quick.off")
+      : this.control === "home" || this.controlUntil <= 0 ? t("shell.quick.controlAtHome")
+        : t("shell.quick.controlUntil", { time: clockText(new Date(this.controlUntil)) });
+    return html`<carlos-quick-toggle icon="os-computer" .label=${t("shell.quick.control")} .detail=${this.wide || this.control !== "off" ? detail : ""} ?on=${this.control !== "off"}
+      @toggle=${() => this._toggle("control")} @hold=${() => this._toggle("control-settings")}></carlos-quick-toggle>`;
   }
 
   render() {
@@ -103,6 +116,7 @@ class QuickToggles extends TogglesProps {
           @toggle=${() => this._toggle("blocking")}></carlos-quick-toggle>
         <carlos-quick-toggle icon="os-moon" .label=${t("shell.quick.quiet")} .detail=${state(this.quiet)} ?on=${this.quiet}
           @toggle=${() => this._toggle("quiet")}></carlos-quick-toggle>
+        ${this._control()}
       </div>`;
     }
     return html`<div class="qs-grid">
@@ -124,6 +138,7 @@ class QuickToggles extends TogglesProps {
         @toggle=${() => this._toggle("blocking")}></carlos-quick-toggle>
       <carlos-quick-toggle icon="os-moon" .label=${t("shell.quick.quiet")} ?on=${this.quiet}
         @toggle=${() => this._toggle("quiet")}></carlos-quick-toggle>
+      ${this._control()}
       <carlos-quick-toggle icon="os-power" .label=${t("shell.quick.power")}
         @toggle=${() => this._toggle("power")}></carlos-quick-toggle>
       <carlos-quick-toggle icon="os-settings" .label=${t("shell.quick.settings")}

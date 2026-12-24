@@ -13,6 +13,7 @@ import clock from "../controllers/clock.js";
 import capture from "../controllers/capture.js";
 import notifications from "../controllers/notifications.js";
 import permissions from "../controllers/permissions.js";
+import phoneControl from "../controllers/phone-control.js";
 import quick from "../controllers/quick.js";
 import settings from "../controllers/settings.js";
 import { permissionOf } from "../lib/permissions.js";
@@ -202,6 +203,8 @@ class QuickView extends QuickBase {
     else if (detail.type === "location") void quick.toggleLocation();
     else if (detail.type === "location-settings") void quick.openSettingsPage("location");
     else if (detail.type === "stop-recording") void capture.stop();
+    else if (detail.type === "control") phoneControl.cycleMode();
+    else if (detail.type === "control-settings") void quick.openSettingsPage("ai");
     else if (detail.type === "power") void quick.power();
     else if (detail.type === "wifi-list") void quick.openSettingsPage("network");
     else if (detail.type === "bluetooth-list") void quick.openSettingsPage("bluetooth");
@@ -245,6 +248,7 @@ class QuickView extends QuickBase {
         <carlos-quick-toggles .wifi=${quick.wifi.value} .bluetooth=${quick.bluetooth.value} .mobile=${quick.mobile.value} .hotspot=${quick.hotspot.value} .airplane=${quick.airplane.value}
           .blocking=${quick.blocking.value} .quiet=${notifications.quiet.value} .recording=${capture.state.value?.state === "recording"}
           .location=${quick.locationOn.value} .locationUsing=${quick.locationUsing.value} .locationPlace=${quick.locationPlace.value}
+          .control=${phoneControl.paired.value ? phoneControl.mode.value : ""} .controlUntil=${phoneControl.until.value}
           .wide=${true}
           @carlos-quick-toggles=${(/** @type {CustomEvent<TogglesEvent>} */ event) => this._onToggles(event.detail)}></carlos-quick-toggles>
         <div class="qs-sliders">
