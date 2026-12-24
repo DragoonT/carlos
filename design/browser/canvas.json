@@ -48,6 +48,13 @@
       "h": 844,
       "title": "Share"
     },
+    "Link.dc.html": {
+      "x": 3060,
+      "y": 296,
+      "w": 390,
+      "h": 844,
+      "title": "Holding a link"
+    },
     "Start.dc.html": {
       "x": 0,
       "y": 1870,
@@ -294,6 +301,7 @@
     "Find.dc.html",
     "Reader.dc.html",
     "Share.dc.html",
+    "Link.dc.html",
     "Start.dc.html",
     "Tabs.dc.html",
     "Private.dc.html",
@@ -378,6 +386,12 @@
       "y": 1170,
       "w": 390,
       "text": "Share sends the page to a person first: the four people messaged most, in their avatar colours, then Copy link, a QR code to show another phone, Save as PDF (to Files › Documents) and Messages. The sheet names what is shared."
+    },
+    "Link": {
+      "x": 3060,
+      "y": 1170,
+      "w": 390,
+      "text": "Holding a link in a page opens a sheet with the link's words and its address, so the person sees where it goes before going. Open in new tab shows the new tab at once, beside the one it came from, and Back there returns to the page; Open behind this page keeps reading and only the tab counter moves. From a private tab every new tab is private, and Read later is not offered. Share is the same sheet a page has, without Save as PDF."
     },
     "band-1": {
       "x": 0,

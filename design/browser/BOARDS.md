@@ -12,6 +12,7 @@ The Browser redrawn in the look the phone wears (Cobalt here), the page taking e
 - Find: Find in page
 - Reader: Reader, with Listen
 - Share: Share
+- Link: Holding a link
 
 ## Tabs, the start page, the library · Dec 16
 
