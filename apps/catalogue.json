@@ -33,6 +33,55 @@
       "tested": []
     },
     {
+      "id": "chats",
+      "kind": "light",
+      "name": "Chats",
+      "description": "Your WhatsApp chats in a simple app of their own. Not made by WhatsApp.",
+      "icon": {
+        "name": "app-messages",
+        "url": "",
+        "file": "",
+        "text": "",
+        "ink": false
+      },
+      "color": "#25a35a",
+      "categories": [
+        "Communication"
+      ],
+      "layouts": [
+        "phone",
+        "desktop"
+      ],
+      "entry": "bundle/",
+      "window": {
+        "width": 520,
+        "height": 820,
+        "bare": false
+      },
+      "adapter": null,
+      "uses": [
+        "page",
+        "notifications"
+      ],
+      "version": "0.4.0",
+      "filesHash": "f0fa8d4623e2dd582798185c14256677210c8eee859018cbf5c586eefbb183ac",
+      "lock": null,
+      "home": null,
+      "source": "catalogue",
+      "tested": [],
+      "page": {
+        "entry": "https://web.whatsapp.com/",
+        "script": "page.js",
+        "hosts": [
+          "web.whatsapp.com",
+          "*.whatsapp.com",
+          "*.whatsapp.net"
+        ],
+        "opens": "/chat/{tag}"
+      },
+      "api": 10
+    },
+    {
       "id": "claude",
       "kind": "site",
       "name": "Claude",
