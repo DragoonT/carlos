@@ -103,6 +103,8 @@ export class Browser extends Controller {
   _runner = null;
   /** Fills a login in a tab's frames, as the Browser's view registers it. @type {((id: string, login: { origin: string, username: string, password: string }, options: { mode: "login" | "strong", fromUsername?: boolean }) => Promise<{ filled: boolean, username: string } | null>) | null} */
   _fillRunner = null;
+  /** The last of what pages told the keyboard. @type {Promise<void>} */
+  _told = Promise.resolve();
   /** Goes back or forward in a tab's frame's own history, as the Browser's view registers it. @type {((id: string, direction: "back" | "forward") => Promise<boolean>) | null} */
   _navRunner = null;
   /** @type {Signal<BrowserTab[]>} */
@@ -1263,6 +1265,19 @@ export class Browser extends Controller {
   }
 
   /**
+   * What a page said of its field, told to the keyboard in the order it was said: two imports begun
+   * one after the other do not always answer in that order, and a field's text means nothing before
+   * the field itself.
+   * @param {(keyboard: typeof import("./keyboard.js").default) => void} tell
+   * @returns {Promise<void>}
+   */
+  _tellKeyboard(tell) {
+    const told = this._told.then(async () => tell((await import("./keyboard.js")).default));
+    this._told = told.catch(() => undefined);
+    return told;
+  }
+
+  /**
    * A field in a tab's page took or lost focus: the keyboard follows, its keys going to the tab's
    * field (through the view's runner) and the tab's frame given its focus back before each one.
    * @param {string} id
@@ -1273,13 +1288,12 @@ export class Browser extends Controller {
    * @param {import("../lib/field-text.js").FieldText | null} text the field's text, when the script read it
    */
   async _pageEdit(id, editing, field, origin, role, text) {
-    const { default: keyboard } = await import("./keyboard.js");
-    const { default: passwords } = await import("./passwords.js");
     const target = {
       focus: () => this.focusFrame.emit(id),
       type: async (/** @type {import("../lib/keyboard.js").KeyOp} */ op) => (this._runner === null ? false : this._runner(id, op)),
     };
-    keyboard.frameField(editing, target, field, text);
+    await this._tellKeyboard((keyboard) => keyboard.frameField(editing, target, field, text));
+    const { default: passwords } = await import("./passwords.js");
     void passwords.field(editing, origin, role, { fill: async (login, options) => (this._fillRunner === null ? null : this._fillRunner(id, login, options)) });
   }
 
@@ -1352,7 +1366,7 @@ export class Browser extends Controller {
     }
     const typed = fieldText(tab.token, message);
     if (typed !== null) {
-      void import("./keyboard.js").then(({ default: keyboard }) => keyboard.frameText(typed.text));
+      void this._tellKeyboard((keyboard) => keyboard.frameText(typed.text));
       return;
     }
     if (value.key === "Power") {

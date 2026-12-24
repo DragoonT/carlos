@@ -12,11 +12,12 @@ import assist from "../controllers/keyboard-assist.js";
 import keyboard from "../controllers/keyboard.js";
 import keyboardLook from "../controllers/keyboard-look.js";
 import translate from "../controllers/keyboard-translate.js";
-import { CARET_STEP, REPEAT_DELAY, REPEAT_EVERY, VARIANT_DELAY } from "../lib/keyboard.js";
+import { CARET_STEP, LINE_EDGE, LINE_EDGE_DELAY, LINE_EDGE_EVERY, REPEAT_DELAY, REPEAT_EVERY, VARIANT_DELAY } from "../lib/keyboard.js";
 import { attachKeyboardSlide } from "../attach/keyboard-slide.js";
 import { boxAt, keyOf, nearestBox, popupOver, previewOver } from "../lib/keyboard-board.js";
 
 /** @import { Box, Key, Rect } from "../lib/keyboard-board.js" */
+/** @import { KeyboardLine } from "./carlos-keyboard-line.js" */
 /** @import { Preview } from "./carlos-keyboard-preview.js" */
 /** @import { Popup } from "./carlos-keyboard-variants.js" */
 
@@ -24,6 +25,12 @@ import { boxAt, keyOf, nearestBox, popupOver, previewOver } from "../lib/keyboar
  * A finger on the keyboard. On the space bar, where it landed and how many characters its slide has
  * moved the caret (a slide types no space).
  * @typedef {{ id: number, key: Key, timer: number | null, preview: Preview | null, popup: Popup | null, origin: number, steps: number, boxes: Box[], host: Rect }} Press
+ */
+
+/**
+ * The finger on the line, putting the caret where it is: the places the caret can stand as they were
+ * when it landed, the one the caret is at, and the finger's place.
+ * @typedef {{ id: number, stops: number[], at: number, x: number, timer: number | null }} LineHold
  */
 
 const KeyboardBase = View.createClass("carlos-keyboard", { mixins: [withPointerDrag({ multiple: true })] });
@@ -34,6 +41,8 @@ class KeyboardView extends KeyboardBase {
 
   /** @type {Map<number, Press>} */
   _presses = new Map();
+  /** @type {LineHold | null} */
+  _lineHold = null;
   /** @type {{ to: (shown: boolean) => void, stop: () => void } | null} */
   _slide = null;
   _lastShown = false;
@@ -43,13 +52,27 @@ class KeyboardView extends KeyboardBase {
     this.id = "keyboard";
     this.hidden = !keyboard.shown.value;
     this._lastShown = keyboard.shown.value;
+    this.addEventListener("mousedown", this._keepFocus);
+    this.addEventListener("touchstart", this._keepFocus, { passive: false });
     const slide = attachKeyboardSlide(this);
     this._slide = slide;
     this.$own(() => {
+      this.removeEventListener("mousedown", this._keepFocus);
+      this.removeEventListener("touchstart", this._keepFocus);
       this._clearPresses();
       slide.stop();
     });
   }
+
+  /**
+   * A tap on the keyboard leaves the focus in the field it types in: the touch makes no mouse press
+   * after it, which would take the focus again. The parts that scroll keep their touch.
+   * @param {Event} event
+   */
+  _keepFocus = (event) => {
+    if (event.type === "touchstart" && event.target instanceof Element && event.target.closest(".panel, .logins") !== null) return;
+    event.preventDefault();
+  };
 
   updated() {
     const shown = keyboard.shown.value;
@@ -150,7 +173,53 @@ class KeyboardView extends KeyboardBase {
     keyboard.typeChar(char);
   }
 
+  /** @returns {KeyboardLine | null} */
+  _line() {
+    return /** @type {KeyboardLine | null} */ (this.$("carlos-keyboard-line"));
+  }
+
+  /** @param {number} id @param {number} x */
+  _startLine(id, x) {
+    if (this._lineHold !== null) return;
+    const measured = this._line()?.measure() ?? null;
+    if (measured === null) return;
+    this._lineHold = { id, ...measured, x, timer: null };
+    this._followLine(true);
+  }
+
+  /**
+   * The caret to the place nearest the finger; near an end of the line, again and again, as the line
+   * scrolls under it.
+   * @param {boolean} [landed] the finger just landed: the caret is put there even where it was, so a selection ends
+   */
+  _followLine(landed = false) {
+    const hold = this._lineHold;
+    const line = this._line();
+    if (hold === null || line === null) return;
+    const at = line.stopAt(hold.stops, hold.x);
+    if (landed || at !== hold.at) keyboard.moveCaretBy(at - hold.at);
+    hold.at = at;
+    if (line.fromEnd(hold.x) >= LINE_EDGE) {
+      if (hold.timer !== null) window.clearTimeout(hold.timer);
+      hold.timer = null;
+    } else if (landed || hold.timer === null) this._scrollLine(hold, LINE_EDGE_DELAY);
+  }
+
+  /** @param {LineHold} hold @param {number} wait */
+  _scrollLine(hold, wait) {
+    hold.timer = window.setTimeout(() => {
+      this._followLine();
+      if (hold.timer !== null) this._scrollLine(hold, LINE_EDGE_EVERY);
+    }, wait);
+  }
+
+  _endLine() {
+    if (this._lineHold !== null && this._lineHold.timer !== null) window.clearTimeout(this._lineHold.timer);
+    this._lineHold = null;
+  }
+
   _clearPresses() {
+    this._endLine();
     for (const press of this._presses.values())
       if (press.timer !== null) {
         window.clearTimeout(press.timer);
@@ -182,7 +251,10 @@ class KeyboardView extends KeyboardBase {
         translate.retry();
         return;
       }
-      if (event.target.closest(".line") !== null) return;
+      if (event.target.closest(".line") !== null) {
+        this._startLine(pointerId, x);
+        return;
+      }
       const asked = event.target.closest("[data-assist]");
       if (asked !== null) {
         const what = asked.getAttribute("data-assist");
@@ -262,6 +334,11 @@ class KeyboardView extends KeyboardBase {
 
   /** @param {{ x: number, y: number, pointerId: number }} move */
   onDragMove({ x, y, pointerId }) {
+    if (this._lineHold?.id === pointerId) {
+      this._lineHold.x = x;
+      this._followLine();
+      return;
+    }
     const press = this._presses.get(pointerId);
     if (press === undefined) return;
     if (press.key.action === "space") {
@@ -286,6 +363,10 @@ class KeyboardView extends KeyboardBase {
 
   /** @param {{ x: number, y: number, cancelled: boolean, pointerId: number }} end */
   onDragEnd({ x, y, cancelled, pointerId }) {
+    if (this._lineHold?.id === pointerId) {
+      this._endLine();
+      return;
+    }
     const press = this._presses.get(pointerId);
     if (press === undefined) return;
     if (press.key.action === "space") {

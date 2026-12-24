@@ -36,6 +36,38 @@ export function typeInto(op, fallback) {
   if (field && (/** @type {HTMLInputElement} */ (el).readOnly || /** @type {HTMLInputElement} */ (el).disabled)) return false;
   const target = /** @type {HTMLElement} */ (el);
 
+  /**
+   * The length of the character beside `from`, as a person sees one (an emoji is one, whatever it is made of).
+   * @param {string} value
+   * @param {number} from
+   * @param {boolean} back
+   * @returns {number}
+   */
+  const charBeside = (value, from, back) => {
+    const beside = back ? value.slice(Math.max(0, from - 64), from) : value.slice(from, from + 64);
+    const parts = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(beside)];
+    return parts.at(back ? -1 : 0)?.segment.length ?? 0;
+  };
+
+  if ("move" in op) {
+    const back = op.move < 0;
+    const count = Math.abs(op.move);
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+      try {
+        let at = target.selectionStart ?? target.value.length;
+        for (let i = 0; i < count; i++) at += (back ? -1 : 1) * charBeside(target.value, at, back);
+        target.setSelectionRange(at, at);
+      } catch {}
+      return true;
+    }
+    const selection = target.ownerDocument.getSelection();
+    if (selection && selection.rangeCount > 0) {
+      if (!selection.isCollapsed) selection.collapseToStart();
+      for (let i = 0; i < count; i++) selection.modify("move", back ? "backward" : "forward", "character");
+    }
+    return true;
+  }
+
   const isText = "text" in op;
   const isKey = !isText && "key" in op;
   const isChord = !isText && "chord" in op;
@@ -125,7 +157,7 @@ export function typeInto(op, fallback) {
    * @returns {number}
    */
   const stepFrom = (value, from, unit, back) => {
-    if (unit === "character") return Math.max(0, Math.min(value.length, from + (back ? -1 : 1)));
+    if (unit === "character") return from + (back ? -1 : 1) * charBeside(value, from, back);
     if (unit === "word") {
       /** @param {string} ch */
       const isWordChar = (ch) => /[\p{L}\p{N}_]/u.test(ch);
@@ -333,10 +365,10 @@ export function typeInto(op, fallback) {
         ? (replace === "all" ? text : target.value.slice(0, Math.max(0, target.value.length - /** @type {number} */ (replace))) + text)
         : backspace ? target.value.slice(0, -1) : deleteForward ? target.value.slice(1) : target.value + text;
       else if (backspace) {
-        if (start === end && start > 0) target.setRangeText("", start - 1, end, "end");
+        if (start === end && start > 0) target.setRangeText("", start - charBeside(target.value, start, true), end, "end");
         else if (start !== end) target.setRangeText("", start, end, "end");
       } else if (deleteForward) {
-        if (start === end && start < target.value.length) target.setRangeText("", start, start + 1, "end");
+        if (start === end && start < target.value.length) target.setRangeText("", start, start + charBeside(target.value, start, false), "end");
         else if (start !== end) target.setRangeText("", start, end, "end");
       } else target.setRangeText(text, start, end, "end");
     } else {

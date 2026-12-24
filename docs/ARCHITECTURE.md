@@ -875,7 +875,12 @@ to a field one way for every field (0.2.0-r6's `typeInto`, `attach/type.js`): th
 edit at the caret and the input event, in the field's own frame, not tied to which element has the
 focus. It describes the field from its attributes (`describeField`: its kind from `type` and
 `inputmode`, whether it takes digits, the label of Enter, whether to capitalise and correct, the
-word before the caret and whether it is empty) and mirrors it as `keyboard.field`. The keyboard
+word before the caret and whether it is empty) and mirrors it as `keyboard.field`. In a page's field
+the word is the one counted from the keys until they pause, then the one its text says, so a caret
+put elsewhere or a message sent leaves no suggestion for the old word. A touch on the keyboard takes
+the focus from the page before any event says so; each key gives it back (`focusInto`,
+`attach/frame.js`) and the touch makes no mouse press that would take it again, so the page has it,
+and draws its caret, between keys. The keyboard
 follows the focus (a field in a frame a moment late, so moving between fields does not drop it),
 the back gesture hides it, and the room it takes is given to the app above it. Suggestions come
 from a word list per language and what the person typed, learned only outside passwords and stored
@@ -898,8 +903,10 @@ of keys.
   the same place on the layout's symbols page (`hintFor`).
 - **The line** (`carlos-keyboard-line`) is a field of the keyboard's own at its top, showing the
   text being typed around the caret, in the same place and size whatever the app's field looks
-  like, with the end of what comes before the caret kept in view and the field's label while it
-  is empty. The text comes with the field: the shell's own fields are read in the page
+  like, scrolled to keep the caret in view, with the field's label while it is empty. A tap on it
+  puts the caret there and a finger along it takes the caret with it, scrolling the line at its ends:
+  the line measures where each character stands as the finger lands, and the keyboard sends the field
+  how many characters to move (`{ move }`, no key the page hears; an emoji is one). The text comes with the field: the shell's own fields are read in the page
   (`attach/field-text.js`), and a frame's field script sends it with the focus and again as the
   field is typed in or its caret moves (a `{ "text": … }` line beside the `edit` ones,
   `lib/frame.js`), bounded to the caret's line, 240 characters before it and 80 after. A password

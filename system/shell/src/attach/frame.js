@@ -206,12 +206,26 @@ export const frameGo = async (frame, direction) => {
 };
 
 /**
+ * The focus given back to the page in a frame. A touch on the shell takes it from that page before
+ * any event says so, with the frame still the shell's active element, so the frame is left first
+ * for its focus to count; nothing is done while the page has it.
+ * @param {HTMLElement} frame
+ */
+export const focusInto = (frame) => {
+  if (document.activeElement === frame) {
+    if (!document.hasFocus()) return;
+    frame.blur();
+  }
+  frame.focus();
+};
+
+/**
  * A frame element as the keyboard's target for a field in its page: its focus given back, and each
  * key typed in its frames (`typeCode`).
  * @param {FrameElement & HTMLElement} frame
  * @returns {import("../controllers/keyboard.js").KeyTarget}
  */
-export const frameTarget = (frame) => ({ focus: () => frame.focus(), type: (op) => runInFrames(frame, typeCode(op)), read: (max) => runInFrames(frame, readCode(max)) });
+export const frameTarget = (frame) => ({ focus: () => focusInto(frame), type: (op) => runInFrames(frame, typeCode(op)), read: (max) => runInFrames(frame, readCode(max)) });
 
 /**
  * Refuses, before it leaves, every request of a frame that `allowed` does not answer true for; each

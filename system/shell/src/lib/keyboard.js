@@ -10,7 +10,7 @@
 /** @typedef {"letters" | "symbols" | "symbols2" | "more" | "pad" | "emoji"} Layer */
 /** @typedef {"Backspace"|"Enter"|"Tab"|"Escape"|"Delete"|"Insert"|"Home"|"End"|"PageUp"|"PageDown"|"ArrowLeft"|"ArrowRight"|"ArrowUp"|"ArrowDown"|"F1"|"F2"|"F3"|"F4"|"F5"|"F6"|"F7"|"F8"|"F9"|"F10"|"F11"|"F12"} KeyName */
 /** @typedef {{ ctrl?: boolean, alt?: boolean, shift?: boolean, meta?: boolean }} KeyMods */
-/** One edit a keyboard sends to the focused field: text at the caret (in place of the `replace` characters before it, or of the whole text, when it says so), a key, or one character with modifiers. @typedef {{ text: string, replace?: number | "all" } | ({ key: KeyName } & KeyMods) | ({ chord: string } & KeyMods)} KeyOp */
+/** One edit a keyboard sends to the focused field: text at the caret (in place of the `replace` characters before it, or of the whole text, when it says so), the caret moved some characters (left when negative) from where it is or the selection starts, a key, or one character with modifiers. @typedef {{ text: string, replace?: number | "all" } | { move: number } | ({ key: KeyName } & KeyMods) | ({ chord: string } & KeyMods)} KeyOp */
 /** @typedef {"text" | "password" | "email" | "number" | "tel" | "url" | "search"} FieldKind */
 /** @typedef {"enter" | "done" | "go" | "next" | "previous" | "search" | "send"} EnterKey */
 /** @typedef {"sentences" | "words" | "characters" | "none"} Capitalize */
@@ -52,6 +52,14 @@ export const VARIANT_DELAY = 400;
 export const DOUBLE_SPACE_MS = 400;
 /** How far a finger slides on the space bar to move the caret one character. */
 export const CARET_STEP = 14;
+/** The text the keyboard's line keeps in view on either side of its caret, when there is more. */
+export const LINE_MARGIN = 32;
+/** How near the end of the line a finger scrolls it, how long it rests there first, and how often it moves on. */
+export const LINE_EDGE = 24;
+export const LINE_EDGE_DELAY = 300;
+export const LINE_EDGE_EVERY = 80;
+/** How long after the last key a page's field is taken to have said all of its text. */
+export const SETTLE_MS = 300;
 /** @type {ReadonlyArray<string>} */
 export const SENTENCE_ENDS = [". ", "! ", "? "];
 
@@ -277,4 +285,46 @@ export const isDoubleSpace = (typed, now, lastSpaceAt) => typed.endsWith(" ") &&
 export const wordBefore = (value, caret) => {
   const match = /[\p{L}']+$/u.exec(value.slice(0, caret));
   return match === null ? "" : match[0];
+};
+
+/**
+ * The word the suggestions are for in a field, from the text around its caret: none while text is
+ * selected, inside a word (what a suggestion wrote would run into the rest of it) or in a password.
+ * @param {{ before: string, selected: string, after: string, secret: boolean }} text
+ * @returns {string}
+ */
+export const wordAtCaret = ({ before, selected, after, secret }) => (secret || selected !== "" || /^[\p{L}']/u.test(after) ? "" : wordBefore(before, before.length));
+
+/**
+ * Whether a field said it has no text on its caret's line; a field that said nothing is not known to be empty.
+ * @param {{ before: string, selected: string, after: string } | null} text
+ * @returns {boolean}
+ */
+export const emptyText = (text) => text !== null && text.before === "" && text.selected === "" && text.after === "";
+
+/**
+ * The stop nearest a point, of stops in order from left to right: where a finger on the keyboard's
+ * line puts the caret.
+ * @param {ReadonlyArray<number>} stops
+ * @param {number} x
+ * @returns {number}
+ */
+export const nearestStop = (stops, x) => {
+  let best = 0;
+  for (let i = 1; i < stops.length; i += 1) if (Math.abs(stops[i] - x) < Math.abs(stops[best] - x)) best = i;
+  return best;
+};
+
+/**
+ * How far the line is scrolled so its caret stays in view with some text on either side of it.
+ * @param {number} scroll how far it is now
+ * @param {number} caret where the caret is in the text
+ * @param {number} width the width in view
+ * @returns {number}
+ */
+export const scrollForCaret = (scroll, caret, width) => {
+  const margin = Math.min(LINE_MARGIN, width / 4);
+  if (caret - scroll < margin) return Math.max(0, caret - margin);
+  if (caret - scroll > width - margin) return caret - width + margin;
+  return scroll;
 };

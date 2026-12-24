@@ -26,8 +26,8 @@
   --carlos-keyboard-shape: color-mix(in srgb, var(--text-color) 12%, transparent);
 
   /* The line: the text being typed around the caret, in a field of the keyboard's own, drawn on
-     the bar in the space bar's shape so it shows in every theme. The end of what comes before the
-     caret stays in view; what follows gives way first. */
+     the bar in the space bar's shape so it shows in every theme. A text longer than it scrolls with the
+     caret. */
   & .line {
     flex: none;
     display: flex;
@@ -50,39 +50,35 @@
     flex: none;
     color: var(--text-secondary);
   }
-  & .line .line-before {
-    flex: 0 1 auto;
+  & .line .line-view {
+    flex: 1 1 0;
     min-width: 0;
+    position: relative;
     display: flex;
-    justify-content: flex-end;
     overflow: hidden;
   }
-  & .line .line-text {
+  & .line .line-run {
+    flex: none;
+    display: flex;
+    align-items: center;
+  }
+  & .line .line-text,
+  & .line .line-selected,
+  & .line .line-after {
     flex: none;
   }
   & .line .line-selected {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
     background: var(--color-primary-soft);
   }
+  /* It takes no room of its own, so the text does not shift as the caret passes through it. */
   & .line .line-caret {
     flex: none;
     width: 2px;
     height: 22px;
+    margin-right: -2px;
     background: var(--color-primary);
   }
-  & .line .line-after {
-    flex: 0 1000 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   & .line .line-label {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     color: var(--text-secondary);
   }
   /* Translation's two languages at the line's end, in the bar's colour on the field: a tap swaps

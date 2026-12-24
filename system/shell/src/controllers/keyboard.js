@@ -6,7 +6,9 @@ import windows from "./windows.js";
 import { backend } from "../lib/backend/index.js";
 import {
   PLAIN_FIELD,
+  SETTLE_MS,
   describeField,
+  emptyText,
   isDoubleSpace,
   isWordChar,
   layerFor,
@@ -16,6 +18,7 @@ import {
   shiftAfterSpace,
   shiftAfterTap,
   shiftFor,
+  wordAtCaret,
   wordBefore,
 } from "../lib/keyboard.js";
 import { createSuggest } from "../lib/suggest.js";
@@ -112,6 +115,10 @@ class Keyboard extends Controller {
   _page = null;
   /** Every key's edit in order, the frame's answers being asynchronous. @type {Promise<unknown>} */
   _queue = Promise.resolve();
+  /** How many edits are on their way to a field. */
+  _sending = 0;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  _settleTimer = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _frameTimer = null;
   _lastFrameKeyAt = 0;
@@ -301,9 +308,10 @@ class Keyboard extends Controller {
         this._lastFrameKeyAt = Date.now();
         target.focus();
       };
-      if (attrs !== null) this._field = { word: null, empty: false, info: describeField(attrs), text };
+      if (attrs !== null) this._field = { word: null, empty: emptyText(text), info: describeField(attrs), text };
       this._fieldLine.value = text;
       this._follow();
+      this._settleSoon();
       return;
     }
     if (this._typing()) return;
@@ -321,8 +329,42 @@ class Keyboard extends Controller {
    */
   frameText(text) {
     if (this._frame === null) return;
-    this._field = { ...this._field, text };
+    const emptied = emptyText(text) && !this._field.empty;
+    this._field = { ...this._field, text, empty: emptyText(text) };
     this._fieldLine.value = text;
+    if (emptied) this._emptied();
+    this._settleSoon();
+  }
+
+  /**
+   * A page's field says its text a moment after the keys that wrote it, so the word being typed is
+   * read from it only once the keys have stopped: the caret may have been put elsewhere, or the page
+   * may have changed the text (a message sent).
+   */
+  _settleSoon() {
+    if (this._settleTimer !== null) clearTimeout(this._settleTimer);
+    this._settleTimer = setTimeout(() => {
+      this._settleTimer = null;
+      const text = this._field.text ?? null;
+      if (this._frame === null || !this.shown.peek() || this.held.peek() !== null || text === null) return;
+      if (this._sending > 0 || Date.now() - this._lastFrameKeyAt < SETTLE_MS) return this._settleSoon();
+      const word = wordAtCaret(text);
+      if (word === this.word) return;
+      this.word = word;
+      this._showOffers();
+    }, SETTLE_MS);
+  }
+
+  /** The field has nothing in it any more (its text sent, or deleted): it starts a sentence again. */
+  _emptied() {
+    this._resetTyping();
+    if (this.shown.peek() && this.layer.peek() === "letters" && this.shift.peek() === "off") this.shift.value = shiftFor(this._field.info, true);
+    this._showOffers();
+  }
+
+  /** @returns {boolean} whether the caret is inside a word: nothing is suggested for the part before it */
+  _insideWord() {
+    return this.held.peek() === null && isWordChar((this._field.text?.after ?? "").slice(0, 1));
   }
 
   /** A finger landed on the keyboard: what follows is typing, not the frame's field letting go. */
@@ -350,9 +392,11 @@ class Keyboard extends Controller {
 
   /** The focused field changed (typed into, or its caret moved). @param {Field} field */
   fieldChanged(field) {
+    const emptied = field.empty && !this._field.empty;
     this._field = field;
     this._fieldLine.value = field.text ?? null;
     this._publishField();
+    if (emptied) this._emptied();
     if (this.shown.value) this._showOffers(true);
   }
 
@@ -407,14 +451,21 @@ class Keyboard extends Controller {
         else if (typeof op.replace === "number" && op.replace > 0) for (let i = 0; i < op.replace; i++) await call.pressKey("Backspace", 0);
         return call.insertText(op.text);
       }
+      if ("move" in op) {
+        for (let i = 0; i < Math.abs(op.move); i++) await call.pressKey(op.move < 0 ? "ArrowLeft" : "ArrowRight", 0);
+        return true;
+      }
       return call.pressKey("key" in op ? op.key : op.chord, modifierMask(op));
     };
     const edit = async () => {
       for (const target of targets) if (typedInFrame(await target.type(op))) return;
       await viaBackend();
     };
+    this._sending += 1;
     this._queue = this._queue.then(edit).catch((error) => {
       void backend().log("warn", "keyboard: " + String(error));
+    }).finally(() => {
+      this._sending -= 1;
     });
     return this._queue;
   }
@@ -568,7 +619,8 @@ class Keyboard extends Controller {
   /** @returns {string | null} */
   _fieldWord() {
     const held = this.held.peek();
-    return held === null ? this._field.word : wordBefore(held, held.length);
+    if (held !== null) return wordBefore(held, held.length);
+    return this._field.word !== null && this._insideWord() ? "" : this._field.word;
   }
 
 
@@ -699,7 +751,7 @@ class Keyboard extends Controller {
     this._insert(char);
     this.typed = (this.typed + char).slice(-2);
     if (isWordChar(char)) {
-      this.word += char;
+      if (!this._insideWord()) this.word += char;
       this._showOffers();
     } else this._endWord();
     this.shift.value = shiftAfterChar(this.layer.value, this.shift.value, this.typed, this._field.info.capitalize);
@@ -828,11 +880,24 @@ class Keyboard extends Controller {
    * @param {boolean} back left, else right
    */
   moveCaret(back) {
-    this._undo = null;
-    this._dropPending();
-    this._beforeKey();
+    this._leaveWord();
     void this._press(back ? "ArrowLeft" : "ArrowRight");
-    this.word = "";
+  }
+
+  /**
+   * The caret put some characters away by a finger on the keyboard's line; a held text has no caret
+   * to move, its line being only its end.
+   * @param {number} count left when negative
+   */
+  moveCaretBy(count) {
+    if (this.held.peek() !== null) return;
+    this._leaveWord();
+    void this._send({ move: count });
+  }
+
+  _leaveWord() {
+    this._resetTyping();
+    this._beforeKey();
     this._showOffers();
   }
 

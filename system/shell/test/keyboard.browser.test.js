@@ -185,7 +185,7 @@ describe("the on-screen keyboard, on the demo backend", () => {
     keyboard.usePage({
       focus: () => undefined,
       type: async (op) => {
-        calls.push("text" in op ? ["insertText", op.text] : ["pressKey", "key" in op ? op.key : op.chord]);
+        calls.push("text" in op ? ["insertText", op.text] : "move" in op ? ["move", op.move] : ["pressKey", "key" in op ? op.key : op.chord]);
         return typeInto(op);
       },
       read: async (max) => readWhole(max),
@@ -969,6 +969,92 @@ describe("the on-screen keyboard, on the demo backend", () => {
       }
     });
 
+    /** Where the line has the place before its nth character. @param {number} n */
+    const stopOf = (n) => {
+      const line = /** @type {import("../src/views/carlos-keyboard-line.js").KeyboardLine | null} */ (keyboardElement().querySelector("carlos-keyboard-line"));
+      const run = line?.querySelector(".line-run");
+      const measured = line?.measure() ?? null;
+      if (line === null || !(run instanceof Element) || measured === null) throw new Error("no line");
+      const rect = run.getBoundingClientRect();
+      return { on: run, at: { x: rect.left + measured.stops[n], y: rect.top + rect.height / 2, id: 21 } };
+    };
+
+    it("puts the caret where the line is tapped", async () => {
+      await focusField("Bom dia");
+      const { on, at } = stopOf(3);
+      point(on, "pointerdown", at);
+      point(keyboardElement(), "pointerup", at);
+      await until(() => input().selectionStart === 3 && input().selectionEnd === 3);
+      await until(() => keyboard.line.value?.before === "Bom");
+      assert.equal(input().value, "Bom dia");
+    });
+
+    it("takes the caret along with a finger on the line, both ways", async () => {
+      await focusField("Bom dia");
+      const { on, at } = stopOf(7);
+      const [two, five] = [stopOf(2).at, stopOf(5).at];
+      point(on, "pointerdown", at);
+      point(keyboardElement(), "pointermove", two);
+      await until(() => input().selectionStart === 2);
+      point(keyboardElement(), "pointermove", five);
+      await until(() => input().selectionStart === 5);
+      point(keyboardElement(), "pointerup", five);
+    });
+
+    it("ends a selection at the tap, and counts an emoji as one character", async () => {
+      await focusField("a👩‍🚀bc");
+      input().setSelectionRange(6, 8);
+      document.dispatchEvent(new Event("selectionchange"));
+      await until(() => keyboardElement().querySelector(".line .line-selected") !== null);
+      const { on, at } = stopOf(2);
+      point(on, "pointerdown", at);
+      point(keyboardElement(), "pointerup", at);
+      await until(() => input().selectionStart === 6 && input().selectionEnd === 6);
+      await tap(keyOf("action:backspace"));
+      await until(() => input().value === "abc");
+    });
+
+    it("scrolls a long line under a finger held at its end", async () => {
+      await focusField("W".repeat(60));
+      const line = keyboardElement().querySelector(".line-view");
+      assert.ok(line instanceof Element);
+      const rect = line.getBoundingClientRect();
+      const at = { x: rect.left + 4, y: rect.top + rect.height / 2, id: 22 };
+      point(line, "pointerdown", at);
+      await until(() => input().selectionStart === 0, 8000);
+      point(keyboardElement(), "pointerup", at);
+      assert.equal(line.scrollLeft, 0);
+    });
+
+    it("leaves a held text's line alone", async () => {
+      await focusField("Bom dia");
+      keyboard.hold({ label: () => "", changed: () => undefined, passed: () => undefined, ended: () => undefined });
+      keyboard.moveCaretBy(-2);
+      assert.equal(keyboard.held.value, "");
+      assert.equal(input().selectionStart, 7);
+      keyboard.release();
+    });
+
+    it("suggests nothing for a word in a page's field once its caret is elsewhere, and starts an empty one with a capital", async () => {
+      const said = (/** @type {string} */ before, /** @type {string} */ after = "") => ({ before, selected: "", after, secret: false, label: "" });
+      keyboard.frameField(true, { focus: () => undefined, type: async () => true }, { tag: "textarea", type: "", multiline: true }, said(""));
+      await opened().settle();
+      assert.equal(keyboard.shift.value, "once", "an empty field starts with a capital");
+      keyboard.typeChar("O");
+      keyboard.typeChar("i");
+      keyboard.frameText(said("Oi"));
+      assert.equal(keyboard.word, "Oi");
+      keyboard.frameText(said("Bom ", "Oi"));
+      await until(() => keyboard.word === "");
+      keyboard.frameText(said("Bom"));
+      await until(() => keyboard.word === "Bom");
+      keyboard.shift.value = "off";
+      keyboard.frameText(said(""));
+      assert.equal(keyboard.word, "", "the message was sent");
+      assert.equal(keyboard.shift.value, "once");
+      keyboard.fieldLeft();
+    });
+
     it("types nothing when the line is pressed", async () => {
       await focusField("Bom dia");
       const line = keyboardElement().querySelector(".line");
@@ -1456,6 +1542,37 @@ describe("typing in a page's field (typeInto)", () => {
     type({ key: "ArrowLeft" });
     assert.deepEqual([box.selectionStart, box.selectionEnd], [1, 1]);
     assert.equal(box.value, "abcd", "nothing typed");
+    box.remove();
+  });
+
+  it("moves the caret some characters without a key the page hears", () => {
+    const box = document.createElement("input");
+    document.body.append(box);
+    box.value = "ab👍🏽cd";
+    box.focus();
+    box.setSelectionRange(7, 7);
+    let keys = 0;
+    box.addEventListener("keydown", () => (keys += 1));
+    type({ move: -2 });
+    assert.equal(box.selectionStart, 2);
+    type({ move: 9 });
+    assert.equal(box.selectionStart, 8);
+    assert.equal(keys, 0);
+    box.remove();
+  });
+
+  it("deletes an emoji whole, either way", () => {
+    const box = document.createElement("input");
+    document.body.append(box);
+    box.value = "a👍🏽b";
+    box.focus();
+    box.setSelectionRange(5, 5);
+    type({ key: "Backspace" });
+    assert.equal(box.value, "ab");
+    box.value = "a👍🏽b";
+    box.setSelectionRange(1, 1);
+    type({ key: "Delete" });
+    assert.equal(box.value, "ab");
     box.remove();
   });
 

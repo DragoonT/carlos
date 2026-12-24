@@ -6,7 +6,7 @@ import View from "@lightstart/light";
 import T from "@lightstart/light/types";
 import { html, key } from "@lightstart/light/html";
 import { FRAME_READY, schemeLine } from "../lib/frame.js";
-import { frameCapabilities, frameGo, markFrame, runInFrames } from "../attach/frame.js";
+import { frameCapabilities, focusInto, frameGo, markFrame, runInFrames } from "../attach/frame.js";
 import { typeCode } from "../attach/type.js";
 import { fillCode, filledInFrame } from "../attach/fill.js";
 import tools from "../controllers/tools.js";
@@ -116,8 +116,7 @@ class BrowserFrames extends View.props({
   focusFrame(id) {
     const frame = this.$('[data-tab="' + id + '"]');
     if (!(frame instanceof HTMLElement)) return;
-    if (document.activeElement === frame) frame.blur();
-    frame.focus();
+    focusInto(frame);
   }
 
   /** @param {FrameEvent} detail */
