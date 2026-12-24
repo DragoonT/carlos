@@ -1,6 +1,7 @@
 /**
  * @file The Browser's Share sheet: the page's title, the people to message it to, Copy link, a QR
- * code to show another phone, and Messages. The page is the active tab's url and pageTitle.
+ * code to show another phone, and Messages. The page is the active tab's url and pageTitle, or a
+ * link the Browser shares instead.
  */
 import View from "@lightstart/light";
 import T from "@lightstart/light/types";
@@ -60,8 +61,9 @@ class BrowserShare extends View.props({
   }
 
   async _copy() {
+    const shared = browser.sharing.value;
     const tab = browser.activeTab();
-    const url = tab === null ? "" : tab.url;
+    const url = shared !== null ? shared.url : tab === null ? "" : tab.url;
     if (url.length === 0) return;
     try {
       await navigator.clipboard.writeText(url);
@@ -86,9 +88,10 @@ class BrowserShare extends View.props({
 
   render() {
     if (!this.open) return nothing;
+    const shared = browser.sharing.value;
     const tab = browser.activeTab();
-    const url = tab === null ? "" : tab.url;
-    const pageTitle = tab === null ? "" : tab.pageTitle.trim();
+    const url = shared !== null ? shared.url : tab === null ? "" : tab.url;
+    const pageTitle = shared !== null ? shared.title.trim() : tab === null ? "" : tab.pageTitle.trim();
     const caption = pageTitle.length > 0 ? pageTitle : url;
     const host = hostOf(url);
     const text = shareMessage(pageTitle, url);
@@ -119,10 +122,12 @@ class BrowserShare extends View.props({
             <span class="share-ci"><lc-icon name="os-qr"></lc-icon></span>
             <span>${t("browserShare.qr")}</span>
           </button>
-          <button type="button" class="share-cmd share-pdf" data-command="pdf" @click=${() => this._savePdf()}>
-            <span class="share-ci"><lc-icon name="os-download"></lc-icon></span>
-            <span>${t("browserShare.savePdf")}</span>
-          </button>
+          ${shared === null
+            ? html`<button type="button" class="share-cmd share-pdf" data-command="pdf" @click=${() => this._savePdf()}>
+                <span class="share-ci"><lc-icon name="os-download"></lc-icon></span>
+                <span>${t("browserShare.savePdf")}</span>
+              </button>`
+            : nothing}
           <button type="button" class="share-cmd share-messages" data-command="messages" @click=${() => this._compose("", text)}>
             <span class="share-ci"><lc-icon name="os-message"></lc-icon></span>
             <span>${t("browserShare.messages")}</span>

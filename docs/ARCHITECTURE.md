@@ -413,7 +413,9 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   selection's box on the console with the frame's token. The shell (`controllers/selection.js`,
   `<carlos-selection-bar>`) draws a bar beside it: Copy, Select all, Share (the message compose
   sheet) and Search, plus Cut in fields. Paste waits until the shell's page may read the
-  clipboard.
+  clipboard. A long press on a link in a Browser tab is the `links` layer's instead: it reports the
+  address and the words with the frame's token, and `<carlos-browser-link>` offers what to do with
+  them.
 - **The look: a theme and a layout** (`controllers/look.js`, design/GUIDELINES.md "Colour" and
   "Layouts"). The theme is one system-wide choice: `design/system/tokens.mjs` derives every role
   from a preset's seed and writes them as data (`packages/carlos-ui/theme/themes.js`, imported by

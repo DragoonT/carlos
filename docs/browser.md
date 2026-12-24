@@ -33,6 +33,9 @@ The features a browser people use all day needs, in the order they matter:
 8. **The page's states**: offline, a site that cannot be reached, a certificate that is not valid,
    a site the blocklist stops, each saying what happened and what to do.
 9. Also in More: desktop site, zoom, add to Start, downloads, settings.
+10. **Holding a link** (a phone, built): a sheet with the link's words and address, and Open in new
+   tab (Back there returns to the page), Open behind this page, Open in a private tab, Read later,
+   Copy link and Share. From a private tab every new tab is private and Read later is left out.
 
 Not now: syncing with another browser, extensions, passwords filled in by the Browser (carlOS's
 password store exists; filling pages from it is its own design), translation (a model on the phone).

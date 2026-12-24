@@ -60,6 +60,13 @@ export default {
     empty: "Nothing from these tabs is kept.",
     body: "History, cookies and what you type go when the last private tab closes. Downloads stay in Files. Carlos does not see private tabs, and their sites' tools are not offered to him.",
   },
+  link: {
+    newTab: "Open in new tab",
+    newPrivateTab: "Open in new private tab",
+    background: "Open behind this page",
+    private: "Open in a private tab",
+    copyFailed: "Could not copy the link",
+  },
   download: {
     saved: "Saved",
     failed: "Failed",

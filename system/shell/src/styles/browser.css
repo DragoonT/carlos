@@ -20,6 +20,7 @@
 :where(carlos-browser-tabs-page),
 :where(carlos-browser-library),
 :where(carlos-browser-more),
+:where(carlos-browser-link),
 :where(carlos-browser-share),
 :where(carlos-browser-site),
 :where(carlos-browser-site-permissions),
@@ -562,25 +563,25 @@
 :where(carlos-browser-tabs-page, carlos-browser-tabs-page *).downloads-list {
   display: none;
 }
-:where(carlos-browser-more, carlos-browser-more *).more-sheet {
+:where(carlos-browser-more, carlos-browser-more *, carlos-browser-link, carlos-browser-link *).more-sheet {
   --carlos-sheet-gap: 0;
   --carlos-sheet-grip-margin: 10px auto 6px;
 }
-:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *).more-sheet {
+:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *, carlos-browser-link, carlos-browser-link *).more-sheet {
   --carlos-sheet-margin-compact: 0;
-  --carlos-sheet-padding-compact: 0 0 8px;
+  --carlos-sheet-padding-compact: 0 0 calc(var(--layout-navbar-clear) + 8px);
   --carlos-sheet-animation: carlos-sheet-in var(--motion-enter) var(--motion-ease);
 }
-:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *) lc-list-row.more-row {
+:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *, carlos-browser-link, carlos-browser-link *) lc-list-row.more-row {
   --lc-list-row-gap: 14px;
   --lc-list-row-padding: 0 var(--layout-margin);
   --lc-list-row-label-size: 15px;
   --lc-list-row-disabled-opacity: 0.4;
 }
-:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *) lc-list-row.more-row [part~=lc-list-row-row] {
+:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *, carlos-browser-link, carlos-browser-link *) lc-list-row.more-row [part~=lc-list-row-row] {
   height: 56px;
 }
-:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *).more-icon {
+:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *, carlos-browser-link, carlos-browser-link *).more-icon {
   display: grid;
   place-items: center;
   width: 24px;
@@ -588,7 +589,7 @@
   flex: none;
   color: var(--text-secondary);
 }
-:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *).more-icon svg {
+:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *, carlos-browser-link, carlos-browser-link *).more-icon svg {
   width: 20px;
   height: 20px;
 }
@@ -625,6 +626,24 @@
   text-align: center;
 }
 
+/* A held link's words, what Share is sharing and the site's name: two lines at most and clear of the close button. */
+:where(carlos-browser-link, carlos-browser-link *, carlos-browser-share, carlos-browser-share *, carlos-browser-site, carlos-browser-site *) carlos-sheet [part~=carlos-sheet-title] {
+  display: -webkit-box;
+  flex: none;
+  margin: 0 calc(var(--layout-margin) + 40px) 0 var(--layout-margin);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+:where(carlos-browser-link, carlos-browser-link *, carlos-browser-share, carlos-browser-share *, carlos-browser-site, carlos-browser-site *) carlos-sheet [part~=carlos-sheet-caption] {
+  flex: none;
+  margin: 4px var(--layout-margin) 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* The Share sheet: the page's title, the people in their squares, Copy link, QR code and
    Messages, and the QR when it opens. */
 :where(carlos-browser-share, carlos-browser-share *).share-sheet {
@@ -634,7 +653,7 @@
 }
 :where(html)[data-size="compact"] :where(carlos-browser-share, carlos-browser-share *).share-sheet {
   --carlos-sheet-margin-compact: 0;
-  --carlos-sheet-padding-compact: 0 0 8px;
+  --carlos-sheet-padding-compact: 0 0 calc(var(--layout-navbar-clear) + 8px);
   --carlos-sheet-animation: carlos-sheet-in var(--motion-enter) var(--motion-ease);
 }
 :where(carlos-browser-share, carlos-browser-share *).share-people {
@@ -739,7 +758,7 @@
 }
 :where(html)[data-size="compact"] :where(carlos-browser-site, carlos-browser-site *).site-sheet {
   --carlos-sheet-margin-compact: 0;
-  --carlos-sheet-padding-compact: 0 0 8px;
+  --carlos-sheet-padding-compact: 0 0 calc(var(--layout-navbar-clear) + 8px);
 }
 :where(carlos-browser-site, carlos-browser-site *) lc-list-row.site-row {
   --lc-list-row-padding: 8px var(--layout-margin);
@@ -939,7 +958,7 @@
   --lc-search-font-size: 15px;
 }
 
-:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *).more-icon lc-icon {
+:where(html)[data-size="compact"] :where(carlos-browser-more, carlos-browser-more *, carlos-browser-link, carlos-browser-link *).more-icon lc-icon {
   width: 20px;
   height: 20px;
 }

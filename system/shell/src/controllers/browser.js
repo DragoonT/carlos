@@ -17,6 +17,7 @@ import { compileScriptlets, cosmeticScripts, emptyFilters, networkBlocked, parse
 import { fieldText, sentLogin } from "../lib/frame.js";
 import { fieldTextOf } from "../lib/field-text.js";
 import { PULL_THRESHOLD, pullBand, pullLine } from "../lib/pull.js";
+import { heldLink } from "../lib/held-link.js";
 import { rowsToTabs, rowSnapshot, tabChanges, tabToRow } from "../lib/browser-tabs.js";
 import library from "./library.js";
 import tab from "../models/tab.js";
@@ -44,6 +45,7 @@ import tab from "../models/tab.js";
  *   attached: boolean,
  *   partition: string,
  *   private?: boolean,
+ *   opener?: string,
  * }} BrowserTab
  */
 
@@ -117,7 +119,11 @@ export class Browser extends Controller {
   /** @type {Signal<"history" | "bookmarks" | "readLater">} */
   libraryView = signal(/** @type {"history" | "bookmarks" | "readLater"} */ ("history"));
   moreOpen = signal(false);
+  /** The link whose sheet is open, with the tab it was held in; null when closed. @type {Signal<{ url: string, title: string, tabId: string } | null>} */
+  heldLink = signal(/** @type {{ url: string, title: string, tabId: string } | null} */ (null));
   shareOpen = signal(false);
+  /** A link Share is sharing instead of the active tab's page; null for the page. @type {Signal<{ url: string, title: string } | null>} */
+  sharing = signal(/** @type {{ url: string, title: string } | null} */ (null));
   /** What Share says after Save as PDF: the file's name, or why it failed; null before. @type {Signal<{ kind: "saved", name: string } | { kind: "error", text: string } | null>} */
   pdfNotice = signal(/** @type {{ kind: "saved", name: string } | { kind: "error", text: string } | null} */ (null));
   siteOpen = signal(false);
@@ -534,12 +540,41 @@ export class Browser extends Controller {
   openShare() {
     this.moreOpen.value = false;
     this.pdfNotice.value = null;
+    this.sharing.value = null;
     this.shareOpen.value = true;
   }
 
   closeShare() {
     this.shareOpen.value = false;
     this.pdfNotice.value = null;
+    this.sharing.value = null;
+  }
+
+  closeHeldLink() {
+    this.heldLink.value = null;
+  }
+
+  /**
+   * Open a held link in a new tab next to the one it came from, in the background or in private;
+   * a link held in a private tab stays in its private session.
+   * @param {"new-tab" | "background" | "private"} where
+   */
+  openHeldLink(where) {
+    const held = this.heldLink.peek();
+    if (held === null) return;
+    this.closeHeldLink();
+    const from = this.get(held.tabId);
+    const isPrivate = where === "private" || from?.private === true;
+    this.createTab(held.url, false, isPrivate, { opener: held.tabId, background: where === "background", after: held.tabId });
+  }
+
+  /** Share the held link, leaving its sheet. */
+  shareHeldLink() {
+    const held = this.heldLink.peek();
+    if (held === null) return;
+    this.closeHeldLink();
+    this.openShare();
+    this.sharing.value = { url: held.url, title: held.title };
   }
 
   /**
@@ -808,9 +843,10 @@ export class Browser extends Controller {
    * @param {string} url
    * @param {boolean} [attachable] a frame a new window attaches to: it starts without a document.
    * @param {boolean} [isPrivate] a tab of a private session, with its own in-memory frame partition.
+   * @param {{ opener?: string, background?: boolean, after?: string }} [options] the tab it came from, whether it opens behind the active one, and where it sits.
    * @returns {BrowserTab}
    */
-  createTab(url = "", attachable = false, isPrivate = false) {
+  createTab(url = "", attachable = false, isPrivate = false, options = {}) {
     const resolved = url.length > 0 ? this._resolve(url) : "";
     const tab = {
       id: "tab-" + String(++this._next),
@@ -828,9 +864,17 @@ export class Browser extends Controller {
       attached: false,
       partition: isPrivate ? privatePartition(this._privateSession) : WEB_PARTITION,
       ...(isPrivate ? { private: true } : {}),
+      ...(options.opener !== undefined ? { opener: options.opener } : {}),
     };
-    this.tabs.value = [...this.tabs.value, tab];
-    this.activeId.value = tab.id;
+    const after = options.after === undefined ? -1 : this.tabs.value.findIndex((entry) => entry.id === options.after);
+    if (after >= 0) {
+      const next = [...this.tabs.value];
+      next.splice(after + 1, 0, tab);
+      this.tabs.value = next;
+    } else {
+      this.tabs.value = [...this.tabs.value, tab];
+    }
+    if (options.background !== true) this.activeId.value = tab.id;
     if (!isPrivate) {
       this._tabRowIds.set(tab.id, this._rowId());
       this._writeTabsNow();
@@ -856,6 +900,7 @@ export class Browser extends Controller {
   /** @param {string} id */
   activate(id) {
     if (this.get(id) === null) return;
+    if (this.activeId.value !== id) this.closeHeldLink();
     if (this._pullTab.length > 0 && this._pullTab !== id) this._pullDone(this._pullTab);
     this.addressFocused.value = false;
     this.activeId.value = id;
@@ -867,6 +912,7 @@ export class Browser extends Controller {
     const index = this.tabs.value.findIndex((tab) => tab.id === id);
     if (index < 0) return;
     const closing = this.tabs.value[index];
+    if (this.heldLink.peek()?.tabId === id) this.closeHeldLink();
     if (this._pullTab === id) this._pullDone(id);
     const rest = this.tabs.value.filter((tab) => tab.id !== id);
     if (closing?.private === true && !rest.some((tab) => tab.private === true)) this._privateSession += 1;
@@ -1283,6 +1329,13 @@ export class Browser extends Controller {
       this._onPull(id, pull);
       return;
     }
+    const held = heldLink(tab.token, message);
+    if (held !== null) {
+      if (system.mode.value !== "phone" || id !== this.activeId.value) return;
+      this.heldLink.value = { url: held.url, title: held.title, tabId: id };
+      void import("./device.js").then(({ default: device }) => typeof device.vibrate === "function" ? device.vibrate("tap") : false).catch(() => false);
+      return;
+    }
     const sent = sentLogin(tab.token, message);
     if (sent !== null) {
       void import("./passwords.js").then(({ default: passwords }) => passwords.sentLogin(sent.origin, sent.login));
@@ -1411,6 +1464,10 @@ export class Browser extends Controller {
 
   /** @returns {boolean} */
   back() {
+    if (this.heldLink.value !== null) {
+      this.closeHeldLink();
+      return true;
+    }
     if (this.sitePermissionsOpen.value) {
       this.closeSitePermissions();
       return true;
@@ -1432,7 +1489,7 @@ export class Browser extends Controller {
       return true;
     }
     if (this.shareOpen.value) {
-      this.shareOpen.value = false;
+      this.closeShare();
       return true;
     }
     if (this.moreOpen.value) {
@@ -1443,9 +1500,17 @@ export class Browser extends Controller {
       this.showTabs.value = false;
       return true;
     }
-    if (this.activeTab() === null) return false;
+    const active = this.activeTab();
+    if (active === null) return false;
     void this.goBack().then((went) => {
-      if (!went) windows.home();
+      if (went) return;
+      const current = this.get(active.id);
+      if (current !== null && this.activeId.peek() === current.id && current.opener !== undefined && this.get(current.opener) !== null) {
+        this.closeTab(current.id);
+        this.activate(current.opener);
+        return;
+      }
+      windows.home();
     });
     return true;
   }

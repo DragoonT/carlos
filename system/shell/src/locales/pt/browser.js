@@ -60,6 +60,13 @@ export default {
     empty: "Nada destas abas é guardado.",
     body: "O histórico, os cookies e o que você digita somem quando a última aba privada fecha. Os downloads ficam em Arquivos. Carlos não vê abas privadas, e as ferramentas dos sites delas não são oferecidas a ele.",
   },
+  link: {
+    newTab: "Abrir em nova aba",
+    newPrivateTab: "Abrir em nova aba privada",
+    background: "Abrir atrás desta página",
+    private: "Abrir em uma aba privada",
+    copyFailed: "Não foi possível copiar o link",
+  },
   download: {
     saved: "Salvo",
     failed: "Falhou",

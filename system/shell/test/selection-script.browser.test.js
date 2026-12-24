@@ -9,6 +9,8 @@ import {
   selectionMessage,
   selectionScript,
 } from "../src/lib/selection-script.js";
+import { linkScript } from "../src/lib/layers/links.js";
+import { heldLink } from "../src/lib/held-link.js";
 
 /** @type {HTMLIFrameElement[]} */
 const frames = [];
@@ -87,6 +89,7 @@ const touchMenu = (win, target, x, y) => {
   const event = new win.MouseEvent("contextmenu", /** @type {MouseEventInit} */ (/** @type {unknown} */ ({
     bubbles: true,
     cancelable: true,
+    composed: true,
     clientX: x,
     clientY: y,
     sourceCapabilities: capabilities,
@@ -289,5 +292,124 @@ describe("the selection script in a frame", () => {
     const after = reports(logs, token);
     assert.equal(after[after.length - 1]?.selection, null);
     assert.equal(doc.querySelector("carlos-selection-handles"), null);
+  });
+});
+
+/**
+ * @param {string} token
+ * @returns {Promise<{ frame: HTMLIFrameElement, doc: Document, win: Window & typeof globalThis, logs: string[] }>}
+ */
+const openLinkFrame = async (token) => {
+  const frame = document.createElement("iframe");
+  frame.style.display = "block";
+  frame.style.width = "420px";
+  frame.style.height = "320px";
+  frame.style.border = "0";
+  document.body.append(frame);
+  frames.push(frame);
+  const doc = frame.contentDocument;
+  const win = /** @type {(Window & typeof globalThis) | null} */ (frame.contentWindow);
+  if (doc === null || win === null) throw new Error("the frame has no document");
+  /** @type {string[]} */
+  const logs = [];
+  win.console.log = (...parts) => logs.push(parts.map(String).join(" "));
+  new win.Function(linkScript(token, { hold: true }))();
+  return { frame, doc, win, logs };
+};
+
+describe("the links script's hold listener in a frame", () => {
+  it("reports a held link once, cancels the menu and clears the selection", async () => {
+    const token = "tok-l-1";
+    const { doc, win, logs } = await openLinkFrame(token);
+    const anchor = doc.createElement("a");
+    anchor.href = "https://example.com/story";
+    anchor.textContent = "The  story";
+    doc.body.append(anchor);
+    const paragraph = doc.createElement("p");
+    paragraph.textContent = "selected text";
+    doc.body.append(paragraph);
+    const range = doc.createRange();
+    range.selectNodeContents(paragraph);
+    const selection = win.getSelection();
+    if (selection === null) throw new Error("no selection");
+    selection.removeAllRanges();
+    selection.addRange(range);
+    /** @type {number} */
+    let later = 0;
+    doc.addEventListener("contextmenu", () => {
+      later += 1;
+    }, true);
+    const event = touchMenu(win, anchor, 10, 10);
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(later, 0);
+    assert.equal(selection.toString(), "");
+    const reported = logs.map((line) => heldLink(token, line)).filter((item) => item !== null);
+    assert.equal(reported.length, 1);
+    assert.deepEqual(reported[0], { url: "https://example.com/story", title: "The story" });
+  });
+
+  it("keeps a link and its image from being dragged while a finger is on them, and puts both back", async () => {
+    const { doc, win } = await openLinkFrame("tok-l-5");
+    const anchor = doc.createElement("a");
+    anchor.href = "https://example.com/story";
+    const image = doc.createElement("img");
+    image.setAttribute("style", "width: 20px;");
+    anchor.append(image);
+    doc.body.append(anchor);
+    const drag = (/** @type {HTMLElement} */ node) => node.style.getPropertyValue("-webkit-user-drag");
+    image.dispatchEvent(new win.Event("touchstart", { bubbles: true, composed: true }));
+    assert.deepEqual([drag(anchor), drag(image)], ["none", "none"]);
+    image.dispatchEvent(new win.Event("touchend", { bubbles: true, composed: true }));
+    assert.equal(anchor.hasAttribute("style"), false);
+    assert.equal(image.getAttribute("style"), "width: 20px;");
+  });
+
+  it("finds a link inside a shadow root", async () => {
+    const token = "tok-l-2";
+    const { doc, win, logs } = await openLinkFrame(token);
+    const host = doc.createElement("div");
+    doc.body.append(host);
+    const shadow = host.attachShadow({ mode: "open" });
+    const anchor = doc.createElement("a");
+    anchor.href = "https://shadow.example/page";
+    anchor.textContent = "Inside";
+    shadow.append(anchor);
+    const event = touchMenu(win, anchor, 10, 10);
+    assert.equal(event.defaultPrevented, true);
+    const reported = logs.map((line) => heldLink(token, line)).filter((item) => item !== null);
+    assert.deepEqual(reported[0], { url: "https://shadow.example/page", title: "Inside" });
+  });
+
+  it("uses an image's alt text inside a link", async () => {
+    const token = "tok-l-3";
+    const { doc, win, logs } = await openLinkFrame(token);
+    const anchor = doc.createElement("a");
+    anchor.href = "https://pic.example/photo";
+    const image = doc.createElement("img");
+    image.alt = "A photo";
+    anchor.append(image);
+    doc.body.append(anchor);
+    const event = touchMenu(win, image, 10, 10);
+    assert.equal(event.defaultPrevented, true);
+    const reported = logs.map((line) => heldLink(token, line)).filter((item) => item !== null);
+    assert.deepEqual(reported[0], { url: "https://pic.example/photo", title: "A photo" });
+  });
+
+  it("leaves a mouse right click, a tel: link and plain text alone", async () => {
+    const token = "tok-l-4";
+    const { doc, win, logs } = await openLinkFrame(token);
+    const anchor = doc.createElement("a");
+    anchor.href = "https://example.com/";
+    anchor.textContent = "web";
+    const phone = doc.createElement("a");
+    phone.href = "tel:123";
+    phone.textContent = "call";
+    const paragraph = doc.createElement("p");
+    paragraph.textContent = "plain text";
+    doc.body.append(anchor, phone, paragraph);
+    assert.equal(mouseMenu(win, anchor).defaultPrevented, false);
+    assert.equal(touchMenu(win, phone, 10, 10).defaultPrevented, false);
+    assert.equal(touchMenu(win, paragraph, 10, 10).defaultPrevented, false);
+    assert.deepEqual(logs, []);
   });
 });

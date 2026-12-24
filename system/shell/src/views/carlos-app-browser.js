@@ -27,6 +27,7 @@ import { tagOf } from "../lib/frame-tag.js";
 /** @import { DownloadsEvent } from "./carlos-browser-downloads.js" */
 /** @import { TabsPageEvent } from "./carlos-browser-tabs-page.js" */
 /** @import { MoreEvent } from "./carlos-browser-more.js" */
+/** @import { LinkEvent } from "./carlos-browser-link.js" */
 /** @import { ShareEvent } from "./carlos-browser-share.js" */
 /** @import { SitePermissionsEvent } from "./carlos-browser-site-permissions.js" */
 /** @import { SiteSheetEvent } from "./carlos-browser-site.js" */
@@ -262,6 +263,18 @@ class BrowserApp extends View {
     else if (detail.type === "reset-zoom") browser.resetZoom();
   }
 
+  /** @param {LinkEvent} detail */
+  _onLink(detail) {
+    if (detail.type === "close") browser.closeHeldLink();
+    else if (detail.type === "new-tab" || detail.type === "background" || detail.type === "private") browser.openHeldLink(detail.type);
+    else if (detail.type === "read-later") {
+      const held = browser.heldLink.peek();
+      if (held === null) return;
+      browser.closeHeldLink();
+      void library.addReadLater({ url: held.url, title: held.title, pageTitle: held.title });
+    } else if (detail.type === "share") browser.shareHeldLink();
+  }
+
   /** @param {SitePermissionsEvent} detail */
   _onSitePermissions(detail) {
     if (detail.type === "close") browser.closeSitePermissions();
@@ -406,6 +419,8 @@ class BrowserApp extends View {
           : nothing}
         <carlos-browser-more .open=${browser.moreOpen.value} .loading=${loading} .canForward=${browser.canGoForward()} .zoom=${zoom} .host=${tab === null ? "" : hostOf(url)} .readable=${browser.readerAvailable.value} .bookmarked=${tab !== null && library.findBookmark(tab.url) !== null}
           @carlos-browser-more=${(/** @type {CustomEvent<MoreEvent>} */ event) => this._onMore(event.detail)}></carlos-browser-more>
+        <carlos-browser-link .open=${browser.heldLink.value !== null} .url=${browser.heldLink.value?.url ?? ""} .linkTitle=${browser.heldLink.value?.title ?? ""} .isPrivate=${tab !== null && tab.private === true}
+          @carlos-browser-link=${(/** @type {CustomEvent<LinkEvent>} */ event) => this._onLink(event.detail)}></carlos-browser-link>
         <carlos-browser-share .open=${browser.shareOpen.value}
           @carlos-browser-share=${(/** @type {CustomEvent<ShareEvent>} */ event) => {
             if (event.detail.type === "close") browser.closeShare();
