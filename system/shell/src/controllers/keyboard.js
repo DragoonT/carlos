@@ -115,6 +115,10 @@ class Keyboard extends Controller {
   _page = null;
   /** Every key's edit in order, the frame's answers being asynchronous. @type {Promise<unknown>} */
   _queue = Promise.resolve();
+  /** The page's field the keys go to, as its field script names it. */
+  _frameKey = "";
+  /** Whether a page's field said it is empty while a key was on its way to it: true only if it still is once the keys pause. */
+  _emptyDue = false;
   /** How many edits are on their way to a field. */
   _sending = 0;
   /** @type {ReturnType<typeof setTimeout> | null} */
@@ -293,7 +297,9 @@ class Keyboard extends Controller {
    * focus: on a phone the keyboard follows, a moment late on losing it so moving from one field to
    * the next does not drop and raise it, and not at all while keys are being pressed (a press on
    * the keyboard takes the focus from the frame, which the frame hears as its field losing it). The
-   * keys go to that frame's field (`target.run`), whatever has the focus.
+   * keys go to that frame's field (`target.run`), whatever has the focus. The field that has the
+   * focus back after a key (a touch on the keyboard takes it) is the one being typed in: its shift,
+   * its layer and its word are kept.
    * @param {boolean} editing
    * @param {KeyTarget} target
    * @param {FieldAttrs | null} [attrs] the field's attributes, as the frame's field script read them
@@ -303,11 +309,19 @@ class Keyboard extends Controller {
     if (!this._wanted()) return;
     this._clearFrameTimer();
     if (editing) {
+      const key = attrs?.key ?? "";
+      const same = key !== "" && key === this._frameKey && this._frame !== null && this.shown.peek();
+      this._frameKey = key;
       this._frame = target;
       this.beforeKey = () => {
         this._lastFrameKeyAt = Date.now();
         target.focus();
       };
+      if (same) {
+        if (text !== null) this.frameText(text);
+        return;
+      }
+      this._emptyDue = false;
       if (attrs !== null) this._field = { word: null, empty: emptyText(text), info: describeField(attrs), text };
       this._fieldLine.value = text;
       this._follow();
@@ -329,10 +343,11 @@ class Keyboard extends Controller {
    */
   frameText(text) {
     if (this._frame === null) return;
-    const emptied = emptyText(text) && !this._field.empty;
+    const emptied = emptyText(text) && (this._emptyDue || !this._field.empty);
     this._field = { ...this._field, text, empty: emptyText(text) };
     this._fieldLine.value = text;
-    if (emptied) this._emptied();
+    this._emptyDue = emptied && this._sending > 0;
+    if (emptied && !this._emptyDue) this._emptied();
     this._settleSoon();
   }
 
@@ -348,6 +363,10 @@ class Keyboard extends Controller {
       const text = this._field.text ?? null;
       if (this._frame === null || !this.shown.peek() || this.held.peek() !== null || text === null) return;
       if (this._sending > 0 || Date.now() - this._lastFrameKeyAt < SETTLE_MS) return this._settleSoon();
+      if (this._emptyDue) {
+        this._emptyDue = false;
+        this._emptied();
+      }
       const word = wordAtCaret(text);
       if (word === this.word) return;
       this.word = word;

@@ -1055,6 +1055,26 @@ describe("the on-screen keyboard, on the demo backend", () => {
       keyboard.fieldLeft();
     });
 
+    it("keeps shift, the layer and the word when the same field of a page has the focus back", async () => {
+      const said = (/** @type {string} */ before) => ({ before, selected: "", after: "", secret: false, label: "" });
+      const target = { focus: () => undefined, type: async () => true };
+      const attrs = { tag: "textarea", type: "", multiline: true, key: "a-1" };
+      keyboard.frameField(true, target, attrs, said("Oi "));
+      await opened().settle();
+      keyboard.typeChar("a");
+      keyboard.tapShift();
+      keyboard.frameField(true, target, attrs, said("Oi a"));
+      assert.equal(keyboard.shift.value, "once");
+      assert.equal(keyboard.word, "a");
+      keyboard.typeChar("N");
+      keyboard.toggleLayer();
+      keyboard.frameField(true, target, attrs, said("Oi aN"));
+      assert.equal(keyboard.layer.value, "symbols");
+      keyboard.frameField(true, target, { ...attrs, key: "a-2" }, said("Oi "));
+      assert.equal(keyboard.layer.value, "letters", "another field starts over");
+      keyboard.fieldLeft();
+    });
+
     it("types nothing when the line is pressed", async () => {
       await focusField("Bom dia");
       const line = keyboardElement().querySelector(".line");

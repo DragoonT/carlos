@@ -147,6 +147,17 @@ describe("the caret put from the keyboard's line, end to end", () => {
       assert.equal(await value(), "Thens quick brown fox jumps over");
       assert.equal(await waitFor(async () => (await focused()) === true, 2000), true, "the page has the focus again after a key");
 
+      await press("action:shift");
+      await delay(500);
+      await press("char:n");
+      await press("char:s");
+      await shows("ThensNs| quick brown fox jumps over", "shift is for the next letter alone, however long after it");
+      await press("action:layer");
+      await delay(500);
+      assert.equal(await app.evaluate("document.querySelector('carlos-keyboard [data-key=\"char:1\"]') !== null"), true, "the symbols stay");
+      await press("action:layer");
+      await delay(300);
+
       await tap(12 * 6 + 2, top + 62);
       await shows("First |line of words here", "a text area's caret");
       await tap((await stop(10)).x, at.y);
@@ -159,6 +170,15 @@ describe("the caret put from the keyboard's line, end to end", () => {
       await shows("Editable words| in a box here", "an editable element's caret put from the line");
       await press("char:s");
       assert.equal(await waitFor(async () => (await value()) === "Editable wordss in a box here", 3000), true, "typed there: " + String(await value()));
+
+      await inPage("(() => { const box = document.getElementById('f'); box.value = ''; box.focus(); return true; })()");
+      await shows("|", "an empty field");
+      await delay(700);
+      for (const id of ["char:t", "char:h", "char:e"]) {
+        await press(id);
+        await delay(250);
+      }
+      await shows("The|", "an empty field starts with one capital");
     } finally {
       app.quit();
       await delay(1000);

@@ -17,6 +17,14 @@ export const fieldScript = (token) => `(() => {
   const read = ${readFieldText.toString()};
   const editable = (node) => node instanceof Element && (node.isContentEditable || node.matches("input:not([type]), input[type=text], input[type=search], input[type=url], input[type=email], input[type=password], input[type=number], input[type=tel], textarea"));
   const attrs = (node) => ({ tag: node.tagName.toLowerCase(), type: node.getAttribute("type") || "", inputmode: node.getAttribute("inputmode") || "", enterkeyhint: node.getAttribute("enterkeyhint") || "", autocapitalize: node.getAttribute("autocapitalize") || "", autocorrect: node.getAttribute("autocorrect") || "", spellcheck: node.getAttribute("spellcheck") || "", multiline: node instanceof HTMLTextAreaElement || node.isContentEditable, keyboard: node.getAttribute("data-keyboard") || "" });
+  // Which field it is, so one that has the focus back after a touch on the keyboard is not taken for another.
+  const page = Math.random().toString(36).slice(2);
+  const keys = new WeakMap();
+  let fields = 0;
+  const keyOf = (node) => {
+    if (!keys.has(node)) keys.set(node, page + "-" + (fields += 1));
+    return keys.get(node);
+  };
   const typeOf = (node) => (node.getAttribute("type") || "").toLowerCase();
   const roleOf = (node) => {
     if (!(node instanceof HTMLInputElement)) return "";
@@ -57,7 +65,7 @@ export const fieldScript = (token) => `(() => {
   const report = (node) => {
     mark(node);
     lastText = "";
-    console.log(token + JSON.stringify({ edit: true, field: attrs(node), text: read(node), origin: location.origin, role: roleOf(node) }));
+    console.log(token + JSON.stringify({ edit: true, field: Object.assign(attrs(node), { key: keyOf(node) }), text: read(node), origin: location.origin, role: roleOf(node) }));
   };
   const activeNode = () => {
     let node = document.activeElement;

@@ -24,7 +24,7 @@
  */
 /**
  * A field's attributes as read from it, in the shell's page or a frame's (the field script).
- * @typedef {{ tag?: string, type?: string, inputmode?: string, enterkeyhint?: string, autocapitalize?: string, autocorrect?: string, spellcheck?: string, multiline?: boolean, keyboard?: string }} FieldAttrs
+ * @typedef {{ tag?: string, type?: string, inputmode?: string, enterkeyhint?: string, autocapitalize?: string, autocorrect?: string, spellcheck?: string, multiline?: boolean, keyboard?: string, key?: string }} FieldAttrs
  */
 /** @typedef {"off" | "once" | "lock"} Shift */
 
