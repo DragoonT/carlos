@@ -26,6 +26,17 @@ export const MAX_SESSION_QUESTION = 2000;
 /** The most answers a question answer may carry, and labels per answer. */
 export const MAX_SESSION_ANSWERS = 50;
 export const MAX_SESSION_LABELS = 32;
+/** The longest text a suggestion request may complete. */
+export const MAX_SESSION_SUGGEST = 2000;
+/** The most suggestions a suggest answer may carry. */
+export const MAX_SESSION_SUGGESTIONS = 100;
+/** The longest page name, parent and row a page or item request may name. */
+export const MAX_SESSION_PAGE = 100;
+export const MAX_SESSION_PARENT = 2000;
+export const MAX_SESSION_ROW = 2000;
+/** The most offers of each kind and nodes a page answer may carry. */
+export const MAX_SESSION_OFFERS = 100;
+export const MAX_SESSION_NODES = 500;
 
 /** A parsed snapshot request. */
 export interface SnapshotRequest {
@@ -104,8 +115,82 @@ export interface ApprovalRequest {
   mode: string;
 }
 
+/** A parsed suggest request: the session target and the text to complete. */
+export interface SuggestRequest {
+  op: "suggest";
+  target: string;
+  text: string;
+}
+
+/** A parsed command request: the session target and the slash command to run. */
+export interface CommandRequest {
+  op: "command";
+  target: string;
+  text: string;
+}
+
+/** A parsed offers request: the session target. */
+export interface OffersRequest {
+  op: "offers";
+  target: string;
+}
+
+/** A parsed page request: the session target, the page and its parent. */
+export interface PageRequest {
+  op: "page";
+  target: string;
+  page: string;
+  parent: string;
+}
+
+/** A parsed item request: the session target, the page and the row. */
+export interface ItemRequest {
+  op: "item";
+  target: string;
+  page: string;
+  row: string;
+}
+
 /** A parsed sessions request. */
-export type SessionRequest = SnapshotRequest | RowsRequest | SendRequest | AnswerRequest | StartRequest | ApprovalRequest;
+export type SessionRequest =
+  | SnapshotRequest
+  | RowsRequest
+  | SendRequest
+  | AnswerRequest
+  | StartRequest
+  | ApprovalRequest
+  | SuggestRequest
+  | CommandRequest
+  | OffersRequest
+  | PageRequest
+  | ItemRequest;
+
+/** One completion a session's composer would offer: its value, label and detail, and what to ask before taking it ("" for nothing). */
+export interface SessionSuggestion {
+  value: string;
+  label: string;
+  detail: string;
+  confirm: string;
+}
+
+/** One offer a session's app lists: its id, title, value, detail and confirm text. */
+export interface SessionOffer {
+  id: string;
+  title: string;
+  value: string;
+  detail: string;
+  confirm: string;
+}
+
+/** One node of a session app's page. */
+export interface SessionPageNode {
+  id: string;
+  label: string;
+  detail: string;
+  state: string;
+  folder: boolean;
+  enabled: boolean;
+}
 
 /** A route's answer to a sessions request: its HTTP status and JSON body. */
 export interface SessionAnswer {
@@ -324,7 +409,138 @@ export const parseSessionRequest = (record: Record<string, unknown>): SessionReq
       return "mode must be ask, auto, plan or full";
     return { op: "approval", target, mode };
   }
-  return "op must be snapshot, rows, send, answer, start or approval";
+  if (op === "suggest") {
+    const target = record["target"];
+    if (typeof target !== "string" || target.length === 0 || target.length > MAX_SESSION_NAME)
+      return "target must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+    const text = record["text"];
+    if (typeof text !== "string" || text.length > MAX_SESSION_SUGGEST)
+      return "text must be a string of 0 to " + String(MAX_SESSION_SUGGEST) + " characters";
+    return { op: "suggest", target, text };
+  }
+  if (op === "command") {
+    const target = record["target"];
+    if (typeof target !== "string" || target.length === 0 || target.length > MAX_SESSION_NAME)
+      return "target must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+    const text = record["text"];
+    if (typeof text !== "string" || text.length < 2 || text.length > MAX_SESSION_TEXT || !text.startsWith("/"))
+      return "text must be a slash command of 2 to " + String(MAX_SESSION_TEXT) + " characters";
+    return { op: "command", target, text };
+  }
+  if (op === "offers") {
+    const target = record["target"];
+    if (typeof target !== "string" || target.length === 0 || target.length > MAX_SESSION_NAME)
+      return "target must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+    return { op: "offers", target };
+  }
+  if (op === "page") {
+    const target = record["target"];
+    if (typeof target !== "string" || target.length === 0 || target.length > MAX_SESSION_NAME)
+      return "target must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+    const page = record["page"];
+    if (typeof page !== "string" || page.length < 1 || page.length > MAX_SESSION_PAGE)
+      return "page must be a non-empty string of at most " + String(MAX_SESSION_PAGE) + " characters";
+    let parent = "";
+    if (record["parent"] !== undefined) {
+      const value = record["parent"];
+      if (typeof value !== "string" || value.length > MAX_SESSION_PARENT)
+        return "parent must be a string of 0 to " + String(MAX_SESSION_PARENT) + " characters";
+      parent = value;
+    }
+    return { op: "page", target, page, parent };
+  }
+  if (op === "item") {
+    const target = record["target"];
+    if (typeof target !== "string" || target.length === 0 || target.length > MAX_SESSION_NAME)
+      return "target must be a non-empty string of at most " + String(MAX_SESSION_NAME) + " characters";
+    const page = record["page"];
+    if (typeof page !== "string" || page.length < 1 || page.length > MAX_SESSION_PAGE)
+      return "page must be a non-empty string of at most " + String(MAX_SESSION_PAGE) + " characters";
+    const row = record["row"];
+    if (typeof row !== "string" || row.length < 1 || row.length > MAX_SESSION_ROW)
+      return "row must be a non-empty string of at most " + String(MAX_SESSION_ROW) + " characters";
+    return { op: "item", target, page, row };
+  }
+  return "op must be snapshot, rows, send, answer, start, approval, suggest, command, offers, page or item";
+};
+
+type AppOutcome = { answer: Record<string, unknown> } | { failure: SessionAnswer };
+
+const appOutcome = (result: unknown): AppOutcome => {
+  if (result instanceof HubRefusal) return { failure: { status: result.status, body: { ok: false, message: result.message } } };
+  if (typeof result === "string") {
+    const down = result === HUB_NOT_RUNNING || result === HUB_DID_NOT_ANSWER;
+    return { failure: { status: down ? 503 : 400, body: { ok: false, message: result } } };
+  }
+  const answer = recordOf(result);
+  if (answer === null) return { failure: { status: 502, body: { ok: false, message: HUB_DID_NOT_ANSWER } } };
+  return { answer };
+};
+
+const appFailure = (answer: Record<string, unknown>): SessionAnswer | null => {
+  if (answer["ok"] !== false) return null;
+  const why = str(answer["why"]);
+  return { status: 502, body: { ok: false, message: why.length > 0 ? why : HUB_DID_NOT_ANSWER } };
+};
+
+const parseOffer = (value: unknown): SessionOffer | null => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const id = record["id"];
+  const title = record["title"];
+  const offerValue = record["value"];
+  const detail = record["detail"];
+  const confirm = record["confirm"];
+  if (
+    typeof id !== "string" ||
+    typeof title !== "string" ||
+    typeof offerValue !== "string" ||
+    typeof detail !== "string" ||
+    typeof confirm !== "string"
+  )
+    return null;
+  return { id, title, value: offerValue, detail, confirm };
+};
+
+const parseOffers = (value: unknown): SessionOffer[] => {
+  const offers: SessionOffer[] = [];
+  for (const entry of listOf(value)) {
+    if (offers.length >= MAX_SESSION_OFFERS) break;
+    const offer = parseOffer(entry);
+    if (offer !== null) offers.push(offer);
+  }
+  return offers;
+};
+
+const parsePageNode = (value: unknown): SessionPageNode | null => {
+  const record = recordOf(value);
+  if (record === null) return null;
+  const id = record["id"];
+  const label = record["label"];
+  const detail = record["detail"];
+  const state = record["state"];
+  const folder = record["folder"];
+  const enabled = record["enabled"];
+  if (
+    typeof id !== "string" ||
+    typeof label !== "string" ||
+    typeof detail !== "string" ||
+    typeof state !== "string" ||
+    typeof folder !== "boolean" ||
+    typeof enabled !== "boolean"
+  )
+    return null;
+  return { id, label, detail, state, folder, enabled };
+};
+
+const parsePageNodes = (value: unknown): SessionPageNode[] => {
+  const nodes: SessionPageNode[] = [];
+  for (const entry of listOf(value)) {
+    if (nodes.length >= MAX_SESSION_NODES) break;
+    const node = parsePageNode(entry);
+    if (node !== null) nodes.push(node);
+  }
+  return nodes;
 };
 
 /** Run a parsed request against the hub and shape the host's answer. */
@@ -451,6 +667,93 @@ export const answerSessionRequest = async (
       body: {
         ok: true,
         answer: { ok: answer["ok"] === true, why: str(answer["why"]) },
+      },
+    };
+  }
+  if (request.op === "suggest") {
+    const outcome = appOutcome(await hub.app("suggest", request.target, { text: request.text }));
+    if ("failure" in outcome) return outcome.failure;
+    const answer = outcome.answer;
+    const failure = appFailure(answer);
+    if (failure !== null) return failure;
+    const items: SessionSuggestion[] = [];
+    for (const entry of listOf(answer["items"])) {
+      if (items.length >= MAX_SESSION_SUGGESTIONS) break;
+      const item = recordOf(entry);
+      if (item === null) continue;
+      const value = item["value"];
+      const label = item["label"];
+      const detail = item["detail"];
+      if (typeof value !== "string" || typeof label !== "string" || typeof detail !== "string") continue;
+      items.push({ value, label, detail, confirm: str(item["confirm"]) });
+    }
+    return { status: 200, body: { ok: true, items } };
+  }
+  if (request.op === "command") {
+    const outcome = appOutcome(await hub.app("command", request.target, { text: request.text }));
+    if ("failure" in outcome) return outcome.failure;
+    const answer = outcome.answer;
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        answer: { ok: answer["ok"] === true, why: str(answer["why"]), said: str(answer["said"]) },
+      },
+    };
+  }
+  if (request.op === "offers") {
+    const outcome = appOutcome(await hub.app("offers", request.target, {}));
+    if ("failure" in outcome) return outcome.failure;
+    const answer = outcome.answer;
+    const failure = appFailure(answer);
+    if (failure !== null) return failure;
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        offers: {
+          settings: parseOffers(answer["settings"]),
+          pages: parseOffers(answer["pages"]),
+          actions: parseOffers(answer["actions"]),
+        },
+      },
+    };
+  }
+  if (request.op === "page") {
+    const outcome = appOutcome(await hub.app("page", request.target, { page: request.page, parent: request.parent }));
+    if ("failure" in outcome) return outcome.failure;
+    const answer = outcome.answer;
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        page: {
+          ok: answer["ok"] === true,
+          why: str(answer["why"]),
+          title: str(answer["title"]),
+          info: str(answer["info"]),
+          nodes: parsePageNodes(answer["nodes"]),
+        },
+      },
+    };
+  }
+  if (request.op === "item") {
+    const outcome = appOutcome(await hub.app("open", request.target, { page: request.page, row: request.row }));
+    if ("failure" in outcome) return outcome.failure;
+    const answer = outcome.answer;
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        item: {
+          ok: answer["ok"] === true,
+          why: str(answer["why"]),
+          title: str(answer["title"]),
+          detail: str(answer["detail"]),
+          kind: str(answer["kind"]),
+          text: str(answer["text"]),
+          rows: listOf(answer["rows"]),
+        },
       },
     };
   }

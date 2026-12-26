@@ -195,6 +195,67 @@ export interface HostSessionAnswer {
   why: string;
 }
 
+/** One completion a live session's composer would offer for the text: its value, label and detail, and what to ask before taking it ("" for nothing). */
+export interface HostSuggestion {
+  value: string;
+  label: string;
+  detail: string;
+  confirm: string;
+}
+
+/** What became of a slash command run in a live session: whether it ran, why not and what it answered. */
+export interface HostCommandAnswer {
+  ok: boolean;
+  why: string;
+  said: string;
+}
+
+/** One setting, page or action offer a session's app lists. */
+export interface HostOffer {
+  id: string;
+  title: string;
+  value: string;
+  detail: string;
+  confirm: string;
+}
+
+/** The settings, pages and actions a session's app offers. */
+export interface HostOffers {
+  settings: HostOffer[];
+  pages: HostOffer[];
+  actions: HostOffer[];
+}
+
+/** One node of a page a session's app shows. */
+export interface HostPageNode {
+  id: string;
+  label: string;
+  detail: string;
+  state: string;
+  folder: boolean;
+  enabled: boolean;
+}
+
+/** A page a session's app shows: whether it answered, its title, info and nodes. */
+export interface HostPage {
+  ok: boolean;
+  why: string;
+  title: string;
+  info: string;
+  nodes: HostPageNode[];
+}
+
+/** One opened row of a session app's page: its answer, title, detail, kind, text and rows. */
+export interface HostPageItem {
+  ok: boolean;
+  why: string;
+  title: string;
+  detail: string;
+  kind: string;
+  text: string;
+  rows: HostRow[];
+}
+
 /** The sessions client: every call runs over one paired session. */
 export interface HostSessions {
   snapshot(options?: HostSessionSnapshotOptions): Promise<HostSessionSnapshot>;
@@ -202,6 +263,11 @@ export interface HostSessions {
   send(target: string, text: string): Promise<HostSessionSend>;
   answer(target: string, request: HostSessionAnswerRequest): Promise<HostSessionAnswer>;
   approval(target: string, mode: string): Promise<HostSessionAnswer>;
+  suggest(target: string, text: string): Promise<HostSuggestion[]>;
+  command(target: string, text: string): Promise<HostCommandAnswer>;
+  offers(target: string): Promise<HostOffers>;
+  page(target: string, page: string, parent?: string): Promise<HostPage>;
+  item(target: string, page: string, row: string): Promise<HostPageItem>;
   start(request: HostStartRequest): Promise<HostStartAnswer>;
   close(): Promise<void>;
 }
@@ -286,6 +352,83 @@ const parseLimits = (value: unknown): HostSessionLimit[] => {
     if (limit !== null) limits.push(limit);
   }
   return limits;
+};
+
+const parseSuggestion = (value: unknown): HostSuggestion | null => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const record = recordOf(value);
+  const suggestionValue = record["value"];
+  const label = record["label"];
+  const detail = record["detail"];
+  if (typeof suggestionValue !== "string" || typeof label !== "string" || typeof detail !== "string") return null;
+  return { value: suggestionValue, label, detail, confirm: stringOf(record["confirm"]) };
+};
+
+const parseSuggestions = (value: unknown): HostSuggestion[] => {
+  const suggestions: HostSuggestion[] = [];
+  for (const entry of rowsOf(value)) {
+    const suggestion = parseSuggestion(entry);
+    if (suggestion !== null) suggestions.push(suggestion);
+  }
+  return suggestions;
+};
+
+const parseOffer = (value: unknown): HostOffer | null => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const record = recordOf(value);
+  const id = record["id"];
+  const title = record["title"];
+  const offerValue = record["value"];
+  const detail = record["detail"];
+  const confirm = record["confirm"];
+  if (
+    typeof id !== "string" ||
+    typeof title !== "string" ||
+    typeof offerValue !== "string" ||
+    typeof detail !== "string" ||
+    typeof confirm !== "string"
+  )
+    return null;
+  return { id, title, value: offerValue, detail, confirm };
+};
+
+const parseOffers = (value: unknown): HostOffer[] => {
+  const offers: HostOffer[] = [];
+  for (const entry of rowsOf(value)) {
+    const offer = parseOffer(entry);
+    if (offer !== null) offers.push(offer);
+  }
+  return offers;
+};
+
+const parsePageNode = (value: unknown): HostPageNode | null => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const record = recordOf(value);
+  const id = record["id"];
+  const label = record["label"];
+  const detail = record["detail"];
+  const state = record["state"];
+  const folder = record["folder"];
+  const enabled = record["enabled"];
+  if (
+    typeof id !== "string" ||
+    typeof label !== "string" ||
+    typeof detail !== "string" ||
+    typeof state !== "string" ||
+    typeof folder !== "boolean" ||
+    typeof enabled !== "boolean"
+  )
+    return null;
+  return { id, label, detail, state, folder, enabled };
+};
+
+const parsePageNodes = (value: unknown): HostPageNode[] => {
+  const nodes: HostPageNode[] = [];
+  for (const entry of rowsOf(value)) {
+    const node = parsePageNode(entry);
+    if (node !== null) nodes.push(node);
+  }
+  return nodes;
 };
 
 const parseRequest = (value: unknown): HostRequest | null => {
@@ -494,6 +637,50 @@ export const hostSessions = (options: PairedSessionOptions): HostSessions => {
       const answer = await request({ op: "approval", target, mode });
       const result = recordOf(answer["answer"]);
       return { ok: result["ok"] === true, why: stringOf(result["why"]) };
+    },
+    async suggest(target, text) {
+      const answer = await request({ op: "suggest", target, text });
+      return parseSuggestions(answer["items"]);
+    },
+    async command(target, text) {
+      const answer = await request({ op: "command", target, text });
+      const result = recordOf(answer["answer"]);
+      return { ok: result["ok"] === true, why: stringOf(result["why"]), said: stringOf(result["said"]) };
+    },
+    async offers(target) {
+      const answer = await request({ op: "offers", target });
+      const offers = recordOf(answer["offers"]);
+      return {
+        settings: parseOffers(offers["settings"]),
+        pages: parseOffers(offers["pages"]),
+        actions: parseOffers(offers["actions"]),
+      };
+    },
+    async page(target, page, parent) {
+      const body: Record<string, unknown> = { op: "page", target, page };
+      if (parent !== undefined) body["parent"] = parent;
+      const answer = await request(body);
+      const result = recordOf(answer["page"]);
+      return {
+        ok: result["ok"] === true,
+        why: stringOf(result["why"]),
+        title: stringOf(result["title"]),
+        info: stringOf(result["info"]),
+        nodes: parsePageNodes(result["nodes"]),
+      };
+    },
+    async item(target, page, row) {
+      const answer = await request({ op: "item", target, page, row });
+      const result = recordOf(answer["item"]);
+      return {
+        ok: result["ok"] === true,
+        why: stringOf(result["why"]),
+        title: stringOf(result["title"]),
+        detail: stringOf(result["detail"]),
+        kind: stringOf(result["kind"]),
+        text: stringOf(result["text"]),
+        rows: parseRows(result["rows"]),
+      };
     },
     async start(input) {
       const body: Record<string, unknown> = { op: "start" };

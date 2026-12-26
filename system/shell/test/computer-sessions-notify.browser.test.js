@@ -184,6 +184,21 @@ describe("background sessions polling and shell notices", () => {
       async approval() {
         return { ok: true, why: "" };
       },
+      async suggest() {
+        return [];
+      },
+      async command() {
+        return { ok: true, why: "", said: "" };
+      },
+      async offers() {
+        return { settings: [], pages: [], actions: [] };
+      },
+      async page() {
+        return { ok: true, why: "", title: "", info: "", nodes: [] };
+      },
+      async item() {
+        return { ok: true, why: "", title: "", detail: "", kind: "text", text: "", rows: [] };
+      },
       async close() {},
       async start() {
         return { started: true, pid: 1, why: "" };
@@ -276,6 +291,21 @@ describe("background sessions polling and shell notices", () => {
       },
       async approval() {
         return { ok: true, why: "" };
+      },
+      async suggest() {
+        return [];
+      },
+      async command() {
+        return { ok: true, why: "", said: "" };
+      },
+      async offers() {
+        return { settings: [], pages: [], actions: [] };
+      },
+      async page() {
+        return { ok: true, why: "", title: "", info: "", nodes: [] };
+      },
+      async item() {
+        return { ok: true, why: "", title: "", detail: "", kind: "text", text: "", rows: [] };
       },
       async close() {},
       async start() {
@@ -379,6 +409,21 @@ describe("background sessions polling and shell notices", () => {
       async approval() {
         return { ok: true, why: "" };
       },
+      async suggest() {
+        return [];
+      },
+      async command() {
+        return { ok: true, why: "", said: "" };
+      },
+      async offers() {
+        return { settings: [], pages: [], actions: [] };
+      },
+      async page() {
+        return { ok: true, why: "", title: "", info: "", nodes: [] };
+      },
+      async item() {
+        return { ok: true, why: "", title: "", detail: "", kind: "text", text: "", rows: [] };
+      },
       async close() {},
       async start() {
         return { started: true, pid: 1, why: "" };
@@ -471,6 +516,21 @@ describe("background sessions polling and shell notices", () => {
       },
       async approval() {
         return { ok: true, why: "" };
+      },
+      async suggest() {
+        return [];
+      },
+      async command() {
+        return { ok: true, why: "", said: "" };
+      },
+      async offers() {
+        return { settings: [], pages: [], actions: [] };
+      },
+      async page() {
+        return { ok: true, why: "", title: "", info: "", nodes: [] };
+      },
+      async item() {
+        return { ok: true, why: "", title: "", detail: "", kind: "text", text: "", rows: [] };
       },
       async answer() {
         return { ok: true, why: "" };

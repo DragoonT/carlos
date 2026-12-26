@@ -145,6 +145,16 @@ class FakeHub {
   approvalStatus = 200;
   approvalError = "";
   approvalAnswer: Record<string, unknown> = { ok: true, why: "" };
+  suggestStatus = 200;
+  suggestAnswer: Record<string, unknown> = { items: [] };
+  commandStatus = 200;
+  commandAnswer: Record<string, unknown> = { ok: true, why: "", said: "" };
+  offersStatus = 200;
+  offersAnswer: Record<string, unknown> = { settings: [], pages: [], actions: [] };
+  pageStatus = 200;
+  pageAnswer: Record<string, unknown> = { ok: true, why: "", title: "", info: "", nodes: [] };
+  openStatus = 200;
+  openAnswer: Record<string, unknown> = { ok: true, why: "", title: "", detail: "", kind: "text", text: "", rows: [] };
   limits: unknown[] = LIMITS;
   rows = ROWS;
   port = 0;
@@ -235,10 +245,33 @@ class FakeHub {
     }
     if (req.method === "POST" && url.pathname === "/api/approval") {
       if (this.approvalStatus !== 200) {
-        this.reply(res, this.approvalStatus, { error: this.approvalError });
+        this.reply(res, this.approvalStatus, this.approvalError.length > 0 ? { error: this.approvalError } : this.approvalAnswer);
         return;
       }
       this.reply(res, 200, this.approvalAnswer);
+      return;
+    }
+    if (req.method === "POST" && url.pathname.startsWith("/api/app/")) {
+      const what = url.pathname.slice("/api/app/".length);
+      let status = 404;
+      let answer: Record<string, unknown> = { error: "not found" };
+      if (what === "suggest") {
+        status = this.suggestStatus;
+        answer = this.suggestAnswer;
+      } else if (what === "command") {
+        status = this.commandStatus;
+        answer = this.commandAnswer;
+      } else if (what === "offers") {
+        status = this.offersStatus;
+        answer = this.offersAnswer;
+      } else if (what === "page") {
+        status = this.pageStatus;
+        answer = this.pageAnswer;
+      } else if (what === "open") {
+        status = this.openStatus;
+        answer = this.openAnswer;
+      }
+      this.reply(res, status, answer);
       return;
     }
     this.reply(res, 404, { error: "not found" });
@@ -385,6 +418,41 @@ test("malformed requests are refused with 400 and do not call the hub", async ()
       { op: "approval", target: "claude-s1" },
       { op: "approval", target: "claude-s1", mode: "always" },
       { op: "approval", target: "claude-s1", mode: 5 },
+      { op: "suggest" },
+      { op: "suggest", target: "", text: "" },
+      { op: "suggest", target: "x".repeat(301), text: "" },
+      { op: "suggest", target: "claude-s1" },
+      { op: "suggest", target: "claude-s1", text: 5 },
+      { op: "suggest", target: "claude-s1", text: "x".repeat(2001) },
+      { op: "command" },
+      { op: "command", target: "", text: "/model" },
+      { op: "command", target: "x".repeat(301), text: "/model" },
+      { op: "command", target: "claude-s1" },
+      { op: "command", target: "claude-s1", text: "/" },
+      { op: "command", target: "claude-s1", text: "model" },
+      { op: "command", target: "claude-s1", text: 5 },
+      { op: "command", target: "claude-s1", text: "/" + "x".repeat(16000) },
+      { op: "offers" },
+      { op: "offers", target: "" },
+      { op: "offers", target: "x".repeat(301) },
+      { op: "page" },
+      { op: "page", target: "" , page: "settings" },
+      { op: "page", target: "x".repeat(301), page: "settings" },
+      { op: "page", target: "claude-s1" },
+      { op: "page", target: "claude-s1", page: "" },
+      { op: "page", target: "claude-s1", page: "x".repeat(101) },
+      { op: "page", target: "claude-s1", page: 5 },
+      { op: "page", target: "claude-s1", page: "settings", parent: 5 },
+      { op: "page", target: "claude-s1", page: "settings", parent: "x".repeat(2001) },
+      { op: "item" },
+      { op: "item", target: "" , page: "settings", row: "r1" },
+      { op: "item", target: "x".repeat(301), page: "settings", row: "r1" },
+      { op: "item", target: "claude-s1", page: "", row: "r1" },
+      { op: "item", target: "claude-s1", page: "x".repeat(101), row: "r1" },
+      { op: "item", target: "claude-s1", page: "settings" },
+      { op: "item", target: "claude-s1", page: "settings", row: "" },
+      { op: "item", target: "claude-s1", page: "settings", row: "x".repeat(2001) },
+      { op: "item", target: "claude-s1", page: "settings", row: 5 },
     ]) {
       const response = await post(state.host, "/v1/sessions", body);
       assert.equal(response.status, 400, JSON.stringify(body));
@@ -393,7 +461,16 @@ test("malformed requests are refused with 400 and do not call the hub", async ()
       assert.ok(answer.message.length > 0);
     }
     assert.equal(state.hub.received.some((entry) => entry.path.includes("/api/session")), false);
-    assert.equal(state.hub.received.some((entry) => entry.path === "/api/user" || entry.path === "/api/answer" || entry.path === "/api/approval"), false);
+    assert.equal(
+      state.hub.received.some(
+        (entry) =>
+          entry.path === "/api/user" ||
+          entry.path === "/api/answer" ||
+          entry.path === "/api/approval" ||
+          entry.path.startsWith("/api/app/"),
+      ),
+      false,
+    );
   } finally {
     await state.cleanup();
   }
@@ -527,6 +604,305 @@ test("v1 approval forwards target and mode, returns the answer and keeps refusal
     const missing = await post(state.host, "/v1/sessions", { op: "approval", target: "claude-missing", mode: "auto" });
     assert.equal(missing.status, 404);
     assert.deepEqual(await missing.json(), { ok: false, message: "no lightcode claude-missing" });
+  } finally {
+    await state.cleanup();
+  }
+});
+
+test("v1 suggest forwards target and text, parses the items and keeps refusals", async () => {
+  const state = await setup(new FakeHub());
+  try {
+    state.hub.suggestAnswer = {
+      items: [
+        { value: "/model", label: "/model", detail: "choose a model", confirm: "Sure?", extra: "dropped" },
+        { value: "@src/a.ts", label: "@src/a.ts", detail: "" },
+        { value: 5, label: "/bad", detail: "" },
+        { value: "/bad", label: "/bad" },
+        null,
+        ...Array.from({ length: 105 }, (_, index) => ({ value: "/c" + String(index), label: "/c", detail: "" })),
+      ],
+    };
+    const response = await post(state.host, "/v1/sessions", {
+      op: "suggest",
+      target: "claude-s1",
+      text: "/mo",
+      hubToken: "forged",
+      extra: "dropped",
+    });
+    assert.equal(response.status, 200);
+    const text = await response.text();
+    assert.ok(!text.includes(HUB_TOKEN), "the hub token must not leave the host");
+    const answer = JSON.parse(text) as { ok: boolean; items: Array<Record<string, unknown>> };
+    assert.equal(answer.ok, true);
+    assert.equal(answer.items.length, 100);
+    assert.deepEqual(answer.items[0], { value: "/model", label: "/model", detail: "choose a model", confirm: "Sure?" });
+    assert.deepEqual(answer.items[1], { value: "@src/a.ts", label: "@src/a.ts", detail: "", confirm: "" });
+    const sent = state.hub.received.find((entry) => entry.path === "/api/app/suggest");
+    assert.equal(sent?.method, "POST");
+    assert.deepEqual(sent?.body, { target: "claude-s1", text: "/mo" });
+
+    const empty = await post(state.host, "/v1/sessions", { op: "suggest", target: "claude-s1", text: "" });
+    assert.equal(empty.status, 200);
+    assert.equal(state.hub.received.filter((entry) => entry.path === "/api/app/suggest").at(-1)?.body?.["text"], "");
+
+    state.hub.suggestStatus = 404;
+    state.hub.suggestAnswer = { ok: false, why: "no lightcode claude-missing" };
+    const missing = await post(state.host, "/v1/sessions", { op: "suggest", target: "claude-missing", text: "/" });
+    assert.equal(missing.status, 404);
+    assert.deepEqual(await missing.json(), { ok: false, message: "no lightcode claude-missing" });
+
+    state.hub.suggestStatus = 502;
+    state.hub.suggestAnswer = { ok: false, why: "this session's lightcode is older than the app's routes; restart it" };
+    const older = await post(state.host, "/v1/sessions", { op: "suggest", target: "claude-s1", text: "/" });
+    assert.equal(older.status, 502);
+    assert.deepEqual(await older.json(), {
+      ok: false,
+      message: "this session's lightcode is older than the app's routes; restart it",
+    });
+  } finally {
+    await state.cleanup();
+  }
+});
+
+test("v1 command forwards target and text, returns the answer and keeps refusals", async () => {
+  const state = await setup(new FakeHub());
+  try {
+    state.hub.commandAnswer = { ok: true, why: "", said: "model set to Opus", extra: "dropped" };
+    const response = await post(state.host, "/v1/sessions", {
+      op: "command",
+      target: "claude-s1",
+      text: "/model opus",
+      hubToken: "forged",
+      extra: "dropped",
+    });
+    assert.equal(response.status, 200);
+    const text = await response.text();
+    assert.ok(!text.includes(HUB_TOKEN), "the hub token must not leave the host");
+    assert.deepEqual(JSON.parse(text), {
+      ok: true,
+      answer: { ok: true, why: "", said: "model set to Opus" },
+    });
+    const sent = state.hub.received.find((entry) => entry.path === "/api/app/command");
+    assert.equal(sent?.method, "POST");
+    assert.deepEqual(sent?.body, { target: "claude-s1", text: "/model opus" });
+
+    state.hub.commandAnswer = { ok: false, why: "no such command", said: "" };
+    const refused = await post(state.host, "/v1/sessions", { op: "command", target: "claude-s1", text: "/nope" });
+    assert.equal(refused.status, 200);
+    assert.deepEqual(await refused.json(), {
+      ok: true,
+      answer: { ok: false, why: "no such command", said: "" },
+    });
+
+    state.hub.commandStatus = 404;
+    state.hub.commandAnswer = { ok: false, why: "no lightcode claude-missing", said: "" };
+    const missing = await post(state.host, "/v1/sessions", { op: "command", target: "claude-missing", text: "/model" });
+    assert.equal(missing.status, 404);
+    assert.deepEqual(await missing.json(), { ok: false, message: "no lightcode claude-missing" });
+
+    state.hub.commandStatus = 502;
+    state.hub.commandAnswer = {
+      ok: false,
+      why: "this session's lightcode is older than the app's routes; restart it",
+      said: "",
+    };
+    const older = await post(state.host, "/v1/sessions", { op: "command", target: "claude-s1", text: "/model" });
+    assert.equal(older.status, 200);
+    assert.deepEqual(await older.json(), {
+      ok: true,
+      answer: {
+        ok: false,
+        why: "this session's lightcode is older than the app's routes; restart it",
+        said: "",
+      },
+    });
+  } finally {
+    await state.cleanup();
+  }
+});
+
+test("v1 offers forwards the target, parses the offers and keeps refusals", async () => {
+  const state = await setup(new FakeHub());
+  try {
+    const offer = (id: string) => ({ id, title: "Title " + id, value: "v-" + id, detail: "detail", confirm: "Are you sure?" });
+    state.hub.offersAnswer = {
+      settings: [
+        { ...offer("s1"), extra: "dropped" },
+        { id: "bad", title: "missing fields" },
+        null,
+        ...Array.from({ length: 105 }, (_, index) => offer("s" + String(index))),
+      ],
+      pages: [offer("p1"), 5],
+      actions: [{ ...offer("a1"), confirm: "" }],
+    };
+    const response = await post(state.host, "/v1/sessions", { op: "offers", target: "claude-s1", extra: "dropped" });
+    assert.equal(response.status, 200);
+    const text = await response.text();
+    assert.ok(!text.includes(HUB_TOKEN), "the hub token must not leave the host");
+    const answer = JSON.parse(text) as {
+      ok: boolean;
+      offers: { settings: Array<Record<string, unknown>>; pages: Array<Record<string, unknown>>; actions: Array<Record<string, unknown>> };
+    };
+    assert.equal(answer.ok, true);
+    assert.equal(answer.offers.settings.length, 100);
+    assert.deepEqual(answer.offers.settings[0], offer("s1"));
+    assert.deepEqual(answer.offers.pages, [offer("p1")]);
+    assert.deepEqual(answer.offers.actions, [{ ...offer("a1"), confirm: "" }]);
+    const sent = state.hub.received.find((entry) => entry.path === "/api/app/offers");
+    assert.equal(sent?.method, "POST");
+    assert.deepEqual(sent?.body, { target: "claude-s1" });
+
+    state.hub.offersStatus = 404;
+    state.hub.offersAnswer = { ok: false, why: "no lightcode claude-missing" };
+    const missing = await post(state.host, "/v1/sessions", { op: "offers", target: "claude-missing" });
+    assert.equal(missing.status, 404);
+    assert.deepEqual(await missing.json(), { ok: false, message: "no lightcode claude-missing" });
+
+    state.hub.offersStatus = 502;
+    state.hub.offersAnswer = { ok: false, why: "this session's lightcode is older than the app's routes; restart it" };
+    const older = await post(state.host, "/v1/sessions", { op: "offers", target: "claude-s1" });
+    assert.equal(older.status, 502);
+    assert.deepEqual(await older.json(), {
+      ok: false,
+      message: "this session's lightcode is older than the app's routes; restart it",
+    });
+  } finally {
+    await state.cleanup();
+  }
+});
+
+test("v1 page forwards page and parent, parses the nodes and keeps refusals", async () => {
+  const state = await setup(new FakeHub());
+  try {
+    const node = (id: string) => ({ id, label: "Label " + id, detail: "Detail", state: "on", folder: true, enabled: false });
+    state.hub.pageAnswer = {
+      ok: true,
+      why: "",
+      title: "Settings",
+      info: "All settings",
+      nodes: [
+        { ...node("n1"), extra: "dropped" },
+        { id: "bad", label: "L", detail: "D", state: "on", folder: "yes", enabled: true },
+        { id: "bad2", label: "L", detail: "D", state: "on", folder: true, enabled: 1 },
+        null,
+        ...Array.from({ length: 505 }, (_, index) => node("n" + String(index))),
+      ],
+      extra: "dropped",
+    };
+    const response = await post(state.host, "/v1/sessions", {
+      op: "page",
+      target: "claude-s1",
+      page: "settings",
+      extra: "dropped",
+    });
+    assert.equal(response.status, 200);
+    const text = await response.text();
+    assert.ok(!text.includes(HUB_TOKEN), "the hub token must not leave the host");
+    const answer = JSON.parse(text) as {
+      ok: boolean;
+      page: { ok: boolean; why: string; title: string; info: string; nodes: Array<Record<string, unknown>> };
+    };
+    assert.equal(answer.ok, true);
+    assert.equal(answer.page.ok, true);
+    assert.equal(answer.page.why, "");
+    assert.equal(answer.page.title, "Settings");
+    assert.equal(answer.page.info, "All settings");
+    assert.equal(answer.page.nodes.length, 500);
+    assert.deepEqual(answer.page.nodes[0], node("n1"));
+    const sent = state.hub.received.find((entry) => entry.path === "/api/app/page");
+    assert.equal(sent?.method, "POST");
+    assert.deepEqual(sent?.body, { page: "settings", parent: "", target: "claude-s1" });
+
+    await post(state.host, "/v1/sessions", { op: "page", target: "claude-s1", page: "settings", parent: "/home/me" });
+    assert.deepEqual(state.hub.received.filter((entry) => entry.path === "/api/app/page").at(-1)?.body, {
+      page: "settings",
+      parent: "/home/me",
+      target: "claude-s1",
+    });
+
+    state.hub.pageStatus = 404;
+    state.hub.pageAnswer = { ok: false, why: "no such page" };
+    const missing = await post(state.host, "/v1/sessions", { op: "page", target: "claude-s1", page: "missing" });
+    assert.equal(missing.status, 404);
+    assert.deepEqual(await missing.json(), { ok: false, message: "no such page" });
+
+    state.hub.pageStatus = 502;
+    state.hub.pageAnswer = { ok: false, why: "this session's lightcode is older than the app's routes; restart it" };
+    const older = await post(state.host, "/v1/sessions", { op: "page", target: "claude-s1", page: "settings" });
+    assert.equal(older.status, 200);
+    assert.deepEqual(await older.json(), {
+      ok: true,
+      page: { ok: false, why: "this session's lightcode is older than the app's routes; restart it", title: "", info: "", nodes: [] },
+    });
+  } finally {
+    await state.cleanup();
+  }
+});
+
+test("v1 item forwards page and row to open, returns the rows and keeps refusals", async () => {
+  const state = await setup(new FakeHub());
+  try {
+    state.hub.openAnswer = {
+      ok: true,
+      why: "",
+      title: "A row",
+      detail: "Its detail",
+      kind: "diff",
+      text: "+added",
+      rows: ROWS,
+      extra: "dropped",
+    };
+    const response = await post(state.host, "/v1/sessions", {
+      op: "item",
+      target: "claude-s1",
+      page: "settings",
+      row: "r1",
+      extra: "dropped",
+    });
+    assert.equal(response.status, 200);
+    const text = await response.text();
+    assert.ok(!text.includes(HUB_TOKEN), "the hub token must not leave the host");
+    assert.deepEqual(JSON.parse(text), {
+      ok: true,
+      item: { ok: true, why: "", title: "A row", detail: "Its detail", kind: "diff", text: "+added", rows: ROWS },
+    });
+    const sent = state.hub.received.find((entry) => entry.path === "/api/app/open");
+    assert.equal(sent?.method, "POST");
+    assert.deepEqual(sent?.body, { page: "settings", row: "r1", target: "claude-s1" });
+
+    state.hub.openStatus = 404;
+    state.hub.openAnswer = { ok: false, why: "no such row" };
+    const missing = await post(state.host, "/v1/sessions", { op: "item", target: "claude-s1", page: "settings", row: "r1" });
+    assert.equal(missing.status, 404);
+    assert.deepEqual(await missing.json(), { ok: false, message: "no such row" });
+
+    state.hub.openStatus = 502;
+    state.hub.openAnswer = { ok: false, why: "this session's lightcode is older than the app's routes; restart it" };
+    const older = await post(state.host, "/v1/sessions", { op: "item", target: "claude-s1", page: "settings", row: "r1" });
+    assert.equal(older.status, 200);
+    assert.deepEqual(await older.json(), {
+      ok: true,
+      item: { ok: false, why: "this session's lightcode is older than the app's routes; restart it", title: "", detail: "", kind: "", text: "", rows: [] },
+    });
+  } finally {
+    await state.cleanup();
+  }
+});
+
+test("v1 approval surfaces a 502 newer-route reason as its answer", async () => {
+  const state = await setup(new FakeHub());
+  try {
+    state.hub.approvalStatus = 502;
+    state.hub.approvalAnswer = {
+      ok: false,
+      why: "this session's lightcode is older than the app's routes; restart it",
+    };
+    const response = await post(state.host, "/v1/sessions", { op: "approval", target: "claude-s1", mode: "full" });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      ok: true,
+      answer: { ok: false, why: "this session's lightcode is older than the app's routes; restart it" },
+    });
   } finally {
     await state.cleanup();
   }
@@ -710,6 +1086,47 @@ test("send and answer through the sealed route work and no hub token appears", a
     assert.deepEqual(approved.answer, { ok: true, answer: { ok: true, why: "" } });
     assert.ok(!JSON.stringify(approved.answer).includes(HUB_TOKEN));
     assert.deepEqual(hub.received.find((entry) => entry.path === "/api/approval")?.body, { target: "claude-s1", mode: "full" });
+
+    const suggested = await sealedCall(host, channel, session, { op: "suggest", target: "claude-s1", text: "/mo" });
+    assert.equal(suggested.status, 200);
+    assert.deepEqual(suggested.answer, { ok: true, items: [] });
+    assert.ok(!JSON.stringify(suggested.answer).includes(HUB_TOKEN));
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/app/suggest")?.body, { target: "claude-s1", text: "/mo" });
+
+    const commanded = await sealedCall(host, channel, session, { op: "command", target: "claude-s1", text: "/model opus" });
+    assert.equal(commanded.status, 200);
+    assert.deepEqual(commanded.answer, { ok: true, answer: { ok: true, why: "", said: "" } });
+    assert.ok(!JSON.stringify(commanded.answer).includes(HUB_TOKEN));
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/app/command")?.body, { target: "claude-s1", text: "/model opus" });
+
+    const offered = await sealedCall(host, channel, session, { op: "offers", target: "claude-s1" });
+    assert.equal(offered.status, 200);
+    assert.deepEqual(offered.answer, { ok: true, offers: { settings: [], pages: [], actions: [] } });
+    assert.ok(!JSON.stringify(offered.answer).includes(HUB_TOKEN));
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/app/offers")?.body, { target: "claude-s1" });
+
+    const paged = await sealedCall(host, channel, session, { op: "page", target: "claude-s1", page: "settings" });
+    assert.equal(paged.status, 200);
+    assert.deepEqual(paged.answer, { ok: true, page: { ok: true, why: "", title: "", info: "", nodes: [] } });
+    assert.ok(!JSON.stringify(paged.answer).includes(HUB_TOKEN));
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/app/page")?.body, {
+      page: "settings",
+      parent: "",
+      target: "claude-s1",
+    });
+
+    const item = await sealedCall(host, channel, session, { op: "item", target: "claude-s1", page: "settings", row: "r1" });
+    assert.equal(item.status, 200);
+    assert.deepEqual(item.answer, {
+      ok: true,
+      item: { ok: true, why: "", title: "", detail: "", kind: "text", text: "", rows: [] },
+    });
+    assert.ok(!JSON.stringify(item.answer).includes(HUB_TOKEN));
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/app/open")?.body, {
+      page: "settings",
+      row: "r1",
+      target: "claude-s1",
+    });
   } finally {
     await host.close();
     await hub.stop();
@@ -749,6 +1166,16 @@ test("no hub file and no lightcode on PATH answers 503", async () => {
     assert.equal(start.status, 503);
     const approval = await post(host, "/v1/sessions", { op: "approval", target: "claude-s1", mode: "full" });
     assert.equal(approval.status, 503);
+    const suggest = await post(host, "/v1/sessions", { op: "suggest", target: "claude-s1", text: "/" });
+    assert.equal(suggest.status, 503);
+    const command = await post(host, "/v1/sessions", { op: "command", target: "claude-s1", text: "/model" });
+    assert.equal(command.status, 503);
+    const offers = await post(host, "/v1/sessions", { op: "offers", target: "claude-s1" });
+    assert.equal(offers.status, 503);
+    const page = await post(host, "/v1/sessions", { op: "page", target: "claude-s1", page: "settings" });
+    assert.equal(page.status, 503);
+    const item = await post(host, "/v1/sessions", { op: "item", target: "claude-s1", page: "settings", row: "r1" });
+    assert.equal(item.status, 503);
   } finally {
     await host.close();
     process.env["PATH"] = savedPath;
@@ -926,8 +1353,52 @@ test("LightcodeHub's sessions methods call the hub with its token", async () => 
     assert.deepEqual(answered, { ok: true, why: "" });
     const approved = await client.approval("claude-s1", "full");
     assert.deepEqual(approved, { ok: true, why: "" });
+    hub.suggestAnswer = { items: [{ value: "/model", label: "/model", detail: "choose a model" }] };
+    const suggested = await client.app("suggest", "claude-s1", { text: "/mo" });
+    assert.deepEqual(suggested, { items: [{ value: "/model", label: "/model", detail: "choose a model" }] });
+    hub.commandAnswer = { ok: true, why: "", said: "done" };
+    const commanded = await client.app("command", "claude-s1", { text: "/model opus" });
+    assert.deepEqual(commanded, { ok: true, why: "", said: "done" });
+    hub.offersAnswer = { settings: [], pages: [], actions: [] };
+    assert.deepEqual(await client.app("offers", "claude-s1", {}), { settings: [], pages: [], actions: [] });
+    hub.pageAnswer = { ok: true, why: "", title: "Settings", info: "", nodes: [] };
+    assert.deepEqual(await client.app("page", "claude-s1", { page: "settings", parent: "" }), {
+      ok: true,
+      why: "",
+      title: "Settings",
+      info: "",
+      nodes: [],
+    });
+    hub.openAnswer = { ok: true, why: "", title: "Row", detail: "", kind: "text", text: "hi", rows: ROWS };
+    assert.deepEqual(await client.app("open", "claude-s1", { page: "settings", row: "r1" }), {
+      ok: true,
+      why: "",
+      title: "Row",
+      detail: "",
+      kind: "text",
+      text: "hi",
+      rows: ROWS,
+    });
+    hub.suggestStatus = 502;
+    hub.suggestAnswer = { ok: false, why: "this session's lightcode is older than the app's routes; restart it" };
+    assert.deepEqual(await client.app("suggest", "claude-s1", { text: "/mo" }), {
+      ok: false,
+      why: "this session's lightcode is older than the app's routes; restart it",
+    });
+    hub.commandStatus = 502;
+    hub.commandAnswer = { ok: false, why: "this session's lightcode is older than the app's routes; restart it", said: "" };
+    assert.deepEqual(await client.app("command", "claude-s1", { text: "/model" }), {
+      ok: false,
+      why: "this session's lightcode is older than the app's routes; restart it",
+      said: "",
+    });
     assert.equal(hub.received.find((entry) => entry.path === "/api/user")?.body?.["target"], "claude-s1");
     assert.equal(hub.received.find((entry) => entry.path === "/api/answer")?.body?.["choice"], "Allow once");
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/app/suggest")?.body, { target: "claude-s1", text: "/mo" });
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/app/command")?.body, { target: "claude-s1", text: "/model opus" });
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/app/offers")?.body, { target: "claude-s1" });
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/app/page")?.body, { page: "settings", parent: "", target: "claude-s1" });
+    assert.deepEqual(hub.received.find((entry) => entry.path === "/api/app/open")?.body, { page: "settings", row: "r1", target: "claude-s1" });
     assert.ok(hub.received.every((entry) => entry.method !== "GET" || entry.path.startsWith("/api/")));
   } finally {
     await hub.stop();

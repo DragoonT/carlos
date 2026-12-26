@@ -558,6 +558,70 @@ class ComputerSessions extends Controller {
   }
 
   /**
+   * What a live session's composer would complete for a text on a computer, without refreshing
+   * its snapshot or rows. A computer that is out of reach refuses with its name and "is out of
+   * reach".
+   * @param {{ computer: string, target: string, text: string }} request
+   * @returns {Promise<{ items: import("@carlos/ai").HostSuggestion[] }>}
+   */
+  async suggest(request) {
+    const { computer, target, text } = request;
+    return this._read(computer, async (client) => {
+      const items = await client.suggest(target, text);
+      return { items };
+    });
+  }
+
+  /**
+   * Run a slash command in a live session on a computer, then refresh that computer's snapshot
+   * and the session's rows. A computer that is out of reach refuses with its name and "is out of
+   * reach".
+   * @param {{ computer: string, target: string, text: string }} request
+   * @returns {Promise<{ ok: boolean, why: string, said: string }>}
+   */
+  async command(request) {
+    const { computer, target, text } = request;
+    return this._act(computer, target, async (client) => {
+      const answer = await client.command(target, text);
+      return { ok: answer.ok === true, why: answer.why, said: answer.said };
+    });
+  }
+
+  /**
+   * The settings, pages and actions a live session's app offers, without refreshing the
+   * computer's snapshot or rows. A computer that is out of reach refuses with its name and "is
+   * out of reach".
+   * @param {{ computer: string, target: string }} request
+   * @returns {Promise<import("@carlos/ai").HostOffers>}
+   */
+  async offers(request) {
+    const { computer, target } = request;
+    return this._read(computer, (client) => client.offers(target));
+  }
+
+  /**
+   * A page a live session's app shows, without refreshing the computer's snapshot or rows. A
+   * computer that is out of reach refuses with its name and "is out of reach".
+   * @param {{ computer: string, target: string, page: string, parent?: string }} request
+   * @returns {Promise<import("@carlos/ai").HostPage>}
+   */
+  async page(request) {
+    const { computer, target, page, parent } = request;
+    return this._read(computer, (client) => client.page(target, page, parent));
+  }
+
+  /**
+   * One opened row of a live session's app page, without refreshing the computer's snapshot or
+   * rows. A computer that is out of reach refuses with its name and "is out of reach".
+   * @param {{ computer: string, target: string, page: string, row: string }} request
+   * @returns {Promise<import("@carlos/ai").HostPageItem>}
+   */
+  async item(request) {
+    const { computer, target, page, row } = request;
+    return this._read(computer, (client) => client.item(target, page, row));
+  }
+
+  /**
    * Start a new or resumed session, or the assistant, on a computer, then refresh that computer's
    * snapshot so the new session appears in the list.
    * @param {{ computer: string, folder?: string, prompt?: string, agent?: string, resume?: string, assistant?: boolean }} request
@@ -595,6 +659,24 @@ class ComputerSessions extends Controller {
   }
 
   /**
+   * Find a reachable computer's state and client, refusing an unknown or out-of-reach computer.
+   * @param {string} computer
+   * @returns {Promise<{ state: ComputerState, client: HostSessions }>}
+   */
+  async _reach(computer) {
+    await this._sync();
+    const state = this._states.get(computer);
+    if (state === undefined) throw new Error("no paired computer " + computer);
+    if (!state.online) {
+      const name = state.pairing.hostName.length > 0 ? state.pairing.hostName : computer;
+      throw new Error(name + " is out of reach");
+    }
+    if (!this._active) this._active = true;
+    const client = await this._clientFor(state);
+    return { state, client };
+  }
+
+  /**
    * Run one action against a reachable computer's client, then refresh its snapshot and the
    * session's rows. A failure refreshes the snapshot so the computer is marked out of reach, then
    * rethrows the action's error.
@@ -605,15 +687,7 @@ class ComputerSessions extends Controller {
    * @returns {Promise<T>}
    */
   async _act(computer, target, action) {
-    await this._sync();
-    const state = this._states.get(computer);
-    if (state === undefined) throw new Error("no paired computer " + computer);
-    if (!state.online) {
-      const name = state.pairing.hostName.length > 0 ? state.pairing.hostName : computer;
-      throw new Error(name + " is out of reach");
-    }
-    if (!this._active) this._active = true;
-    const client = await this._clientFor(state);
+    const { state, client } = await this._reach(computer);
     let result;
     try {
       result = await action(client);
@@ -625,6 +699,27 @@ class ComputerSessions extends Controller {
     }
     await this._afterAction(state, target);
     return result;
+  }
+
+  /**
+   * Run one read-only call against a reachable computer's client without refreshing its snapshot
+   * or rows. A failure refreshes the snapshot so the computer is marked out of reach, then
+   * rethrows the call's error.
+   * @template T
+   * @param {string} computer
+   * @param {(client: HostSessions) => Promise<T>} action
+   * @returns {Promise<T>}
+   */
+  async _read(computer, action) {
+    const { state, client } = await this._reach(computer);
+    try {
+      return await action(client);
+    } catch (error) {
+      try {
+        await this._refreshSnapshotFresh(state);
+      } catch {}
+      throw error;
+    }
   }
 
   /** @param {ComputerState} state */

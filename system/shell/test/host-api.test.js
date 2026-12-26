@@ -30,6 +30,9 @@ import {
   MAX_SESSION_QUESTION,
   MAX_SESSION_ANSWERS,
   MAX_SESSION_LABELS,
+  MAX_SESSION_PAGE,
+  MAX_SESSION_PARENT,
+  MAX_SESSION_ROW,
   MAX_MEDIA_TRACKS,
   MAX_MEDIA_TRACK_ID,
   MAX_ALBUM_IDS,
@@ -91,8 +94,13 @@ import {
   readContribute,
   readComputerAnswer,
   readComputerApproval,
+  readComputerCommand,
+  readComputerItem,
+  readComputerOffers,
+  readComputerPage,
   readComputerSessions,
   readComputerSend,
+  readComputerSuggest,
   readComputerTranscript,
   refusal,
 } from "../src/lib/host-api.js";
@@ -314,7 +322,7 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(capabilityOf("library.transcript"), "library:read");
     for (const method of ["library.transcribe", "library.transcribeState"]) assert.equal(capabilityOf(method), "library:write", method);
     for (const method of ["tasks.contribute", "tasks.contributed"]) assert.equal(capabilityOf(method), "tasks:contribute", method);
-    for (const method of ["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval"])
+    for (const method of ["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval", "computer.suggest", "computer.command", "computer.offers", "computer.page", "computer.item"])
       assert.equal(capabilityOf(method), "computer:sessions", method);
     assert.equal(capabilityOf("computer.start"), "computer:start");
     for (const method of ["page.open", "page.send", "page.close"]) assert.equal(capabilityOf(method), "page", method);
@@ -435,10 +443,11 @@ describe("the host API's methods and capabilities", () => {
     const level8 = new Set(["window.fullscreen", "window.keepAwake"]);
     const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval", "computer.start"]);
     const level10 = new Set(["home.live.open", "media.queue", "page.open", "page.send", "page.close"]);
-    assert.equal(API_LEVEL, 10);
+    const level11 = new Set(["computer.suggest", "computer.command", "computer.offers", "computer.page", "computer.item"]);
+    assert.equal(API_LEVEL, 11);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
-      assert.equal(levelOf(method), level10.has(method) ? 10 : level9.has(method) ? 9 : level8.has(method) ? 8 : level6.has(method) ? 6 : level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
+      assert.equal(levelOf(method), level11.has(method) ? 11 : level10.has(method) ? 10 : level9.has(method) ? 9 : level8.has(method) ? 8 : level6.has(method) ? 6 : level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
     assert.equal(refusal({ name: "Notes", api: 1 }, "apps.open"), "Notes must name api 2 to use apps.open");
     assert.equal(refusal({ name: "Notes", api: 2 }, "apps.open"), null);
     assert.equal(refusal({ name: "Notes" }, "apps.open"), "Notes must name api 2 to use apps.open");
@@ -1186,6 +1195,56 @@ describe("the host API's methods and capabilities", () => {
     assert.equal(argumentError("computer.approval", [{ computer: "c1", target: "t" }]), "computer.approval's mode is ask, auto, plan or full");
     assert.equal(argumentError("computer.approval", [{ computer: "c1", target: "t", mode: 5 }]), "computer.approval's mode is ask, auto, plan or full");
     assert.deepEqual(readComputerApproval([{ computer: "c1", target: "claude-live", mode: "full", extra: "dropped" }]), { value: { computer: "c1", target: "claude-live", mode: "full" } });
+    assert.equal(argumentError("computer.suggest", [{ computer: "c1", target: "t", text: "" }]), null);
+    assert.equal(argumentError("computer.suggest", [{ computer: "c1", target: "t", text: "/mo" }]), null);
+    assert.equal(argumentError("computer.suggest", []), "computer.suggest takes one object");
+    assert.equal(argumentError("computer.suggest", [{ target: "t", text: "" }]), "computer.suggest's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters");
+    assert.equal(argumentError("computer.suggest", [{ computer: "c1", text: "" }]), "computer.suggest's target is 1 to " + String(MAX_SESSION_TARGET) + " characters");
+    assert.equal(argumentError("computer.suggest", [{ computer: "c1", target: "x".repeat(MAX_SESSION_TARGET + 1), text: "" }]), "computer.suggest's target is 1 to " + String(MAX_SESSION_TARGET) + " characters");
+    assert.equal(argumentError("computer.suggest", [{ computer: "c1", target: "t" }]), "computer.suggest's text is 0 to " + String(MAX_SESSION_QUESTION) + " characters");
+    assert.equal(argumentError("computer.suggest", [{ computer: "c1", target: "t", text: 5 }]), "computer.suggest's text is 0 to " + String(MAX_SESSION_QUESTION) + " characters");
+    assert.equal(argumentError("computer.suggest", [{ computer: "c1", target: "t", text: "x".repeat(MAX_SESSION_QUESTION + 1) }]), "computer.suggest's text is 0 to " + String(MAX_SESSION_QUESTION) + " characters");
+    assert.deepEqual(readComputerSuggest([{ computer: "c1", target: "claude-live", text: "/mo", extra: "dropped" }]), { value: { computer: "c1", target: "claude-live", text: "/mo" } });
+    assert.equal(argumentError("computer.command", [{ computer: "c1", target: "t", text: "/m" }]), null);
+    assert.equal(argumentError("computer.command", [{ computer: "c1", target: "t", text: "/" }]), "computer.command's text is a slash command of 2 to " + String(MAX_SESSION_TEXT) + " characters");
+    assert.equal(argumentError("computer.command", [{ computer: "c1", target: "t", text: "model" }]), "computer.command's text is a slash command of 2 to " + String(MAX_SESSION_TEXT) + " characters");
+    assert.equal(argumentError("computer.command", [{ computer: "c1", target: "t", text: 5 }]), "computer.command's text is a slash command of 2 to " + String(MAX_SESSION_TEXT) + " characters");
+    assert.equal(argumentError("computer.command", [{ computer: "c1", target: "t", text: "/" + "x".repeat(MAX_SESSION_TEXT) }]), "computer.command's text is a slash command of 2 to " + String(MAX_SESSION_TEXT) + " characters");
+    assert.equal(argumentError("computer.command", []), "computer.command takes one object");
+    assert.equal(argumentError("computer.command", [{ target: "t", text: "/m" }]), "computer.command's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters");
+    assert.equal(argumentError("computer.command", [{ computer: "c1", text: "/m" }]), "computer.command's target is 1 to " + String(MAX_SESSION_TARGET) + " characters");
+    assert.equal(argumentError("computer.command", [{ computer: "c1", target: "x".repeat(MAX_SESSION_TARGET + 1), text: "/m" }]), "computer.command's target is 1 to " + String(MAX_SESSION_TARGET) + " characters");
+    assert.deepEqual(readComputerCommand([{ computer: "c1", target: "claude-live", text: "/model opus", extra: "dropped" }]), { value: { computer: "c1", target: "claude-live", text: "/model opus" } });
+    assert.equal(argumentError("computer.offers", [{ computer: "c1", target: "t" }]), null);
+    assert.equal(argumentError("computer.offers", []), "computer.offers takes one object");
+    assert.equal(argumentError("computer.offers", [{ target: "t" }]), "computer.offers's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters");
+    assert.equal(argumentError("computer.offers", [{ computer: "c1" }]), "computer.offers's target is 1 to " + String(MAX_SESSION_TARGET) + " characters");
+    assert.equal(argumentError("computer.offers", [{ computer: "c1", target: "x".repeat(MAX_SESSION_TARGET + 1) }]), "computer.offers's target is 1 to " + String(MAX_SESSION_TARGET) + " characters");
+    assert.deepEqual(readComputerOffers([{ computer: "c1", target: "claude-live", extra: "dropped" }]), { value: { computer: "c1", target: "claude-live" } });
+    assert.equal(argumentError("computer.page", [{ computer: "c1", target: "t", page: "settings" }]), null);
+    assert.equal(argumentError("computer.page", [{ computer: "c1", target: "t", page: "settings", parent: "" }]), null);
+    assert.equal(argumentError("computer.page", [{ computer: "c1", target: "t", page: "settings", parent: "x".repeat(MAX_SESSION_PARENT) }]), null);
+    assert.equal(argumentError("computer.page", []), "computer.page takes one object");
+    assert.equal(argumentError("computer.page", [{ target: "t", page: "settings" }]), "computer.page's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters");
+    assert.equal(argumentError("computer.page", [{ computer: "c1", page: "settings" }]), "computer.page's target is 1 to " + String(MAX_SESSION_TARGET) + " characters");
+    assert.equal(argumentError("computer.page", [{ computer: "c1", target: "t" }]), "computer.page's page is 1 to " + String(MAX_SESSION_PAGE) + " characters");
+    assert.equal(argumentError("computer.page", [{ computer: "c1", target: "t", page: "" }]), "computer.page's page is 1 to " + String(MAX_SESSION_PAGE) + " characters");
+    assert.equal(argumentError("computer.page", [{ computer: "c1", target: "t", page: "x".repeat(MAX_SESSION_PAGE + 1) }]), "computer.page's page is 1 to " + String(MAX_SESSION_PAGE) + " characters");
+    assert.equal(argumentError("computer.page", [{ computer: "c1", target: "t", page: "settings", parent: 5 }]), "computer.page's parent is 0 to " + String(MAX_SESSION_PARENT) + " characters");
+    assert.equal(argumentError("computer.page", [{ computer: "c1", target: "t", page: "settings", parent: "x".repeat(MAX_SESSION_PARENT + 1) }]), "computer.page's parent is 0 to " + String(MAX_SESSION_PARENT) + " characters");
+    assert.deepEqual(readComputerPage([{ computer: "c1", target: "claude-live", page: "settings", extra: "dropped" }]), { value: { computer: "c1", target: "claude-live", page: "settings" } });
+    assert.deepEqual(readComputerPage([{ computer: "c1", target: "claude-live", page: "settings", parent: "/home/me" }]), { value: { computer: "c1", target: "claude-live", page: "settings", parent: "/home/me" } });
+    assert.equal(argumentError("computer.item", [{ computer: "c1", target: "t", page: "settings", row: "r1" }]), null);
+    assert.equal(argumentError("computer.item", []), "computer.item takes one object");
+    assert.equal(argumentError("computer.item", [{ target: "t", page: "settings", row: "r1" }]), "computer.item's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters");
+    assert.equal(argumentError("computer.item", [{ computer: "c1", page: "settings", row: "r1" }]), "computer.item's target is 1 to " + String(MAX_SESSION_TARGET) + " characters");
+    assert.equal(argumentError("computer.item", [{ computer: "c1", target: "t", row: "r1" }]), "computer.item's page is 1 to " + String(MAX_SESSION_PAGE) + " characters");
+    assert.equal(argumentError("computer.item", [{ computer: "c1", target: "t", page: "", row: "r1" }]), "computer.item's page is 1 to " + String(MAX_SESSION_PAGE) + " characters");
+    assert.equal(argumentError("computer.item", [{ computer: "c1", target: "t", page: "x".repeat(MAX_SESSION_PAGE + 1), row: "r1" }]), "computer.item's page is 1 to " + String(MAX_SESSION_PAGE) + " characters");
+    assert.equal(argumentError("computer.item", [{ computer: "c1", target: "t", page: "settings" }]), "computer.item's row is 1 to " + String(MAX_SESSION_ROW) + " characters");
+    assert.equal(argumentError("computer.item", [{ computer: "c1", target: "t", page: "settings", row: "" }]), "computer.item's row is 1 to " + String(MAX_SESSION_ROW) + " characters");
+    assert.equal(argumentError("computer.item", [{ computer: "c1", target: "t", page: "settings", row: "x".repeat(MAX_SESSION_ROW + 1) }]), "computer.item's row is 1 to " + String(MAX_SESSION_ROW) + " characters");
+    assert.deepEqual(readComputerItem([{ computer: "c1", target: "claude-live", page: "settings", row: "r1", extra: "dropped" }]), { value: { computer: "c1", target: "claude-live", page: "settings", row: "r1" } });
     assert.equal(argumentError("computer.start", [{ computer: "c1", folder: "/home/me/app" }]), null);
     assert.equal(argumentError("computer.start", [{ computer: "c1", assistant: true }]), null);
     assert.equal(argumentError("computer.start", [{ computer: "c1", assistant: true, prompt: "hi" }]), null);

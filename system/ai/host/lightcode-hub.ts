@@ -34,13 +34,14 @@ export interface LinkHub {
   linkCover(id: string): Promise<unknown>;
 }
 
-/** What the hub calls need for sessions: summaries, transcript rows, user messages, answers and approval modes. */
+/** What the hub calls need for sessions: summaries, transcript rows, user messages, answers, approval modes and the app's routes. */
 export interface SessionHub {
   sessions(ended?: number, limit?: number): Promise<unknown>;
   sessionRows(target: string, before?: string, limit?: number): Promise<unknown>;
   sendUser(target: string, text: string): Promise<unknown>;
   answerSession(answer: Record<string, unknown>): Promise<unknown>;
   approval(target: string, mode: string): Promise<unknown>;
+  app(what: string, target: string, fields: Record<string, string>): Promise<unknown>;
   requests(): Promise<unknown>;
   dispatch(request: Record<string, unknown>): Promise<unknown>;
 }
@@ -215,13 +216,17 @@ export class LightcodeHub implements TaskHub, LinkHub, SessionHub {
     }
     if (response.status >= 400 && response.status < 500) {
       const record = recordOf(parsed);
-      let message = record !== null ? str(record["error"]) || str(record["message"]) : "";
+      let message = record !== null ? str(record["error"]) || str(record["message"]) || str(record["why"]) : "";
       if (message.length === 0) {
         const plain = text.trim();
         message = plain.length > 0 ? plain : "lightcode's hub refused the request";
       }
       if (keepNotFound && response.status === 404) return new HubRefusal(404, message);
       return message;
+    }
+    if (response.status === 502) {
+      const record = recordOf(parsed);
+      if (record !== null && record["ok"] === false && typeof record["why"] === "string") return record;
     }
     if (response.status < 200 || response.status >= 300 || parsed === null) return HUB_DID_NOT_ANSWER;
     return parsed;
@@ -288,6 +293,11 @@ export class LightcodeHub implements TaskHub, LinkHub, SessionHub {
   /** POST `/api/approval`: the hub's `{ ok, why }` answer, or a 404 refusal for an unknown target. */
   approval(target: string, mode: string): Promise<unknown> {
     return this.request("POST", "/api/approval", { target, mode }, true);
+  }
+
+  /** POST `/api/app/<what>`: the hub's app answer, or a 404 refusal for an unknown target. */
+  app(what: string, target: string, fields: Record<string, string>): Promise<unknown> {
+    return this.request("POST", "/api/app/" + what, { ...fields, target }, true);
   }
 
   requests(): Promise<unknown> {

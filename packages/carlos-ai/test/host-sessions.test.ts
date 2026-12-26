@@ -482,6 +482,77 @@ describe("hostSessions", () => {
         if (body["op"] === "approval") {
           return { body: { ok: true, answer: { ok: body["mode"] === "full", why: body["mode"] === "full" ? "" : "refused" } } };
         }
+        if (body["op"] === "suggest") {
+          return {
+            body: {
+              ok: true,
+              items: [
+                { value: "/model", label: "/model", detail: "choose a model", confirm: "Sure?", extra: "dropped" },
+                { value: "@src/a.ts", label: "@src/a.ts", detail: "" },
+                { value: 5, label: "/bad", detail: "" },
+                null,
+              ],
+            },
+          };
+        }
+        if (body["op"] === "command") {
+          return { body: { ok: true, answer: { ok: body["text"] === "/model", why: body["text"] === "/model" ? "" : "unknown command", said: body["text"] === "/model" ? "model set" : "" } } };
+        }
+        if (body["op"] === "offers") {
+          return {
+            body: {
+              ok: true,
+              offers: {
+                settings: [
+                  { id: "s1", title: "Title", value: "v", detail: "d", confirm: "yes", extra: "dropped" },
+                  { id: "bad", title: "No value" },
+                  null,
+                ],
+                pages: [{ id: "p1", title: "Page", value: "p", detail: "", confirm: "" }],
+                actions: [{ id: "a1", title: "Action", value: "a", detail: "d", confirm: "Sure" }, 5],
+              },
+            },
+          };
+        }
+        if (body["op"] === "page") {
+          return {
+            body: {
+              ok: true,
+              page: {
+                ok: true,
+                why: "",
+                title: "Settings",
+                info: "Info",
+                nodes: [
+                  { id: "n1", label: "Label", detail: "Detail", state: "on", folder: true, enabled: false, extra: "dropped" },
+                  { id: "bad", label: "L", detail: "D", state: "on", folder: true, enabled: "yes" },
+                  null,
+                ],
+                extra: "dropped",
+              },
+            },
+          };
+        }
+        if (body["op"] === "item") {
+          return {
+            body: {
+              ok: true,
+              item: {
+                ok: true,
+                why: "",
+                title: "Row",
+                detail: "D",
+                kind: "markdown",
+                text: "# Hi",
+                rows: [
+                  { id: "r1", kind: "message", text: "Hi", extra: "dropped" },
+                  { kind: "message", text: "no id" },
+                ],
+                extra: "dropped",
+              },
+            },
+          };
+        }
         return { status: 400, body: { ok: false, message: "unexpected op" } };
       },
     });
@@ -523,6 +594,55 @@ describe("hostSessions", () => {
       const refusedMode = await client.approval("claude-s1", "plan");
       assert.deepEqual(host.requests[4], { op: "approval", target: "claude-s1", mode: "plan" });
       assert.deepEqual(refusedMode, { ok: false, why: "refused" });
+
+      const suggestions = await client.suggest("claude-s1", "/mo");
+      assert.deepEqual(host.requests[5], { op: "suggest", target: "claude-s1", text: "/mo" });
+      assert.deepEqual(suggestions, [
+        { value: "/model", label: "/model", detail: "choose a model", confirm: "Sure?" },
+        { value: "@src/a.ts", label: "@src/a.ts", detail: "", confirm: "" },
+      ]);
+
+      const commanded = await client.command("claude-s1", "/model");
+      assert.deepEqual(host.requests[6], { op: "command", target: "claude-s1", text: "/model" });
+      assert.deepEqual(commanded, { ok: true, why: "", said: "model set" });
+      const refusedCommand = await client.command("claude-s1", "/nope");
+      assert.deepEqual(host.requests[7], { op: "command", target: "claude-s1", text: "/nope" });
+      assert.deepEqual(refusedCommand, { ok: false, why: "unknown command", said: "" });
+
+      const offered = await client.offers("claude-s1");
+      assert.deepEqual(host.requests[8], { op: "offers", target: "claude-s1" });
+      assert.deepEqual(offered, {
+        settings: [{ id: "s1", title: "Title", value: "v", detail: "d", confirm: "yes" }],
+        pages: [{ id: "p1", title: "Page", value: "p", detail: "", confirm: "" }],
+        actions: [{ id: "a1", title: "Action", value: "a", detail: "d", confirm: "Sure" }],
+      });
+
+      const paged = await client.page("claude-s1", "settings");
+      assert.deepEqual(host.requests[9], { op: "page", target: "claude-s1", page: "settings" });
+      assert.deepEqual(paged, {
+        ok: true,
+        why: "",
+        title: "Settings",
+        info: "Info",
+        nodes: [{ id: "n1", label: "Label", detail: "Detail", state: "on", folder: true, enabled: false }],
+      });
+
+      const nested = await client.page("claude-s1", "settings", "/home/me");
+      assert.deepEqual(host.requests[10], { op: "page", target: "claude-s1", page: "settings", parent: "/home/me" });
+      assert.equal(nested.title, "Settings");
+
+      const item = await client.item("claude-s1", "settings", "r1");
+      assert.deepEqual(host.requests[11], { op: "item", target: "claude-s1", page: "settings", row: "r1" });
+      assert.equal(item.ok, true);
+      assert.equal(item.why, "");
+      assert.equal(item.title, "Row");
+      assert.equal(item.detail, "D");
+      assert.equal(item.kind, "markdown");
+      assert.equal(item.text, "# Hi");
+      assert.equal(item.rows.length, 1);
+      assert.equal(item.rows[0]?.id, "r1");
+      assert.equal(item.rows[0]?.text, "Hi");
+      assert.equal(Object.prototype.hasOwnProperty.call(item.rows[0] ?? {}, "extra"), false);
       await client.close();
     } finally {
       await host.close();

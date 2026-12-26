@@ -1,6 +1,6 @@
 {
   "API_FLOOR": 1,
-  "API_LEVEL": 10,
+  "API_LEVEL": 11,
   "capabilities": {
     "activity:read": {
       "kind": "asked",
@@ -472,7 +472,10 @@
     "MAX_SESSION_ID": 300,
     "MAX_SESSION_LABELS": 32,
     "MAX_SESSION_LIMIT": 200,
+    "MAX_SESSION_PAGE": 100,
+    "MAX_SESSION_PARENT": 2000,
     "MAX_SESSION_QUESTION": 2000,
+    "MAX_SESSION_ROW": 2000,
     "MAX_SESSION_TARGET": 300,
     "MAX_SESSION_TEXT": 16000,
     "MAX_TERMINAL_DATA": 65536,
@@ -747,6 +750,16 @@
       ],
       "level": 9
     },
+    "computer.command": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 11
+    },
     "computer.computers": {
       "capability": "computer:sessions",
       "kinds": [
@@ -756,6 +769,36 @@
         "light"
       ],
       "level": 9
+    },
+    "computer.item": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 11
+    },
+    "computer.offers": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 11
+    },
+    "computer.page": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 11
     },
     "computer.send": {
       "capability": "computer:sessions",
@@ -786,6 +829,16 @@
         "light"
       ],
       "level": 9
+    },
+    "computer.suggest": {
+      "capability": "computer:sessions",
+      "kinds": [
+        "shell",
+        "site",
+        "pwa",
+        "light"
+      ],
+      "level": 11
     },
     "computer.transcript": {
       "capability": "computer:sessions",

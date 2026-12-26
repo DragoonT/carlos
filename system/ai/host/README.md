@@ -297,7 +297,27 @@ queries and actions to the hub on the same computer. The body is one object with
   hub's `/api/approval` and returns `{ ok: true, answer: { ok, why } }`; a hub refusal keeps its
   status and message (an unknown target 404 `{ ok: false, message }`). Each session summary in the
   snapshot carries the hub's `approval` (`ask`, `auto`, `plan`, `full` or empty when unknown).
-
+- `suggest` (`target`, `text` of 0 to 2000 characters) posts `{ text, target }` to the hub's
+  `/api/app/suggest` and returns `{ ok: true, items }`, each item
+  `{ value, label, detail, confirm }`, at most 100 and malformed entries dropped; `confirm`, when it
+  is not empty, is what to ask before taking it.
+- `command` (`target`, `text` of 2 to 16000 characters starting with `/`) posts `{ text, target }`
+  to the hub's `/api/app/command` and returns `{ ok: true, answer: { ok, why, said } }`, where
+  `said` is what the command answered; a hub refusal keeps its status and message.
+- `offers` (`target`) posts `{ target }` to the hub's `/api/app/offers` and returns
+  `{ ok: true, offers: { settings, pages, actions } }`, at most 100 offers of each kind, each
+  `{ id, title, value, detail, confirm }` of five strings, malformed entries dropped.
+- `page` (`target`, `page` of 1 to 100 characters, optional `parent` of 0 to 2000 characters,
+  `""` when absent) posts `{ page, parent, target }` to the hub's `/api/app/page` and returns
+  `{ ok: true, page: { ok, why, title, info, nodes } }`, at most 500 nodes
+  `{ id, label, detail, state, folder, enabled }` (four strings, then two booleans), malformed
+  entries dropped.
+- `item` (`target`, `page` of 1 to 100 characters, `row` of 1 to 2000 characters) posts
+  `{ page, row, target }` to the hub's `/api/app/open` and returns
+  `{ ok: true, item: { ok, why, title, detail, kind, text, rows } }`, where `kind` is `markdown`,
+  `text`, `diff` or `agent` and `rows` are transcript rows as `rows` returns them. An old
+  session's 502 answers `suggest` and `offers` with 502 and its `why` as message; `page` and `item`
+  carry a failure, that one or the plugin's own, in their `ok` and `why`.
 - `start` (`folder?`, `prompt?`, `agent?`, `resume?`, `assistant?`) starts a lightcode session or
   the user's assistant on the computer by forwarding a `DispatchRequest` to the hub's `/api/dispatch`
   and answers `{ ok: true, started, pid, why }`. Unless `assistant` is true, `folder` must be an
@@ -324,7 +344,7 @@ result, a tampered body, and the loopback check. The tasks and links tests run t
 fake hub: every operation, the fields sent and dropped, a sealed request, note changes, cover bytes
 and their refusals, bad requests and a hub that is down. The live test starts the real host and runs
 one short Claude turn that calls `set_brightness`, answering it as the phone would. The sessions
-tests run snapshot, rows, send, answer, start and approval through `/v1/sessions` and sealed
+tests run snapshot, rows, send, answer, start, approval, suggest, command, offers, page and item through `/v1/sessions` and sealed
 `/v2/sessions` against a fake hub: fields sent and dropped, the limits passed through with
 malformed entries dropped, malformed bodies, hub refusals, a hub down or starting on demand, an
 unpaired phone, and no hub token in an answer.

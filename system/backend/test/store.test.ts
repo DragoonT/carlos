@@ -1110,7 +1110,7 @@ describe("store Light apps", () => {
   it("refuses to install an app that needs a newer api than this carlOS serves", async () => {
     await withStore(async (harness) => {
       const store = await harness.store();
-      await assert.rejects(store.installApp(lightRecord({ api: 11 }), choiceOf()), /Notes needs api 11, but this carlOS serves api 10/);
+      await assert.rejects(store.installApp(lightRecord({ api: 12 }), choiceOf()), /Notes needs api 12, but this carlOS serves api 11/);
       assert.deepEqual(store.list(), []);
     });
   });
@@ -1333,10 +1333,10 @@ describe("store upgrades", () => {
     await withStore(async (harness) => {
       const store = await installOld(harness);
       const hash = setBundle(harness, "notes", "1.1.0", [{ path: "index.html", body: "two" }]);
-      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version: "1.1.0", api: 11, filesHash: hash })]));
+      harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ version: "1.1.0", api: 12, filesHash: hash })]));
       await store.catalogue(true);
 
-      await assert.rejects(store.upgradeApp("notes"), /Notes needs api 11, but this carlOS serves api 10/);
+      await assert.rejects(store.upgradeApp("notes"), /Notes needs api 12, but this carlOS serves api 11/);
       assert.equal(store.list()[0]?.version, "1.0.0");
       assert.equal(readFileSync(join(harness.share, "apps", "notes", "current"), "utf8"), "1.0.0");
     });
@@ -1413,9 +1413,9 @@ describe("store upgrades", () => {
       await store.catalogue(true);
       await assert.rejects(store.upgradeApp("music"), /files.json does not match the catalogue/);
       same();
-      publishSystem(harness, "2.0.1", { api: 11 });
+      publishSystem(harness, "2.0.1", { api: 12 });
       await store.catalogue(true);
-      await assert.rejects(store.upgradeApp("music"), /Music needs api 11/);
+      await assert.rejects(store.upgradeApp("music"), /Music needs api 12/);
       same();
       const hash = setBundle(harness, "music", "9.0.0", [{ path: "index.html", body: "not carlOS's" }]);
       harness.bodies.set(CATALOGUE_URL, catalogueBody([lightRecord({ id: "music", version: "9.0.0", filesHash: hash })]));

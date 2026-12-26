@@ -651,6 +651,18 @@ export interface CarlosRequest {
   "page.open": { args: []; answer: null };
   "page.send": { args: [unknown]; answer: boolean };
   "page.close": { args: []; answer: null };
+  "computer.computers": { args: []; answer: Array<{ id: string; name: string; online: boolean; lastSeenMs: number; error: string }> };
+  "computer.sessions": { args: [] | [{ computer?: string }]; answer: { computers: Array<{ id: string; name: string; online: boolean; lastSeenMs: number; error: string; sessions: unknown[]; requests: unknown[]; limits: unknown[] }>; generatedMs: number } };
+  "computer.transcript": { args: [{ computer: string; target: string; before?: string; limit?: number }]; answer: { revision: number; seq: number; rows: unknown[]; hasMore: boolean; lastRowId: string } };
+  "computer.send": { args: [{ computer: string; target: string; text: string }]; answer: { delivered: boolean; queued: boolean; why: string } };
+  "computer.answer": { args: [{ computer: string; target: string; id: string; state?: "answered" | "cancelled"; choice?: string; answers?: Array<{ question: string; labels: string[]; text: string }>; message?: string }]; answer: { ok: boolean; why: string } };
+  "computer.approval": { args: [{ computer: string; target: string; mode: string }]; answer: { ok: boolean; why: string } };
+  "computer.suggest": { args: [{ computer: string; target: string; text: string }]; answer: { items: Array<{ value: string; label: string; detail: string; confirm: string }> } };
+  "computer.command": { args: [{ computer: string; target: string; text: string }]; answer: { ok: boolean; why: string; said: string } };
+  "computer.offers": { args: [{ computer: string; target: string }]; answer: { settings: Array<{ id: string; title: string; value: string; detail: string; confirm: string }>; pages: Array<{ id: string; title: string; value: string; detail: string; confirm: string }>; actions: Array<{ id: string; title: string; value: string; detail: string; confirm: string }> } };
+  "computer.page": { args: [{ computer: string; target: string; page: string; parent?: string }]; answer: { ok: boolean; why: string; title: string; info: string; nodes: Array<{ id: string; label: string; detail: string; state: string; folder: boolean; enabled: boolean }> } };
+  "computer.item": { args: [{ computer: string; target: string; page: string; row: string }]; answer: { ok: boolean; why: string; title: string; detail: string; kind: string; text: string; rows: unknown[] } };
+  "computer.start": { args: [{ computer: string; folder?: string; prompt?: string; agent?: string; resume?: string; assistant?: boolean }]; answer: { started: boolean; pid: number; why: string } };
   "tasks.contribute": { args: [{ tasks: ContributedTask[] }]; answer: true };
   "tasks.contributed": { args: []; answer: { tasks: ContributedTask[] } };
 }
@@ -682,6 +694,7 @@ export interface CarlosEvent {
   "window.fullscreen": { on: false; reason: "back" | "background" | "lock" | "app" };
   "tasks.done": { id: string };
   "page.message": unknown;
+  "computer.sessions": { changed: true };
 }
 
 export type CarlosEventName = keyof CarlosEvent;

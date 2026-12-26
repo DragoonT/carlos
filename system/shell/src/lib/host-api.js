@@ -90,6 +90,10 @@ export const MAX_SESSION_QUESTION = 2000;
 /** The most answers one `computer.answer` may carry, and labels per answer. */
 export const MAX_SESSION_ANSWERS = 50;
 export const MAX_SESSION_LABELS = 32;
+/** The longest page name, page parent and page row an app may name. */
+export const MAX_SESSION_PAGE = 100;
+export const MAX_SESSION_PARENT = 2000;
+export const MAX_SESSION_ROW = 2000;
 /** One message to an app's companion page, as JSON. */
 export const MAX_PAGE_MESSAGE = 1024 * 1024;
 /** The approval modes a `computer.approval` call may set. */
@@ -115,7 +119,7 @@ export const WORKOUT_CONTROLS = Object.freeze(["pause", "resume", "lap"]);
 export const CAPTURE_AUDIO = Object.freeze(["none", "mic", "system"]);
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 10;
+export const API_LEVEL = 11;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -164,6 +168,10 @@ export const LEVELS = Object.freeze({
   10: Object.freeze({
     released: "0.6.13",
     summary: "A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two. A home's notification line opens the newest waiting notice of its app. The player's status, its queue replacement and the music scan's progress.",
+  }),
+  11: Object.freeze({
+    released: null,
+    summary: "A paired computer's session completes what is typed, runs its slash commands, and shows its settings, pages and actions.",
   }),
 });
 
@@ -332,6 +340,11 @@ export const CAPABILITIES = Object.freeze({
   "computer.send": "computer:sessions",
   "computer.answer": "computer:sessions",
   "computer.approval": "computer:sessions",
+  "computer.suggest": "computer:sessions",
+  "computer.command": "computer:sessions",
+  "computer.offers": "computer:sessions",
+  "computer.page": "computer:sessions",
+  "computer.item": "computer:sessions",
   "computer.start": "computer:start",
   "page.open": "page",
   "page.send": "page",
@@ -346,7 +359,8 @@ export const CAPABILITIES = Object.freeze({
  * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, the
  * workout, activity, heart, bluetooth and live methods at level 5, the media and library methods
  * at level 6, `window.fullscreen` and `window.keepAwake` at level 8, the paired computers' at level
- * 9, and the companion page's methods and `home.live.open` at level 10.
+ * 9, the companion page's methods and `home.live.open` at level 10, and `computer.suggest`,
+ * `computer.command`, `computer.offers`, `computer.page` and `computer.item` at level 11.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -479,6 +493,11 @@ export const METHOD_LEVELS = Object.freeze({
   "computer.send": 9,
   "computer.answer": 9,
   "computer.approval": 9,
+  "computer.suggest": 11,
+  "computer.command": 11,
+  "computer.offers": 11,
+  "computer.page": 11,
+  "computer.item": 11,
   "computer.start": 9,
   "home.live.open": 10,
   "page.open": 10,
@@ -2044,6 +2063,123 @@ export const readComputerApproval = (args) => {
 };
 
 /**
+ * A `computer.suggest` call's one argument: the paired computer, the session target and the text
+ * to complete (0 to 2000 characters).
+ * @param {unknown[]} args
+ * @returns {{ value: { computer: string, target: string, text: string } } | { error: string }}
+ */
+export const readComputerSuggest = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "computer.suggest takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const computer = record.computer;
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.suggest's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  const target = record.target;
+  if (typeof target !== "string" || target.length < 1 || target.length > MAX_SESSION_TARGET)
+    return { error: "computer.suggest's target is 1 to " + String(MAX_SESSION_TARGET) + " characters" };
+  const text = record.text;
+  if (typeof text !== "string" || text.length > MAX_SESSION_QUESTION)
+    return { error: "computer.suggest's text is 0 to " + String(MAX_SESSION_QUESTION) + " characters" };
+  return { value: { computer, target, text } };
+};
+
+/**
+ * A `computer.command` call's one argument: the paired computer, the session target and the slash
+ * command to run (starts with `/`, 2 to 16000 characters).
+ * @param {unknown[]} args
+ * @returns {{ value: { computer: string, target: string, text: string } } | { error: string }}
+ */
+export const readComputerCommand = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "computer.command takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const computer = record.computer;
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.command's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  const target = record.target;
+  if (typeof target !== "string" || target.length < 1 || target.length > MAX_SESSION_TARGET)
+    return { error: "computer.command's target is 1 to " + String(MAX_SESSION_TARGET) + " characters" };
+  const text = record.text;
+  if (typeof text !== "string" || text.length < 2 || text.length > MAX_SESSION_TEXT || !text.startsWith("/"))
+    return { error: "computer.command's text is a slash command of 2 to " + String(MAX_SESSION_TEXT) + " characters" };
+  return { value: { computer, target, text } };
+};
+
+/**
+ * A `computer.offers` call's one argument: the paired computer and the session target.
+ * @param {unknown[]} args
+ * @returns {{ value: { computer: string, target: string } } | { error: string }}
+ */
+export const readComputerOffers = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "computer.offers takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const computer = record.computer;
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.offers's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  const target = record.target;
+  if (typeof target !== "string" || target.length < 1 || target.length > MAX_SESSION_TARGET)
+    return { error: "computer.offers's target is 1 to " + String(MAX_SESSION_TARGET) + " characters" };
+  return { value: { computer, target } };
+};
+
+/**
+ * A `computer.page` call's one argument: the paired computer, the session target, the page and
+ * its optional parent (0 to 2000 characters).
+ * @param {unknown[]} args
+ * @returns {{ value: { computer: string, target: string, page: string, parent?: string } } | { error: string }}
+ */
+export const readComputerPage = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "computer.page takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const computer = record.computer;
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.page's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  const target = record.target;
+  if (typeof target !== "string" || target.length < 1 || target.length > MAX_SESSION_TARGET)
+    return { error: "computer.page's target is 1 to " + String(MAX_SESSION_TARGET) + " characters" };
+  const page = record.page;
+  if (typeof page !== "string" || page.length < 1 || page.length > MAX_SESSION_PAGE)
+    return { error: "computer.page's page is 1 to " + String(MAX_SESSION_PAGE) + " characters" };
+  /** @type {{ computer: string, target: string, page: string, parent?: string }} */
+  const value = { computer, target, page };
+  if (record.parent !== undefined) {
+    const parent = record.parent;
+    if (typeof parent !== "string" || parent.length > MAX_SESSION_PARENT)
+      return { error: "computer.page's parent is 0 to " + String(MAX_SESSION_PARENT) + " characters" };
+    value.parent = parent;
+  }
+  return { value };
+};
+
+/**
+ * A `computer.item` call's one argument: the paired computer, the session target, the page and
+ * the row (1 to 2000 characters).
+ * @param {unknown[]} args
+ * @returns {{ value: { computer: string, target: string, page: string, row: string } } | { error: string }}
+ */
+export const readComputerItem = (args) => {
+  if (args.length !== 1 || typeof args[0] !== "object" || args[0] === null || Array.isArray(args[0]))
+    return { error: "computer.item takes one object" };
+  const record = /** @type {Record<string, unknown>} */ (args[0]);
+  const computer = record.computer;
+  if (typeof computer !== "string" || computer.length < 1 || computer.length > MAX_COMPUTER_ID)
+    return { error: "computer.item's computer is an id of 1 to " + String(MAX_COMPUTER_ID) + " characters" };
+  const target = record.target;
+  if (typeof target !== "string" || target.length < 1 || target.length > MAX_SESSION_TARGET)
+    return { error: "computer.item's target is 1 to " + String(MAX_SESSION_TARGET) + " characters" };
+  const page = record.page;
+  if (typeof page !== "string" || page.length < 1 || page.length > MAX_SESSION_PAGE)
+    return { error: "computer.item's page is 1 to " + String(MAX_SESSION_PAGE) + " characters" };
+  const row = record.row;
+  if (typeof row !== "string" || row.length < 1 || row.length > MAX_SESSION_ROW)
+    return { error: "computer.item's row is 1 to " + String(MAX_SESSION_ROW) + " characters" };
+  return { value: { computer, target, page, row } };
+};
+
+/**
  * A `computer.start` call's one argument: the paired computer, and the folder, prompt, agent,
  * resume and assistant fields that start a session or the assistant.
  * @param {unknown[]} args
@@ -2424,6 +2560,26 @@ export const argumentError = (method, args) => {
   }
   if (method === "computer.approval") {
     const read = readComputerApproval(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "computer.suggest") {
+    const read = readComputerSuggest(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "computer.command") {
+    const read = readComputerCommand(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "computer.offers") {
+    const read = readComputerOffers(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "computer.page") {
+    const read = readComputerPage(args);
+    return "error" in read ? read.error : null;
+  }
+  if (method === "computer.item") {
+    const read = readComputerItem(args);
     return "error" in read ? read.error : null;
   }
   if (method === "computer.start") {

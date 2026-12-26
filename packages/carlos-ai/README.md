@@ -58,7 +58,14 @@ rule, the models and the loop.
   `rows(target, options?)` returns `{ revision, seq, rows, hasMore, lastRowId }`,
   `send(target, text)` returns `{ delivered, queued, why }`, `answer(target, request)` (with
   `id`, optional `state`, `choice`, `answers`, `message`) returns `{ ok, why }`,
-  `approval(target, mode)` (`ask`, `auto`, `plan` or `full`) returns `{ ok, why }`, and
+  `approval(target, mode)` (`ask`, `auto`, `plan` or `full`) returns `{ ok, why }`,
+  `suggest(target, text)` returns the suggestions `{ value, label, detail, confirm }[]` the session's
+  composer would offer, `command(target, text)` returns `{ ok, why, said }` for a slash command
+  run in the session, `offers(target)` returns `{ settings, pages, actions }` of
+  `{ id, title, value, detail, confirm }` offers, `page(target, page, parent?)` returns
+  `{ ok, why, title, info, nodes }` with `{ id, label, detail, state, folder, enabled }` nodes,
+  `item(target, page, row)` returns `{ ok, why, title, detail, kind, text, rows }` with `rows`
+  parsed as `rows` parses them, and
   `start({ folder?, prompt?, agent?, resume?, assistant? })` returns `{ started, pid, why }` for a
   new or resumed session or the assistant; `close()` closes the session. It speaks the host's sealed `/v2/sessions` operations. Summaries
   carry the live/recorded session fields (key, live, folder/project names, agent, harness, state,

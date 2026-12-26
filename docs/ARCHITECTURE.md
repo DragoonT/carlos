@@ -311,9 +311,14 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   are in [`phone-control.md`](phone-control.md).
 - **Sessions and the paired computers.** An app declaring the asked `computer:sessions`
   permission may call `computer.computers`, `computer.sessions`, `computer.transcript`,
-  `computer.send`, `computer.answer` and `computer.approval`, and one declaring the asked `computer:start` permission
+  `computer.send`, `computer.answer` and `computer.approval`, and one declaring the asked
+  `computer:start` permission
   may call `computer.start` (starting a session or the assistant in a folder inside the
-  computer's home, forwarding to the hub's `/api/dispatch`), at API level 9 (`src/lib/host-api.js`, `docs/api/`). Each paired computer is known by a stable id
+  computer's home, forwarding to the hub's `/api/dispatch`), at API level 9 (`src/lib/host-api.js`, `docs/api/`).
+  `computer.suggest` (what a live session's composer would complete for text), `computer.command`
+  (running a slash command in a live session), `computer.offers` (its app's settings, pages and
+  actions), `computer.page` (one of its pages) and `computer.item` (one row of a page) are added
+  at API level 11 under the same `computer:sessions` permission. Each paired computer is known by a stable id
   derived from its host key and name, never its address or keys; Settings › AI lists every pairing
   with a Forget button and a Pair another computer row (`controllers/carlos-ai.js`,
   `views/carlos-settings-ai.js`). The shell's `controllers/computer-sessions.js` keeps one sealed
@@ -325,17 +330,23 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   idle, reading ended sessions once); polling pauses while the app holding `computer:sessions` is
   not visible and refreshes at once when it returns, and a failure keeps the last cached sessions
   and rows for the out-of-reach view. The
-  `hostSessions.snapshot()`, `rows()`, `send()`, `answer()`, `approval()` and `start()` calls are sealed `POST /v2/sessions`
+  `hostSessions.snapshot()`, `rows()`, `send()`, `answer()`, `approval()`, `suggest()`, `command()`,
+  `offers()`, `page()`, `item()` and `start()` calls are sealed `POST /v2/sessions`
   (`system/ai/host`) forwarded by the AI host to lightcode's hub `/api/sessions`, `/api/requests`,
-  `/api/session/rows`, `/api/user`, `/api/answer`, `/api/approval` and `/api/dispatch` on the computer's loopback, so no hub port or
+  `/api/session/rows`, `/api/user`, `/api/answer`, `/api/approval`, `/api/app/<what>` and
+  `/api/dispatch` on the computer's loopback, so no hub port or
   token reaches the phone and the hub fills its own token for user messages and answers. The
   snapshot carries each session's `approval` mode (`ask`, `auto`, `plan`, `full` or empty when
   unknown) and each agent's last reported rate-limit windows (`limits`), cached with each
-  computer's sessions and answered by `computer.sessions`. `send`, `answer` and `approval`
+  computer's sessions and answered by `computer.sessions`. `send`, `answer`, `approval`,
+  `suggest`, `command`, `offers`, `page` and `item`
   refuse an out-of-reach computer with "`<name>` is out of reach", `approval` changes a session's
-  approval mode without asking for each action, `start` refreshes
+  approval mode without asking for each action, `suggest` and `command` complete the composer
+  and run a slash command, `offers`, `page` and `item` show the session app's settings, pages,
+  actions and rows, `start` refreshes
   the computer's snapshot after starting a session or the assistant, and after an action
-  the controller invalidates and refreshes that computer's snapshot and the session's row window. The
+  the controller invalidates and refreshes that computer's snapshot and the session's row window;
+  the read-only `suggest`, `offers`, `page` and `item` calls refresh neither. The
   shell caches each computer's sessions, requests and rate-limit windows in IndexedDB (`carlos-ai` database, `tasks`
   store), bounded to the last 200 rows of the last 8 viewed sessions (`lib/carlos-keys.js`), and
   saves the sessions cache only when its sessions, requests or limits change, folding `lastSeenMs`

@@ -272,13 +272,28 @@ After that, inside the session, `seal`/`open` are the session's Channels (phone'
   `{ m: seal(JSON { ok: true, started, pid, why }) }`, forwarding to lightcode's hub
   `/api/dispatch` (folder an existing directory inside the computer's home unless `assistant`), or
   `{ op: "approval", target, mode }` (`ask`, `auto`, `plan` or `full`) →
-  `{ m: seal(JSON { ok: true, answer: { ok, why } }) }`, forwarding to `/api/approval`.
+  `{ m: seal(JSON { ok: true, answer: { ok, why } }) }`, forwarding to `/api/approval`, or
+  `{ op: "suggest", target, text }` (text 0 to 2000 characters) →
+  `{ m: seal(JSON { ok: true, items: [{ value, label, detail, confirm }] }) }`, forwarding `{ text, target }`
+  to `/api/app/suggest`, or `{ op: "command", target, text }` (a slash command of 2 to 16000
+  characters) → `{ m: seal(JSON { ok: true, answer: { ok, why, said } }) }`, forwarding
+  `{ text, target }` to `/api/app/command`, or `{ op: "offers", target }` →
+  `{ m: seal(JSON { ok: true, offers: { settings, pages, actions } }) }`, forwarding `{ target }`
+  to `/api/app/offers`, or `{ op: "page", target, page, parent? }` (page 1 to 100 characters,
+  parent 0 to 2000, `""` when absent) →
+  `{ m: seal(JSON { ok: true, page: { ok, why, title, info, nodes } }) }`, forwarding
+  `{ page, parent, target }` to `/api/app/page`, or `{ op: "item", target, page, row }` (row 1 to
+  2000 characters) → `{ m: seal(JSON { ok: true, item: { ok, why, title, detail, kind, text, rows } }) }`,
+  forwarding `{ page, row, target }` to `/api/app/open`. An old session's 502 answers
+  `suggest` and `offers` with 502 and its `why` as message; `page` and `item` carry a failure, that
+  one or the plugin's own, in their `ok` and `why`.
   The host forwards snapshot to lightcode's hub `/api/sessions` and `/api/requests` (passing
   each session's `approval` mode and each agent's rate-limit `limits` windows through, malformed
   entries dropped), rows to `/api/session/rows` (live) or its recorded transcript (ended), send
-  to `/api/user`, answer to `/api/answer`, start to `/api/dispatch` and approval to
-  `/api/approval` on the computer's loopback, never sending the hub token to the phone or
-  accepting one from it; a hub refusal keeps its status and message. `POST /v1/sessions` on loopback with
+  to `/api/user`, answer to `/api/answer`, start to `/api/dispatch`, approval to `/api/approval`,
+  and the app's questions (suggest, command, offers, page, open) to `/api/app/<what>` on the
+  computer's loopback, never sending the hub token to the phone or accepting one from it; a hub
+  refusal keeps its status and message. `POST /v1/sessions` on loopback with
   the token takes the same bodies and answers the same JSON, unsealed.
   On the phone, the shell's `computer-sessions` controller polls each paired computer's snapshot
   over `/v2/sessions`: every 15 s for the list (and 10 s while a session transcript is watched),

@@ -30,9 +30,14 @@ import {
   readCompose,
   readComputerAnswer,
   readComputerApproval,
+  readComputerCommand,
+  readComputerItem,
+  readComputerOffers,
+  readComputerPage,
   readComputerStart,
   readComputerSessions,
   readComputerSend,
+  readComputerSuggest,
   readComputerTranscript,
   readContribute,
   readDial,
@@ -1971,6 +1976,41 @@ class HostApi extends Controller {
         throw new Error(read.error);
       }
       value = await computerSessions.approval(read.value);
+    } else if (method === "computer.suggest") {
+      const read = readComputerSuggest(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.suggest(read.value);
+    } else if (method === "computer.command") {
+      const read = readComputerCommand(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.command(read.value);
+    } else if (method === "computer.offers") {
+      const read = readComputerOffers(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.offers(read.value);
+    } else if (method === "computer.page") {
+      const read = readComputerPage(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.page(read.value);
+    } else if (method === "computer.item") {
+      const read = readComputerItem(args);
+      if ("error" in read) {
+        this._log(session, method, read.error);
+        throw new Error(read.error);
+      }
+      value = await computerSessions.item(read.value);
     } else if (method === "computer.start") {
       const read = readComputerStart(args);
       if ("error" in read) {

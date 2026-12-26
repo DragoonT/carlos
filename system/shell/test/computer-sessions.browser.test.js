@@ -177,6 +177,21 @@ describe("the paired computers' sessions controller", () => {
         async approval() {
           return { ok: true, why: "" };
         },
+        async suggest() {
+          return [];
+        },
+        async command() {
+          return { ok: true, why: "", said: "" };
+        },
+        async offers() {
+          return { settings: [], pages: [], actions: [] };
+        },
+        async page() {
+          return { ok: true, why: "", title: "", info: "", nodes: [] };
+        },
+        async item() {
+          return { ok: true, why: "", title: "", detail: "", kind: "text", text: "", rows: [] };
+        },
         async start() {
           return { started: true, pid: 1, why: "" };
         },
@@ -353,6 +368,31 @@ describe("the paired computers' sessions controller", () => {
         if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
         return mode === "full" ? { ok: true, why: "" } : { ok: false, why: "refused " + mode };
       },
+      async suggest(target, text) {
+        calls.push({ method: "suggest", args: [target, text] });
+        if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
+        return [{ value: "/model", label: "/model", detail: "choose a model", confirm: "" }];
+      },
+      async command(target, text) {
+        calls.push({ method: "command", args: [target, text] });
+        if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
+        return text === "/model" ? { ok: true, why: "", said: "model set" } : { ok: false, why: "refused " + text, said: "" };
+      },
+      async offers(target) {
+        calls.push({ method: "offers", args: [target] });
+        if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
+        return { settings: [{ id: "s1", title: "Title", value: "v", detail: "d", confirm: "" }], pages: [], actions: [] };
+      },
+      async page(target, page, parent) {
+        calls.push({ method: "page", args: [target, page, parent] });
+        if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
+        return { ok: true, why: "", title: "Settings", info: "Info", nodes: [] };
+      },
+      async item(target, page, row) {
+        calls.push({ method: "item", args: [target, page, row] });
+        if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
+        return { ok: true, why: "", title: "Row", detail: "D", kind: "text", text: "Hi", rows: [] };
+      },
       async start(input) {
         calls.push({ method: "start", args: [input] });
         if (!online) throw new Error("The AI host could not be reached: Failed to fetch");
@@ -430,6 +470,40 @@ describe("the paired computers' sessions controller", () => {
       const refusedMode = await computerSessions.approval({ computer: "c1", target: "claude-live", mode: "plan" });
       assert.deepEqual(refusedMode, { ok: false, why: "refused plan" });
 
+      const beforeSuggest = snapshotCount;
+      const beforeSuggestRows = rowsRevision;
+      const suggested = await computerSessions.suggest({ computer: "c1", target: "claude-live", text: "/mo" });
+      assert.deepEqual(calls.at(-1), { method: "suggest", args: ["claude-live", "/mo"] });
+      assert.deepEqual(suggested, { items: [{ value: "/model", label: "/model", detail: "choose a model", confirm: "" }] });
+      assert.equal(snapshotCount, beforeSuggest, "a suggestion query does not refresh the snapshot");
+      assert.equal(rowsRevision, beforeSuggestRows, "a suggestion query does not refresh the rows");
+
+      const offered = await computerSessions.offers({ computer: "c1", target: "claude-live" });
+      assert.deepEqual(calls.at(-1), { method: "offers", args: ["claude-live"] });
+      assert.deepEqual(offered, { settings: [{ id: "s1", title: "Title", value: "v", detail: "d", confirm: "" }], pages: [], actions: [] });
+      assert.equal(snapshotCount, beforeSuggest, "offers does not refresh the snapshot");
+      assert.equal(rowsRevision, beforeSuggestRows, "offers does not refresh the rows");
+
+      const paged = await computerSessions.page({ computer: "c1", target: "claude-live", page: "settings" });
+      assert.deepEqual(calls.at(-1), { method: "page", args: ["claude-live", "settings", undefined] });
+      assert.deepEqual(paged, { ok: true, why: "", title: "Settings", info: "Info", nodes: [] });
+      const nested = await computerSessions.page({ computer: "c1", target: "claude-live", page: "settings", parent: "/home/me" });
+      assert.deepEqual(calls.at(-1), { method: "page", args: ["claude-live", "settings", "/home/me"] });
+      assert.equal(nested.title, "Settings");
+      const item = await computerSessions.item({ computer: "c1", target: "claude-live", page: "settings", row: "r1" });
+      assert.deepEqual(calls.at(-1), { method: "item", args: ["claude-live", "settings", "r1"] });
+      assert.deepEqual(item, { ok: true, why: "", title: "Row", detail: "D", kind: "text", text: "Hi", rows: [] });
+      assert.equal(snapshotCount, beforeSuggest, "page and item do not refresh the snapshot");
+      assert.equal(rowsRevision, beforeSuggestRows, "page and item do not refresh the rows");
+
+      const beforeCommand = snapshotCount;
+      const commanded = await computerSessions.command({ computer: "c1", target: "claude-live", text: "/model" });
+      assert.deepEqual(calls.at(-1), { method: "command", args: ["claude-live", "/model"] });
+      assert.deepEqual(commanded, { ok: true, why: "", said: "model set" });
+      assert.ok(snapshotCount > beforeCommand, "the snapshot is refreshed right after a command");
+      const refusedCommand = await computerSessions.command({ computer: "c1", target: "claude-live", text: "/nope" });
+      assert.deepEqual(refusedCommand, { ok: false, why: "refused /nope", said: "" });
+
       const beforeStart = snapshotCount;
       const started = await computerSessions.startOn({
         computer: "c1",
@@ -456,6 +530,26 @@ describe("the paired computers' sessions controller", () => {
       );
       await assert.rejects(
         computerSessions.answer({ computer: "c1", target: "claude-live", id: "r1", choice: "Deny" }),
+        /Studio is out of reach/,
+      );
+      await assert.rejects(
+        computerSessions.suggest({ computer: "c1", target: "claude-live", text: "/" }),
+        /Studio is out of reach/,
+      );
+      await assert.rejects(
+        computerSessions.command({ computer: "c1", target: "claude-live", text: "/model" }),
+        /Studio is out of reach/,
+      );
+      await assert.rejects(
+        computerSessions.offers({ computer: "c1", target: "claude-live" }),
+        /Studio is out of reach/,
+      );
+      await assert.rejects(
+        computerSessions.page({ computer: "c1", target: "claude-live", page: "settings" }),
+        /Studio is out of reach/,
+      );
+      await assert.rejects(
+        computerSessions.item({ computer: "c1", target: "claude-live", page: "settings", row: "r1" }),
         /Studio is out of reach/,
       );
       assert.equal(calls.length, callsBefore, "an out-of-reach computer is not called");
@@ -504,6 +598,21 @@ describe("the paired computers' sessions controller", () => {
         throw new Error("The AI host could not be reached: Failed to fetch");
       },
       async approval() {
+        throw new Error("The AI host could not be reached: Failed to fetch");
+      },
+      async suggest() {
+        throw new Error("The AI host could not be reached: Failed to fetch");
+      },
+      async command() {
+        throw new Error("The AI host could not be reached: Failed to fetch");
+      },
+      async offers() {
+        throw new Error("The AI host could not be reached: Failed to fetch");
+      },
+      async page() {
+        throw new Error("The AI host could not be reached: Failed to fetch");
+      },
+      async item() {
         throw new Error("The AI host could not be reached: Failed to fetch");
       },
       async start() {
@@ -583,6 +692,21 @@ describe("the paired computers' sessions controller", () => {
       async approval() {
         return { ok: true, why: "" };
       },
+      async suggest() {
+        return [];
+      },
+      async command() {
+        return { ok: true, why: "", said: "" };
+      },
+      async offers() {
+        return { settings: [], pages: [], actions: [] };
+      },
+      async page() {
+        return { ok: true, why: "", title: "", info: "", nodes: [] };
+      },
+      async item() {
+        return { ok: true, why: "", title: "", detail: "", kind: "text", text: "", rows: [] };
+      },
       async start() {
         return { started: true, pid: 1, why: "" };
       },
@@ -646,6 +770,21 @@ describe("the paired computers' sessions controller", () => {
       },
       async approval() {
         return { ok: true, why: "" };
+      },
+      async suggest() {
+        return [];
+      },
+      async command() {
+        return { ok: true, why: "", said: "" };
+      },
+      async offers() {
+        return { settings: [], pages: [], actions: [] };
+      },
+      async page() {
+        return { ok: true, why: "", title: "", info: "", nodes: [] };
+      },
+      async item() {
+        return { ok: true, why: "", title: "", detail: "", kind: "text", text: "", rows: [] };
       },
       async answer() {
         return { ok: true, why: "" };
@@ -738,6 +877,21 @@ describe("the paired computers' sessions controller", () => {
       },
       async approval() {
         return { ok: true, why: "" };
+      },
+      async suggest() {
+        return [];
+      },
+      async command() {
+        return { ok: true, why: "", said: "" };
+      },
+      async offers() {
+        return { settings: [], pages: [], actions: [] };
+      },
+      async page() {
+        return { ok: true, why: "", title: "", info: "", nodes: [] };
+      },
+      async item() {
+        return { ok: true, why: "", title: "", detail: "", kind: "text", text: "", rows: [] };
       },
       async answer() {
         return { ok: true, why: "" };

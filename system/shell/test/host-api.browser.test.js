@@ -804,7 +804,7 @@ describe("a Light app's window", () => {
       ended: false,
       approval: "ask",
     };
-    /** @type {Array<{ method: string, target: string, text?: string, request?: unknown, mode?: string }>} */
+    /** @type {Array<{ method: string, target: string, text?: string, request?: unknown, mode?: string, page?: string, parent?: string, row?: string }>} */
     const actionCalls = [];
     let snapshotCount = 0;
     let rowsCount = 0;
@@ -836,6 +836,26 @@ describe("a Light app's window", () => {
         actionCalls.push({ method: "approval", target, mode });
         return { ok: true, why: "" };
       },
+      async suggest(target, text) {
+        actionCalls.push({ method: "suggest", target, text });
+        return [{ value: "/model", label: "/model", detail: "choose a model", confirm: "" }];
+      },
+      async command(target, text) {
+        actionCalls.push({ method: "command", target, text });
+        return { ok: true, why: "", said: "model set" };
+      },
+      async offers(target) {
+        actionCalls.push({ method: "offers", target });
+        return { settings: [{ id: "s1", title: "Title", value: "v", detail: "d", confirm: "" }], pages: [], actions: [] };
+      },
+      async page(target, page, parent) {
+        actionCalls.push({ method: "page", target, page, parent });
+        return { ok: true, why: "", title: "Settings", info: "Info", nodes: [] };
+      },
+      async item(target, page, row) {
+        actionCalls.push({ method: "item", target, page, row });
+        return { ok: true, why: "", title: "Row", detail: "D", kind: "text", text: "Hi", rows: [] };
+      },
       async close() {},
       async start() {
         return { started: true, pid: 1, why: "" };
@@ -866,7 +886,7 @@ describe("a Light app's window", () => {
     const allowed = /** @type {import("../../backend/contract.ts").Installed} */ (/** @type {unknown} */ ({
       ...hosted("sessions-demo", ["computer:sessions"]),
       uses: ["computer:sessions"],
-      api: 9,
+      api: 11,
     }));
     const refused = /** @type {import("../../backend/contract.ts").Installed} */ (/** @type {unknown} */ ({
       ...hosted("sessions-refused", []),
@@ -941,6 +961,46 @@ describe("a Light app's window", () => {
       assert.deepEqual(actionCalls[1], { method: "answer", target: "claude-live", request: { id: "r1", choice: "Allow once" } });
       assert.ok(snapshotCount > snapshotsBeforeAnswer, "answer refreshes the snapshot");
       assert.ok(rowsCount > rowsBeforeAnswer, "answer refreshes the session rows");
+
+      ask("q7", "computer.approval", [{ computer: "c1", target: "claude-live", mode: "full" }]);
+      await until(() => sent.some((message) => message.id === "q7" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "q7")?.value, { ok: true, why: "" });
+      assert.equal(actionCalls.at(-1)?.method, "approval");
+
+      const snapshotsBeforeSuggest = snapshotCount;
+      const rowsBeforeSuggest = rowsCount;
+      ask("q8", "computer.suggest", [{ computer: "c1", target: "claude-live", text: "/mo" }]);
+      await until(() => sent.some((message) => message.id === "q8" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "q8")?.value, {
+        items: [{ value: "/model", label: "/model", detail: "choose a model", confirm: "" }],
+      });
+      assert.equal(actionCalls.at(-1)?.method, "suggest");
+      assert.equal(snapshotCount, snapshotsBeforeSuggest, "suggest requests no snapshot");
+      assert.equal(rowsCount, rowsBeforeSuggest, "suggest requests no rows");
+
+      ask("q9", "computer.command", [{ computer: "c1", target: "claude-live", text: "/model" }]);
+      await until(() => sent.some((message) => message.id === "q9" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "q9")?.value, { ok: true, why: "", said: "model set" });
+      assert.equal(actionCalls.at(-1)?.method, "command");
+
+      const snapshotsBeforeOffers = snapshotCount;
+      const rowsBeforeOffers = rowsCount;
+      ask("q10", "computer.offers", [{ computer: "c1", target: "claude-live" }]);
+      await until(() => sent.some((message) => message.id === "q10" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "q10")?.value, { settings: [{ id: "s1", title: "Title", value: "v", detail: "d", confirm: "" }], pages: [], actions: [] });
+      assert.deepEqual(actionCalls.at(-1), { method: "offers", target: "claude-live" });
+      assert.equal(snapshotCount, snapshotsBeforeOffers, "offers requests no snapshot");
+      assert.equal(rowsCount, rowsBeforeOffers, "offers requests no rows");
+
+      ask("q11", "computer.page", [{ computer: "c1", target: "claude-live", page: "settings" }]);
+      await until(() => sent.some((message) => message.id === "q11" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "q11")?.value, { ok: true, why: "", title: "Settings", info: "Info", nodes: [] });
+      assert.deepEqual(actionCalls.at(-1), { method: "page", target: "claude-live", page: "settings", parent: undefined });
+
+      ask("q12", "computer.item", [{ computer: "c1", target: "claude-live", page: "settings", row: "r1" }]);
+      await until(() => sent.some((message) => message.id === "q12" && message.kind === "response"));
+      assert.deepEqual(sent.find((message) => message.id === "q12")?.value, { ok: true, why: "", title: "Row", detail: "D", kind: "text", text: "Hi", rows: [] });
+      assert.deepEqual(actionCalls.at(-1), { method: "item", target: "claude-live", page: "settings", row: "r1" });
 
       const invalidSend = "q6";
       host.accept(allowed.id, session.token + JSON.stringify({ kind: "request", id: invalidSend, name: "computer.send", payload: [{ computer: "c1", target: "claude-live", text: "" }] }));

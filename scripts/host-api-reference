@@ -192,6 +192,9 @@ const buildArguments = (api) => {
     MAX_SESSION_CHOICE,
     MAX_SESSION_QUESTION,
     MAX_SESSION_ANSWERS,
+    MAX_SESSION_PAGE,
+    MAX_SESSION_PARENT,
+    MAX_SESSION_ROW,
     MAX_PAGE_MESSAGE,
     MAX_SESSION_LABELS,
     MEDIA_KINDS,
@@ -326,6 +329,11 @@ const buildArguments = (api) => {
     "computer.start": "One object, `{ computer, folder?, prompt?, agent?, resume?, assistant? }`: a paired computer's id of 1 to " + MAX_COMPUTER_ID + " characters; `assistant: true` starts the assistant and takes no folder; otherwise an absolute `folder` of 1 to " + MAX_PATH + " characters inside that computer's home, an optional first `prompt` of at most " + MAX_SESSION_TEXT + " characters, an optional `agent` (`claude`, `codex`, `opencode`, `light-agent` or empty), and an optional `resume` session id of at most " + MAX_SESSION_TARGET + " characters.",
     "computer.answer": "One object, `{ computer, target, id, state?, choice?, answers?, message? }`: a paired computer's id of 1 to " + MAX_COMPUTER_ID + " characters, the session target key of 1 to " + MAX_SESSION_TARGET + " characters, the open request's id of 1 to " + MAX_SESSION_ID + " characters, `state` `answered` (the default) or `cancelled`, a `choice` label of at most " + MAX_SESSION_CHOICE + " characters (a permission's choice label, or `approve` or `reject` for a plan), `answers`, at most " + MAX_SESSION_ANSWERS + " objects `{ question, labels, text }` with a question of at most " + MAX_SESSION_QUESTION + " characters, at most " + MAX_SESSION_LABELS + " labels of at most " + MAX_SESSION_ID + " characters each and text of at most " + MAX_SESSION_TEXT + " characters, and a `message` of at most " + MAX_SESSION_TEXT + " characters (a plan's rejection text).",
     "computer.approval": "One object, `{ computer, target, mode }`: a paired computer's id of 1 to " + MAX_COMPUTER_ID + " characters, the session target key of 1 to " + MAX_SESSION_TARGET + " characters, and the approval mode `ask`, `auto`, `plan` or `full`.",
+    "computer.suggest": "One object, `{ computer, target, text }`: a paired computer's id of 1 to " + MAX_COMPUTER_ID + " characters, the session target key of 1 to " + MAX_SESSION_TARGET + " characters, and the text to complete, a string of 0 to " + MAX_SESSION_QUESTION + " characters.",
+    "computer.command": "One object, `{ computer, target, text }`: a paired computer's id of 1 to " + MAX_COMPUTER_ID + " characters, the session target key of 1 to " + MAX_SESSION_TARGET + " characters, and the slash command to run, a string of 2 to " + MAX_SESSION_TEXT + " characters starting with `/`.",
+    "computer.offers": "One object, `{ computer, target }`: a paired computer's id of 1 to " + MAX_COMPUTER_ID + " characters and the session target key of 1 to " + MAX_SESSION_TARGET + " characters.",
+    "computer.page": "One object, `{ computer, target, page, parent? }`: a paired computer's id of 1 to " + MAX_COMPUTER_ID + " characters, the session target key of 1 to " + MAX_SESSION_TARGET + " characters, the page name of 1 to " + MAX_SESSION_PAGE + " characters, and an optional parent of 0 to " + MAX_SESSION_PARENT + " characters (`\"\"` when omitted).",
+    "computer.item": "One object, `{ computer, target, page, row }`: a paired computer's id of 1 to " + MAX_COMPUTER_ID + " characters, the session target key of 1 to " + MAX_SESSION_TARGET + " characters, the page name of 1 to " + MAX_SESSION_PAGE + " characters, and the row of 1 to " + MAX_SESSION_ROW + " characters.",
   };
 };
 
@@ -494,6 +502,11 @@ const ANSWERS = {
   "computer.start": "`{ started, pid, why }`: whether lightcode started the session or the assistant, its pid when it did, and why not when it did not; it refreshes that computer's snapshot.",
   "computer.answer": "`{ ok, why }`: whether the session accepted the answer to its open request, and why not when it did not (an unknown request, a missing choice or answers, a permission label not among its choices, a plan without `approve` or `reject`); the host's refusals throw their message.",
   "computer.approval": "`{ ok, why }`: whether the session's approval mode changed (`ask`, `auto`, `plan` or `full`), and why not when the hub refused it; it refreshes that computer's snapshot.",
+  "computer.suggest": "`{ items: [{ value, label, detail, confirm }] }`: what the session's composer would complete for the text (`/` its commands, `/model ` that command's values, `@src` files), at most 100 entries, each four strings (`confirm`, when it is not empty, is what to ask before taking it).",
+  "computer.command": "`{ ok, why, said }`: whether the slash command ran in the session, why not when it did not, and what it answered; `said` is what the command told the status bar.",
+  "computer.offers": "`{ settings, pages, actions }`: the settings, pages and actions the session's app offers, at most 100 of each, each `{ id, title, value, detail, confirm }` of five strings; malformed entries dropped.",
+  "computer.page": "`{ ok, why, title, info, nodes }`: whether the page answered or why not, the page the session's app shows, its title, info and at most 500 nodes `{ id, label, detail, state, folder, enabled }` (four strings, then two booleans), malformed entries dropped.",
+  "computer.item": "`{ ok, why, title, detail, kind, text, rows }`: whether the row opened or why not, one opened row of the session app's page; `kind` is `markdown`, `text`, `diff` or `agent`, and `rows` are transcript rows as `computer.transcript` returns them.",
 };
 
 const GROUPS = [
@@ -619,7 +632,7 @@ const GROUPS = [
     namespace: "computer",
     title: "computer.*",
     kinds:
-      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). Your paired computers' agent sessions, sending a message, answering a request and changing a session's approval mode, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
+      "Any app kind except a lock screen, a home and a keyboard (`shell`, `site`, `pwa`, `light`). Your paired computers' agent sessions, sending a message, answering a request, changing a session's approval mode, completing what is typed, running its slash commands and showing its app's settings, pages and actions, behind the asked `computer:sessions` permission, and starting a session or the assistant behind the asked `computer:start` permission.",
   },
   {
     namespace: "terminal",
@@ -685,6 +698,9 @@ const LIMIT_NAMES = [
   "MAX_SESSION_CHOICE",
   "MAX_SESSION_QUESTION",
   "MAX_SESSION_ANSWERS",
+  "MAX_SESSION_PAGE",
+  "MAX_SESSION_PARENT",
+  "MAX_SESSION_ROW",
   "MAX_PAGE_MESSAGE",
   "MAX_SESSION_LABELS",
 ];
@@ -763,6 +779,9 @@ const LIMIT_LEVELS = {
   MAX_SESSION_QUESTION: 9,
   MAX_SESSION_ANSWERS: 9,
   MAX_SESSION_LABELS: 9,
+  MAX_SESSION_PAGE: 11,
+  MAX_SESSION_PARENT: 11,
+  MAX_SESSION_ROW: 11,
 };
 
 /** Sort every object's keys, so the JSON is stable however it was built. */
