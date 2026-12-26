@@ -36,8 +36,9 @@ class LightcodeRoot extends View {
 
   _selectedId() {
     const route = currentRoute.value;
-    if (route?.name !== "session") return "";
+    if (route === null || route === undefined || route.name === "sessions") return "";
     const params = route.params ?? {};
+    if (params.computer === undefined || params.key === undefined) return "";
     return safeDecode(params.computer) + "/" + safeDecode(params.key);
   }
 
@@ -75,7 +76,6 @@ class LightcodeRoot extends View {
   }
 
   render() {
-    const route = currentRoute.value;
     const selected = this._selectedId();
     if (!sessions.compact.value)
       return html`<main class="lc-app wide">
@@ -83,7 +83,7 @@ class LightcodeRoot extends View {
           <lightcode-sessions .selected=${selected}></lightcode-sessions>
         </aside>
         <section class="lc-detail-pane">
-          ${route?.name === "session" ? html`<app-container></app-container>` : this._detailPlaceholder()}
+          ${selected.length > 0 ? html`<app-container></app-container>` : this._detailPlaceholder()}
         </section>
       </main>`;
     return html`<main class="lc-app">

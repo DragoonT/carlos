@@ -7,6 +7,7 @@
  */
 
 import { icons } from "./icons.js";
+import { devDrive } from "./dev-drive.js";
 
 /** @typedef {import("./sessions.js").Computer} Computer */
 /** @typedef {import("./sessions.js").SessionSummary} SessionSummary */
@@ -383,6 +384,8 @@ const baseSessions = () => {
   });
   const unix = session(studio.id, {
     key: "unix",
+    session: "unix",
+    pid: 4201,
     project: "lightos",
     approval: "auto",
     folder: "/home/alan/Projects/lightos",
@@ -727,7 +730,7 @@ const baseTranscripts = () => ({
 
 /**
  * @param {string} name
- * @returns {{ pending?: boolean, computersError?: string, sessionsError?: string, transcriptError?: string, computers: Computer[], sessions: SessionSummary[], requests: OpenRequest[], transcripts: Record<string, { revision: number, seq: number, rows: TranscriptRow[], hasMore: boolean, lastRowId: string }> }}
+ * @returns {{ pending?: boolean, older?: boolean, computersError?: string, sessionsError?: string, transcriptError?: string, computers: Computer[], sessions: SessionSummary[], requests: OpenRequest[], transcripts: Record<string, { revision: number, seq: number, rows: TranscriptRow[], hasMore: boolean, lastRowId: string }> }}
  */
 const dataFor = (name) => {
   const base = baseSessions();
@@ -750,6 +753,7 @@ const dataFor = (name) => {
       requests: [],
       transcripts: {},
     };
+  if (name === "older") return { ...dataFor("default"), older: true };
   if (name === "subagent") {
     const rows = liveRows().map((row) =>
       row.id === "unix-s1"
@@ -1196,6 +1200,30 @@ export const createDevHost = () => {
       return data.transcripts[computer + "/" + found.key] ?? data.transcripts[computer + "/" + String(found.pid)];
     return data.transcripts[computer + "/" + target];
   };
+  /** @type {WeakMap<SessionSummary, { model: string, effort: string }>} */
+  const settingsOf = new WeakMap();
+  /** @param {ReturnType<typeof dataFor>} data @param {string} computer @param {SessionSummary} found */
+  const driveOf = (data, computer, found) => {
+    const settings = settingsOf.get(found) ?? { model: found.model, effort: "high" };
+    settingsOf.set(found, settings);
+    /** @param {Partial<TranscriptRow>} row */
+    const add = (row) =>
+      pushRowFor(data, computer, found, /** @type {TranscriptRow} */ ({ id: "dev-drive-" + String(nextRow++), at: Date.now(), ...row }));
+    return devDrive(found, {
+      settings,
+      steps: liveRows(),
+      note: (text) => add({ kind: "notice", text }),
+      say: (text) => add({ kind: "message", role: "user", text, done: true }),
+      restart: () => {
+        data.sessions.push({ ...found, pid: 0, ended: true, state: "ended", endedMs: Date.now() });
+        found.key = "claude-" + uuidFor(nextPid++);
+        found.session = found.key;
+        found.title = "";
+        found.state = "idle";
+        data.transcripts[computer + "/" + found.key] = windowOf([]);
+      },
+    });
+  };
   /** @param {number} pid @returns {string} */
   const uuidFor = (pid) => "00000000-0000-4000-8000-" + String(pid).padStart(12, "0");
   /** @type {Array<{ method: string, args: unknown[] | undefined }>} */
@@ -1266,13 +1294,14 @@ export const createDevHost = () => {
         if (found.ended || found.state === "ended")
           return Promise.resolve({ delivered: false, queued: false, why: "This session has ended." });
         const now = Date.now();
+        const queued = found.state === "working";
         const messageRow = {
-          id: "dev-send-" + String(nextRow++),
+          id: (queued ? "queued:" : "dev-send-") + String(nextRow++),
           kind: "message",
           role: "user",
           at: now,
           text,
-          done: true,
+          done: !queued,
         };
         if (found.pid > 0 && found.session.trim().length === 0) {
           const targetSession = found;
@@ -1292,7 +1321,25 @@ export const createDevHost = () => {
           pushRowFor(data, computer, found, messageRow);
           found.updatedMs = now;
         }
-        return Promise.resolve({ delivered: true, queued: false, why: "" });
+        return Promise.resolve({ delivered: true, queued, why: "" });
+      }
+      const app = /^computer\.(offers|suggest|command|page|item)$/.exec(method);
+      if (app !== null) {
+        const request = firstObject(args);
+        const computer = textOf(request, "computer");
+        const row = data.computers.find((entry) => entry.id === computer);
+        if (row === undefined) return Promise.reject(new Error("no paired computer " + computer));
+        if (!row.online) return Promise.reject(new Error(row.name + " is out of reach"));
+        const found = findForTarget(data, computer, textOf(request, "target"));
+        if (found === undefined || found.ended) return Promise.reject(new Error("no lightcode " + textOf(request, "target")));
+        if (data.older === true || found.approval === "")
+          return Promise.reject(new Error("this session's lightcode is older than the app's routes; restart it"));
+        const drive = driveOf(data, computer, found);
+        if (app[1] === "offers") return Promise.resolve(drive.offers());
+        if (app[1] === "suggest") return Promise.resolve({ items: drive.suggest(textOf(request, "text")) });
+        if (app[1] === "command") return Promise.resolve(drive.command(textOf(request, "text")));
+        if (app[1] === "page") return Promise.resolve(drive.page(textOf(request, "page"), textOf(request, "parent")));
+        return Promise.resolve(drive.item(textOf(request, "page"), textOf(request, "row")));
       }
       if (method === "computer.start") {
         const read = readDevComputerStart(args);

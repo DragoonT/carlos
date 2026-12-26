@@ -778,6 +778,9 @@ export const compareSessions = (left, right, requests) => {
 /** @param {string} computer @param {string} key @returns {string} */
 export const sessionRoute = (computer, key) => "/session/" + encodeURIComponent(computer) + "/" + encodeURIComponent(key);
 
+/** Whether a row is the user's message still waiting for the running turn. @param {TranscriptRow} row @returns {boolean} */
+export const isQueued = (row) => row.kind === "message" && stringOf(row["role"]) === "user" && row["done"] === false;
+
 /** @param {unknown} value @returns {string} */
 export const safeDecode = (value) => {
   const text = stringOf(value);

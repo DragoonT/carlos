@@ -23,6 +23,7 @@ import {
   isAssistantSession,
   isEnded,
   isGrantRefusal,
+  isQueued,
   listOf,
   matchStartedSession,
   numberOf,
@@ -131,6 +132,8 @@ class Sessions extends Controller {
   /** @type {import("@lightstart/light/signals").Computed<boolean>} */
   compact = computed(() => this.width.value < 600);
 
+  asleep = signal(false);
+
   /** @type {HostClient | null} */
   _host = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
@@ -147,6 +150,7 @@ class Sessions extends Controller {
   _documentHidden = false;
   _connected = false;
   _startCounter = 0;
+  _openPid = 0;
 
   constructor() {
     super("sessions");
@@ -194,6 +198,8 @@ class Sessions extends Controller {
     this._transcriptBusy = false;
     this._paused = false;
     this._documentHidden = false;
+    this._setAsleep();
+    this._openPid = 0;
     this._connected = true;
     this._stopEvents = null;
     this._clearListTimer();
@@ -210,6 +216,7 @@ class Sessions extends Controller {
     this.pendingStarts.value = new Map();
     this._paused = false;
     this._documentHidden = false;
+    this._setAsleep();
     this._clearListTimer();
     this._clearTranscriptTimer();
     if (this._stopEvents !== null) this._stopEvents();
@@ -220,6 +227,7 @@ class Sessions extends Controller {
   pause() {
     if (this._paused) return;
     this._paused = true;
+    this._setAsleep();
     this._clearListTimer();
     this._clearTranscriptTimer();
   }
@@ -227,6 +235,7 @@ class Sessions extends Controller {
   resume() {
     if (!this._paused) return;
     this._paused = false;
+    this._setAsleep();
     this._resumePolling();
   }
 
@@ -234,6 +243,7 @@ class Sessions extends Controller {
   setDocumentHidden(hidden) {
     if (this._documentHidden === hidden) return;
     this._documentHidden = hidden;
+    this._setAsleep();
     if (hidden) {
       this._clearListTimer();
       this._clearTranscriptTimer();
@@ -242,16 +252,15 @@ class Sessions extends Controller {
     this._resumePolling();
   }
 
-  /** @returns {boolean} */
-  _isPaused() {
-    return this._paused || this._documentHidden;
+  _setAsleep() {
+    this.asleep.value = this._paused || this._documentHidden;
   }
 
   _resumePolling() {
-    if (!this._connected || this._isPaused()) return;
+    if (!this._connected || this.asleep.value) return;
     if (this.transcriptKey.value.length > 0) void this._pollTranscript();
     void this.refresh().finally(() => {
-      if (!this._connected || this._isPaused()) return;
+      if (!this._connected || this.asleep.value) return;
       this._scheduleList();
       this._scheduleTranscript();
     });
@@ -289,12 +298,12 @@ class Sessions extends Controller {
 
   _scheduleList() {
     this._clearListTimer();
-    if (!this._connected || this._isPaused()) return;
+    if (!this._connected || this.asleep.value) return;
     this._listTimer = setTimeout(() => {
       this._listTimer = null;
-      if (!this._connected || this._isPaused()) return;
+      if (!this._connected || this.asleep.value) return;
       void this.refresh().finally(() => {
-        if (this._listTimer === null && this._connected && !this._isPaused()) this._scheduleList();
+        if (this._listTimer === null && this._connected && !this.asleep.value) this._scheduleList();
       });
     }, this._listDelay());
   }
@@ -311,14 +320,14 @@ class Sessions extends Controller {
 
   _scheduleTranscript() {
     this._clearTranscriptTimer();
-    if (!this._connected || this._isPaused()) return;
+    if (!this._connected || this.asleep.value) return;
     const delay = this._transcriptDelay();
     if (delay === null) return;
     this._transcriptTimer = setTimeout(() => {
       this._transcriptTimer = null;
-      if (!this._connected || this._isPaused()) return;
+      if (!this._connected || this.asleep.value) return;
       void this._pollTranscript().finally(() => {
-        if (this._transcriptTimer === null && this._connected && !this._isPaused()) this._scheduleTranscript();
+        if (this._transcriptTimer === null && this._connected && !this.asleep.value) this._scheduleTranscript();
       });
     }, delay);
   }
@@ -526,7 +535,7 @@ class Sessions extends Controller {
       this.errorText.value = messageOf(error);
     } finally {
       this._listBusy = false;
-      if (this._connected && !this._isPaused()) this._scheduleTranscript();
+      if (this._connected && !this.asleep.value) this._scheduleTranscript();
     }
   }
 
@@ -573,6 +582,7 @@ class Sessions extends Controller {
       return;
     }
     this.transcriptKey.value = id;
+    this._openPid = session !== null && !isEnded(session) ? session.pid : 0;
     this.dismissedRequest.value = "";
     this.transcriptError.value = "";
     this.sendError.value = "";
@@ -593,6 +603,7 @@ class Sessions extends Controller {
   leaveSession() {
     const id = this.transcriptKey.value;
     this.transcriptKey.value = "";
+    this._openPid = 0;
     this.transcript.value = null;
     this.transcriptLoading.value = false;
     this.transcriptError.value = "";
@@ -648,13 +659,24 @@ class Sessions extends Controller {
     }
   }
 
+  /** The session the open one's lightcode runs now, once it started another (/new, /resume). @param {string} computer @returns {SessionSummary | null} */
+  _successor(computer) {
+    if (this._openPid <= 0) return null;
+    return this.sessions.value.find((entry) => entry.computer === computer && entry.pid === this._openPid && !isEnded(entry)) ?? null;
+  }
+
   _resolveOpenRoute() {
     const id = this.transcriptKey.value;
     if (id.length === 0) return;
     const [computer, key] = id.split("\n");
     if (computer === undefined || key === undefined || computer.length === 0 || key.length === 0) return;
     const session = this.findSession(computer, key);
-    if (session === null) return;
+    if (session === null || isEnded(session)) {
+      const next = this._successor(computer);
+      if (next !== null) replaceRoute(sessionRoute(computer, sessionRouteKey(next)));
+      return;
+    }
+    this._openPid = session.pid;
     const targetKey = sessionRouteKey(session);
     if (targetKey === key) return;
     this._carryOpenSession(computer, key, targetKey);
@@ -866,6 +888,11 @@ class Sessions extends Controller {
     }
   }
 
+  /** Read the snapshot and the open transcript again, after something changed the session. @returns {Promise<void>} */
+  async reload() {
+    await Promise.all([this.refresh(), this._pollTranscript()]);
+  }
+
   /** Load the page before the oldest row currently shown. @returns {Promise<void>} */
   async loadOlder() {
     const id = this.transcriptKey.value;
@@ -943,7 +970,6 @@ class Sessions extends Controller {
         return;
       }
       this.composerText.value = "";
-      if (answer.queued) this.sendNotice.value = "Message queued.";
       const pending = this.pendingStarts.value.get(id);
       if (pending !== undefined && pending.prompt.trim().length === 0) {
         const next = new Map(this.pendingStarts.value);
@@ -952,6 +978,7 @@ class Sessions extends Controller {
         this._rescheduleList();
       }
       await this._loadTranscript(computer, key, "", true);
+      if (answer.queued && this.transcript.value?.rows.some(isQueued) !== true) this.sendNotice.value = "Message queued.";
       void this.refresh();
     } finally {
       this.sending.value = false;

@@ -5,6 +5,7 @@
 export const icons = [
   "check",
   "chevron-down",
+  "chevron-left",
   "chevron-right",
   "file-text",
   "folder",

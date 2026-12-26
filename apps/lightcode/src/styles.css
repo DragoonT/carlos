@@ -374,7 +374,8 @@ body {
 }
 
 :where(lightcode-sessions, lightcode-sessions *) lc-empty-state.lc-empty [part~=lc-empty-state-title] {
-  font: 300 24px/1.2 var(--lc-font);
+  padding-bottom: 5px;
+  font: 300 24px/1.35 var(--lc-font);
   letter-spacing: -0.01em;
   color: var(--text-color);
 }
@@ -554,31 +555,31 @@ body {
   background: var(--color-surface);
 }
 
-:where(lightcode-session, lightcode-session *).lc-shead {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-shead {
   flex: none;
   padding: var(--spacing-3) var(--spacing-4) var(--spacing-4);
   background: var(--canvas-background);
 }
 
-:where(lightcode-session, lightcode-session *).lc-shtop {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-shtop {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
 }
 
-:where(lightcode-session, lightcode-session *).lc-shmain {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-shmain {
   min-width: 0;
   flex: 1;
 }
 
-:where(lightcode-session, lightcode-session *).lc-shrow {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-shrow {
   display: flex;
   align-items: center;
   gap: var(--spacing-3);
   min-width: 0;
 }
 
-:where(lightcode-session, lightcode-session *).lc-folder {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-folder {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-1);
@@ -590,11 +591,11 @@ body {
   text-overflow: ellipsis;
 }
 
-:where(lightcode-session, lightcode-session *).lc-folder lc-icon {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-folder lc-icon {
   flex: none;
 }
 
-:where(lightcode-session, lightcode-session *).lc-shtitle {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-shtitle {
   margin-top: var(--spacing-1);
   font: 400 16px/1.4 var(--lc-font);
   color: var(--text-color);
@@ -604,7 +605,7 @@ body {
   min-width: 0;
 }
 
-:where(lightcode-session, lightcode-session *).lc-shmeta {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-shmeta {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
@@ -614,14 +615,14 @@ body {
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-shmeta .lc-ag {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-shmeta .lc-ag {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-:where(lightcode-session, lightcode-session *).lc-shmeta .lc-shstats {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-shmeta .lc-shstats {
   margin-left: auto;
   flex: none;
   display: flex;
@@ -631,8 +632,8 @@ body {
   font-size: 12px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-shlimits,
-:where(lightcode-session, lightcode-session *).lc-dhlimits {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-shlimits,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhlimits {
   margin-top: 4px;
   min-width: 0;
   font: 400 12px/1.3 var(--lc-font);
@@ -642,19 +643,19 @@ body {
   text-overflow: ellipsis;
 }
 
-:where(lightcode-session, lightcode-session *).lc-num {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-num {
   font-variant-numeric: tabular-nums;
 }
 
-:where(lightcode-session, lightcode-session *).lc-ctx {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-ctx {
   white-space: nowrap;
 }
 
-:where(lightcode-session, lightcode-session *).lc-ctx b {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-ctx b {
   font-weight: 600;
 }
 
-:where(lightcode-session, lightcode-session *).lc-meter {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-meter {
   display: inline-block;
   width: 46px;
   height: 4px;
@@ -662,7 +663,7 @@ body {
   vertical-align: middle;
 }
 
-:where(lightcode-session, lightcode-session *) .lc-meter lc-progress-bar {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-meter lc-progress-bar {
   display: block;
   width: 46px;
   --lc-progress-bar-height: 4px;
@@ -671,19 +672,19 @@ body {
   --lc-progress-bar-border-radius: 0;
 }
 
-:where(lightcode-session, lightcode-session *) .lc-meter lc-progress-bar .progress-bar {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-meter lc-progress-bar .progress-bar {
   height: 4px;
   border-radius: 0;
   background: var(--color-field);
 }
 
-:where(lightcode-session, lightcode-session *) .lc-meter lc-progress-bar .progress-fill {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-meter lc-progress-bar .progress-fill {
   border-radius: 0;
   background: var(--text-color);
   transition: none;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhead {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhead {
   flex: none;
   display: flex;
   align-items: flex-start;
@@ -693,19 +694,19 @@ body {
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhmain {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhmain {
   min-width: 0;
   flex: 1;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhtop {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhtop {
   display: flex;
   align-items: center;
   gap: var(--spacing-3);
   min-width: 0;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhtitle {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhtitle {
   min-width: 0;
   flex: 1;
   font: 400 16px/1.3 var(--lc-font);
@@ -715,7 +716,7 @@ body {
   text-overflow: ellipsis;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhmeta {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhmeta {
   display: flex;
   align-items: baseline;
   gap: var(--spacing-3);
@@ -725,14 +726,14 @@ body {
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhmeta > span {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhmeta > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhside {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhside {
   flex: none;
   display: flex;
   flex-direction: column;
@@ -740,11 +741,11 @@ body {
   gap: var(--spacing-2);
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhside .lc-state {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhside .lc-state {
   margin-left: 0;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhstats {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhstats {
   display: flex;
   align-items: center;
   gap: var(--spacing-3);
@@ -753,18 +754,18 @@ body {
   white-space: nowrap;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhstats .lc-num {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhstats .lc-num {
   color: var(--text-color);
   font-weight: 600;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dhstats .lc-meter,
-:where(lightcode-session, lightcode-session *) .lc-dhstats .lc-meter lc-progress-bar {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dhstats .lc-meter,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-dhstats .lc-meter lc-progress-bar {
   width: 76px;
 }
 
 /* The session's approval mode: the current mode and the control to change it. */
-:where(lightcode-session, lightcode-session *).lc-approval {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-approval {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -775,11 +776,11 @@ body {
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-approvallabel {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-approvallabel {
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *) lc-select.lc-approval-select {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-select.lc-approval-select {
   --lc-select-height: 44px;
   --lc-select-width: 168px;
   --lc-select-background: var(--color-field);
@@ -791,18 +792,18 @@ body {
   --lc-select-font-size: 13px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-approvalnote {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-approvalnote {
   color: var(--text-secondary);
   font-size: 12px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-approvalerror {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-approvalerror {
   flex-basis: 100%;
   color: var(--color-danger);
   font-size: 12px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-approvalconfirm {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-approvalconfirm {
   flex-basis: 100%;
   display: flex;
   flex-wrap: wrap;
@@ -813,14 +814,14 @@ body {
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-approvalactions {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-approvalactions {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-left: auto;
 }
 
-:where(lightcode-session, lightcode-session *).lc-approvalactions lc-button {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-approvalactions lc-button {
   --lc-button-height: 44px;
   --lc-button-border-radius: 0;
   --lc-button-shadow: none;
@@ -829,7 +830,7 @@ body {
 }
 
 /* The transcript: bottom-aligned, scrolling upward. */
-:where(lightcode-session, lightcode-session *).lc-trwrap {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-trwrap {
   position: relative;
   flex: 1;
   min-height: 0;
@@ -841,7 +842,7 @@ body {
   mask-image: linear-gradient(to bottom, transparent 0, var(--text-color) 40px);
 }
 
-:where(lightcode-session, lightcode-session *).lc-tr {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-tr {
   margin-top: auto;
   width: 100%;
   box-sizing: border-box;
@@ -851,13 +852,13 @@ body {
   padding: 0 var(--spacing-4) var(--spacing-4);
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk .lc-tr {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-tr {
   padding: 0 var(--spacing-6) var(--spacing-4);
   gap: var(--spacing-4);
   max-width: 916px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-u {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-u {
   align-self: flex-start;
   max-width: 94%;
   padding: var(--spacing-3) var(--spacing-4);
@@ -865,32 +866,32 @@ body {
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk .lc-u {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-u {
   max-width: 620px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-ucap {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-ucap {
   margin-bottom: var(--spacing-1);
   font: 400 12px/1.2 var(--lc-font);
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-ubody {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-ubody {
   font: 400 14px/1.55 var(--lc-font);
   color: var(--text-color);
   overflow-wrap: anywhere;
   min-width: 0;
 }
 
-:where(lightcode-session, lightcode-session *).lc-a {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-a {
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk .lc-a {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-a {
   max-width: 620px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-acap {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-acap {
   display: flex;
   align-items: baseline;
   gap: var(--spacing-2);
@@ -899,7 +900,7 @@ body {
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-abody {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-abody {
   font: 400 14px/1.6 var(--lc-font);
   color: var(--text-color);
   overflow-wrap: anywhere;
@@ -908,7 +909,7 @@ body {
 
 /* Message Markdown: prose in the message's own type, code in the mono face and a field well,
    headings no larger than the step above the message text, tables scrolling inside the message. */
-:where(lightcode-session, lightcode-session *) lc-markdown {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown {
   display: block;
   max-width: 100%;
   min-width: 0;
@@ -933,18 +934,18 @@ body {
   --lc-markdown-blockquote-color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown h1,
-:where(lightcode-session, lightcode-session *) lc-markdown h2,
-:where(lightcode-session, lightcode-session *) lc-markdown h3,
-:where(lightcode-session, lightcode-session *) lc-markdown h4,
-:where(lightcode-session, lightcode-session *) lc-markdown h5,
-:where(lightcode-session, lightcode-session *) lc-markdown h6 {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown h1,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown h2,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown h3,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown h4,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown h5,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown h6 {
   padding-bottom: 0;
   font-family: var(--lc-font);
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown :not(pre) > code {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown :not(pre) > code {
   padding: 0.1em 0.35em;
   border-radius: 0;
   background: var(--color-surface);
@@ -953,7 +954,7 @@ body {
   font-size: 0.92em;
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown lc-code-block {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown lc-code-block {
   margin: 0.75em 0;
   --lc-code-block-background: var(--color-field);
   --lc-code-block-border-width: 0;
@@ -967,19 +968,19 @@ body {
   --lc-code-block-gutter-color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown lc-code-block .code-block-header {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown lc-code-block .code-block-header {
   min-height: 0;
   padding: var(--spacing-2) var(--spacing-3) 0 var(--spacing-4);
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown lc-code-block .code-block-pre {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown lc-code-block .code-block-pre {
   padding: var(--spacing-2) var(--spacing-4) var(--spacing-3);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   overflow-x: hidden;
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown table {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown table {
   display: block;
   width: max-content;
   max-width: 100%;
@@ -988,38 +989,38 @@ body {
   font-size: 13px;
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown th,
-:where(lightcode-session, lightcode-session *) lc-markdown td {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown th,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown td {
   border-color: var(--border-color);
   padding: 0.4em 0.75em;
   white-space: nowrap;
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown thead th {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown thead th {
   background: var(--color-field);
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown tbody tr:nth-child(even) {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown tbody tr:nth-child(even) {
   background: transparent;
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown a {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown a {
   color: var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown ul,
-:where(lightcode-session, lightcode-session *) lc-markdown ol {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown ul,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown ol {
   padding-left: 1.5em;
 }
 
-:where(lightcode-session, lightcode-session *) lc-markdown blockquote {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-markdown blockquote {
   border-left-color: var(--color-primary);
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-caret {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-caret {
   display: inline-block;
   width: 2px;
   height: 15px;
@@ -1035,38 +1036,38 @@ body {
   }
 }
 
-:where(lightcode-session, lightcode-session *).lc-note {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-note {
   font: 400 12px/1.5 var(--lc-font);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
-:where(lightcode-session, lightcode-session *).lc-trnone {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-trnone {
   padding: var(--spacing-4) 0;
   font: 400 13px/1.5 var(--lc-font);
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-starting {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-starting {
   padding: var(--spacing-2) 0;
 }
 
-:where(lightcode-session, lightcode-session *).lc-startretry {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-startretry {
   padding: var(--spacing-2) 0 var(--spacing-4);
 }
 
-:where(lightcode-session, lightcode-session *) lc-button.lc-back,
-:where(lightcode-session, lightcode-session *) lc-button.lc-retrystart {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-back,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-retrystart {
   --lc-button-border-radius: 0;
   --lc-button-shadow: none;
 }
 
-:where(lightcode-session, lightcode-session *).lc-trhead {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-trhead {
   display: flex;
   justify-content: center;
 }
 
-:where(lightcode-session, lightcode-session *) lc-button.lc-older {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-older {
   --lc-button-background: transparent;
   --lc-button-color: var(--text-secondary);
   --lc-button-height: 44px;
@@ -1076,11 +1077,11 @@ body {
 }
 
 /* Tool calls: one line collapsed, its result in the well when open. */
-:where(lightcode-session, lightcode-session *).lc-tool {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-tool {
   background: transparent;
 }
 
-:where(lightcode-session, lightcode-session *) lc-button.lc-thead {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-thead {
   display: block;
   width: 100%;
   --lc-button-background: var(--color-surface);
@@ -1094,7 +1095,7 @@ body {
   --lc-link-gap: 0;
 }
 
-:where(lightcode-session, lightcode-session *) lc-button.lc-thead [part~=lc-link-anchor] {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-thead [part~=lc-link-anchor] {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -1111,22 +1112,22 @@ body {
   transition: none;
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk lc-button.lc-thead [part~=lc-link-anchor] {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk lc-button.lc-thead [part~=lc-link-anchor] {
   background: var(--color-raised);
 }
 
-:where(lightcode-session, lightcode-session *) lc-button.lc-thead [part~=lc-link-anchor]:hover {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-thead [part~=lc-link-anchor]:hover {
   background: var(--color-hover);
 }
 
-:where(lightcode-session, lightcode-session *).lc-ticon {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-ticon {
   display: grid;
   place-items: center;
   flex: none;
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-tsum {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-tsum {
   flex: 1;
   min-width: 0;
   white-space: nowrap;
@@ -1136,16 +1137,16 @@ body {
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-verb {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-verb {
   font-weight: 600;
 }
 
-:where(lightcode-session, lightcode-session *).lc-tcode {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-tcode {
   font: 400 12px/1.3 var(--lc-mono);
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-tstat {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-tstat {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-1);
@@ -1155,21 +1156,21 @@ body {
   white-space: nowrap;
 }
 
-:where(lightcode-session, lightcode-session *).lc-tchev {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-tchev {
   display: grid;
   place-items: center;
   flex: none;
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-tres {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-tres {
   margin-top: var(--spacing-1);
   padding: var(--spacing-3) var(--spacing-4);
   background: var(--color-field);
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-pre {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-pre {
   margin: 0;
   font: 400 12px/1.65 var(--lc-mono);
   color: var(--text-color);
@@ -1177,11 +1178,11 @@ body {
   overflow-wrap: anywhere;
 }
 
-:where(lightcode-session, lightcode-session *).lc-pre.error {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-pre.error {
   color: var(--color-danger);
 }
 
-:where(lightcode-session, lightcode-session *).lc-diffpath {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-diffpath {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
@@ -1191,19 +1192,19 @@ body {
   overflow-wrap: anywhere;
 }
 
-:where(lightcode-session, lightcode-session *).lc-diffstat {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-diffstat {
   margin-left: auto;
   flex: none;
   font: 400 12px/1.2 var(--lc-font);
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-difflines {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-difflines {
   display: flex;
   flex-direction: column;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dl {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dl {
   padding: 0 var(--spacing-1);
   font: 400 12px/1.65 var(--lc-mono);
   color: var(--text-color);
@@ -1211,21 +1212,21 @@ body {
   overflow-wrap: anywhere;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dl.add {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dl.add {
   background: color-mix(in srgb, var(--color-success) 16%, var(--color-field));
 }
 
-:where(lightcode-session, lightcode-session *).lc-dl.del {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dl.del {
   background: color-mix(in srgb, var(--color-danger) 16%, var(--color-field));
 }
 
-:where(lightcode-session, lightcode-session *).lc-todo {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-todo {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
 }
 
-:where(lightcode-session, lightcode-session *).lc-todoitem {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-todoitem {
   display: flex;
   align-items: flex-start;
   gap: var(--spacing-2);
@@ -1233,7 +1234,7 @@ body {
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-box {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-box {
   display: grid;
   place-items: center;
   width: 14px;
@@ -1244,21 +1245,21 @@ body {
   color: var(--color-field);
 }
 
-:where(lightcode-session, lightcode-session *).lc-box.done {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-box.done {
   background: var(--text-color);
   box-shadow: none;
   color: var(--color-field);
 }
 
-:where(lightcode-session, lightcode-session *).lc-box.now {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-box.now {
   box-shadow: inset 0 0 0 1.5px var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-todoitem.done > span:last-child {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-todoitem.done > span:last-child {
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *) lc-card.lc-subcard {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-card.lc-subcard {
   display: block;
   padding: var(--spacing-3) var(--spacing-4);
   background: var(--color-surface);
@@ -1272,16 +1273,16 @@ body {
   --lc-card-shadow: none;
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk lc-card.lc-subcard {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk lc-card.lc-subcard {
   background: var(--color-raised);
   --lc-card-background: var(--color-raised);
 }
 
-:where(lightcode-session, lightcode-session *) lc-card.lc-subcard [part~=lc-card-body] {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-card.lc-subcard [part~=lc-card-body] {
   padding: 0;
 }
 
-:where(lightcode-session, lightcode-session *).lc-subhead {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-subhead {
   display: flex;
   align-items: center;
   gap: var(--spacing-2);
@@ -1290,40 +1291,40 @@ body {
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-substat {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-substat {
   margin-left: auto;
   flex: none;
   font: 400 12px/1.2 var(--lc-font);
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-subtask {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-subtask {
   margin-top: var(--spacing-2);
   font: 400 13px/1.4 var(--lc-font);
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-submeta {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-submeta {
   margin-top: var(--spacing-1);
   font: 400 12px/1.25 var(--lc-font);
   color: var(--text-color);
 }
 
 /* Composer: the input and Send at the thumb, with the reason above when it cannot send. */
-:where(lightcode-session, lightcode-session *).lc-composerwrap {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-composerwrap {
   flex: none;
   background: var(--color-bar);
   box-shadow: var(--shadow-1, none);
 }
 
-:where(lightcode-session, lightcode-session *).lc-reason {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-reason {
   padding: var(--spacing-2) var(--spacing-4);
   background: var(--color-bar);
   color: var(--text-color);
   font: 400 12px/1.4 var(--lc-font);
 }
 
-:where(lightcode-session, lightcode-session *).lc-composer {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-composer {
   display: flex;
   align-items: flex-end;
   gap: var(--spacing-2);
@@ -1331,7 +1332,7 @@ body {
   background: var(--color-bar);
 }
 
-:where(lightcode-session, lightcode-session *) lc-textarea.lc-composer-input {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-textarea.lc-composer-input {
   display: block;
   flex: 1;
   width: auto;
@@ -1361,7 +1362,7 @@ body {
   --lc-input-disabled-color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *) lc-textarea.lc-composer-input textarea {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-textarea.lc-composer-input textarea {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -1379,18 +1380,18 @@ body {
   resize: none;
 }
 
-:where(lightcode-session, lightcode-session *) lc-textarea.lc-composer-input textarea::placeholder {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-textarea.lc-composer-input textarea::placeholder {
   color: var(--text-secondary);
   opacity: 1;
 }
 
-:where(lightcode-session, lightcode-session *) lc-textarea.lc-composer-input textarea:disabled {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-textarea.lc-composer-input textarea:disabled {
   opacity: 1;
   background: var(--color-field);
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *) lc-button.lc-send {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-send {
   flex: none;
   --lc-button-height: 44px;
   --lc-button-padding-x: 16px;
@@ -1401,39 +1402,39 @@ body {
   --lc-button-disabled-opacity: 0.7;
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk .lc-composerwrap {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-composerwrap {
   background: var(--color-chrome);
   box-shadow: none;
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk .lc-reason {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-reason {
   padding: var(--spacing-2) var(--spacing-6);
   background: var(--color-chrome);
   font-size: 13px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk .lc-composer {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-composer {
   padding: var(--spacing-3) var(--spacing-6) var(--spacing-4);
   background: var(--color-chrome);
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk lc-textarea.lc-composer-input {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk lc-textarea.lc-composer-input {
   --lc-input-font-size: 14px;
   --lc-input-padding-y: 8px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk lc-textarea.lc-composer-input textarea {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk lc-textarea.lc-composer-input textarea {
   min-height: 40px;
   max-height: calc(5 * 1.45em + 16px);
   padding: 8px 14px;
   font-size: 14px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk lc-button.lc-send {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk lc-button.lc-send {
   --lc-button-height: 40px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-endedbar {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-endedbar {
   flex: none;
   padding: var(--spacing-3) var(--spacing-4);
   background: var(--color-bar);
@@ -1442,14 +1443,343 @@ body {
   box-shadow: var(--shadow-1, none);
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk .lc-endedbar {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-endedbar {
   padding: var(--spacing-4) var(--spacing-6);
   background: var(--color-chrome);
   box-shadow: none;
 }
 
+/* What the session would complete, over the composer: five rows, the rest scroll. */
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-suggs {
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-bar);
+  box-shadow: var(--shadow-1, none);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-suggs {
+  max-height: 168px;
+  padding-top: var(--spacing-1);
+  background: var(--color-chrome);
+  box-shadow: none;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-sugg,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-offer,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-node {
+  display: block;
+  width: 100%;
+  --lc-button-background: transparent;
+  --lc-button-color: var(--text-color);
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+  --lc-button-font-weight: 400;
+  --lc-button-height: auto;
+  --lc-link-padding-y: 0;
+  --lc-link-padding-x: 0;
+  --lc-link-gap: 0;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-sugg [part~=lc-link-anchor],
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-offer [part~=lc-link-anchor],
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-node [part~=lc-link-anchor] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--spacing-3);
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: var(--spacing-1) var(--spacing-4);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: 400 13px/1.4 var(--lc-font);
+  text-align: left;
+  transition: none;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-sugg [part~=lc-link-anchor]:hover,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-offer [part~=lc-link-anchor]:hover,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-node [part~=lc-link-anchor]:hover {
+  background: var(--color-hover);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk lc-button.lc-sugg [part~=lc-link-anchor] {
+  min-height: 32px;
+  padding: 0 var(--spacing-6);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk lc-button.lc-sugg.picked [part~=lc-link-anchor] {
+  background: var(--color-hover);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-suggname {
+  flex: none;
+  max-width: 70%;
+  font: 600 13px/1.4 var(--lc-mono);
+  color: var(--text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-suggtext {
+  flex: 1;
+  min-width: 0;
+  font: 400 13px/1.4 var(--lc-font);
+  color: var(--text-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The agent and its settings in the header, a button to the session's sheet. */
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-agbtn {
+  min-width: 0;
+  flex: 0 1 auto;
+  --lc-button-background: transparent;
+  --lc-button-color: var(--text-color);
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+  --lc-button-font-weight: 400;
+  --lc-button-height: auto;
+  --lc-link-padding-y: 0;
+  --lc-link-padding-x: 0;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-agbtn [part~=lc-link-anchor] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: 400 12px/1.25 var(--lc-font);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-agbtn [part~=lc-link-anchor]::after {
+  content: "";
+  position: absolute;
+  inset: -15px -8px;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-agbtn .lc-ag {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A message waiting for the running turn: an outline until the agent takes it. */
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-u.queued {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-color) 28%, transparent);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-u.queued .lc-ubody {
+  color: var(--text-secondary);
+}
+
+/* The session's sheet: settings, pages and actions, in three groups. */
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-offers {
+  margin-top: var(--spacing-3);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-offers + .lc-offers {
+  margin-top: var(--spacing-2);
+  padding-top: var(--spacing-2);
+  border-top: 1px solid var(--border-color);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-choices {
+  max-height: 50vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-waitsheet lc-button.lc-offer {
+  --lc-button-background: transparent;
+  --lc-button-font-weight: 400;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-offer [part~=lc-link-anchor] {
+  min-height: 48px;
+  padding: var(--spacing-1) 0;
+  font-size: 16px;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-offername {
+  flex: 1 0 auto;
+  max-width: 100%;
+  min-width: 0;
+  font: 400 16px/1.3 var(--lc-font);
+  color: var(--text-color);
+  overflow-wrap: anywhere;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-offersub {
+  display: block;
+  font: 400 12px/1.35 var(--lc-font);
+  color: var(--text-secondary);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-offerval {
+  flex: 0 1 auto;
+  min-width: 0;
+  font: 400 14px/1.3 var(--lc-font);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-choices .lc-offername {
+  flex: 1 1 0;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-offer lc-icon,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-node lc-icon {
+  flex: none;
+}
+
+/* A plugin's page: its rows, or what one of them opens to. */
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-pagehead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  padding: var(--spacing-1) var(--spacing-4) var(--spacing-1) var(--spacing-2);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-pageback {
+  flex: none;
+  --lc-button-background: transparent;
+  --lc-button-color: var(--text-color);
+  --lc-button-border-radius: 0;
+  --lc-button-shadow: none;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-pageback [part~=lc-link-anchor] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-color);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-pagetitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 300 24px/1.2 var(--lc-font);
+  letter-spacing: -0.01em;
+  color: var(--text-color);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-pageinfo {
+  flex: none;
+  padding: 0 var(--spacing-4) var(--spacing-3);
+  font: 400 13px/1.4 var(--lc-font);
+  color: var(--text-secondary);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-pageerror {
+  flex: none;
+  padding: 0 var(--spacing-4) var(--spacing-3);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-pagewrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: var(--spacing-4);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-pagehead {
+  padding: var(--spacing-3) var(--spacing-6) var(--spacing-1) var(--spacing-3);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-pageinfo,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-pageerror,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-itembody,
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-pagenone {
+  padding-left: var(--spacing-6);
+  padding-right: var(--spacing-6);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-node [part~=lc-link-anchor],
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk .lc-nodeplain {
+  padding-left: var(--spacing-6);
+  padding-right: var(--spacing-6);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-nodeplain {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-height: 44px;
+  padding: var(--spacing-1) var(--spacing-4);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-nodebody {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-nodelabel {
+  display: block;
+  font: 400 15px/1.35 var(--lc-font);
+  color: var(--text-color);
+  overflow-wrap: anywhere;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-nodedetail {
+  display: block;
+  margin-top: 2px;
+  font: 400 12px/1.35 var(--lc-font);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-nodestate {
+  flex: none;
+  font: 600 12px/1.3 var(--lc-font);
+  color: var(--text-color);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-nodeplain .lc-nodelabel {
+  color: var(--text-secondary);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-itembody {
+  padding: 0 var(--spacing-4);
+}
+
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-pagenone {
+  padding-left: var(--spacing-4);
+  padding-right: var(--spacing-4);
+}
+
 /* Waiting panel: carlos-sheet, a bottom sheet on the phone and a centred 480 px dialog on desktop. */
-:where(lightcode-session, lightcode-session *).lc-waitpanel {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-waitpanel {
   --carlos-sheet-width: 480px;
   --carlos-sheet-padding: 22px 24px 20px;
   --carlos-sheet-border-radius: 0;
@@ -1458,18 +1788,18 @@ body {
   --carlos-sheet-padding-compact: 0 20px 16px;
 }
 
-:where(lightcode-session, lightcode-session *) .lc-waitpanel [part~=carlos-sheet-overlay] {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-waitpanel [part~=carlos-sheet-overlay] {
   position: fixed;
   inset: 0;
 }
 
-:where(lightcode-session, lightcode-session *) .lc-waitsheet {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-waitsheet {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-:where(lightcode-session, lightcode-session *).lc-skind {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-skind {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1477,7 +1807,7 @@ body {
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-stitle {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-stitle {
   margin: 4px 0 0;
   font: 300 24px/1.15 var(--lc-font);
   letter-spacing: -0.01em;
@@ -1485,14 +1815,14 @@ body {
   overflow-wrap: anywhere;
 }
 
-:where(lightcode-session, lightcode-session *).lc-scap {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-scap {
   margin: 8px 0 0;
   font: 400 14px/1.45 var(--lc-font);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
-:where(lightcode-session, lightcode-session *).lc-cmd {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-cmd {
   margin: 12px 0 0;
   padding: 10px 12px;
   background: var(--color-field);
@@ -1502,13 +1832,13 @@ body {
   overflow-wrap: anywhere;
 }
 
-:where(lightcode-session, lightcode-session *).lc-qtitle {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-qtitle {
   margin: 12px 0 0;
   font: 600 13px/1.35 var(--lc-font);
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-opts {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-opts {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1516,7 +1846,7 @@ body {
   --lc-radio-group-gap: 2px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-optrow {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-optrow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1525,7 +1855,7 @@ body {
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *) .lc-opts lc-radio {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-opts lc-radio {
   --lc-radio-size: 18px;
   --lc-radio-border-color: var(--text-secondary);
   --lc-radio-background-color: transparent;
@@ -1533,22 +1863,22 @@ body {
   --lc-radio-label-font-size: 15px;
 }
 
-:where(lightcode-session, lightcode-session *) .lc-opts lc-radio .radio {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-opts lc-radio .radio {
   border-radius: 0;
   opacity: 1;
   background: transparent;
 }
 
-:where(lightcode-session, lightcode-session *) .lc-opts lc-radio .radio::after {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-opts lc-radio .radio::after {
   border-radius: 0;
 }
 
-:where(lightcode-session, lightcode-session *) .lc-opts lc-radio .radio-wrapper:has(.radio:disabled) {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-opts lc-radio .radio-wrapper:has(.radio:disabled) {
   opacity: 1;
   cursor: default;
 }
 
-:where(lightcode-session, lightcode-session *).lc-opts lc-checkbox {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-opts lc-checkbox {
   --lc-checkbox-size: 18px;
   --lc-checkbox-border-width: 2px;
   --lc-checkbox-border-color: var(--text-secondary);
@@ -1562,35 +1892,35 @@ body {
   --lc-checkbox-shadow: none;
 }
 
-:where(lightcode-session, lightcode-session *) .lc-opts lc-checkbox .checkbox {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-opts lc-checkbox .checkbox {
   border-radius: 0;
   opacity: 1;
   background: transparent;
 }
 
-:where(lightcode-session, lightcode-session *).lc-opts lc-checkbox .checkbox:checked {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-opts lc-checkbox .checkbox:checked {
   background: var(--color-primary);
 }
 
-:where(lightcode-session, lightcode-session *) .lc-opts lc-checkbox:has(.checkbox:disabled) {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-opts lc-checkbox:has(.checkbox:disabled) {
   opacity: 1;
   cursor: default;
 }
 
-:where(lightcode-session, lightcode-session *).lc-optdesc {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-optdesc {
   flex-basis: 100%;
   padding-left: 28px;
   font: 400 13px/1.35 var(--lc-font);
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-optlabel {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-optlabel {
   margin: 10px 0 0;
   font: 400 14px/1.45 var(--lc-font);
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *) lc-input.lc-waitinput {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-input.lc-waitinput {
   margin-top: 6px;
   --lc-input-width: 100%;
   --lc-input-height: 44px;
@@ -1607,34 +1937,34 @@ body {
   --lc-input-disabled-color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-planlist {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-planlist {
   margin-top: 12px;
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-planitem {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-planitem {
   display: flex;
   gap: 9px;
   font: 400 14px/1.4 var(--lc-font);
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-plannum {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-plannum {
   width: 18px;
   flex: none;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
-:where(lightcode-session, lightcode-session *).lc-waitnote {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-waitnote {
   margin: 12px 0 0;
   font: 400 12px/1.4 var(--lc-font);
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *) .lc-waitsheet lc-button {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-waitsheet lc-button {
   --lc-button-border-radius: 0;
   --lc-button-shadow: none;
   --lc-button-primary-background: var(--color-primary);
@@ -1644,42 +1974,42 @@ body {
   --lc-button-disabled-opacity: 0.7;
 }
 
-:where(lightcode-session, lightcode-session *) .lc-waitsheet lc-button:not([primary]):not([variant]) {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-waitsheet lc-button:not([primary]):not([variant]):not(.lc-offer) {
   --lc-button-background: var(--color-field);
   --lc-button-color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *) .lc-waitsheet lc-button[primary],
-:where(lightcode-session, lightcode-session *) .lc-waitsheet lc-button[variant="primary"] {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-waitsheet lc-button[primary],
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) .lc-waitsheet lc-button[variant="primary"] {
   --lc-button-background: var(--color-primary);
   --lc-button-color: var(--color-on-primary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-sacts {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-sacts {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-top: 18px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-srow {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-srow {
   display: flex;
   gap: 8px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-sacts > lc-button {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-sacts > lc-button {
   flex: none;
   width: 100%;
   --lc-button-height: 44px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-srow lc-button {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-srow lc-button {
   flex: 1;
   width: 100%;
   --lc-button-height: 44px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dactions {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dactions {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
@@ -1687,22 +2017,22 @@ body {
   flex: none;
 }
 
-:where(lightcode-session, lightcode-session *).lc-dactions lc-button {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-dactions lc-button {
   --lc-button-height: 36px;
 }
 
-:root:not([data-size="compact"]) :where(lightcode-session, lightcode-session *).lc-stitle {
+:root:not([data-size="compact"]) :where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-stitle {
   font-size: 24px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :where(lightcode-session, lightcode-session *).lc-caret {
+  :where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-caret {
     animation: none;
   }
 }
 
 /* A subagent's own child calls inside its flat card. */
-:where(lightcode-session, lightcode-session *).lc-subchildren {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-subchildren {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
@@ -1711,7 +2041,7 @@ body {
   background: transparent;
 }
 
-:where(lightcode-session, lightcode-session *).lc-subchild {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-subchild {
   display: flex;
   align-items: baseline;
   gap: var(--spacing-2);
@@ -1720,13 +2050,13 @@ body {
   color: var(--text-secondary);
 }
 
-:where(lightcode-session, lightcode-session *).lc-subchildverb {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-subchildverb {
   flex: none;
   font-weight: 600;
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-subchildtext {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-subchildtext {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -1735,7 +2065,7 @@ body {
   color: var(--text-color);
 }
 
-:where(lightcode-session, lightcode-session *).lc-subchildstat {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-subchildstat {
   margin-left: auto;
   flex: none;
   color: var(--text-secondary);
@@ -2008,12 +2338,12 @@ body {
 }
 
 /* Saving the open session's folder from the header, and continuing an ended session. */
-:where(lightcode-session, lightcode-session *).lc-shacts {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-shacts {
   display: flex;
   padding: 2px 16px 0;
 }
 
-:where(lightcode-session, lightcode-session *) lc-button.lc-savefolder {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-savefolder {
   --lc-button-height: 44px;
   --lc-button-background: transparent;
   --lc-button-color: var(--color-primary);
@@ -2024,15 +2354,15 @@ body {
   --lc-button-font-weight: 600;
 }
 
-:where(lightcode-session, lightcode-session *).lc-session.desk lc-button.lc-savefolder {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-session.desk lc-button.lc-savefolder {
   --lc-button-height: 36px;
 }
 
-:where(lightcode-session, lightcode-session *).lc-continuewrap {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *).lc-continuewrap {
   border-top: 1px solid var(--border-color);
 }
 
-:where(lightcode-session, lightcode-session *) lc-button.lc-continue {
+:where(lightcode-session, lightcode-session *, lightcode-page, lightcode-page *) lc-button.lc-continue {
   flex: none;
   white-space: nowrap;
 }

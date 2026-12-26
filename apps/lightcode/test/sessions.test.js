@@ -771,7 +771,7 @@ describe("the dev stand-in's answers match the host API", () => {
     setDevScenario("default");
     const host = createDevHost();
     const sent = await host.request("computer.send", [{ computer: "studio", target: "unix", text: "Please rerun the suite." }]);
-    assert.deepEqual(sent, { delivered: true, queued: false, why: "" });
+    assert.deepEqual(sent, { delivered: true, queued: true, why: "" });
     const transcript = /** @type {{ rows: Array<Record<string, unknown>> }} */ (
       await host.request("computer.transcript", [{ computer: "studio", target: "unix", limit: 80 }])
     );

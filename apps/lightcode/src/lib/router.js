@@ -1,6 +1,6 @@
 /**
  * @file Access to the running app's router for replacing the current history entry (a started
- * session's pid route becomes its real key without adding a Back step).
+ * session's pid route becomes its real key without adding a Back step) and for going back one.
  */
 import { RouterCore } from "@lightstart/router/core";
 import { navigate } from "@lightstart/app/web";
@@ -24,3 +24,6 @@ export const replaceRoute = (path) => {
   }
   navigate(path);
 };
+
+/** Go back to the previous screen, as Back does. */
+export const goBack = () => active?.back();

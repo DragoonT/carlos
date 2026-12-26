@@ -389,7 +389,7 @@ describe("one live session and its transcript", () => {
     const composerInput = document.querySelector("lightcode-session .lc-composer-input");
     assert.ok(composerInput);
     assert.equal(disabled(composerInput), false);
-    assert.ok(disabled(document.querySelector("lightcode-session .lc-send") ?? document.body));
+    await until(() => (document.querySelector("lightcode-session .lc-send")?.textContent ?? "").includes("Stop"));
 
     const edit = [...document.querySelectorAll("lightcode-session .lc-tool")].find((tool) =>
       tool.textContent?.includes("system/shell/src/views/carlos-settings.js"),
@@ -653,7 +653,7 @@ describe("sending messages and answering requests", () => {
       setInput(input, "Please rerun the suite.");
       await until(() => {
         const button = document.querySelector("lightcode-session .lc-send");
-        return button !== null && !disabled(button);
+        return button !== null && !disabled(button) && (button.textContent ?? "").includes("Send");
       });
       const send = document.querySelector("lightcode-session .lc-send");
       assert.ok(send);
@@ -693,7 +693,7 @@ describe("sending messages and answering requests", () => {
       setInput(input, "Hold on");
       await until(() => {
         const button = document.querySelector("lightcode-session .lc-send");
-        return button !== null && !disabled(button);
+        return button !== null && !disabled(button) && (button.textContent ?? "").includes("Send");
       });
       click(document.querySelector("lightcode-session .lc-send") ?? document.body);
       await opened.shows("The session is busy.");
@@ -726,7 +726,7 @@ describe("sending messages and answering requests", () => {
       setInput(input, "Queue this for later");
       await until(() => {
         const button = document.querySelector("lightcode-session .lc-send");
-        return button !== null && !disabled(button);
+        return button !== null && !disabled(button) && (button.textContent ?? "").includes("Send");
       });
       click(document.querySelector("lightcode-session .lc-send") ?? document.body);
       await opened.shows("Message queued.");
@@ -921,9 +921,9 @@ describe("sending messages and answering requests", () => {
   });
 });
 
-describe("the session's approval mode", () => {
+describe("the approval mode of a session with an older lightcode", () => {
   it("shows the current mode and changes it after the next snapshot", async () => {
-    setDevScenario("default");
+    setDevScenario("older");
     const opened = await openAt("/session/studio/unix", 390);
     await opened.shows("Fix the Backend e2e on the phone build");
     const host = devHost();
@@ -951,7 +951,7 @@ describe("the session's approval mode", () => {
   });
 
   it("asks once before allowing everything and confirms the change", async () => {
-    setDevScenario("default");
+    setDevScenario("older");
     const opened = await openAt("/session/studio/unix", 390);
     await opened.shows("Fix the Backend e2e on the phone build");
     const host = devHost();
@@ -977,7 +977,7 @@ describe("the session's approval mode", () => {
   });
 
   it("cancels the Allow all confirmation without sending", async () => {
-    setDevScenario("default");
+    setDevScenario("older");
     const opened = await openAt("/session/studio/unix", 390);
     await opened.shows("Fix the Backend e2e on the phone build");
     const host = devHost();
@@ -995,7 +995,7 @@ describe("the session's approval mode", () => {
   });
 
   it("shows the hub's reason when the mode is refused", async () => {
-    setDevScenario("default");
+    setDevScenario("older");
     const opened = await openAt("/session/studio/unix", 390);
     await opened.shows("Fix the Backend e2e on the phone build");
     const host = devHost();
@@ -1291,7 +1291,7 @@ describe("opening a session that has just started", () => {
       setInput(input, "Start with this");
       await until(() => {
         const button = document.querySelector("lightcode-session .lc-send");
-        return button !== null && !disabled(button);
+        return button !== null && !disabled(button) && (button.textContent ?? "").includes("Send");
       });
       click(document.querySelector("lightcode-session .lc-send") ?? document.body);
       await until(() => host.calls.some((call) => call.method === "computer.send"));
@@ -1647,5 +1647,177 @@ describe("opening a session that has just started", () => {
     const offline = await openAt("/session/linux/missing", 390);
     await offline.shows("alanleal-730QDA is out of reach.");
     assert.equal((document.querySelector("lightcode-session")?.textContent ?? "").includes("Session unavailable"), false);
+  });
+});
+
+describe("driving a session", () => {
+  /** @param {string} selector @param {string} text @returns {Element} */
+  const withText = (selector, text) => {
+    const found = [...document.querySelectorAll(selector)].find((element) => (element.textContent ?? "").includes(text));
+    assert.ok(found, selector + " with " + text);
+    return found;
+  };
+  /** @param {string} text */
+  const type = (text) => {
+    const input = document.querySelector("lightcode-session .lc-composer-input");
+    assert.ok(input);
+    setInput(input, text);
+  };
+  const composerText = () => sessions.composerText.value;
+  /** @param {string} path @param {number} [width] */
+  const openDriven = async (path, width = 390) => {
+    setDevScenario("default");
+    const opened = await openAt(path, width);
+    await until(() => document.querySelector(".lc-agbtn") !== null);
+    devHost().calls.length = 0;
+    return opened;
+  };
+
+  it("completes a command and its value, runs it and says what it answered", async () => {
+    const opened = await openDriven("/session/studio/unix");
+    type("/ef");
+    await until(() => document.querySelectorAll(".lc-sugg").length === 1);
+    click(withText(".lc-sugg", "/effort"));
+    assert.equal(composerText(), "/effort ");
+    await until(() => document.querySelectorAll(".lc-sugg").length === 4);
+    click(withText(".lc-sugg", "xhigh"));
+    assert.equal(composerText(), "/effort xhigh");
+    await until(() => (document.querySelector(".lc-send")?.textContent ?? "").includes("Send"));
+    click(document.querySelector(".lc-send") ?? document.body);
+    await opened.shows("effort xhigh");
+    assert.equal(composerText(), "");
+    assert.deepEqual(lastCall("computer.command", devHost().calls).args, [{ computer: "studio", target: "4201", text: "/effort xhigh" }]);
+    assert.equal(devHost().calls.some((call) => call.method === "computer.send"), false);
+    await until(() => (document.querySelector(".lc-agbtn")?.textContent ?? "").includes("xhigh"));
+  });
+
+  it("completes a path in a message and sends it as one", async () => {
+    await openDriven("/session/studio/docs");
+    type("read @rou");
+    await until(() => document.querySelectorAll(".lc-sugg").length === 1);
+    click(withText(".lc-sugg", "@src/routes.js"));
+    assert.equal(composerText(), "read @src/routes.js ");
+    await until(() => document.querySelector(".lc-sugg") === null);
+    click(document.querySelector(".lc-send") ?? document.body);
+    await until(() => devHost().calls.some((call) => call.method === "computer.send"));
+    assert.equal(devHost().calls.some((call) => call.method === "computer.command"), false);
+  });
+
+  it("stops the turn while the field is empty, and Send is back once it is idle", async () => {
+    const opened = await openDriven("/session/studio/unix");
+    await until(() => document.querySelector(".lc-stop") !== null);
+    click(document.querySelector(".lc-stop") ?? document.body);
+    await opened.shows("stopping");
+    assert.deepEqual(lastCall("computer.command", devHost().calls).args, [{ computer: "studio", target: "4201", text: "/stop" }]);
+    await until(() => document.querySelector(".lc-stop") === null);
+  });
+
+  it("draws a message sent into a running turn as queued", async () => {
+    await openDriven("/session/studio/unix");
+    type("Then write the numbers.");
+    await until(() => (document.querySelector(".lc-send")?.textContent ?? "").includes("Send"));
+    click(document.querySelector(".lc-send") ?? document.body);
+    await until(() => document.querySelector(".lc-u.queued") !== null);
+    assert.match(document.querySelector(".lc-u.queued")?.textContent ?? "", /You · queued/);
+    assert.equal(document.querySelector("lightcode-session .lc-reason"), null, "the transcript says it, so the composer does not");
+  });
+
+  it("sets a setting from the sheet, asking first when the value says so", async () => {
+    const opened = await openDriven("/session/studio/unix");
+    click(document.querySelector(".lc-agbtn") ?? document.body);
+    await until(() => document.querySelector(".lc-offer") !== null);
+    click(withText(".lc-offer", "Approval"));
+    await until(() => document.querySelectorAll(".lc-choices .lc-offer").length === 4);
+    assert.equal(document.querySelector(".lc-choices .lc-offer")?.getAttribute("aria-current"), "true", "the one in effect is first");
+    click(withText(".lc-choices .lc-offer", "full"));
+    await opened.shows("Everything this session does runs without asking you.");
+    assert.equal(devHost().calls.some((call) => call.method === "computer.command"), false, "nothing runs before the confirmation");
+    click(document.querySelector(".lc-confirm") ?? document.body);
+    await opened.shows("approval full");
+    assert.equal(document.querySelector(".lc-drive"), null, "the sheet closes");
+  });
+
+  it("searches a long list of choices in the session", async () => {
+    await openDriven("/session/studio/docs");
+    click(document.querySelector(".lc-agbtn") ?? document.body);
+    await until(() => document.querySelector(".lc-offer") !== null);
+    click(withText(".lc-offer", "Model"));
+    await until(() => document.querySelectorAll(".lc-choices .lc-offer").length === 24);
+    const search = document.querySelector(".lc-drive .lc-waitinput");
+    assert.ok(search);
+    setInput(search, "model-24");
+    await until(() => document.querySelectorAll(".lc-choices .lc-offer").length === 1);
+    assert.ok(document.querySelector(".lc-drive .lc-waitinput"), "the search stays while it narrows");
+  });
+
+  it("follows the process into its new session", async () => {
+    const opened = await openDriven("/session/studio/unix");
+    click(document.querySelector(".lc-agbtn") ?? document.body);
+    await until(() => document.querySelector(".lc-offer") !== null);
+    click(withText(".lc-offer", "New session"));
+    await opened.shows("Start over with an empty chat?");
+    click(document.querySelector(".lc-confirm") ?? document.body);
+    await until(() => sessions.transcriptKey.value.startsWith("studio\nclaude-"));
+    await opened.shows("No transcript yet.");
+  });
+
+  it("walks a plugin's page to a diff and back", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/", 390);
+    await opened.navigate("/session/studio/unix");
+    await until(() => document.querySelector(".lc-agbtn") !== null);
+    click(document.querySelector(".lc-agbtn") ?? document.body);
+    await until(() => document.querySelector(".lc-offer") !== null);
+    click(withText(".lc-offer", "Git"));
+    await until(() => document.querySelectorAll(".lc-node").length === 2);
+    click(withText(".lc-node", "Changes"));
+    await until(() => document.querySelector(".lc-pagetitle")?.textContent === "Changes" && document.querySelectorAll(".lc-node").length === 1);
+    click(withText(".lc-node", "carlos-settings.js"));
+    await until(() => document.querySelectorAll("lightcode-page .lc-dl.add").length === 2);
+    click(document.querySelector(".lc-pageback") ?? document.body);
+    await until(() => document.querySelector(".lc-pagetitle")?.textContent === "Changes");
+    click(document.querySelector(".lc-pageback") ?? document.body);
+    await until(() => document.querySelector(".lc-pagetitle")?.textContent === "Git");
+    click(document.querySelector(".lc-pageback") ?? document.body);
+    await opened.shows("Fix the Backend e2e on the phone build");
+  });
+
+  it("says why a page did not open, and leaves one it came back to for its session", async () => {
+    setDevScenario("default");
+    const opened = await openAt("/session/studio/unix/page/git/unknown", 390);
+    await opened.shows("open the branch again");
+    click(document.querySelector(".lc-pageback") ?? document.body);
+    await opened.shows("Fix the Backend e2e on the phone build");
+  });
+
+  it("chooses, closes and sends from the keyboard beside the list", async () => {
+    await openDriven("/session/studio/docs", 1100);
+    const field = document.querySelector("lightcode-session .lc-composer-input textarea");
+    assert.ok(field);
+    /** @param {string} key */
+    const press = (key) => field.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    type("/");
+    await until(() => document.querySelectorAll(".lc-sugg").length > 3);
+    press("ArrowDown");
+    await until(() => (document.querySelector(".lc-sugg.picked")?.textContent ?? "").includes("/new"));
+    press("Escape");
+    await until(() => document.querySelector(".lc-sugg") === null);
+    type("Hello from the desk");
+    press("Enter");
+    await until(() => devHost().calls.some((call) => call.method === "computer.send"));
+  });
+
+  it("keeps the plain composer for a session whose lightcode is older", async () => {
+    setDevScenario("older");
+    const opened = await openAt("/session/studio/unix", 390);
+    await opened.shows("Fix the Backend e2e on the phone build");
+    await until(() => document.querySelector(".lc-approval-select") !== null);
+    assert.equal(document.querySelector(".lc-agbtn"), null);
+    assert.equal(document.querySelector(".lc-stop"), null);
+    type("/new");
+    await until(() => !disabled(document.querySelector(".lc-send") ?? document.body));
+    click(document.querySelector(".lc-send") ?? document.body);
+    await until(() => devHost().calls.some((call) => call.method === "computer.send"));
+    assert.equal(document.querySelector(".lc-sugg"), null);
   });
 });

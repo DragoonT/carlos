@@ -29,8 +29,8 @@
     "computer:sessions",
     "computer:start"
   ],
-  "api": 9,
-  "version": "0.1.12",
+  "api": 11,
+  "version": "0.1.13",
   "tested": [],
   "system": true
 }
