@@ -222,6 +222,40 @@ body carlos-taskbar .workspaces .workspace { color: var(--text2); }
 carlos-notice.lcs-notice { --carlos-status: 44px; --layout-margin: 16px; }
 [data-size="compact"] carlos-notice.lcs-notice .notification-banner { opacity: 1; transform: none; background: var(--field); color: var(--text); }
 carlos-notice.lcs-notice .notification-app, carlos-notice.lcs-notice .notification-text { color: var(--text2); }
+/* ---------- Driving a session: queued messages, completion over the composer, the session sheet ---------- */
+.lcs-shmeta .lcs-agbtn { display: inline-flex; align-items: center; gap: 4px; min-width: 0; color: var(--text); }
+.lcs-shmeta .lcs-agbtn span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcs-shmeta .lcs-agbtn svg { flex: none; }
+.lcs-u.queued { background: transparent; box-shadow: inset 0 0 0 1px var(--field); }
+.lcs-u.queued .lcs-ubody { color: var(--text2); }
+.lcs-sugg { background: var(--bar); color: var(--text); box-shadow: var(--shadow1); padding: 4px 0; }
+.lcs-suggrow { display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 11px 16px; }
+.lcs-suggname { flex: none; font: 600 13px/1.4 var(--mono); color: var(--text); }
+.lcs-suggtext { min-width: 0; font: 400 13px/1.4 var(--font); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcs-dcompwrap .lcs-sugg { background: var(--chrome); }
+.lcs-dcompwrap .lcs-suggrow { min-height: 32px; padding: 6px 28px; }
+.lcs-said { padding: 8px 16px; background: var(--bar); color: var(--text); font: 400 12px/1.4 var(--font); box-shadow: var(--shadow1); }
+.lcs-set { margin-top: 14px; }
+.lcs-setrow { display: flex; align-items: center; gap: 12px; min-height: 48px; font: 400 16px/1.3 var(--font); color: var(--layer-text); }
+.lcs-setrow svg { flex: none; }
+.lcs-setval { margin-left: auto; font: 400 14px/1.3 var(--font); color: var(--layer-text2); }
+.lcs-setact { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--layer-quiet); }
+.lcs-setsub { display: block; font: 400 12px/1.35 var(--font); color: var(--layer-text2); }
+.lcs-pagehead { display: flex; align-items: center; gap: 4px; padding: 2px 16px 6px; flex: none; }
+.lcs-pagetitle { margin: 0; font: 300 30px/1.1 var(--font); letter-spacing: -0.01em; color: var(--text); }
+.lcs-pageinfo { padding: 0 16px 10px; font: var(--type-body); color: var(--text2); flex: none; }
+.lcs-page { flex: 1; min-height: 0; overflow: hidden; }
+.lcs-noderow { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px; color: var(--text); }
+.lcs-nodebody { flex: 1; min-width: 0; }
+.lcs-nodelabel { font: 400 15px/1.35 var(--font); color: var(--text); overflow-wrap: anywhere; }
+.lcs-nodedetail { margin-top: 2px; font: 400 12px/1.35 var(--font); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcs-nodestate { flex: none; padding-top: 3px; font: 600 12px/1.3 var(--font); color: var(--text); }
+.lcs-noderow > svg { flex: none; margin-top: 3px; }
+.lcs-itembody { padding: 0 16px; }
+.lcs-itembody .lcs-tres { margin-bottom: 8px; }
+.lcs-pick { display: flex; align-items: center; gap: 12px; min-height: 48px; font: 400 16px/1.3 var(--font); color: var(--layer-text); }
+.lcs-pick svg { margin-left: auto; flex: none; }
+
 [data-size="compact"] carlos-notice.lcs-notice [part~=carlos-notice-mark],
 .lcs-tray [part~=carlos-notice-mark] { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
 `;
@@ -357,7 +391,7 @@ const subagentCard = ({ name, task, status, model, steps }) => `<div class="lcs-
 const transcript = (items) => `<div class="lcs-trwrap"><div class="lcs-tr">${items.join("")}</div></div>`;
 
 /* ---------- Header and composer, phone and desktop ---------- */
-const phoneHeader = (s, { stateOverride = null, back = false } = {}) => {
+const phoneHeader = (s, { stateOverride = null, back = false, controls = false } = {}) => {
   const c = comp(s.computer);
   const state = stateOverride ?? s.stateHead;
   const waiting = state === "Waiting for you";
@@ -373,7 +407,7 @@ const phoneHeader = (s, { stateOverride = null, back = false } = {}) => {
       </div>
     </div>
     <div class="lcs-shmeta">
-      <span class="lcs-ag">${esc(s.agent)} · ${esc(s.model)} · ${esc(c.name)}</span>
+      ${controls ? `<span class="lcs-agbtn"><span>${esc(s.agent)} · ${esc(s.model)} · high · ask</span>${icon("down", 13)}</span>` : `<span class="lcs-ag">${esc(s.agent)} · ${esc(s.model)} · ${esc(c.name)}</span>`}
       <span class="lcs-shstats"><span class="lcs-num">${esc(s.cost)}</span><span class="lcs-ctx">Context <b class="lcs-num">${s.ctx}%</b><span class="lcs-meter"><i style="width:${s.ctx}%"></i></span></span></span>
     </div>
   </header>`;
@@ -408,6 +442,28 @@ const composerDesk = (s, { disabled = false, reason = "" } = {}) => {
   }
   return `<div class="lcs-dcompwrap"><div class="lcs-dcomp">${field({ icon: "", text: `Message ${s.agent}…`, extra: 'style="flex:1"' })}${button("Send", { icon: "send", primary: true })}</div></div>`;
 };
+
+/* ---------- Driving a session ---------- */
+const queuedMsg = (text) => `<div class="lcs-u queued"><div class="lcs-ucap">You · queued</div><div class="lcs-ubody">${text}</div></div>`;
+const suggestions = (rows) => `<div class="lcs-sugg">${rows.map(([name, text]) => `<div class="lcs-suggrow"><span class="lcs-suggname">${esc(name)}</span><span class="lcs-suggtext">${esc(text)}</span></div>`).join("")}</div>`;
+const COMMANDS = [["/compact", "summarize the conversation, freeing context"], ["/new", "a fresh session"], ["/model", "the model it runs on"], ["/effort", "the agent’s effort"], ["/btw", "a side question, kept out of the conversation"]];
+const composerDrive = (s, { typed = "", action = "Stop", rows = null } = {}) => `<div class="lcs-composerwrap">${rows ? suggestions(rows) : ""}<div class="lcs-composer">${field({ icon: "", text: typed || `Message ${s.agent}…`, touch: true, extra: 'style="flex:1"' })}${button(action, { icon: action === "Stop" ? "x" : "send", primary: true, touch: true })}</div></div>`;
+const setRow = (label, value) => `<div class="lcs-setrow"><span>${esc(label)}</span><span class="lcs-setval">${esc(value)}</span>${icon("chevron", 15)}</div>`;
+const actRow = (label, sub) => `<div class="lcs-setrow"><span>${esc(label)}<span class="lcs-setsub">${esc(sub)}</span></span></div>`;
+const nodeRow = ({ label, detail = "", state = "", opens = true }) => `<div class="lcs-noderow"><div class="lcs-nodebody"><div class="lcs-nodelabel">${esc(label)}</div>${detail ? `<div class="lcs-nodedetail">${esc(detail)}</div>` : ""}</div>${state ? `<span class="lcs-nodestate">${esc(state)}</span>` : ""}${opens ? icon("chevron", 15) : ""}</div>`;
+const pluginPage = (title, info, body) => phoneScreen(`<header class="lcs-pagehead"><span class="lcs-iconbtn" aria-hidden="true">${icon("left", 20)}</span><h1 class="lcs-pagetitle">${esc(title)}</h1></header><div class="lcs-pageinfo">${esc(info)}</div><div class="lcs-page">${body}</div>`);
+const driveSheet = (inner) => `<div class="lcs-scrim"></div><div class="lcs-sheet"><div class="lcs-grip"></div>${inner}</div>`;
+const sessionSheet = (s) => driveSheet(`<div class="lcs-skind">${icon("terminal", 13)}<span>${esc(s.agent)} · ${esc(s.project)} · ${esc(comp(s.computer).name)}</span></div>
+  <h2 class="lcs-stitle">session</h2>
+  <div class="lcs-set">${setRow("Model", s.model)}${setRow("Effort", "high")}${setRow("Approval", "ask")}</div>
+  <div class="lcs-setact">${setRow("Agents", "4 subagents · 2 running")}${setRow("Git", "main, 2 ahead")}${setRow("Skills", "31 skills")}</div>
+  <div class="lcs-setact">${actRow("Compact", "Summarizes the conversation, freeing context")}${actRow("New session", "Starts over in the same window and folder")}${actRow("End session", "Closes its lightcode; it can be resumed")}</div>`);
+const modelSheet = (s) => driveSheet(`<div class="lcs-skind">${icon("terminal", 13)}<span>${esc(s.agent)} · ${esc(s.project)}</span></div>
+  <h2 class="lcs-stitle">model</h2>
+  <p class="lcs-scap">Claude Code’s prompt cache starts over with another model.</p>
+  <div class="lcs-set">${[["opus[1m]", true], ["fable[1m]"], ["sonnet"], ["haiku"]].map(([name, on]) => `<div class="lcs-pick"><span>${esc(name)}</span>${on ? icon("check", 18) : ""}</div>`).join("")}</div>`);
+const driveSession = (s, { composer, items = driveItems(), overlay = "" } = {}) => phoneScreen(`${phoneHeader(s, { back: true, controls: true })}${transcript(items)}${composer ?? composerDrive(s)}`, { overlay });
+const driveItems = () => [...liveItemsPhone(), queuedMsg("When it passes, write the numbers in docs/measurements.md.")];
 
 const endedBarPhone = (s) => `<div class="lcs-endedbar">This session ended at 14:02. The transcript is read-only.</div>`;
 const endedBarDesk = (s) => `<div class="lcs-dendedbar">This session ended at 14:02 · Read-only transcript</div>`;
@@ -809,6 +865,25 @@ export default (tokensCss) => {
             composer: composerPhone(session("cli"), { disabled: true, reason: "alanleal-730QDA is out of reach. Last seen 09:41 · 2 h ago. You can send a message when it reconnects." }),
           }), "The session header states Out of reach rather than Working, the transcript stays readable as the last known state, and the composer is disabled: its lc-input and Send lc-button primary are disabled and the reason line above them says which computer is away, when it was last seen and that a message can be sent when it reconnects. This is the phone companion to OutOfReachDesktop. Controls: disabled lc-input and disabled lc-button; the reason is ordinary text in the composer bar."),
           BD("LiveDesktop.dc.html", "Desktop: the live session beside the list, with results open", deskLive, "The desktop’s right pane gives the transcript room for a full turn: earlier turns scroll above and are clipped at the top, then a collapsed search line, an expanded shell command output well, an Edit call expanded into a diff, a collapsed plan line, a subagent card and the streaming turn with its running tool at the bottom. The header stays in place: project folder, title, agent · model on the computer, state, cost and context meter. The list on the left is always present, so switching sessions is one click, and the selected row keeps its accent bar. Controls: list rows lc-list-row-derived; composer lc-input + lc-button Send; window carlos-window; taskbar carlos-taskbar; tool rows are the app’s disclosure rows, because light has no transcript/diff/tool-call component. The prose is capped near 80 characters for readability; tool lines and results may use the wider pane."),
+        ],
+      },
+      {
+        title: "Driving a session",
+        date: "Dec 26",
+        note: "What lightcode’s window does from the keyboard, under a thumb. The session itself says what it can do: the app asks it what its composer would complete and runs its slash commands, so a command added to lightcode reaches the phone with no change here. A session whose lightcode is older shows none of this and keeps the plain composer.",
+        boards: [
+          BP("DriveStopPhone.dc.html", "Phone: Stop, and a message waiting its turn", driveSession(session("unix")), "While a turn runs and the field is empty, Send is Stop, in the same place and size; typing a message brings Send back, and what is sent waits. A message waiting for the running turn sits last in the transcript as an outline with You · queued, so nobody wonders whether it went. The line with the agent and what its settings are at is a button with a chevron: it opens the session’s sheet. The computer’s name moves into that sheet."),
+          BP("DriveCommandsPhone.dc.html", "Phone: / lists the session’s commands", driveSession(session("unix"), { composer: composerDrive(session("unix"), { typed: "/", action: "Send", rows: COMMANDS }) }), "Typing / lists the session’s commands and skills over the composer, the best match first; typing narrows it and a tap puts one in. A command that takes a value (/model, /effort) lists its values next, and @ lists the folder’s files the same way. Five rows show, the rest scroll. What a command answers shows in the line over the composer."),
+          BP("DriveSheetPhone.dc.html", "Phone: the session’s sheet", driveSession(session("unix"), { overlay: sessionSheet(session("unix")) }), "Everything here comes from the session’s plugins, in three groups: their settings (Model, Effort, Approval), each opening a list; their pages (Agents, Git, Skills), each with its tab’s info line; and their actions. An action that ends something asks first. A plugin added to lightcode adds its row here with no change to the app, and a row the session does not offer is absent."),
+          BP("DriveModelPhone.dc.html", "Phone: choosing the model", driveSession(session("unix"), { overlay: modelSheet(session("unix")) }), "The models the session’s agent offers, the one it runs on checked and first; the values come from the session’s own /model. More than eight get a search field above them. Effort uses the same list."),
+          BP("DrivePagePhone.dc.html", "Phone: a plugin’s page, here Agents", pluginPage("agents", "4 subagents · 2 running", [
+            nodeRow({ label: "deepseek lightcode: suggest and command through the hub", detail: "Edit packages/harness/hub/daemon.ts", state: "Running" }),
+            nodeRow({ label: "deepseek carlOS: API level 11", detail: "Run node scripts/host-api-reference", state: "Running" }),
+            nodeRow({ label: "Explore Read the shell’s Settings views", detail: "The row moved to carlos-settings-ai.js in October", state: "Done" }),
+            nodeRow({ label: "Explore Find who reads the pairing sheet", detail: "Timed out after 10 min", state: "Failed" }),
+          ].join("")), "The rows are the plugin’s own tab: the same labels, details and state it gives lightcode’s window, drawn by the app. A folder opens to its rows on a page of its own, with Back to where it was. The line under the title is the tab’s info row. The list follows the session while it is open."),
+          BP("DriveItemPhone.dc.html", "Phone: an item of a page, here a commit’s file", pluginPage("carlos-settings.js", "Git · 4f1c2ab · 12 min ago", `<div class="lcs-itembody"><div class="lcs-tres">${diffResult("system/shell/src/views/carlos-settings.js", "+4 −2", [["", " export const pairRow = `<div class=\"arow\">"], ["del", "-  <div class=\"grow\"><div class=\"nm\">${name}</div></div>"], ["add", "+  <div class=\"lcs-grow\"><div class=\"lcs-nm\">${name}</div></div>"], ["add", "+  <span class=\"val\">${icon(\"chevron\", 18)}</span>"], ["", " </div>`;"]])}</div></div>`), "An item opens to what the plugin gives for it, one of three shapes: a diff, drawn as an Edit’s in the transcript; markdown (a skill’s page, a subagent’s report); or plain text in the mono face."),
+          BD("DriveDesktop.dc.html", "Desktop: Stop, a queued message and the commands", deskWindow({ left: deskList(["web", "unix", "docs", "cam", "cli"], { sel: "unix", subtitle: "2 computers · 5 sessions · 2 need you" }), right: `${deskHeader(session("unix"))}${transcript(driveItems())}<div class="lcs-dcompwrap">${suggestions(COMMANDS)}<div class="lcs-dcomp">${field({ icon: "", text: "/", extra: 'style="flex:1"' })}${button("Send", { icon: "send", primary: true })}</div></div>` }), "The same three things beside the list. The commands sit over the composer, ↑↓ choose and Enter takes one; Esc closes them, and with none open Esc stops the turn, as in lightcode’s window."),
         ],
       },
       {

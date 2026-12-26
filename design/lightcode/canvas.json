@@ -76,114 +76,163 @@
       "h": 900,
       "title": "Desktop: the live session beside the list, with results open"
     },
+    "DriveStopPhone.dc.html": {
+      "x": 0,
+      "y": 3976,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: Stop, and a message waiting its turn"
+    },
+    "DriveCommandsPhone.dc.html": {
+      "x": 510,
+      "y": 3976,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: / lists the session’s commands"
+    },
+    "DriveSheetPhone.dc.html": {
+      "x": 1020,
+      "y": 3976,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: the session’s sheet"
+    },
+    "DriveModelPhone.dc.html": {
+      "x": 1530,
+      "y": 3976,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: choosing the model"
+    },
+    "DrivePagePhone.dc.html": {
+      "x": 2040,
+      "y": 3976,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: a plugin’s page, here Agents"
+    },
+    "DriveItemPhone.dc.html": {
+      "x": 2550,
+      "y": 3976,
+      "w": 390,
+      "h": 844,
+      "title": "Phone: an item of a page, here a commit’s file"
+    },
+    "DriveDesktop.dc.html": {
+      "x": 3060,
+      "y": 3976,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop: Stop, a queued message and the commands"
+    },
     "PermissionPhone.dc.html": {
       "x": 0,
-      "y": 4147,
+      "y": 5683,
       "w": 390,
       "h": 844,
       "title": "Phone: a permission request over the session"
     },
     "QuestionPhone.dc.html": {
       "x": 510,
-      "y": 4147,
+      "y": 5683,
       "w": 390,
       "h": 844,
       "title": "Phone: a question with options and a free-text answer"
     },
     "PlanPhone.dc.html": {
       "x": 1020,
-      "y": 4147,
+      "y": 5683,
       "w": 390,
       "h": 844,
       "title": "Phone: a plan to approve"
     },
     "NeedsYouPhone.dc.html": {
       "x": 1530,
-      "y": 4147,
+      "y": 5683,
       "w": 390,
       "h": 844,
       "title": "Phone: how the list row and a carlOS notification say a session needs you"
     },
     "PermissionDesktop.dc.html": {
       "x": 2040,
-      "y": 4147,
+      "y": 5683,
       "w": 1440,
       "h": 900,
       "title": "Desktop: a permission request as a 480 px dialog"
     },
     "QuestionDesktop.dc.html": {
       "x": 3600,
-      "y": 4147,
+      "y": 5683,
       "w": 1440,
       "h": 900,
       "title": "Desktop: a question as a 480 px dialog"
     },
     "PlanDesktop.dc.html": {
       "x": 5160,
-      "y": 4147,
+      "y": 5683,
       "w": 1440,
       "h": 900,
       "title": "Desktop: a plan to approve as a dialog"
     },
     "NeedsYouDesktop.dc.html": {
       "x": 6720,
-      "y": 4147,
+      "y": 5683,
       "w": 1440,
       "h": 900,
       "title": "Desktop: list row and the tray’s notification"
     },
     "LoadingPhone.dc.html": {
       "x": 0,
-      "y": 5968,
+      "y": 7504,
       "w": 390,
       "h": 844,
       "title": "Phone: loading the computers and sessions"
     },
     "ErrorPhone.dc.html": {
       "x": 510,
-      "y": 5968,
+      "y": 7504,
       "w": 390,
       "h": 844,
       "title": "Phone: the AI host does not answer"
     },
     "EndedPhone.dc.html": {
       "x": 1020,
-      "y": 5968,
+      "y": 7504,
       "w": 390,
       "h": 844,
       "title": "Phone: a session that ended"
     },
     "LongNamesPhone.dc.html": {
       "x": 1530,
-      "y": 5968,
+      "y": 7504,
       "w": 390,
       "h": 844,
       "title": "Phone: the longest computer, project, agent and model names"
     },
     "LoadingDesktop.dc.html": {
       "x": 2040,
-      "y": 5968,
+      "y": 7504,
       "w": 1440,
       "h": 900,
       "title": "Desktop: loading the list and the session pane"
     },
     "ErrorDesktop.dc.html": {
       "x": 3600,
-      "y": 5968,
+      "y": 7504,
       "w": 1440,
       "h": 900,
       "title": "Desktop: the AI host does not answer"
     },
     "EndedDesktop.dc.html": {
       "x": 5160,
-      "y": 5968,
+      "y": 7504,
       "w": 1440,
       "h": 900,
       "title": "Desktop: an ended session selected"
     },
     "LongNamesDesktop.dc.html": {
       "x": 6720,
-      "y": 5968,
+      "y": 7504,
       "w": 1440,
       "h": 900,
       "title": "Desktop: long names in the list and the session header"
@@ -200,6 +249,13 @@
     "LiveDiffPhone.dc.html",
     "LiveOutOfReachPhone.dc.html",
     "LiveDesktop.dc.html",
+    "DriveStopPhone.dc.html",
+    "DriveCommandsPhone.dc.html",
+    "DriveSheetPhone.dc.html",
+    "DriveModelPhone.dc.html",
+    "DrivePagePhone.dc.html",
+    "DriveItemPhone.dc.html",
+    "DriveDesktop.dc.html",
     "PermissionPhone.dc.html",
     "QuestionPhone.dc.html",
     "PlanPhone.dc.html",
@@ -307,7 +363,7 @@
     "band-2": {
       "x": 0,
       "y": 3737,
-      "text": "Waiting for you · Dec 20",
+      "text": "Driving a session · Dec 26",
       "kind": "title1",
       "maxW": 1600
     },
@@ -315,114 +371,169 @@
       "x": 0,
       "y": 3817,
       "w": 900,
-      "text": "A waiting session is the one thing that interrupts: a permission request, a question with options or free text, or a plan to approve sits over the session in a carlOS sheet on the phone and a centred 480 px carlOS dialog on the desktop, while the session behind stays visible and read-only. The panel says who asks and where (agent · project · computer), what the tool wants to do in plain words, and gives each answer its own button: Allow once is the single primary action, with Allow always and Deny the same size beside it on the phone; the question’s options are square radios and the free-text field is an lc-input; the plan is a numbered list with Approve plan as the one primary action. A list row says Waiting for you in ink with a small amber square and sorts first; a carlOS notification names the agent, project and request, and its Open action lands on that session’s panel — the decisions stay in the panel where the command and its consequences are visible. Controls: carlos-sheet / the board’s lc-button actions, lc-input for the free-text answer, lc-radio-group / lc-radio in the app for the options (the board draws the square radios with tokens), carlos-notice for the phone banner and for the desktop tray row. Light lacks a permission-request or question panel; those are the app’s composition inside carlos-sheet, and the plan checklist has no lc-* tag."
+      "text": "What lightcode’s window does from the keyboard, under a thumb. The session itself says what it can do: the app asks it what its composer would complete and runs its slash commands, so a command added to lightcode reaches the phone with no change here. A session whose lightcode is older shows none of this and keeps the plain composer."
     },
-    "PermissionPhone": {
+    "DriveStopPhone": {
       "x": 0,
-      "y": 5021,
+      "y": 4850,
       "w": 390,
-      "text": "A bottom sheet in the layer’s colour rises over the dimmed session. It names Codex · website · Studio, then asks Allow running this command? and states what the tool wants in plain words before showing the exact command in a mono well: git push --force-with-lease origin main. Allow once is the only primary block, at the thumb; Allow always and Deny are two equal half-width lc-buttons under it. Behind the sheet the session header reads Waiting for you and the transcript stays readable; the composer behind is disabled while the request is open. Controls: carlos-sheet panel and lc-button actions; the command well is monospaced text; the scrim is the sheet’s own."
+      "text": "While a turn runs and the field is empty, Send is Stop, in the same place and size; typing a message brings Send back, and what is sent waits. A message waiting for the running turn sits last in the transcript as an outline with You · queued, so nobody wonders whether it went. The line with the agent and what its settings are at is a button with a chevron: it opens the session’s sheet. The computer’s name moves into that sheet."
     },
-    "QuestionPhone": {
+    "DriveCommandsPhone": {
       "x": 510,
-      "y": 5021,
+      "y": 4850,
       "w": 390,
-      "text": "The panel names light · devices · alanleal-730QDA and asks one concrete question — Which camera sensor is on this Redmi? — with the reason under it. Three options are square radio rows, each 44 px tall so a thumb can pick without aiming, and the app answers as soon as one is tapped unless the person types a sensor name into the lc-input below and presses Send answer, the primary lc-button. Controls: the options map to lc-radio-group / lc-radio (drawn here with tokens because the prerender bundle does not register them), the free-text answer is lc-input, Send answer is lc-button primary; the panel is carlos-sheet."
+      "text": "Typing / lists the session’s commands and skills over the composer, the best match first; typing narrows it and a tap puts one in. A command that takes a value (/model, /effort) lists its values next, and @ lists the folder’s files the same way. Five rows show, the rest scroll. What a command answers shows in the line over the composer."
     },
-    "PlanPhone": {
+    "DriveSheetPhone": {
       "x": 1020,
-      "y": 5021,
+      "y": 4850,
       "w": 390,
-      "text": "Codex asks for approval of a four-step plan before writing the notes: each step is a numbered line in the sheet, readable as a plan rather than a status log. Approve plan is the one primary action; Ask for changes and Deny share the row under it at equal width, because refusing or changing a plan must be as easy as approving it. Behind the sheet the header says Waiting for you and the session log is dimmed but intact. Controls: carlos-sheet, lc-button actions; the numbered plan is plain text in the app (light has no plan checklist component)."
+      "text": "Everything here comes from the session’s plugins, in three groups: their settings (Model, Effort, Approval), each opening a list; their pages (Agents, Git, Skills), each with its tab’s info line; and their actions. An action that ends something asks first. A plugin added to lightcode adds its row here with no change to the app, and a row the session does not offer is absent."
     },
-    "NeedsYouPhone": {
+    "DriveModelPhone": {
       "x": 1530,
-      "y": 5021,
+      "y": 4850,
       "w": 390,
-      "text": "Two places say a session needs you, without hiding what it asks. In the list, waiting sessions sort first and keep a small amber square by their initial plus the words Waiting for you; the first row has the permission request and the Linux row has the question. A carlOS notification banner drops under the status bar in the shell’s raised surface: lightcode’s mark, the title Codex needs you, and the line website · allow git push --force-with-lease, with Open as its one action. Tapping Open (or the banner) goes straight to the session’s permission panel; the panel holds Allow once, Allow always and Deny, so a lock-screen glance never grants anything by accident. Controls: carlos-notice variant banner with its app mark and action button; the list rows are the same lc-list-row-derived rows as SessionsPhone. Light’s notice has no built-in open state for static boards; the board sets its open look with tokens."
+      "text": "The models the session’s agent offers, the one it runs on checked and first; the values come from the session’s own /model. More than eight get a search field above them. Effort uses the same list."
     },
-    "PermissionDesktop": {
+    "DrivePagePhone": {
       "x": 2040,
-      "y": 5077,
-      "w": 620,
-      "text": "The same permission request as a centred carlos dialog, 480 px wide, over the dimmed window; the list stays where it was on the left so the person keeps their place. The dialog repeats the agent · project · computer line, the plain-language consequence and the exact command in a mono well, with Allow once as the primary lc-button at the right and Deny and Allow always equal beside it. Controls: carlos-sheet-shaped dialog on the layer’s colours, lc-button actions; the disabled composer behind is lc-input disabled + lc-button disabled."
+      "y": 4850,
+      "w": 390,
+      "text": "The rows are the plugin’s own tab: the same labels, details and state it gives lightcode’s window, drawn by the app. A folder opens to its rows on a page of its own, with Back to where it was. The line under the title is the tab’s info row. The list follows the session while it is open."
     },
-    "QuestionDesktop": {
-      "x": 3600,
-      "y": 5077,
-      "w": 620,
-      "text": "The phone’s question in the desktop dialog: agent · project · computer, the question, three square-radio options, a free-text lc-input and Send answer as the primary lc-button, with Cancel as the text button that leaves the question pending. The options map to lc-radio-group / lc-radio in the app; the free-text field is lc-input. The selected session is on Linux and the list keeps its waiting order."
+    "DriveItemPhone": {
+      "x": 2550,
+      "y": 4850,
+      "w": 390,
+      "text": "An item opens to what the plugin gives for it, one of three shapes: a diff, drawn as an Edit’s in the transcript; markdown (a skill’s page, a subagent’s report); or plain text in the mono face."
     },
-    "PlanDesktop": {
-      "x": 5160,
-      "y": 5077,
+    "DriveDesktop": {
+      "x": 3060,
+      "y": 4906,
       "w": 620,
-      "text": "The desktop plan approval uses the same dialog width and the same numbered plan as the phone sheet, with Approve plan as the one primary lc-button and Deny and Ask for changes equal beside it. Controls: the dialog mirrors carlos-sheet; the plan list is the app’s own text because light has no plan checklist tag."
-    },
-    "NeedsYouDesktop": {
-      "x": 6720,
-      "y": 5077,
-      "w": 620,
-      "text": "The desktop keeps the phone’s two signals in its own places: the waiting row sorts first and carries the amber square and Waiting for you in the list (selected here, so the accent bar sits at its start), and the carlOS notification waits in the tray flyout above the taskbar as a carlos-notice item with lightcode’s mark, Codex’s title and the project plus the command it asks about. A toast slides from the tray at arrival and leaves the same row there; the row’s press opens the session at its permission dialog, where the decisions live. The session pane behind shows the waiting tool line in place of a composer, with the disabled composer and its reason beneath."
+      "text": "The same three things beside the list. The commands sit over the composer, ↑↓ choose and Enter takes one; Esc closes them, and with none open Esc stops the turn, as in lightcode’s window."
     },
     "band-3": {
       "x": 0,
-      "y": 5634,
-      "text": "States · Dec 20",
+      "y": 5273,
+      "text": "Waiting for you · Dec 20",
       "kind": "title1",
       "maxW": 1600
     },
     "band-3-note": {
       "x": 0,
-      "y": 5714,
+      "y": 5353,
+      "w": 900,
+      "text": "A waiting session is the one thing that interrupts: a permission request, a question with options or free text, or a plan to approve sits over the session in a carlOS sheet on the phone and a centred 480 px carlOS dialog on the desktop, while the session behind stays visible and read-only. The panel says who asks and where (agent · project · computer), what the tool wants to do in plain words, and gives each answer its own button: Allow once is the single primary action, with Allow always and Deny the same size beside it on the phone; the question’s options are square radios and the free-text field is an lc-input; the plan is a numbered list with Approve plan as the one primary action. A list row says Waiting for you in ink with a small amber square and sorts first; a carlOS notification names the agent, project and request, and its Open action lands on that session’s panel — the decisions stay in the panel where the command and its consequences are visible. Controls: carlos-sheet / the board’s lc-button actions, lc-input for the free-text answer, lc-radio-group / lc-radio in the app for the options (the board draws the square radios with tokens), carlos-notice for the phone banner and for the desktop tray row. Light lacks a permission-request or question panel; those are the app’s composition inside carlos-sheet, and the plan checklist has no lc-* tag."
+    },
+    "PermissionPhone": {
+      "x": 0,
+      "y": 6557,
+      "w": 390,
+      "text": "A bottom sheet in the layer’s colour rises over the dimmed session. It names Codex · website · Studio, then asks Allow running this command? and states what the tool wants in plain words before showing the exact command in a mono well: git push --force-with-lease origin main. Allow once is the only primary block, at the thumb; Allow always and Deny are two equal half-width lc-buttons under it. Behind the sheet the session header reads Waiting for you and the transcript stays readable; the composer behind is disabled while the request is open. Controls: carlos-sheet panel and lc-button actions; the command well is monospaced text; the scrim is the sheet’s own."
+    },
+    "QuestionPhone": {
+      "x": 510,
+      "y": 6557,
+      "w": 390,
+      "text": "The panel names light · devices · alanleal-730QDA and asks one concrete question — Which camera sensor is on this Redmi? — with the reason under it. Three options are square radio rows, each 44 px tall so a thumb can pick without aiming, and the app answers as soon as one is tapped unless the person types a sensor name into the lc-input below and presses Send answer, the primary lc-button. Controls: the options map to lc-radio-group / lc-radio (drawn here with tokens because the prerender bundle does not register them), the free-text answer is lc-input, Send answer is lc-button primary; the panel is carlos-sheet."
+    },
+    "PlanPhone": {
+      "x": 1020,
+      "y": 6557,
+      "w": 390,
+      "text": "Codex asks for approval of a four-step plan before writing the notes: each step is a numbered line in the sheet, readable as a plan rather than a status log. Approve plan is the one primary action; Ask for changes and Deny share the row under it at equal width, because refusing or changing a plan must be as easy as approving it. Behind the sheet the header says Waiting for you and the session log is dimmed but intact. Controls: carlos-sheet, lc-button actions; the numbered plan is plain text in the app (light has no plan checklist component)."
+    },
+    "NeedsYouPhone": {
+      "x": 1530,
+      "y": 6557,
+      "w": 390,
+      "text": "Two places say a session needs you, without hiding what it asks. In the list, waiting sessions sort first and keep a small amber square by their initial plus the words Waiting for you; the first row has the permission request and the Linux row has the question. A carlOS notification banner drops under the status bar in the shell’s raised surface: lightcode’s mark, the title Codex needs you, and the line website · allow git push --force-with-lease, with Open as its one action. Tapping Open (or the banner) goes straight to the session’s permission panel; the panel holds Allow once, Allow always and Deny, so a lock-screen glance never grants anything by accident. Controls: carlos-notice variant banner with its app mark and action button; the list rows are the same lc-list-row-derived rows as SessionsPhone. Light’s notice has no built-in open state for static boards; the board sets its open look with tokens."
+    },
+    "PermissionDesktop": {
+      "x": 2040,
+      "y": 6613,
+      "w": 620,
+      "text": "The same permission request as a centred carlos dialog, 480 px wide, over the dimmed window; the list stays where it was on the left so the person keeps their place. The dialog repeats the agent · project · computer line, the plain-language consequence and the exact command in a mono well, with Allow once as the primary lc-button at the right and Deny and Allow always equal beside it. Controls: carlos-sheet-shaped dialog on the layer’s colours, lc-button actions; the disabled composer behind is lc-input disabled + lc-button disabled."
+    },
+    "QuestionDesktop": {
+      "x": 3600,
+      "y": 6613,
+      "w": 620,
+      "text": "The phone’s question in the desktop dialog: agent · project · computer, the question, three square-radio options, a free-text lc-input and Send answer as the primary lc-button, with Cancel as the text button that leaves the question pending. The options map to lc-radio-group / lc-radio in the app; the free-text field is lc-input. The selected session is on Linux and the list keeps its waiting order."
+    },
+    "PlanDesktop": {
+      "x": 5160,
+      "y": 6613,
+      "w": 620,
+      "text": "The desktop plan approval uses the same dialog width and the same numbered plan as the phone sheet, with Approve plan as the one primary lc-button and Deny and Ask for changes equal beside it. Controls: the dialog mirrors carlos-sheet; the plan list is the app’s own text because light has no plan checklist tag."
+    },
+    "NeedsYouDesktop": {
+      "x": 6720,
+      "y": 6613,
+      "w": 620,
+      "text": "The desktop keeps the phone’s two signals in its own places: the waiting row sorts first and carries the amber square and Waiting for you in the list (selected here, so the accent bar sits at its start), and the carlOS notification waits in the tray flyout above the taskbar as a carlos-notice item with lightcode’s mark, Codex’s title and the project plus the command it asks about. A toast slides from the tray at arrival and leaves the same row there; the row’s press opens the session at its permission dialog, where the decisions live. The session pane behind shows the waiting tool line in place of a composer, with the disabled composer and its reason beneath."
+    },
+    "band-4": {
+      "x": 0,
+      "y": 7170,
+      "text": "States · Dec 20",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-4-note": {
+      "x": 0,
+      "y": 7250,
       "w": 900,
       "text": "The states every list and session has to survive, drawn in the same carlOS themes (Cobalt phone, Night desktop) and with the same layout: loading while the AI host is asked for the computers, an error when the AI host itself does not answer (distinct from one computer out of reach), an ended session that keeps its transcript but has nothing to send to, and the longest computer, project, title, agent and model names. Loading mirrors lc-skeleton in the app (the prerender bundle does not register lc-skeleton, so the board draws the same token blocks); the error block uses lc-button Try again and Settings › AI; the ended state replaces the composer with a plain read-only line; long names truncate with ellipsis while the state, cost and context meter stay visible, and the header wraps only where it must. Error sentences say what happened and what to do next, without apologising."
     },
     "LoadingPhone": {
       "x": 0,
-      "y": 6842,
+      "y": 8378,
       "w": 390,
       "text": "The list screen is already in place; the header says Asking carlOS’s AI host… and the body shows two computer groups of skeleton rows on the surface token, with no invented names or counts. In the app these are lc-skeleton lines and the computers’ headings appear as soon as the host answers. Control/gap: lc-skeleton is not registered in this canvas’s prerender bundle, so the board writes the same blocks."
     },
     "ErrorPhone": {
       "x": 510,
-      "y": 6842,
+      "y": 8378,
       "w": 390,
       "text": "carlOS’s AI host stopped answering, so the app can reach no computer list at all. The error says what happened — The AI host isn’t answering — then what to do: check that it is running and try again. Try again is the one primary lc-button; Settings › AI is the secondary lc-button that opens the AI page to see or restart the host. No last known rows are shown, because this is the host failing, not one computer being out of reach. Controls: lc-button actions; the error block mirrors lc-alert in the app and has no lc-alert registration in this prerender bundle."
     },
     "EndedPhone": {
       "x": 1020,
-      "y": 6842,
+      "y": 8378,
       "w": 390,
       "text": "An ended session is still a readable log: the header names the project, title, agent · model, computer, state Ended, cost and context; the transcript keeps the last agent message and the final tool output. The composer is replaced by one read-only line saying the session ended at 14:02 and the transcript is read-only, so there is nothing to type into and no fake disabled Send. lc-list-row shows the same session as Ended in the list. Controls: header and transcript as LivePhone; the ended bar is plain text in the former composer slot."
     },
     "LongNamesPhone": {
       "x": 1530,
-      "y": 6842,
+      "y": 8378,
       "w": 390,
       "text": "The longest names are in the list: a long Linux hostname, a long project folder in mono, a long session title, a long agent model and a long activity command. Each truncates with an ellipsis on one line — project and activity are clipped, title and agent line keep the state visible — rather than pushing the age, Waiting for you or the row’s mark off the screen. The group heading also ellipses so its reachability stays at the right. Controls: same lc-list-row-derived rows and headings as SessionsPhone; the app sets min-width: 0 on each flex child so the ellipsis lands where the board shows it."
     },
     "LoadingDesktop": {
       "x": 2040,
-      "y": 6898,
+      "y": 8434,
       "w": 620,
       "text": "The window is already open: the list pane shows the connecting line and skeleton computer groups, while the session pane says what lightcode is doing — asking carlOS’s AI host for the sessions on Studio and alanleal-730QDA — so the right pane is not blank. carlos-window and carlos-taskbar are the shell’s; the skeletons mirror lc-skeleton in the app."
     },
     "ErrorDesktop": {
       "x": 3600,
-      "y": 6898,
+      "y": 8434,
       "w": 620,
       "text": "The list pane carries the error and the two lc-button actions (Try again primary, Settings › AI secondary) and says what happened plus what to do; the session pane says sessions are unavailable and why there is no transcript to show. The list and session keep their places, so when the host answers again Try again reloads into the same window. This is the host failing, distinct from OutOfReachDesktop, where one computer’s last known list stays visible."
     },
     "EndedDesktop": {
       "x": 5160,
-      "y": 6898,
+      "y": 8434,
       "w": 620,
       "text": "The left list shows the one ended session selected; the right pane keeps its complete transcript (including the expanded ssh-add -l output) and header, with the state Ended. The composer is replaced by a read-only bar across the pane’s foot: This session ended at 14:02 · Read-only transcript. Controls: same carlos-window/list rows/transcript as LiveDesktop; the ended bar is plain text."
     },
     "LongNamesDesktop": {
       "x": 6720,
-      "y": 6898,
+      "y": 8434,
       "w": 620,
       "text": "The desktop tests the longest names at both levels: the left list has the long Linux hostname, project folder, title, agent/model and activity command, each ellipsed while the state, age and mark stay visible; the right header has a long project name, a long title in its one line, a long model, a long cost/context cluster and a long running command in the transcript tool line. Nothing pushes the cost, context meter or state out of the header; the header keeps the title and model on their own flex children with min-width: 0. Controls: the same carlos-window, list rows, lc-input composer and lc-button Send as LiveDesktop."
     }

@@ -22,6 +22,18 @@ A live session is a terminal log read from the bottom: the transcript scrolls up
 - LiveOutOfReachPhone: Phone: a live session whose computer is out of reach
 - LiveDesktop: Desktop: the live session beside the list, with results open
 
+## Driving a session · Dec 26
+
+What lightcode’s window does from the keyboard, under a thumb. The session itself says what it can do: the app asks it what its composer would complete and runs its slash commands, so a command added to lightcode reaches the phone with no change here. A session whose lightcode is older shows none of this and keeps the plain composer.
+
+- DriveStopPhone: Phone: Stop, and a message waiting its turn
+- DriveCommandsPhone: Phone: / lists the session’s commands
+- DriveSheetPhone: Phone: the session’s sheet
+- DriveModelPhone: Phone: choosing the model
+- DrivePagePhone: Phone: a plugin’s page, here Agents
+- DriveItemPhone: Phone: an item of a page, here a commit’s file
+- DriveDesktop: Desktop: Stop, a queued message and the commands
+
 ## Waiting for you · Dec 20
 
 A waiting session is the one thing that interrupts: a permission request, a question with options or free text, or a plan to approve sits over the session in a carlOS sheet on the phone and a centred 480 px carlOS dialog on the desktop, while the session behind stays visible and read-only. The panel says who asks and where (agent · project · computer), what the tool wants to do in plain words, and gives each answer its own button: Allow once is the single primary action, with Allow always and Deny the same size beside it on the phone; the question’s options are square radios and the free-text field is an lc-input; the plan is a numbered list with Approve plan as the one primary action. A list row says Waiting for you in ink with a small amber square and sorts first; a carlOS notification names the agent, project and request, and its Open action lands on that session’s panel — the decisions stay in the panel where the command and its consequences are visible. Controls: carlos-sheet / the board’s lc-button actions, lc-input for the free-text answer, lc-radio-group / lc-radio in the app for the options (the board draws the square radios with tokens), carlos-notice for the phone banner and for the desktop tray row. Light lacks a permission-request or question panel; those are the app’s composition inside carlos-sheet, and the plan checklist has no lc-* tag.
