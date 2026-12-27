@@ -6,7 +6,7 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
-## Level 11 — not released yet
+## Level 11 — carlOS 0.6.17
 
 A paired computer's session completes what is typed, runs its slash commands, and shows its settings, pages and actions. A lock screen has settings of its own and hears the screen go off.
 

@@ -170,7 +170,7 @@ export const LEVELS = Object.freeze({
     summary: "A companion page: a site the app's record names, kept in a hidden frame with a script of the app's bundle in it, and the messages between the two. A home's notification line opens the newest waiting notice of its app. The player's status, its queue replacement and the music scan's progress.",
   }),
   11: Object.freeze({
-    released: null,
+    released: "0.6.17",
     summary: "A paired computer's session completes what is typed, runs its slash commands, and shows its settings, pages and actions. A lock screen has settings of its own and hears the screen go off.",
   }),
 });
