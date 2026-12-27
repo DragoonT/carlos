@@ -71,6 +71,12 @@ const press = (digit) => {
 describe("the lock's host on the demo backend", () => {
   before(async () => {
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast", tiles: "dark" }, stores: demoStores() });
+    const sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = "/src/styles.css";
+    const styled = new Promise((resolve) => sheet.addEventListener("load", resolve, { once: true }));
+    document.head.append(sheet);
+    await styled;
     system.setModeChoice("phone");
     lock.unlock();
   });
@@ -130,6 +136,62 @@ describe("the lock's host on the demo backend", () => {
     await new Promise((resolve) => setTimeout(resolve, 4000));
     assert.equal(document.querySelector(".lock-failed"), null);
     assert.ok(document.querySelector(".lockscreen iframe") !== null);
+    lock.unlock();
+  });
+
+  it("has the next lock loaded before the screen goes off: made as this one opens, unseen, and the one that shows", async () => {
+    lockLook.lockLooks.mutate(() => [plain]);
+    await lockLook.setLook("lock-plain");
+    lock.lock();
+    await until(() => lock.packageShown.value);
+    const first = frame();
+    lock.unlock();
+    await until(() => lock.packageShown.value && document.querySelector(".lockscreen iframe") !== null);
+    const next = frame();
+    const host = /** @type {HTMLElement} */ (document.querySelector("carlos-lock"));
+    assert.notEqual(next, first, "a frame opens once");
+    assert.equal(lock.locked.value, false);
+    await until(() => host.classList.contains("away"));
+    assert.equal(host.inert, true);
+    assert.equal(getComputedStyle(host).visibility, "hidden");
+    power.dim.value = "in";
+    await until(() => host.classList.contains("ready"));
+    assert.equal(getComputedStyle(host).opacity, "0", "it draws again under the fade, unseen");
+    assert.equal(getComputedStyle(host).visibility, "visible");
+    lock.lock();
+    power.dim.value = "";
+    await until(() => !host.classList.contains("ready") && !host.classList.contains("away"));
+    assert.equal(host.inert, false);
+    assert.equal(getComputedStyle(host).opacity, "1");
+    assert.equal(frame(), next, "the lock that shows is the one that was waiting");
+    assert.equal(lock.packageShown.value, true);
+    lock.unlock();
+  });
+
+  it("makes the waiting lock again when its version changes, but never the one being looked at", async () => {
+    await until(() => lock.packageShown.value);
+    const old = frame();
+    lockLook.lockLooks.mutate(() => [{ ...plain, version: "1.0.1" }]);
+    await until(() => document.querySelector(".lockscreen iframe") !== null && frame() !== old && lock.packageShown.value);
+    const waiting = frame();
+    lock.lock();
+    lockLook.lockLooks.mutate(() => [{ ...plain, version: "1.0.2" }]);
+    await opened().settle();
+    assert.equal(frame(), waiting);
+    lock.unlock();
+    await until(() => document.querySelector(".lockscreen iframe") !== null && frame() !== waiting && lock.packageShown.value);
+  });
+
+  it("makes a lock whose process ended again, and leaves the way to the PIN when it never drew", async () => {
+    const old = frame();
+    const gone = () => document.querySelector(".lockscreen carlos-frame")?.dispatchEvent(new CustomEvent("gone", { bubbles: true, composed: true, detail: { event: new Event("exit") } }));
+    gone();
+    await until(() => document.querySelector(".lockscreen iframe") !== null && frame() !== old && lock.packageShown.value);
+    lockLook.lockLooks.mutate(() => [{ ...plain, id: "lock-missing", entry: "/test/fixtures/lock-missing/index.html" }]);
+    await until(() => document.querySelector('.lockscreen iframe[src*="lock-missing"]') !== null);
+    lock.lock();
+    gone();
+    await until(() => document.querySelector(".lock-failed") !== null, 2000);
     lock.unlock();
   });
 

@@ -127,6 +127,31 @@ describe("a lock screen package end to end", () => {
       t.diagnostic("lock state: " + JSON.stringify(state));
       t.diagnostic("page logs: " + (logs.length > 0 ? logs.slice(-12).join("; ") : "none"));
       assert.deepEqual(state, { locked: true, frame: true, fallback: false }, "the package is shown, past the 3 s the fallback waits");
+
+      // Unlocked, the next lock loads unseen; locking then shows that same frame, with nothing to load.
+      const waiting = await app.evaluate(`(async () => {
+        const old = document.querySelector("#lock controlledframe");
+        window.__shell.unlock();
+        const end = Date.now() + 20000;
+        const lock = document.querySelector("#lock");
+        while (Date.now() < end) {
+          const now = document.querySelector("#lock controlledframe");
+          if (now !== null && now !== old && lock.classList.contains("away")) {
+            window.__waitingLock = now;
+            return true;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        return false;
+      })()`);
+      assert.equal(waiting, true, "the next lock said its first frame is drawn while the phone is unlocked");
+      const again = await app.evaluate(`(async () => {
+        window.__shell.lock();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const lock = document.querySelector("#lock");
+        return { same: document.querySelector("#lock controlledframe") === window.__waitingLock, seen: getComputedStyle(lock).visibility === "visible" && getComputedStyle(lock).opacity === "1" };
+      })()`);
+      assert.deepEqual(again, { same: true, seen: true }, "two frames after locking the waiting lock is the one on screen");
     } finally {
       setLightApps(null);
       app.quit();

@@ -210,6 +210,8 @@ values carlOS owns and mirrors; `lock.pin`, `lock.wake` and `lock.sleep` (the sc
   its bundle) and `preview` (a 195 × 422 picture for Settings).
 - The screen comes on to the face itself. A lock that moves as it appears makes that a setting, off
   by default, and gets ready on `lock.sleep`, before anyone sees it.
+- carlOS loads the next lock as the phone unlocks, long before anyone sees it, and each load opens
+  once: loading is not being looked at, so nothing is announced or played then.
 - One screen, no router, and relative asset paths, so the bundle works at the root of its origin
   on carlOS and under `/locks/<id>/` in the shell's page in a tab;
   [`@carlos/build`](../packages/carlos-build/README.md) makes the paths relative and draws the

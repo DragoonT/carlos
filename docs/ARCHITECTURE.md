@@ -463,8 +463,12 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   the lock may show.
 - **The screen off and on** (`controllers/power.js`): going off, black fades over everything and the
   panel goes dark after it. The black is gone and the shell locked while the panel is off, so the
-  screen comes on to the lock itself, with nothing to wait for or to lift. Mustache's entrance is a
-  setting of its own, off unless the person turns it on; a lock with one gets ready on `lock.sleep`.
+  screen comes on to the lock itself, with nothing to wait for or to lift. Nor is the lock loaded
+  then: each of its frames opens once, and the next is made as the phone unlocks (`lock.round`,
+  `views/carlos-lock.js`), drawn unseen until it says `lock.shown`, then kept without drawing until
+  the fade starts, when it draws again under the black. A waiting lock whose process ended, or whose
+  version or settings changed, is made again. Mustache's entrance is a setting of its own, off
+  unless the person turns it on; a lock with one gets ready on `lock.sleep`.
 - **The boot** hands over without a seam: Plymouth's splash (`carlos-bootsplash`), sway's
   background and the page's first paint are the same mustache on cobalt, and `carlos-boot` keeps
   it (on the theme's ground) until the lock look has drawn its first frame or the fallback shows.

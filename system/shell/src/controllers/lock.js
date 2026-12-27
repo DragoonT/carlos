@@ -29,6 +29,8 @@ class Lock extends Controller {
   leaving = signal(false);
   /** The shell's own lock shows instead of the package's (none chosen, none answering). @type {import("@lightstart/light/signals").Signal<boolean>} */
   fellBack = signal(false);
+  /** Counts the package's frames: each one opens the lock once, and the next is made as it opens (views/carlos-lock.js). @type {import("@lightstart/light/signals").Signal<number>} */
+  round = signal(0);
   /** @type {import("@lightstart/light/signals").Signal<{ state: "shown" | "wrong" | "cancelled" | "done" } | null>} */
   pinEvent = signal(/** @type {{ state: "shown" | "wrong" | "cancelled" | "done" } | null} */ (null));
 
@@ -88,12 +90,6 @@ class Lock extends Controller {
     this._stopLeaving();
     if (this.pinShown.value) this._emitPin("cancelled");
     this._showFace();
-    // Locking a lock already up (the power key while locked) keeps what it shows: the package said
-    // it was shown once and will not again, so forgetting it would read as a package that failed.
-    if (!this.locked.value) {
-      this.packageShown.value = false;
-      this.fellBack.value = false;
-    }
     this.locked.value = true;
   }
 
@@ -109,6 +105,19 @@ class Lock extends Controller {
     this._stopLeaving();
     this._showFace();
     this.locked.value = false;
+    this.renew();
+  }
+
+  /**
+   * A new frame for the package, made at once: at an unlock, so the next lock is loaded and drawn
+   * long before the screen goes off and the screen comes on to it, and when the one waiting is no
+   * longer the lock to show.
+   * @returns {void}
+   */
+  renew() {
+    this.packageShown.value = false;
+    this.fellBack.value = false;
+    this.round.value = this.round.peek() + 1;
   }
 
   askPin() {
@@ -127,6 +136,7 @@ class Lock extends Controller {
    * @returns {Promise<"open" | "pin">}
    */
   async go() {
+    if (!this.locked.value) return "open";
     const answer = await this.proceed();
     this.pinNeeded.value = answer === "pin";
     if (system.mode.value === "desktop") {

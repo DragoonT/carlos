@@ -1,8 +1,5 @@
 /* The lock screen's host: it covers the display while the shell is locked, in the look's ground
    and ink, and holds the package's frame, or only the ground when it failed. The PIN is lock-pin.css. */
-:where(carlos-lock)#lock[hidden] {
-  display: none;
-}
 :where(carlos-lock, carlos-lock *).lockscreen {
   position: absolute;
   inset: 0;
@@ -15,6 +12,15 @@
   font-family: var(--carlos-lock-font);
   overflow: hidden;
   touch-action: none;
+}
+/* Unlocked, the next lock waits here: drawn but unseen while it loads and as the screen fades out,
+   and otherwise not drawn at all, though laid out. */
+:where(carlos-lock, carlos-lock *).lockscreen.ready {
+  opacity: 0;
+  pointer-events: none;
+}
+:where(carlos-lock, carlos-lock *).lockscreen.away {
+  visibility: hidden;
 }
 :where(carlos-lock, carlos-lock *).lock-frame {
   position: absolute;
