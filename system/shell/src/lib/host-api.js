@@ -171,7 +171,7 @@ export const LEVELS = Object.freeze({
   }),
   11: Object.freeze({
     released: null,
-    summary: "A paired computer's session completes what is typed, runs its slash commands, and shows its settings, pages and actions.",
+    summary: "A paired computer's session completes what is typed, runs its slash commands, and shows its settings, pages and actions. A lock screen has settings of its own and hears the screen go off.",
   }),
 });
 

@@ -1643,7 +1643,8 @@ describe("store developer install", () => {
 });
 
 describe("store lock screens", () => {
-  it("validates a lockscreen's look: the theme it suggests, its mark and preview", async () => {
+  it("validates a lockscreen's look: the theme it suggests, its own settings, its mark and preview", async () => {
+    const animation = { id: "animation", name: "Animate", choices: [{ id: "off", name: "Off" }, { id: "on", name: "On" }], default: "off" };
     await withStore(async (harness) => {
       harness.bodies.set(
         CATALOGUE_URL,
@@ -1651,7 +1652,7 @@ describe("store lock screens", () => {
           lockRecord({
             lock: { theme: "Not An Id", mark: "../escape.svg", preview: "preview.png" },
           }),
-          lockRecord({ id: "lock-suggests", lock: { theme: "night", mark: "mark.svg", preview: "" } }),
+          lockRecord({ id: "lock-suggests", lock: { theme: "night", mark: "mark.svg", preview: "", options: [animation, { id: "bad", name: "One choice", choices: [{ id: "on", name: "On" }], default: "on" }] } }),
           lockRecord({ id: "no-lock", lock: null }),
           validApp({
             id: "plain",
@@ -1667,6 +1668,8 @@ describe("store lock screens", () => {
       assert.equal(look?.lock?.mark, "");
       assert.equal(look?.lock?.preview, "preview.png");
       assert.equal(apps.find((app) => app.id === "lock-suggests")?.lock?.theme, "night");
+      assert.deepEqual(look?.lock?.options, [], "a lock that names no settings has none");
+      assert.deepEqual(apps.find((app) => app.id === "lock-suggests")?.lock?.options, [animation], "a setting with one choice is left out");
       assert.equal(apps.find((app) => app.id === "no-lock"), undefined, "a lockscreen without a look is refused");
       assert.equal(apps.find((app) => app.id === "plain")?.lock, null);
     });

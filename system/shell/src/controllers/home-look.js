@@ -12,8 +12,9 @@ import look from "./look.js";
 import preferences from "./preferences.js";
 import safeMode from "./safe-mode.js";
 import { backend } from "../lib/backend/index.js";
-import { argOptionsOf, homeOf, homeOptionsOf, savedOptionsOf } from "../lib/home-look.js";
+import { homeOf } from "../lib/home-look.js";
 import { TILES, partOf } from "../lib/layouts.js";
+import { argOptionsOf, chosenOptionsOf, savedOptionsOf } from "../lib/look-options.js";
 
 /** @import { App } from "../../../backend/contract.ts" */
 
@@ -38,7 +39,7 @@ class HomeLook extends Controller {
   /** The home's id, "tiles" for the shell's own. @type {import("@lightstart/light/signals").Computed<string>} */
   chosenId = computed(() => this.home.value?.id ?? TILES);
 
-  options = computed(() => homeOptionsOf(this.home.value, savedOptionsOf(preferences.saved.value?.homeOptions), argOptionsOf(app.args.string("homeOptions"))));
+  options = computed(() => chosenOptionsOf(this.home.value?.home?.options ?? [], savedOptionsOf(preferences.saved.value?.homeOptions), argOptionsOf(app.args.string("homeOptions"))));
 
   constructor() {
     super("home-look");

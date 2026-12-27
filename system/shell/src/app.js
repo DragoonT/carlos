@@ -29,6 +29,7 @@ export default defineApp({
     lock: { description: "A lock screen for this visit, by id" },
     lockFont: { description: "A typeface for the lock screen this visit, by id" },
     home: { description: "A home for this visit: a home package's id, or tiles" },
+    lockOptions: { description: "The lock screen's own settings for this visit, as option:choice pairs (animation:on)" },
     homeOptions: { description: "The home's own settings for this visit, as option:choice pairs (layout:words,marks:glyph)" },
     setup: { choices: ["skip"], description: "skip: start set up, without the first-use steps" },
     unlock: { choices: ["auto"], description: "auto: unlock a moment after the boot, for a demo" },

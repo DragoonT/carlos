@@ -157,7 +157,7 @@ locale folders when it has `src/locales`. A failure exits non-zero; a missing lo
 - `version`: its version, `""` when it has none. Change it whenever the adapter changes: an installed app's adapter is the one fetched at its install; a `light` or `lockscreen` bundle has a version, and it must match its `files.json`.
 - `api`: the lowest level of the carlOS API the app needs, an integer, for `light`, `lockscreen`, `home` and `keyboard`; absent means 1. Sites, PWAs and shell apps have none. carlOS refuses to open or install an app that needs a level it does not serve, and the catalogue refuses one above the served level or below its floor ([`docs/api/levels.md`](../docs/api/levels.md)).
 - `system`: `true` only for carlOS's own apps. The catalogue sets it when the id is on its `systemApps` list in [`docs/api/current.json`](../docs/api/current.json), and only a `catalogue` or `shell` record may carry it; a developer's, made or site record is forced false. Only a system app may use a privileged capability; anyone else asking is refused without a prompt.
-- `lock`: a `lockscreen`'s look, and `null` for every other kind: `{ "themes": [...], "defaultTheme", "mark", "preview" }`. Each theme is `{ "id", "name", "ground", "ink", "inkDim", "accent" }`: the id is `[a-z0-9-]{1,40}`, the name 1 to 40 characters and the four colours `#rrggbb`. `defaultTheme` names one of the themes. `mark` (the shell draws it over the PIN keypad) and `preview` (Settings' picture) are files in the bundle, relative to its folder; either may be `""`.
+- `lock`: a `lockscreen`'s look, and `null` for every other kind: `{ "theme", "options", "mark", "preview" }`. `theme` is the id of the system theme it suggests, or `""`. `options` are its own settings, at most 8, shown in Settings › Lock screen under its name, as a `home`'s are in Settings › Look: each is `{ "id", "name", "choices", "default" }`, the id `[a-z0-9-]{1,40}`, the name 1 to 40 characters, 2 to 8 `choices` of `{ "id", "name" }`, and the `default` one of them; choices `off` and `on` draw a switch. `lock.info` answers them as chosen, in `options`. `mark` (the shell draws it over the PIN keypad) and `preview` (Settings' picture) are files in the bundle, relative to its folder; either may be `""`.
 - `tested`: at most 10 entries of `date`, `device` and `os`, newest first.
 - `notes`: an extra field for the folder's README; the generator leaves it out of the catalogue.
 - `source`: set to `catalogue` by the generator, so it is not written here.
@@ -203,11 +203,13 @@ filtered), `lock.music` (the song, playing or paused, with its position and when
 and its controls `lock.music.toggle`, `.next` and `.previous`, `lock.shown` once its first frame is drawn, `lock.unlock` (carlOS answers `"open"`, or
 `"pin"` and takes the PIN with its own keypad, the package's `mark` at the top), and `lock.opened`
 once its leaving animation is done. `lock.lines`, `lock.glance`, `lock.music` and `lock.theme` are
-values carlOS owns and mirrors; `lock.pin` and `lock.wake` are occurrences it relays. If it never says
+values carlOS owns and mirrors; `lock.pin`, `lock.wake` and `lock.sleep` (the screen on and off) are occurrences it relays. If it never says
 `lock.shown` within 3 s, carlOS shows its own fallback lock.
 
-- `app.json` has `lock`: its colour presets (`themes`, each readable at 4.5:1), `defaultTheme`,
-  `mark` (an SVG in its bundle) and `preview` (a 195 × 422 picture for Settings).
+- `app.json` has `lock`: the `theme` it suggests, its own settings (`options`), `mark` (an SVG in
+  its bundle) and `preview` (a 195 × 422 picture for Settings).
+- The screen comes on to the face itself. A lock that moves as it appears makes that a setting, off
+  by default, and gets ready on `lock.sleep`, before anyone sees it.
 - One screen, no router, and relative asset paths, so the bundle works at the root of its origin
   on carlOS and under `/locks/<id>/` in the shell's page in a tab;
   [`@carlos/build`](../packages/carlos-build/README.md) makes the paths relative and draws the

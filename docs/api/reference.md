@@ -68,7 +68,7 @@ Only a `lockscreen` package.
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
 | `lock.glance` | 1 | None | Takes no arguments. | `{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored. |
-| `lock.info` | 1 | None | Takes no arguments. | `{ theme, privacy, pinRequired, language, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, the person's language and the time. |
+| `lock.info` | 1 | None | Takes no arguments. | `{ theme, privacy, options, pinRequired, language, mode, now }`: the theme to draw with, the person's privacy choices, the lock's own settings as chosen (its record's `lock.options`), whether a PIN is wanted, the person's language and the time. |
 | `lock.lines` | 1 | None | Takes no arguments. | The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored. |
 | `lock.live` | 5 | None | Takes no arguments. | Each app's live line `{ app, appName, label, text, action? }`, once the lock's settings allow them, then a line for each app with notifications waiting; also mirrored. |
 | `lock.live.action` | 5 | None | Two strings: an app's id, and the id of its live action, 1 to 24 characters. | `null`: the app hears `live.action` and wakes. |
@@ -471,6 +471,7 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 | Event | Since | Kinds | Values |
 |---|---|---|---|
 | `lock.pin` | 1 | `lockscreen` | The PIN as it is entered. |
+| `lock.sleep` | 11 | `lockscreen` | `null`: the screen went off, so a lock can get ready to be seen again. |
 | `lock.wake` | 1 | `lockscreen` | `null`: the screen woke. |
 
 ### media

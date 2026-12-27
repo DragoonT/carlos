@@ -27,7 +27,7 @@ const plain = {
   uses: [],
   version: "1.0.0",
   home: null,
-  lock: { theme: "", mark: "", preview: "" },
+  lock: { theme: "", options: [], mark: "", preview: "" },
   source: "catalogue",
   tested: [],
 };
@@ -130,6 +130,16 @@ describe("the lock's host on the demo backend", () => {
     await new Promise((resolve) => setTimeout(resolve, 4000));
     assert.equal(document.querySelector(".lock-failed"), null);
     assert.ok(document.querySelector(".lockscreen iframe") !== null);
+    lock.unlock();
+  });
+
+  it("tells the package the PIN is put away when the screen goes off over it", async () => {
+    lock.lock();
+    lock.askPin();
+    assert.equal(lock.pinEvent.value?.state, "shown");
+    lock.lock();
+    assert.equal(lock.pinEvent.value?.state, "cancelled", "else its face stays away behind a keypad that is gone");
+    assert.equal(lock.pinShown.value, false);
     lock.unlock();
   });
 

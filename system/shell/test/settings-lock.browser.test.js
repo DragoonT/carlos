@@ -61,7 +61,7 @@ const lookRecord = (id, name, ground) => ({
   uses: [],
   version: "1.0.0",
   home: null,
-  lock: { theme: "", mark: "mark.svg", preview: "preview.png" },
+  lock: { theme: "", options: [{ id: "animation", name: "Animate when the screen turns on", choices: [{ id: "off", name: "Off" }, { id: "on", name: "On" }], default: "off" }], mark: "mark.svg", preview: "preview.png" },
   source: "catalogue",
   tested: [],
 });
@@ -87,6 +87,19 @@ describe("Settings' Lock screen page", () => {
     assert.equal(lockLook.privacy.value.messages, "names");
   });
 
+  it("shows the chosen lock screen's own settings, an off and on one as a switch, kept for that lock", async () => {
+    lockLook.lockLooks.mutate(() => fallbackLooks);
+    await lockLook.setLook("lock-one");
+    const animate = await opened().find('carlos-settings-lock lc-switch[aria-label="Animate when the screen turns on"]');
+    assert.deepEqual(lockLook.options.value, { animation: "off" });
+    (animate.querySelector("button, input, [role=switch]") ?? animate).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await until(() => lockLook.options.value["animation"] === "on");
+    await lockLook.setLook("lock-two");
+    await until(() => lockLook.look.value?.id === "lock-two");
+    assert.deepEqual(lockLook.options.value, { animation: "off" }, "another lock keeps its own");
+    await lockLook.setLook("");
+    await lockLook.load();
+  });
 });
 
 describe("Settings' Look page", () => {

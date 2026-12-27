@@ -2,9 +2,9 @@
  * @file The Mustache lock's face (the LockMustache boards): the date, the clock stacked, what waits,
  * and the mustache to slide along the foot into the lock. The finger leads; the lock pulls the
  * mustache in over the last stretch; let go before it and a spring brings it home. A tap on the
- * mustache or Enter does what the slide does, and to a screen reader the foot is one button. Its
- * first entry starts on the boot splash's picture (the mustache centred) and waits until carlOS
- * shows the lock before the mustache glides to the foot.
+ * mustache or Enter does what the slide does, and to a screen reader the foot is one button. With
+ * the lock's animation on, it enters from the boot splash's picture (the mustache centred), once
+ * carlOS shows the lock, and the mustache glides to the foot; off, the face is simply there.
  */
 import View from "@lightstart/light";
 import { applyTheme } from "@lightstart/light/theme";
@@ -48,7 +48,7 @@ class LockFace extends View {
   _shownOnce = false;
   /** @type {import("@carlos/host").Theme | null} */
   _applied = null;
-  _wakes = -1;
+  _entering = false;
 
   connected() {
     this.addEventListener("pointerdown", (event) => this._down(/** @type {PointerEvent} */ (event)));
@@ -70,9 +70,11 @@ class LockFace extends View {
       this._shownOnce = true;
       requestAnimationFrame(() => lock.shown());
     }
-    if (lock.wakes.value !== this._wakes) {
-      this._wakes = lock.wakes.value;
-      void this._enter();
+    if (lock.phase.value === "entering" && !lock.asleep.value && !this._entering) {
+      this._entering = true;
+      void this._enter().finally(() => {
+        this._entering = false;
+      });
     }
   }
 
@@ -130,6 +132,7 @@ class LockFace extends View {
       const dy = to.top + to.height / 2 - (from.top + from.height / 2);
       parts.handle.style.visibility = "hidden";
       for (const line of lines) if (line instanceof HTMLElement) line.style.opacity = "0";
+      lock.entered();
       await new Promise((resolve) => setTimeout(resolve, 80));
       const glide = boot.animate(
         [

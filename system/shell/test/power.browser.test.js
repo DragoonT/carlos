@@ -4,6 +4,7 @@ import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import device from "../src/controllers/device.js";
+import lock from "../src/controllers/lock.js";
 import power from "../src/controllers/power.js";
 import preferences from "../src/controllers/preferences.js";
 import system from "../src/controllers/system.js";
@@ -64,6 +65,16 @@ describe("Stay awake while charging", () => {
     await until(() => power.screenOn.value && power._screenOn);
     await until(() => power.dim.value === "");
     assert.equal(power.screenOn.value, true, "the demo's setScreen answers false, so the screen comes back");
+  });
+
+  it("drops the black as soon as the screen is off, so nothing lifts when it comes back", async () => {
+    power._fadeOut();
+    assert.equal(power.dim.value, "in");
+    power._screen(false);
+    assert.equal(power.dim.value, "", "gone while the panel is off");
+    power._screen(true);
+    assert.equal(power.dim.value, "", "and nothing to fade when it is on");
+    lock.unlock();
   });
 
   it("starts the demo with the screen never going off by itself", async () => {

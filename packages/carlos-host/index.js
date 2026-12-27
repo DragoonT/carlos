@@ -3,7 +3,7 @@
  * host API"). carlOS injects `window.carlos` into the app's frame, which may come after the app
  * starts (the shell's iframe injects it on load), so `whenCarlos` waits for it. That client's
  * `port` carries `@lightstart/rpc` frames: `whenCarlos` runs a `client` on it for requests, a
- * `relay` for the occurrences carlOS reports (`lock.pin`, `lock.wake`), and `follow` keeps a
+ * `relay` for the occurrences carlOS reports (`lock.pin`, `lock.wake`, `lock.sleep`), and `follow` keeps a
  * signal on one of the values carlOS mirrors (`lock.lines`, `lock.music`, the theme, the home's
  * values). The shapes carlOS sends are checked before they reach a signal (`isLines`, `isMusic`).
  * The theme carlOS gives a look (its ground, ink, dimmed ink and accent) becomes a Light theme
@@ -52,6 +52,7 @@ export const RELAYED = Object.freeze([
   "live.action",
   "lock.pin",
   "lock.wake",
+  "lock.sleep",
   "media.transcode",
   "messages.onSend",
   "page.message",

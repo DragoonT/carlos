@@ -318,6 +318,12 @@
       ],
       "level": 1
     },
+    "lock.sleep": {
+      "kinds": [
+        "lockscreen"
+      ],
+      "level": 11
+    },
     "lock.wake": {
       "kinds": [
         "lockscreen"

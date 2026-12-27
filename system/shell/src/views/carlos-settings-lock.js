@@ -1,15 +1,17 @@
 /**
- * @file Settings' Lock screen page: the typeface lock screens and homes draw with, and what the lock
- * may show. Which lock screen, and its colours, are Settings › Look's (the layout and the theme).
+ * @file Settings' Lock screen page: the typeface lock screens and homes draw with, the chosen lock
+ * screen's own settings (its record's `options`), and what the lock may show. Which lock screen, and its colours, are Settings › Look's (the layout and the theme).
  */
 import View from "@lightstart/light";
-import { html, key } from "@lightstart/light/html";
+import { html, key, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import lockLook from "../controllers/lock-look.js";
 import pin from "../controllers/pin.js";
 import { FONTS, fontOf } from "../lib/appearance.js";
+import { isSwitch } from "../lib/look-options.js";
 import { button, endBox, group, item, toggle } from "./carlos-settings-parts.js";
 
+/** @import { LookOption } from "../../../backend/contract.ts" */
 /** @import { Template } from "./carlos-settings-parts.js" */
 
 class SettingsLock extends View {
@@ -66,6 +68,22 @@ class SettingsLock extends View {
     `;
   }
 
+  /** @param {string} lock @param {LookOption} option @returns {Template} */
+  option(lock, option) {
+    const chosen = lockLook.options.value[option.id] ?? option.default;
+    const pick = (/** @type {string} */ id) => void lockLook.setOption(lock, option.id, id);
+    return item(option.name, "", endBox(isSwitch(option)
+      ? toggle(chosen === "on", option.name, false, () => pick(chosen === "on" ? "off" : "on"))
+      : this.choice(option.name, chosen, option.choices.map((entry) => /** @type {const} */ ([entry.id, entry.name])), pick)));
+  }
+
+  /** The chosen lock screen's own settings, under its name. */
+  lookOptions() {
+    const look = lockLook.look.value;
+    const options = look?.lock?.options ?? [];
+    return look === null || options.length === 0 ? nothing : group(look.name, options.map((entry) => this.option(look.id, entry)));
+  }
+
   render() {
     const currentFont = fontOf(lockLook.font.value);
     const privacy = lockLook.privacy.value;
@@ -80,6 +98,7 @@ class SettingsLock extends View {
     ];
     return html`
       ${group(t("settings.lock.securityGroup"), [this.pinRow()])}
+      ${this.lookOptions()}
       ${this.section(t("settings.lock.typefaceGroup"), [
         html`
           <div class="lock-fonts">

@@ -80,6 +80,7 @@ const KINDS = {
 const EVENTS = {
   "lock.pin": { kinds: ["lockscreen"], level: 1, value: "The PIN as it is entered." },
   "lock.wake": { kinds: ["lockscreen"], level: 1, value: "`null`: the screen woke." },
+  "lock.sleep": { kinds: ["lockscreen"], level: 11, value: "`null`: the screen went off, so a lock can get ready to be seen again." },
   "capture.state": { kinds: APP_KINDS, level: 6, value: "A screen recording `{ id, path, audio, startedAt, seconds, state, reason? }`, or its end: `state` is `recording`, `stopped` or `failed`." },
   "media.transcode": { kinds: APP_KINDS, level: 6, value: "A transcode `{ input, output, pct, state, reason? }`: `state` is `running`, `done` or `failed`; to the app whose job it is." },
   "app.paused": { kinds: APP_KINDS, level: 3, value: "`null`: the app's window stopped being visible." },
@@ -342,7 +343,7 @@ const ANSWERS = {
   "system.battery": "`{ present, level, charging }`: the battery; also mirrored as `system.battery`.",
   "system.network": "`{ online, wifi, cell }`: the network.",
   notify: "`null`: the notification is shown as the app's.",
-  "lock.info": "`{ theme, privacy, pinRequired, language, now }`: the theme to draw with, the person's privacy choices, whether a PIN is wanted, the person's language and the time.",
+  "lock.info": "`{ theme, privacy, options, pinRequired, language, mode, now }`: the theme to draw with, the person's privacy choices, the lock's own settings as chosen (its record's `lock.options`), whether a PIN is wanted, the person's language and the time.",
   "lock.lines": "The lines carlOS lets the lock show, filtered by the privacy choices; also mirrored.",
   "lock.glance": "`{ person, today, projects, hub, weather, wallpaper }`, filtered by the privacy choices; also mirrored.",
   "lock.unlock": '`"open"` when the shell opens, or `"pin"` when it shows its own keypad.',

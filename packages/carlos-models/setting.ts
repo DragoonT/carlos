@@ -18,6 +18,8 @@ const setting = defineModel("setting", {
   lockWeather: T.boolean({ defaultValue: true }),
   lockMusic: T.boolean({ defaultValue: true }),
   lockLive: T.boolean({ defaultValue: true }),
+  /** The lock screens' own settings, by lock id: `{ [lock]: { [option]: choice } }`. */
+  lockOptions: T.object({ defaultValue: {} }),
   /** Settings › Privacy › Fitness: count steps all day from the phone's step counter. */
   fitnessSteps: T.boolean({ defaultValue: true }),
   homeLook: T.string({ defaultValue: "" }),

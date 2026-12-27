@@ -674,6 +674,7 @@ export interface CarlosEvent {
   "app.resumed": null;
   "lock.pin": unknown;
   "lock.wake": null;
+  "lock.sleep": null;
   "terminal.data": { id: string; data: string };
   "terminal.exit": { id: string; status: number };
   "stores.event": { model: string; action: string; row: unknown };

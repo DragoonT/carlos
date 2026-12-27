@@ -22,7 +22,7 @@ import { LAYOUTS, TILES } from "../lib/layouts.js";
 import { THEMES } from "../lib/themes.js";
 import { endBox, group, item } from "./carlos-settings-parts.js";
 
-/** @import { App, HomeOption } from "../../../backend/contract.ts" */
+/** @import { App, LookOption } from "../../../backend/contract.ts" */
 /** @import { Layout } from "../lib/layouts.js" */
 
 /** The presets in the order Settings offers them. @type {string[]} */
@@ -121,7 +121,7 @@ class SettingsLook extends View {
       @change=${(/** @type {CustomEvent<{ value: string }>} */ event) => pick(String(event.detail.value))}></lc-segmented>`;
   }
 
-  /** @param {HomeOption} option @param {string} chosen */
+  /** @param {LookOption} option @param {string} chosen */
   option(option, chosen) {
     return item(option.name, "", endBox(this.choice(option.name, chosen, option.choices, (id) => void homeLook.setOption(option.id, id))));
   }

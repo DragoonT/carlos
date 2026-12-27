@@ -15,7 +15,7 @@ const MOVE_EVERY_MS = 1000;
 
 /** How long the screen takes to fade to black before it goes off, in milliseconds. */
 export const FADE_OFF_MS = 260;
-/** How long the black takes to lift when the screen comes back on, in milliseconds. */
+/** How long the black takes to lift when a fade is given up, the screen never off, in milliseconds. */
 export const FADE_ON_MS = 200;
 /** A fade whose screen never went off lifts after this, so a screen that stays on is never left black. @type {number} */
 const FADE_GIVE_UP_MS = 1500;
@@ -30,8 +30,9 @@ class Power extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<boolean>} */
   screenOn = signal(true);
   /**
-   * The black over the screen as it goes off and comes back (carlos-screen-dim): "in" fades to it,
-   * "out" lifts it, "" is none.
+   * The black over the screen as it goes off (carlos-screen-dim): "in" fades to it, "" is none, and
+   * "out" lifts it when the screen stays on after all. It is gone as soon as the panel is off, so the
+   * first frame of a screen turned on is what is there, the lock, with nothing to wait for.
    * @type {import("@lightstart/light/signals").Signal<"" | "in" | "out">}
    */
   dim = signal(/** @type {"" | "in" | "out"} */ (""));
@@ -146,6 +147,7 @@ class Power extends Controller {
     this._screenOn = on;
     this.screenOn.value = on;
     const went = await this._setScreen(on);
+    if (went && !on && !this._screenOn) this._undim();
     if (!went && !on) {
       this._screenOn = true;
       this.screenOn.value = true;
@@ -198,7 +200,14 @@ class Power extends Controller {
     }, FADE_GIVE_UP_MS);
   }
 
-  /** The black fades away, the screen back on (or the fade given up). @returns {void} */
+  /** The black gone at once: nobody sees it go, the panel being off. @returns {void} */
+  _undim() {
+    if (this._dimTimer !== null) clearTimeout(this._dimTimer);
+    this._dimTimer = null;
+    this.dim.value = "";
+  }
+
+  /** The black fades away, the fade given up. @returns {void} */
   _lift() {
     if (this.dim.value === "") return;
     this.dim.value = "out";
@@ -278,9 +287,10 @@ class Power extends Controller {
       const byIdle = this._askedOff;
       this._askedOff = false;
       if (!byIdle) lock.lock();
+      this._undim();
     } else {
       this._askedOff = false;
-      this._lift();
+      this._undim();
       this.rearm();
     }
   }

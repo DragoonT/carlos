@@ -1,6 +1,7 @@
 /**
  * @file The Mustache lock's app record, and the stand-in that answers for carlOS when the look is
- * opened on its own: the same made-up theme, lines and music, and a theme switch in the console.
+ * opened on its own: the same made-up theme, lines and music, its animation with `?animation=on`,
+ * and a theme switch in the console.
  */
 import { defineApp } from "@lightstart/app";
 import { installDevCarlos } from "@carlos/host/dev";
@@ -22,7 +23,7 @@ const dev = typeof window === "undefined" ? null : installDevCarlos({
   id: "lock-mustache",
   name: "Mustache",
   answers: {
-    "lock.info": () => ({ theme, privacy: { messages: "names", task: "title", weather: true, music: true }, pinRequired: false, language: "en", now: Date.now() }),
+    "lock.info": () => ({ theme, privacy: { messages: "names", task: "title", weather: true, music: true }, options: { animation: new URLSearchParams(window.location.search).get("animation") ?? "off" }, pinRequired: false, language: "en", now: Date.now() }),
     "lock.lines": () => lines,
     "lock.music": () => ({ ...music }),
     "lock.theme": () => ({ ...theme }),

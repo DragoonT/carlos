@@ -887,14 +887,14 @@ export interface App {
   tested: AppTest[];
 }
 
-/** A lock screen's look: the system theme it suggests ("" for none; it draws in whichever is chosen) and two files in its bundle: its mark (drawn by the shell over the PIN keypad) and a preview picture for Settings. */
+/** A lock screen's look: the system theme it suggests ("" for none; it draws in whichever is chosen), its own settings (Settings › Lock screen) and two files in its bundle: its mark (drawn by the shell over the PIN keypad) and a preview picture for Settings. */
 export interface LockLook {
   theme: string;
+  options: LookOption[];
   mark: string;
   preview: string;
 }
 
-/** A home's look: the system theme it suggests ("" for none; it draws in whichever is chosen), the choices it offers in Settings › Look (its layout, how it marks an app, ...), and a preview picture in its bundle for Settings. */
 /** A keyboard package's record (ARCHITECTURE.md, "The keyboard"): how it is drawn, the version of the keyboard's contract it speaks, and Settings' picture of it. */
 export interface KeyboardLook {
   /** The contract's version, 1 and up; carlOS refuses a keyboard that needs one it does not serve. */
@@ -914,24 +914,25 @@ export interface KeyboardLayoutFile {
   words: string[];
 }
 
+/** A home's look: the system theme it suggests ("" for none; it draws in whichever is chosen), the choices it offers in Settings › Look (its layout, how it marks an app, ...), and a preview picture in its bundle for Settings. */
 export interface HomeLook {
   theme: string;
-  options: HomeOption[];
+  options: LookOption[];
   preview: string;
 }
 
-/** One of a home's own settings: an id, its name in Settings, its choices and the one it starts with. */
-export interface HomeOption {
+/** One of a home's or a lock screen's own settings: an id, its name in Settings, its choices and the one it starts with. */
+export interface LookOption {
   /** [a-z0-9-]{1,40} */
   id: string;
   /** 1 to 40 characters. */
   name: string;
   /** 2 to 8 choices. */
-  choices: HomeChoice[];
+  choices: LookChoice[];
   default: string;
 }
 
-export interface HomeChoice {
+export interface LookChoice {
   /** [a-z0-9-]{1,40} */
   id: string;
   /** 1 to 40 characters. */

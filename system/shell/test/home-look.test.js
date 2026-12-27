@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { BLOCK, DOCK, FOLDER_PREFIX, homeApps, homeLive } from "../src/lib/home-apps.js";
 import { foldItems } from "../src/lib/folders.js";
-import { DEFAULT_HOME, TILES, argOptionsOf, homeOf, homeOptionsOf, savedOptionsOf } from "../src/lib/home-look.js";
+import { DEFAULT_HOME, TILES, homeOf } from "../src/lib/home-look.js";
 
 /** @import { App } from "../../backend/contract.ts" */
 
@@ -54,24 +54,6 @@ describe("which home a phone shows", () => {
     assert.equal(homeOf([other, mustache], TILES), null);
     assert.equal(homeOf([other], ""), null, "without Mustache, a phone shows the tiles");
     assert.equal(homeOf([], "home-other"), null);
-  });
-});
-
-describe("a home's own settings", () => {
-  it("are each the saved choice it offers, else its default, a URL's first", () => {
-    assert.deepEqual(homeOptionsOf(mustache, {}), { layout: "lines", marks: "square" });
-    assert.deepEqual(homeOptionsOf(mustache, { layout: "words", marks: "rainbow", other: "x" }), { layout: "words", marks: "square" });
-    assert.deepEqual(homeOptionsOf(mustache, { layout: "words" }, { layout: "lines", marks: "glyph" }), { layout: "lines", marks: "glyph" });
-    assert.deepEqual(homeOptionsOf(null, { layout: "words" }), {});
-  });
-
-  it("are read from their saved object, an older row's JSON and a URL's pairs, anything else is none", () => {
-    assert.deepEqual(savedOptionsOf({ layout: "words", n: 3 }), { layout: "words" });
-    assert.deepEqual(savedOptionsOf('{"layout":"words","n":3}'), { layout: "words" });
-    assert.deepEqual(savedOptionsOf("[1]"), {});
-    assert.deepEqual(savedOptionsOf("{bad"), {});
-    assert.deepEqual(argOptionsOf("layout:words, marks:glyph,broken"), { layout: "words", marks: "glyph" });
-    assert.deepEqual(argOptionsOf(undefined), {});
   });
 });
 

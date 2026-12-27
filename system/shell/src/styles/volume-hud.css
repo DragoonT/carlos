@@ -80,8 +80,9 @@ carlos-screen-flash {
   }
 }
 
-/* The screen going off and coming back (carlos-screen-dim, controllers/power.js): black fades over
-   everything in a quarter of a second before the panel turns off, and lifts quicker when it is back. */
+/* The screen going off (carlos-screen-dim, controllers/power.js): black fades over everything in a
+   quarter of a second before the panel turns off, and is gone by the time it is back; it lifts only
+   when the screen stays on after all. */
 carlos-screen-dim {
   --carlos-hud-dim: #000;
   position: absolute;

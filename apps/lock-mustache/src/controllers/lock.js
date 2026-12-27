@@ -1,6 +1,8 @@
 /**
  * @file The Mustache lock's state: the theme and the lines carlOS gives it, the time, and where the
- * lock is in its life (entering, the face, the PIN over it, leaving). It talks to carlOS only
+ * lock is in its life (entering, the face, the PIN over it, leaving). The face is there from the
+ * first frame and every time the screen comes on; only when the person turned the lock's animation
+ * on (its `animation` setting) does it enter from the boot splash's picture. It talks to carlOS only
  * through its host API (`@carlos/host`): it waits for the client, then follows the lines, the
  * music and the theme carlOS sends. It tells carlOS the first frame is drawn (lock.shown) only once it is
  * drawn in the person's theme, so the boot layer never fades into another ground; carlOS answers
@@ -29,8 +31,11 @@ class Lock extends Controller {
   /** @type {import("@lightstart/light/signals").Signal<Date>} */
   now = signal(new Date());
   /** @type {import("@lightstart/light/signals").Signal<Phase>} */
-  phase = signal(/** @type {Phase} */ ("entering"));
-  wakes = signal(0);
+  phase = signal(/** @type {Phase} */ ("face"));
+  /** Whether the face enters with its animation: the lock's own setting, off unless the person turned it on. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  animates = signal(false);
+  /** The screen is off: an entrance waits for it. @type {import("@lightstart/light/signals").Signal<boolean>} */
+  asleep = signal(false);
   /** @type {import("@lightstart/light/signals").Signal<Music | null>} */
   music = signal(/** @type {Music | null} */ (null));
   /** @type {import("@lightstart/light/signals").Signal<WorkoutBox | null>} */
@@ -78,8 +83,9 @@ class Lock extends Controller {
       return;
     }
     await carlos.ready;
-    const info = /** @type {{ theme?: Theme, language?: string, mode?: unknown } | null} */ (await carlos.request("lock.info").catch(() => null));
+    const info = /** @type {{ theme?: Theme, language?: string, mode?: unknown, options?: Record<string, string> } | null} */ (await carlos.request("lock.info").catch(() => null));
     this._applyInfo(info);
+    this._toEnter();
     this._carlos = carlos;
     if (this._drawn) requestAnimationFrame(() => this._tellShown(carlos));
     this.$own(follow("lock.lines", this.lines));
@@ -89,14 +95,23 @@ class Lock extends Controller {
     this.$own(follow("lock.theme", this.theme));
     this.$own(carlos.on("lock.wake", () => {
       this.now.value = new Date();
-      this.wakes.value += 1;
+      this.asleep.value = false;
       void this._refresh(carlos);
+    }));
+    this.$own(carlos.on("lock.sleep", () => {
+      this.asleep.value = true;
+      this._toEnter();
     }));
     this.$own(carlos.on("lock.pin", (/** @type {unknown} */ value) => {
       const state = typeof value === "object" && value !== null ? Reflect.get(value, "state") : "";
       if (state === "shown") this.phase.value = "pin";
       else if (state === "cancelled") this.phase.value = "face";
     }));
+  }
+
+  /** With the animation on, the face goes back to where it enters from, before anyone sees it. */
+  _toEnter() {
+    if (this.animates.value && this.mode.value === "phone" && this.phase.value === "face") this.phase.value = "entering";
   }
 
   /**
@@ -106,16 +121,17 @@ class Lock extends Controller {
    * @returns {Promise<void>}
    */
   async _refresh(carlos) {
-    const info = /** @type {{ theme?: Theme, language?: string, mode?: unknown } | null} */ (await carlos.request("lock.info").catch(() => null));
+    const info = /** @type {{ theme?: Theme, language?: string, mode?: unknown, options?: Record<string, string> } | null} */ (await carlos.request("lock.info").catch(() => null));
     this._applyInfo(info);
   }
 
   /**
    * Takes what `lock.info` answers, and on the stand-in, where it may say no mode, lets the URL's
    * `?mode=desktop` choose.
-   * @param {{ theme?: Theme, language?: string, mode?: unknown } | null} info
+   * @param {{ theme?: Theme, language?: string, mode?: unknown, options?: Record<string, string> } | null} info
    */
   _applyInfo(info) {
+    if (info !== null) this.animates.value = info.options?.["animation"] === "on";
     if (info !== null && info.theme !== undefined) this.theme.value = info.theme;
     if (info !== null) this.language.value = info.language === "pt" ? "pt" : "en";
     this._applyMode(info?.mode ?? null);

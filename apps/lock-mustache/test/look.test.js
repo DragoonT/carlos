@@ -73,10 +73,20 @@ describe("the theme", () => {
 });
 
 describe("the lock controller", () => {
-  it("enters before it shows the face, and the face comes after the entry", () => {
+  it("shows the face from the start, and enters only with its animation on, which starts off", () => {
+    assert.equal(lock.phase.value, "face");
+    lock._toEnter();
+    assert.equal(lock.phase.value, "face");
+    lock.animates.value = true;
+    lock._toEnter();
     assert.equal(lock.phase.value, "entering");
     lock.entered();
     assert.equal(lock.phase.value, "face");
+    lock.animates.value = false;
+  });
+
+  it("offers its animation as a setting, off unless the person turns it on", () => {
+    assert.deepEqual(record.lock.options.map((/** @type {{ id: string, default: string }} */ option) => [option.id, option.default]), [["animation", "off"]]);
   });
 
   it("draws the phone's face until carlOS says otherwise", () => {

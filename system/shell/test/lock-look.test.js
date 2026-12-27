@@ -20,13 +20,13 @@ const mustache = {
   uses: [],
   version: "1.0.0",
   home: null,
-  lock: { theme: "cobalt", mark: "mark.svg", preview: "preview.png" },
+  lock: { theme: "cobalt", options: [], mark: "mark.svg", preview: "preview.png" },
   source: "catalogue",
   tested: [],
 };
 
 /** @type {App} */
-const glance = { ...mustache, id: "lock-glance", name: "Glance", lock: { theme: "night", mark: "mark.svg", preview: "preview.png" } };
+const glance = { ...mustache, id: "lock-glance", name: "Glance", lock: { theme: "night", options: [], mark: "mark.svg", preview: "preview.png" } };
 
 describe("the lock's look", () => {
   it("chooses the saved look, else Mustache, else the first, else none", () => {

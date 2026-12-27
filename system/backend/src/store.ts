@@ -29,9 +29,9 @@ import type {
   Game,
   GamePreview,
   Installed,
-  HomeChoice,
+  LookChoice,
   HomeLook,
-  HomeOption,
+  LookOption,
   KeyboardLayoutFile,
   KeyboardLook,
   LockLook,
@@ -434,6 +434,7 @@ const lockOf = (value: unknown, kind: App["kind"]): LockLook | null => {
   if (item === null) return null;
   return {
     theme: suggestedOf(item["theme"]),
+    options: lookOptionsOf(item["options"]),
     mark: relativeOf(item["mark"]) ?? "",
     preview: relativeOf(item["preview"]) ?? "",
   };
@@ -456,7 +457,7 @@ const keyboardOf = (value: unknown, kind: App["kind"]): KeyboardLook | null => {
 const LAYOUT_LIMIT = 64 * 1024;
 const WORDS_LIMIT = 2 * 1024 * 1024;
 
-const choiceOf = (value: unknown): HomeChoice | null => {
+const choiceOf = (value: unknown): LookChoice | null => {
   const item = recordOf(value);
   if (item === null) return null;
   const id = textOf(item["id"]);
@@ -465,14 +466,14 @@ const choiceOf = (value: unknown): HomeChoice | null => {
   return { id, name };
 };
 
-/** One of a home's settings; a bad choice is left out, fewer than two refuse the option, a bad default names the first. */
-const homeOptionOf = (value: unknown): HomeOption | null => {
+/** One of a home's or a lock's settings; a bad choice is left out, fewer than two refuse the option, a bad default names the first. */
+const lookOptionOf = (value: unknown): LookOption | null => {
   const item = recordOf(value);
   if (item === null) return null;
   const id = textOf(item["id"]);
   const name = textOf(item["name"]).trim();
   if (!LOCK_ID.test(id) || name.length === 0 || name.length > 40) return null;
-  const choices: HomeChoice[] = [];
+  const choices: LookChoice[] = [];
   for (const entry of Array.isArray(item["choices"]) ? item["choices"] : []) {
     const choice = choiceOf(entry);
     if (choice !== null && !choices.some((known) => known.id === choice.id)) choices.push(choice);
@@ -483,20 +484,25 @@ const homeOptionOf = (value: unknown): HomeOption | null => {
   return { id, name, choices, default: choices.some((choice) => choice.id === chosen) ? chosen : choices[0]!.id };
 };
 
-/** A home record's look: the theme it suggests, its own settings (bad ones left out, at most 8) and its preview. */
+/** A look's own settings, bad ones and repeats left out, at most 8. */
+const lookOptionsOf = (value: unknown): LookOption[] => {
+  const options: LookOption[] = [];
+  for (const entry of Array.isArray(value) ? value : []) {
+    const option = lookOptionOf(entry);
+    if (option !== null && !options.some((known) => known.id === option.id)) options.push(option);
+    if (options.length === 8) break;
+  }
+  return options;
+};
+
+/** A home record's look: the theme it suggests, its own settings and its preview. */
 const homeOf = (value: unknown, kind: App["kind"]): HomeLook | null => {
   if (kind !== "home") return null;
   const item = recordOf(value);
   if (item === null) return null;
-  const options: HomeOption[] = [];
-  for (const entry of Array.isArray(item["options"]) ? item["options"] : []) {
-    const option = homeOptionOf(entry);
-    if (option !== null && !options.some((known) => known.id === option.id)) options.push(option);
-    if (options.length === 8) break;
-  }
   return {
     theme: suggestedOf(item["theme"]),
-    options,
+    options: lookOptionsOf(item["options"]),
     preview: relativeOf(item["preview"]) ?? "",
   };
 };
@@ -713,10 +719,12 @@ const installedOf = (value: unknown, fallbackAddedAt: number): Installed | null 
   };
 };
 
-const copyLock = (lock: LockLook | null): LockLook | null => (lock === null ? null : { ...lock });
+const copyOptions = (options: LookOption[]): LookOption[] => options.map((option) => ({ ...option, choices: option.choices.map((choice) => ({ ...choice })) }));
+
+const copyLock = (lock: LockLook | null): LockLook | null => (lock === null ? null : { ...lock, options: copyOptions(lock.options) });
 
 const copyHome = (home: HomeLook | null): HomeLook | null =>
-  home === null ? null : { ...home, options: home.options.map((option) => ({ ...option, choices: option.choices.map((choice) => ({ ...choice })) })) };
+  home === null ? null : { ...home, options: copyOptions(home.options) };
 
 const copyApp = (app: App): App => ({
   ...app,

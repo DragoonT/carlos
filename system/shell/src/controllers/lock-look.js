@@ -1,7 +1,8 @@
 /**
  * @file The lock screen: the installed lockscreen packages, the one shown (the layout's, unless the
- * person picked another; the address bar's `lock` tries one) and the person's privacy choices. Its
- * colours and typeface are the system theme's (controllers/look.js).
+ * person picked another; the address bar's `lock` tries one), its own settings (`lockOptions` tries
+ * them) and the person's privacy choices. Its colours and typeface are the system theme's
+ * (controllers/look.js).
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { resource } from "@lightstart/light/controller/resource";
@@ -10,6 +11,7 @@ import app from "../app.js";
 import { backend } from "../lib/backend/index.js";
 import { partOf } from "../lib/layouts.js";
 import { lookOf } from "../lib/lock-look.js";
+import { argOptionsOf, chosenOptionsOf, savedOptionsOf } from "../lib/look-options.js";
 import look from "./look.js";
 import preferences from "./preferences.js";
 import safeMode from "./safe-mode.js";
@@ -33,6 +35,13 @@ class LockLook extends Controller {
     music: preferences.saved.value?.lockMusic !== false,
     live: preferences.saved.value?.lockLive !== false,
   }));
+
+  /** The lock's own settings as chosen, kept apart for each lock. @type {import("@lightstart/light/signals").Computed<Record<string, string>>} */
+  options = computed(() => {
+    const look = this.look.value;
+    if (look === null) return {};
+    return chosenOptionsOf(look.lock?.options ?? [], savedOptionsOf(preferences.saved.value?.lockOptions?.[look.id]), argOptionsOf(app.args.string("lockOptions")));
+  });
 
   constructor() {
     super("lock-look");
@@ -58,6 +67,17 @@ class LockLook extends Controller {
   /** @param {string} id */
   setFont(id) {
     return preferences.save({ lockFont: id });
+  }
+
+  /**
+   * One of the lock's own settings.
+   * @param {string} lock
+   * @param {string} option
+   * @param {string} choice
+   */
+  setOption(lock, option, choice) {
+    const all = preferences.saved.value?.lockOptions ?? {};
+    return preferences.save({ lockOptions: { ...all, [lock]: { ...savedOptionsOf(all[lock]), [option]: choice } } });
   }
 
   /** @param {Partial<LockPrivacy>} patch */

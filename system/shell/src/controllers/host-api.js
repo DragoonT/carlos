@@ -165,7 +165,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown>, page?: Emitter<unknown> } | null,
+ *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, sleep?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown>, page?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -478,7 +478,7 @@ class HostApi extends Controller {
     let screenLast = power.screenOn.value;
     const wakeChanges = effect(() => {
       const on = power.screenOn.value;
-      if (on && !screenLast) for (const session of this._lockSessions()) session.events?.wake?.emit(null);
+      if (on !== screenLast) for (const session of this._lockSessions()) (on ? session.events?.wake : session.events?.sleep)?.emit(null);
       screenLast = on;
     });
     this.$own(() => wakeChanges.dispose());
@@ -653,8 +653,9 @@ class HostApi extends Controller {
     if (record.kind === "lockscreen") {
       const pin = /** @type {Emitter<unknown>} */ (event());
       const wake = /** @type {Emitter<unknown>} */ (event());
-      session.events = { pin, wake };
-      session.stops.push(relay(port, { "lock.pin": pin, "lock.wake": wake }));
+      const sleep = /** @type {Emitter<unknown>} */ (event());
+      session.events = { pin, wake, sleep };
+      session.stops.push(relay(port, { "lock.pin": pin, "lock.wake": wake, "lock.sleep": sleep }));
     }
     if (record.system === true && record.uses.includes("terminal")) {
       const events = hostTerminal.eventsOf(record.id);
@@ -1242,7 +1243,7 @@ class HostApi extends Controller {
       try {
         pinRequired = (await backend().call.pinRequired()) !== false;
       } catch {}
-      value = { theme: look.packageTheme.value, privacy: lockLook.privacy.value, pinRequired, language: language.current.value, mode: system.mode.value, now: Date.now() };
+      value = { theme: look.packageTheme.value, privacy: lockLook.privacy.value, options: lockLook.options.value, pinRequired, language: language.current.value, mode: system.mode.value, now: Date.now() };
     } else if (method === "lock.lines") value = this._linesValue();
     else if (method === "lock.music") value = this._musicValue();
     else if (method === "lock.music.toggle" || method === "lock.music.next" || method === "lock.music.previous") {

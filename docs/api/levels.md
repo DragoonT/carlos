@@ -8,12 +8,12 @@ method leaves only by raising the floor, announced a release ahead. The current 
 
 ## Level 11 — not released yet
 
-A paired computer's session completes what is typed, runs its slash commands, and shows its settings, pages and actions.
+A paired computer's session completes what is typed, runs its slash commands, and shows its settings, pages and actions. A lock screen has settings of its own and hears the screen go off.
 
 Added:
 
 - Methods: `computer.command`, `computer.item`, `computer.offers`, `computer.page`, `computer.suggest`.
-- Events: none.
+- Events: `lock.sleep`.
 - Mirrored values: none.
 - Models: none.
 - Capabilities: none.

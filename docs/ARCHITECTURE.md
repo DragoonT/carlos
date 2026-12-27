@@ -457,13 +457,20 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   has not called `lock.shown` within 3 s, and the shell's keypad (`carlos-lock-pin`, the package's
   mark at its top) takes the PIN over either. Settings › Look (`carlos-settings-look`) chooses the
   layout, the theme, the layout's own settings and a lock or a home apart from the layout;
-  Settings › Lock screen (`carlos-settings-lock`) the typeface looks draw with and what the lock
-  may show.
+  Settings › Lock screen (`carlos-settings-lock`) the typeface looks draw with, the lock's own
+  settings (its record's `lock.options`, as a home declares its own: `src/lib/look-options.js`; off
+  and on draw a switch, the choices kept for each lock in the `setting` row's `lockOptions`) and what
+  the lock may show.
+- **The screen off and on** (`controllers/power.js`): going off, black fades over everything and the
+  panel goes dark after it. The black is gone and the shell locked while the panel is off, so the
+  screen comes on to the lock itself, with nothing to wait for or to lift. Mustache's entrance is a
+  setting of its own, off unless the person turns it on; a lock with one gets ready on `lock.sleep`.
 - **The boot** hands over without a seam: Plymouth's splash (`carlos-bootsplash`), sway's
   background and the page's first paint are the same mustache on cobalt, and `carlos-boot` keeps
   it (on the theme's ground) until the lock look has drawn its first frame or the fallback shows.
-  The shell answers a look's `lock.shown` once that layer is gone, so Mustache, which starts on the
-  splash's picture, glides the mustache to its foot only when it can be seen.
+  The shell answers a look's `lock.shown` once that layer is gone, so a look with an entrance
+  (Mustache's, when its animation is on, starts on the splash's picture and glides the mustache to
+  its foot) moves only when it can be seen.
 - **The home.** On a phone, Start shows the chosen home package (in the home component's frame,
   `carlos-component-frame`: a controlled frame on carlOS, an iframe from `/homes/<id>/` in a tab,
   like the lock's), under the status and navigation bars, which stay the shell's; a home that has
@@ -787,7 +794,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   with a plain reason. `system/backend/test/light-app.e2e.test.ts` runs the whole chain in Chromium.
 - **The lock API.** A `lockscreen` package may call only `app.info` and `lock.*`, and no other kind
   may call `lock.*`: `lock.info` (the system theme, its few colours and app palette, with the
-  looks' typeface; the privacy choices; whether a PIN is wanted; the mode, phone or desktop, so a
+  looks' typeface; the privacy choices; the lock's own settings as chosen; whether a PIN is wanted; the mode, phone or desktop, so a
   package draws the face for it, and a package whose `layouts` lacks `desktop` gives way to the
   shell's own lock on a desktop), `lock.lines` and `lock.glance` (what waits, filtered by Settings' privacy choices in
   `src/lib/lock-lines.js` and `lock-glance.js`, pushed again when they change), `lock.music`
@@ -802,7 +809,7 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   `lock.live.action`, which act without unlocking, `lock.unlock`
   (the shell decides: `"open"`, or `"pin"` and its own keypad), `lock.opened` and `lock.shown`.
   `lock.lines`, `lock.glance`, `lock.music`, `lock.workout`, `lock.live` and `lock.theme` are
-  mirrored, `lock.wake` and `lock.pin` relayed. The shell owns locking: a package never sees a
+  mirrored, `lock.wake`, `lock.sleep` (the screen on and off) and `lock.pin` relayed. The shell owns locking: a package never sees a
   digit, and `lock.opened` finishes only an opening the shell granted. A lock picked apart from the
   layout, the typeface and privacy are the `setting` row's `lock*` fields (the `lock-look`
   controller); the address bar's `lock` and `lockFont` try them without saving.
