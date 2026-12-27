@@ -944,6 +944,20 @@ time its 20 ms timer did not run:
 | `fetch` (scriptc 0.6.0) | 15,038 ms |
 | `fetchNamed` (`system/backend/host/fetch.ts`) | 24 ms |
 
+## The lock loaded ahead (2026-12-27)
+
+On the Redmi Note 9 Pro Max, from the phone's journal: when the Mustache lock was loaded, unlocking
+and turning the screen off and on by hand, three times each.
+
+| | Before (9f107eb5) | After (2efb8486) |
+|---|---|---|
+| The lock for the next wake is loaded | as the screen goes off | as the phone unlocks |
+| Ready after the unlock (its dissolve, 0.38 s, included) | not until the screen goes off | 0.88, 1.00 and 0.97 s |
+| Loads for each unlock | 1 | 1 |
+
+Its process holds 34 MB (Pss) while it waits. The time from the power key to the lock on screen is
+not measured: by eye, the wake after an unlock is now as fast as one from the lock.
+
 ## Building a design canvas (2026-12-22)
 
 `design/system/prerender.mjs` opened every tagged board of a canvas in Chromium, one after another,
