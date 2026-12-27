@@ -108,10 +108,10 @@ carlOS in rings, from the records every part shares at the core out to the perso
 
 | Phone | Chip | Linux | Status |
 |---|---|---|---|
-| [Xiaomi Redmi Note 9 Pro Max](https://github.com/trycarlos/devices/xiaomi-excalibur) (`excalibur`) | Snapdragon 720G | Ubuntu Touch 24.04; postmarketOS v26.06 | Both run. postmarketOS needs two fixes for this variant; no charger driver, but it charges from USB-C chargers with a device-tree fix; only the macro camera, with a device tree of its own |
-| [Xiaomi Poco X8 Pro Max](https://github.com/trycarlos/devices/xiaomi-dash) (`dash`) | Dimensity 9500s | none yet | No Linux port; Linux runs only inside Android |
+| [Xiaomi Redmi Note 9 Pro Max](https://github.com/trycarlos/devices/tree/main/xiaomi-excalibur) (`excalibur`) | Snapdragon 720G | Ubuntu Touch 24.04; postmarketOS v26.06 | Both run. postmarketOS needs two fixes for this variant; no charger driver, but it charges from USB-C chargers with a device-tree fix; only the macro camera, with a device tree of its own |
+| Samsung Galaxy S21 5G (`o1s`) | Exynos 2100 | A contributor's port, not published yet | Works |
 
-The full list, generated from each phone's `phone.json`, is in the [devices repository](https://github.com/trycarlos/devices).
+Install notes and the hardware that works, phone by phone, are in the [devices repository](https://github.com/trycarlos/devices).
 
 | Ubuntu Touch 24.04 | | postmarketOS v26.06 |
 |:---:|:---:|:---:|
