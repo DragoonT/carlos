@@ -1140,8 +1140,8 @@
         "photos:write",
         "library:all"
       ],
-      "version": "1.4.2",
-      "filesHash": "f94caba0a04d71b1c999c24ec23145e49fbab6d0a174a4181c150f31206099a4",
+      "version": "1.4.3",
+      "filesHash": "13eb542f89f13dcb164d384266e4422eec31983276aed3e9ecf88858870fb9a2",
       "lock": null,
       "home": null,
       "source": "catalogue",
