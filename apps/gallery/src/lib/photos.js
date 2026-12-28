@@ -189,6 +189,70 @@ export const batchNames = (names, size = THUMB_BATCH) => {
  * @typedef {{ hash: string, kind: "image" | "video" | "audio", name: string, title: string, tags: string[], width?: number, height?: number, duration?: number, size: number, added: number, url: string }} LibraryItem
  */
 
+/** The largest page `library.list` answers. */
+export const LIBRARY_PAGE = 200;
+
+const LIBRARY_MAX_PAGES = 1000;
+
+/** @typedef {(method: string, args?: unknown[]) => Promise<unknown>} Request */
+
+/**
+ * Whether an answer is a library item Gallery knows.
+ * @param {unknown} value
+ * @returns {value is LibraryItem}
+ */
+export const isItem = (value) => {
+  if (value === null || typeof value !== "object") return false;
+  const item = /** @type {Record<string, unknown>} */ (value);
+  return typeof item["hash"] === "string" && typeof item["name"] === "string" && (item["kind"] === "image" || item["kind"] === "video" || item["kind"] === "audio");
+};
+
+/**
+ * Every image and video in the library: each kind paged by 200 at the same time, repeated hashes
+ * dropped and newest first by `added`. A first page's failure throws; a later page's failure, a
+ * malformed answer or a page with nothing new ends that kind's read. Without a usable `total` the
+ * pages go on until one brings nothing new.
+ * @param {Request} request
+ * @returns {Promise<LibraryItem[]>}
+ */
+export const readLibrary = async (request) => {
+  /** @param {"image" | "video"} kind @returns {Promise<LibraryItem[]>} */
+  const readKind = async (kind) => {
+    /** @type {Map<string, LibraryItem>} */
+    const found = new Map();
+    for (let page = 0; page < LIBRARY_MAX_PAGES; page += 1) {
+      const offset = page * LIBRARY_PAGE;
+      /** @type {unknown} */
+      let answer;
+      try {
+        answer = await request("library.list", [{ kind, offset, limit: LIBRARY_PAGE }]);
+      } catch (error) {
+        if (page === 0) throw error;
+        break;
+      }
+      if (answer === null || typeof answer !== "object") break;
+      const record = /** @type {{ items?: unknown, total?: unknown }} */ (answer);
+      if (!Array.isArray(record.items)) break;
+      let added = 0;
+      for (const value of record.items) {
+        if (!isItem(value) || found.has(value.hash)) continue;
+        found.set(value.hash, value);
+        added += 1;
+      }
+      if (added === 0) break;
+      if (typeof record.total === "number" && offset + LIBRARY_PAGE >= record.total) break;
+    }
+    return [...found.values()];
+  };
+  const [images, videos] = await Promise.all([readKind("image"), readKind("video")]);
+  /** @type {Map<string, LibraryItem>} */
+  const merged = new Map();
+  for (const item of [...images, ...videos]) if (!merged.has(item.hash)) merged.set(item.hash, item);
+  /** @param {LibraryItem} item @returns {number} */
+  const addedOf = (item) => (typeof item.added === "number" && Number.isFinite(item.added) ? item.added : 0);
+  return [...merged.values()].sort((a, b) => addedOf(b) - addedOf(a));
+};
+
 /**
  * A library item as the grid draws it: its own name, title, tags, hash and address, an image
  * keeping the date and camera its Pictures row has. A sound has no place in Gallery.

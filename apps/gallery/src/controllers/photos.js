@@ -13,19 +13,12 @@ import { computed, signal } from "@lightstart/light/signals";
 import { env } from "@lightstart/light/env";
 import { whenCarlos } from "@carlos/host";
 import photo from "../models/photo.js";
-import { batchNames, gridEntries, mediaUrlOf, picturePath, posterMap, THUMB_BATCH } from "../lib/photos.js";
+import { batchNames, gridEntries, isItem, mediaUrlOf, picturePath, posterMap, readLibrary, THUMB_BATCH } from "../lib/photos.js";
 
 /** @import { PhotoEntry } from "../lib/photos.js" */
 /** @typedef {{ request: (method: string, args?: unknown) => Promise<unknown>, ready: Promise<unknown>, can: (name: string) => boolean, on: (name: string, fn: (value: unknown) => void) => () => void }} Carlos */
 /** @typedef {{ hash: string, kind: "image" | "video" | "audio", name: string, title: string, tags: string[], width?: number, height?: number, duration?: number, size: number, added: number, url: string }} LibraryItem */
 /** @typedef {PhotoEntry & { kind: "image" | "video", title: string, duration: number, hash: string, url: string, tags: string[], inLibrary: boolean }} GridEntry */
-
-/** Whether this item is one Gallery draws. @param {unknown} value @returns {value is LibraryItem} */
-const isItem = (value) => {
-  if (value === null || typeof value !== "object") return false;
-  const item = /** @type {Record<string, unknown>} */ (value);
-  return typeof item["hash"] === "string" && typeof item["name"] === "string" && (item["kind"] === "image" || item["kind"] === "video" || item["kind"] === "audio");
-};
 
 class Photos extends Controller {
   /** @type {import("@lightstart/light/model/binder").LiveRows<PhotoEntry>} */
@@ -77,6 +70,8 @@ class Photos extends Controller {
   _searchTimer = null;
   /** @type {ReturnType<typeof setTimeout> | null} */
   _changedTimer = null;
+  /** @type {number} */
+  _libraryRead = 0;
 
 
   constructor() {
@@ -132,14 +127,23 @@ class Photos extends Controller {
     }, 500);
   }
 
+  /**
+   * Every image and video in the library, a kind at a time in pages of 200, newest first. An
+   * older read finishing after a newer one leaves the newer list alone.
+   * @param {Carlos} carlos
+   */
+  async _readAllLibrary(carlos) {
+    const read = ++this._libraryRead;
+    const items = await readLibrary((method, args) => carlos.request(method, args));
+    if (read === this._libraryRead) this.libraryItems.value = items;
+  }
+
   /** The library's items, read again without a scan. */
   async _readLibrary() {
     const carlos = await this.host();
     if (carlos === null) return;
     try {
-      const answer = await carlos.request("library.list", [{ limit: 200 }]);
-      const record = answer !== null && typeof answer === "object" ? /** @type {{ items?: unknown }} */ (answer) : {};
-      if (Array.isArray(record.items)) this.libraryItems.value = record.items.filter(isItem);
+      await this._readAllLibrary(carlos);
     } catch {}
   }
 
@@ -154,10 +158,7 @@ class Photos extends Controller {
           await carlos.request("library.scan", []);
         } catch {}
         try {
-          const answer = await carlos.request("library.list", [{ limit: 200 }]);
-          const record = answer !== null && typeof answer === "object" ? /** @type {{ items?: unknown }} */ (answer) : {};
-          const items = Array.isArray(record.items) ? record.items.filter(isItem) : [];
-          this.libraryItems.value = items;
+          await this._readAllLibrary(carlos);
         } catch {
           // A carlOS that does not answer the library after all: today's Gallery.
           this.libraryMode.value = false;

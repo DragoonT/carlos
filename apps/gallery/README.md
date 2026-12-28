@@ -6,7 +6,8 @@ its Info and deletes it. It replaces, in a later step, the Gallery drawn inside 
 
 On carlOS API level 6 it is also a view over the media library: the search field asks
 `library.search` over titles, tags and transcripts, the grid shows the library's images and the
-videos in `~/Videos` (with their duration and a poster from `library.thumbs`), and the viewer edits
+videos in `~/Videos` (with their duration and a poster from `library.thumbs`). The grid reads every
+image and video, a kind at a time in pages of 200, so music does not push them out. The viewer edits
 an item's title and tags through `library.update`, found by its hash. A file's one item is asked by
 its path under the home with `library.get`, not found in the list. A level 5 carlOS keeps today's
 app, with no search, tags or videos. Tapping a video asks carlOS's native player straight from the grid and stays there while it
@@ -58,7 +59,7 @@ the app keeps its rows in the generated worker's memory stores. At level 6 the s
 | `test/photos.test.js` | The days, the route mapping and the batches |
 | `test/empty.browser.test.js` | The app in a tab, with no items in the library |
 | `test/library.browser.test.js` | The search, a tag edited, a video's poster fallback, cover, play button, native player posting and `<video>` fallback, over the stand-in's library |
-| `app.json` | The catalogue record: kind `light`, `system`, `uses: ["photos:read", "photos:write", "library:all"]`, `api: 8`, `version: 1.4.0` |
+| `app.json` | The catalogue record: kind `light`, `system`, `uses: ["photos:read", "photos:write", "library:all"]`, `api: 8`, `version: 1.4.3` |
 | `@carlos/build` | `light build` writes `bundle/` and `files.json` |
 
 ## Build

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { batchNames, dayLabel, durationLabel, gridEntries, groupByDay, mediaUrlOf, nameFromParam, photoRoute, picturePath, posterMap, THUMB_BATCH } from "../src/lib/photos.js";
+import { batchNames, dayLabel, durationLabel, gridEntries, groupByDay, mediaUrlOf, nameFromParam, photoRoute, picturePath, posterMap, readLibrary, THUMB_BATCH } from "../src/lib/photos.js";
 
 /** @param {number} day @param {number} hour @returns {number} */
 const at = (day, hour) => new Date(2026, 11, day, hour, 0, 0).getTime();
@@ -146,5 +146,97 @@ describe("a media URL for the native player", () => {
     assert.equal(mediaUrlOf("/.carlos/media/abc?status"), "/.carlos/media/abc");
     assert.equal(mediaUrlOf("/.carlos/media/abc?convert"), "/.carlos/media/abc");
     assert.equal(mediaUrlOf("/.carlos/media/abc"), "/.carlos/media/abc");
+  });
+});
+
+describe("reading the library's images and videos", () => {
+  /** @param {Partial<import("../src/lib/photos.js").LibraryItem>} item @returns {import("../src/lib/photos.js").LibraryItem} */
+  const libraryItem = (item) => ({
+    hash: "0123456789abcdef01234567",
+    kind: "image",
+    name: "dunes.png",
+    title: "Dunes",
+    tags: [],
+    size: 1000,
+    added: at(7, 12),
+    url: "/.media/dunes",
+    ...item,
+  });
+
+  /**
+   * @param {import("../src/lib/photos.js").LibraryItem[]} items
+   * @param {{ ignoreKindOffset?: boolean }} [options]
+   */
+  const fakeCarlos = (items, options = {}) => {
+    /** @type {Array<{ kind?: string, offset?: number, limit?: number }>} */
+    const requests = [];
+    const sorted = [...items].sort((a, b) => b.added - a.added);
+    /** @param {string} method @param {unknown[]} [args] */
+    const request = async (method, args = []) => {
+      assert.equal(method, "library.list");
+      const params = /** @type {{ kind?: string, offset?: number, limit?: number }} */ (args[0] ?? {});
+      requests.push(params);
+      if (options.ignoreKindOffset) return { items: sorted, total: sorted.length };
+      const kind = params.kind;
+      const offset = typeof params.offset === "number" ? params.offset : 0;
+      const limit = typeof params.limit === "number" ? params.limit : 0;
+      const matching = sorted.filter((item) => item.kind === kind);
+      return { items: matching.slice(offset, offset + limit), total: matching.length };
+    };
+    return { request, requests };
+  };
+
+  it("reads all 450 videos and 3 images, a kind at a time in pages of at most 200", async () => {
+    const videos = Array.from({ length: 450 }, (_, index) => libraryItem({
+      hash: "v" + String(index).padStart(23, "0"),
+      kind: "video",
+      name: "clip-" + String(index) + ".mp4",
+      added: at(7, 12) + index,
+    }));
+    const images = Array.from({ length: 3 }, (_, index) => libraryItem({
+      hash: "i" + String(index).padStart(23, "0"),
+      kind: "image",
+      name: "pic-" + String(index) + ".png",
+      added: at(7, 12) + 1000 + index,
+    }));
+    const { request, requests } = fakeCarlos([...videos, ...images]);
+    const items = await readLibrary(request);
+    assert.equal(items.length, 453);
+    assert.deepEqual(new Set(items.map((item) => item.hash)).size, 453);
+    assert.deepEqual(items.slice(0, 3).map((item) => item.name), ["pic-2.png", "pic-1.png", "pic-0.png"]);
+    assert.ok(requests.some((params) => params.kind === "image"), "the images were asked for");
+    assert.ok(requests.some((params) => params.kind === "video"), "the videos were asked for");
+    for (const params of requests) {
+      assert.ok(params.kind === "image" || params.kind === "video", "every request names one kind");
+      assert.ok(typeof params.limit === "number" && params.limit >= 1 && params.limit <= 200, "every page is at most 200");
+    }
+  });
+
+  it("gives every item once and ends when the host ignores kind and offset", async () => {
+    const items = Array.from({ length: 450 }, (_, index) => libraryItem({
+      hash: "h" + String(index).padStart(23, "0"),
+      kind: index % 10 === 0 ? "image" : "video",
+      name: "item-" + String(index) + (index % 10 === 0 ? ".png" : ".mp4"),
+      added: at(7, 12) + index,
+    }));
+    const { request, requests } = fakeCarlos(items, { ignoreKindOffset: true });
+    const result = await readLibrary(request);
+    assert.equal(result.length, items.length);
+    assert.deepEqual(new Set(result.map((item) => item.hash)).size, items.length);
+    assert.ok(requests.length <= 4, "stops after the first repeated page");
+  });
+
+  it("keeps the items of an answer without a total", async () => {
+    const request = async () => ({ items: [libraryItem({})] });
+    assert.deepEqual((await readLibrary(request)).map((item) => item.name), ["dunes.png"]);
+  });
+
+  it("still throws when the first page fails", async () => {
+    /** @param {string} method @returns {Promise<unknown>} */
+    const request = async (method) => {
+      assert.equal(method, "library.list");
+      throw new Error("no library");
+    };
+    await assert.rejects(readLibrary(request), /no library/);
   });
 });
