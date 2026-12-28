@@ -242,6 +242,9 @@ describe("the library's identity", () => {
       const marked = library.get(hash);
       assert.ok(marked !== null);
       assert.equal(marked.missing, true);
+      assert.deepEqual(library.list({}).items, []);
+      assert.equal(library.list({}).total, 0);
+      assert.deepEqual(library.search("a", 10), []);
 
       now += 29 * DAY;
       const kept = await library.scan();
@@ -253,6 +256,31 @@ describe("the library's identity", () => {
       assert.equal(dropped.removed, 1);
       assert.equal(library.get(hash), null);
       assert.equal(existsSync(sidecar(dir, hash)), false, "its sidecar goes with it");
+    });
+  });
+
+  it("lists a file again when it comes back after being missing", async () => {
+    await withLibrary(async (home, dir) => {
+      put(home, "Pictures/a.jpg", "comes back");
+      const library = new Library({ home, dir, now: () => 1_700_000_000_000 });
+      await library.scan();
+      const item = library.list({}).items[0];
+      assert.ok(item !== undefined);
+      const hash = item.hash;
+
+      rmSync(join(home, "Pictures/a.jpg"));
+      await library.scan();
+      assert.equal(library.get(hash)?.missing, true);
+      assert.equal(library.list({}).total, 0);
+
+      put(home, "Pictures/a.jpg", "comes back");
+      await library.scan();
+      const back = library.get(hash);
+      assert.ok(back !== null);
+      assert.equal(back.missing, false);
+      assert.equal(library.list({}).total, 1);
+      assert.equal(library.list({}).items[0]?.hash, hash);
+      assert.equal(library.search("a", 10)[0]?.hash, hash);
     });
   });
 });

@@ -691,6 +691,7 @@ export class Library {
     const tokens = tokenize(options.query);
     const matched: LibraryItem[] = [];
     for (const [hash, entry] of this.items) {
+      if (entry.missing) continue;
       if (options.kind !== null && entry.kind !== options.kind) continue;
       const side = this.sidecarOf(hash);
       const tags = stringsOf(side.frontmatter, "tags");
@@ -742,6 +743,7 @@ export class Library {
     if (max > MAX_LIMIT) max = MAX_LIMIT;
     const scored: Scored[] = [];
     for (const [hash, entry] of this.items) {
+      if (entry.missing) continue;
       const side = this.sidecarOf(hash);
       const tags = stringsOf(side.frontmatter, "tags");
       const rank = this.rankOf(hash, entry, side, tags, tokens);
