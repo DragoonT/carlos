@@ -104,12 +104,14 @@ export class NativePlayer {
       child = this.spawner(this.helper, [path]);
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
+      const message = "carlos-player failed to start: " + why;
+      this.log("native player: " + message);
       this.snapshot = {
         state: "error",
         position: 0,
         duration: 0,
         title,
-        message: "carlos-player failed to start: " + why,
+        message,
       };
       this.emit("nativePlayer", this.state());
       return "starting";
@@ -124,7 +126,22 @@ export class NativePlayer {
   /** Play, pause, seek or close; false when no player is open or the command is unknown. */
   control(command: string, ms?: number): boolean {
     const player = this.current;
-    if (player === null || player.closing) return false;
+    if (player === null) {
+      if (command !== "close") return false;
+      const last = this.snapshot;
+      if (last === null || last.state === "closed") return false;
+      // A failed player has already exited; close still ends its state so the shell lets it go.
+      this.snapshot = {
+        state: "closed",
+        position: 0,
+        duration: 0,
+        title: last.title,
+        message: "",
+      };
+      this.emit("nativePlayer", this.state());
+      return true;
+    }
+    if (player.closing) return false;
     if (command === "play" || command === "pause") return this.write(player, command);
     if (command === "seek") {
       const at = typeof ms === "number" && Number.isFinite(ms) ? Math.max(0, Math.round(ms)) : 0;
@@ -158,6 +175,7 @@ export class NativePlayer {
   }
 
   private publish(player: ActivePlayer, state: NativePlayerStatus, message: string): void {
+    if (state === "error") this.log("native player: " + message);
     player.state = state;
     player.message = message;
     const value: NativePlayerState = {
@@ -273,7 +291,12 @@ export class NativePlayer {
     if (this.current === player && rest.length > 0) this.onLine(player, rest);
     if (this.current !== player) return;
     this.current = null;
-    if (player.state === "error" || player.state === "closed") return;
+    if (player.state === "error") {
+      const detail = player.stderr.trim();
+      if (detail.length > 0) this.log("native player: " + detail);
+      return;
+    }
+    if (player.state === "closed") return;
     if (player.state === "ended" || player.closing || code === 0) {
       this.publish(player, "closed", "");
       return;

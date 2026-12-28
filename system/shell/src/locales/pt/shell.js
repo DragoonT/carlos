@@ -96,6 +96,9 @@ export default {
     memory: "{used} GB de {total} GB em uso",
     memoryShort: "Pouca memória",
   },
+  nativePlayer: {
+    failed: "Não foi possível reproduzir este vídeo",
+  },
   volume: {
     off: "Som desligado",
     level: "Volume {level}%",

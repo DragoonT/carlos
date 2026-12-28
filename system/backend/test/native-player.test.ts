@@ -144,6 +144,35 @@ describe("native player", () => {
     player.stop();
   });
 
+  it("logs a failure and lets close clear an error state", () => {
+    const logs: string[] = [];
+    const { player, spawned, events } = setup({ log: (text) => logs.push(text) });
+    player.open("/home/a.mp4", "a.mp4");
+    const child = spawned[0]?.child;
+    assert.ok(child !== undefined);
+    child.line({ event: "error", message: "no codec" });
+    assert.equal(events.at(-1)?.state, "error");
+    assert.ok(logs.some((line) => line.includes("no codec")), "the error message is logged");
+    child.stderr.emit("data", Buffer.from("  gstreamer failed  \n"));
+    child.end(1);
+    assert.equal(events.at(-1)?.state, "error", "an error's exit keeps the error");
+    assert.ok(logs.some((line) => line === "native player: gstreamer failed"), "the stderr tail is logged, trimmed");
+    assert.ok(logs.every((line) => !line.includes("a.mp4")), "the title and path are not logged");
+
+    const count = events.length;
+    assert.equal(player.control("close"), true);
+    assert.deepEqual(events.at(-1), {
+      state: "closed",
+      position: 0,
+      duration: 0,
+      title: "a.mp4",
+      message: "",
+    });
+    assert.equal(events.length, count + 1, "close publishes closed once");
+    assert.equal(player.control("close"), false);
+    assert.equal(events.length, count + 1, "a second close does nothing");
+  });
+
   it("closes when the player says the person pressed its back arrow, once", () => {
     const { player, spawned, events } = setup();
     player.open("/home/a.mp4", "a.mp4");

@@ -3,14 +3,18 @@
  * screen, its state from the backend's `nativePlayer` event and `nativePlayerState`, and its
  * commands through `nativePlayerControl`. While it is open the screen stays on under its own
  * hold, locking closes it, the screen going off pauses it, and Back closes it before any other
- * layer.
+ * layer. A player that fails after it started has no window and takes no hold: the shell shows a
+ * notice with the video's name and the player's message, logs the message, and Back goes on to
+ * the layers below.
  */
 import { Controller } from "@lightstart/light/controller/class";
 import { computed, effect, signal } from "@lightstart/light/signals";
+import { t } from "@lightstart/i18n";
 import { backend } from "../lib/backend/index.js";
 import { closedNativePlayer } from "../lib/native-player.js";
 import lock from "./lock.js";
 import navigation, { LAYER } from "./navigation.js";
+import notifications from "./notifications.js";
 import power from "./power.js";
 
 /** @import { NativePlayerState, NativePlayerPhase } from "../lib/native-player.js" */
@@ -39,15 +43,15 @@ const stateOf = (value) => {
 class NativePlayer extends Controller {
   /** The player's state as the backend reports it. @type {import("@lightstart/light/signals").Signal<NativePlayerState>} */
   state = signal(closedNativePlayer());
-  /** Whether the native window is up (any state but closed). @type {import("@lightstart/light/signals").Computed<boolean>} */
-  opened = computed(() => this.state.value.state !== "closed");
+  /** Whether the native window is up (any state but closed or a failure). @type {import("@lightstart/light/signals").Computed<boolean>} */
+  opened = computed(() => this.state.value.state !== "closed" && this.state.value.state !== "error");
 
   constructor() {
     super("native-player");
   }
 
   connected() {
-    this.$own(backend().on("nativePlayer", (value) => this._apply(value)));
+    this.$own(backend().on("nativePlayer", (value) => this._apply(value, true)));
     this.$own(navigation.layer({
       priority: LAYER.player,
       back: () => {
@@ -69,18 +73,29 @@ class NativePlayer extends Controller {
     this.$own(() => power.hold(false, "native-player"));
     void backend()
       .call.nativePlayerState()
-      .then((value) => this._apply(value))
+      .then((value) => this._apply(value, false))
       .catch(() => {});
     return null;
   }
 
-  /** @param {unknown} value */
-  _apply(value) {
+  /** @param {unknown} value @param {boolean} fromEvent */
+  _apply(value, fromEvent) {
     const next = stateOf(value);
     if (next === null) return;
+    const previous = this.state.peek();
     this.state.value = next;
-    if (next.state === "closed") {
+    if (next.state === "closed" || next.state === "error") {
       power.hold(false, "native-player");
+      if (next.state === "error" && fromEvent && previous.state !== "error") {
+        const text = [next.title, next.message].filter((part) => part.length > 0).join(": ");
+        notifications.notify({
+          app: "gallery",
+          appName: t("home.tile.gallery"),
+          title: t("shell.nativePlayer.failed"),
+          text,
+        });
+        void backend().log("warn", "native player: " + next.message);
+      }
       return;
     }
     power.hold(true, "native-player");

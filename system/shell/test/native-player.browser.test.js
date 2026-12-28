@@ -5,6 +5,8 @@ import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
 import lock from "../src/controllers/lock.js";
 import nativePlayer from "../src/controllers/native-player.js";
+import navigation from "../src/controllers/navigation.js";
+import notifications from "../src/controllers/notifications.js";
 import power from "../src/controllers/power.js";
 import system from "../src/controllers/system.js";
 import windows from "../src/controllers/windows.js";
@@ -127,6 +129,29 @@ describe("the native player's controller, on the demo backend", () => {
     power.screenOn.value = true;
     await nativePlayer.close();
     await until(() => !nativePlayer.opened.value);
+  });
+
+  it("turns a failure into a notice, releases the hold, and leaves Back to the layers below", async () => {
+    await openPlayer({ state: "opening", title: "Broken clip" });
+    const notices = notifications.items.value.length;
+    const before = commands.length;
+    await emitPlayer({ state: "error", title: "Broken clip", message: "no codec" });
+    await until(() => nativePlayer.state.value.state === "error");
+    assert.equal(nativePlayer.opened.value, false);
+    assert.equal(power._holds.has("native-player"), false);
+    assert.equal(notifications.items.value.length, notices + 1);
+    const notice = notifications.items.value[0];
+    assert.ok(notice !== undefined);
+    assert.match(notice.text, /Broken clip/);
+    assert.match(notice.text, /no codec/);
+
+    navigation.back();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(commands.slice(before).some((entry) => entry.command === "close"), false, "the failed player takes no Back");
+
+    await emitPlayer({ state: "error", title: "Broken clip", message: "no codec" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(notifications.items.value.length, notices + 1, "a repeated error does not repeat the notice");
   });
 
   it("seeks within the media", async () => {
