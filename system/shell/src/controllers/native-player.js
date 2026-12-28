@@ -93,6 +93,8 @@ class NativePlayer extends Controller {
           appName: t("home.tile.gallery"),
           title: t("shell.nativePlayer.failed"),
           text,
+          // It answers the tap that asked for the video, so Do not disturb shows it too.
+          answer: true,
         });
         void backend().log("warn", "native player: " + next.message);
       }

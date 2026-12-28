@@ -22,7 +22,8 @@ for formats the browser cannot play.
   `carlos-player` beside the backend (a development build) over `/usr/bin/carlos-player`; a
   failed start, early exit or close becomes an event rather than a stuck player. A player that
   fails after it started is a notice from the shell with the video's name and the player's
-  message, and Back goes on working; the failure is in the logs.
+  message, shown in Do not disturb too since it answers a tap, and Back goes on working; the
+  failure is in the logs.
 - **The route**: a same-origin `POST` to `/.carlos/media/<hash>` with the header
   `x-carlos-player: open`, from the Gallery origin, answers JSON `{ mode: "starting" }` after
   starting the player on the original file, or `{ mode: "missing" }` when the player binary is

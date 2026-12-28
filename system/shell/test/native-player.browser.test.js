@@ -144,6 +144,7 @@ describe("the native player's controller, on the demo backend", () => {
     assert.ok(notice !== undefined);
     assert.match(notice.text, /Broken clip/);
     assert.match(notice.text, /no codec/);
+    assert.equal(notice.answer, true, "it answers the person's tap, so Do not disturb shows it");
 
     navigation.back();
     await new Promise((resolve) => setTimeout(resolve, 20));
