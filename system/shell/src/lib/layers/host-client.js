@@ -2,7 +2,8 @@
  * @file The host client the app's main world gets as `window.carlos`: it sends rpc request frames
  * and settles each promise by id when a response arrives; `on` keeps listeners for a mirrored
  * signal (saying hello) and for relayed events. `window.carlos.port` carries the same frames for a
- * client running `@lightstart/rpc` itself. The capability layers ride after it in the same script.
+ * client running `@lightstart/rpc` itself, which numbers its own requests: this one's ids start with
+ * `host:`, so neither takes the other's answer. The capability layers ride after it in the same script.
  */
 import { WEB_BLUETOOTH_LAYER, webBluetooth } from "./web-bluetooth.js";
 
@@ -45,7 +46,7 @@ export const CLIENT_CODE = `(() => {
     if (frame.kind === "event" && typeof frame.event === "string") deliver(frame.event, frame.value);
   };
   const send = (method, args) => new Promise((resolve, reject) => {
-    const id = String(++seq);
+    const id = "host:" + String(++seq);
     pending.set(id, { resolve: resolve, reject: reject });
     emit({ kind: "request", id: id, name: method, payload: args === undefined ? [] : args });
   });

@@ -85,12 +85,12 @@ test("sends a request over the client's port and settles on its response", async
     const carlos = await whenCarlos(30);
     assert.notEqual(carlos, null);
     const info = port.sent.find((frame) => frame["kind"] === "request" && frame["name"] === "app.info");
-    assert.deepEqual(info, { kind: "request", id: "0", name: "app.info", payload: [] });
+    assert.deepEqual(info, { kind: "request", id: "app:0", name: "app.info", payload: [] });
     port.receive({ kind: "response", id: info?.["id"], ok: true, value: { id: "notes", name: "Notes" } });
     assert.deepEqual(await carlos?.ready, { id: "notes", name: "Notes" });
     const pending = carlos?.request("system.network", []);
     const request = port.sent.find((frame) => frame["kind"] === "request" && frame["name"] === "system.network");
-    assert.deepEqual(request, { kind: "request", id: "1", name: "system.network", payload: [] });
+    assert.deepEqual(request, { kind: "request", id: "app:1", name: "system.network", payload: [] });
     port.receive({ kind: "response", id: request?.["id"], ok: true, value: { online: true } });
     assert.deepEqual(await pending, { online: true });
     assert.notEqual(carlos?.port, undefined);

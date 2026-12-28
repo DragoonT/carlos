@@ -121,7 +121,8 @@ export const whenCarlos = (waitMs = 3000) => new Promise((resolve) => {
         resolve(cached.carlos);
         return;
       }
-      const rpc = client(found.port);
+      // The injected client numbers its requests on this port too: the prefix keeps their answers apart.
+      const rpc = client(found.port, { idPrefix: "app:" });
       /** @type {Record<string, import("@lightstart/light/signals").Emitter<unknown>>} */
       const events = {};
       for (const name of RELAYED) events[name] = event();

@@ -1292,10 +1292,23 @@ describe("the host API's generated code", () => {
 });
 
 describe("the client in the app's main world", () => {
+  it("does not take the answer to a request another client on its port numbered itself", async () => {
+    const { window, sent, client } = runClient();
+    let settled = "";
+    void client.request("stores.request", []).then(() => (settled = "answered"), () => (settled = "failed"));
+    const own = sent.at(-1);
+    for (let id = 0; id < 10; id += 1) respond(window, { kind: "response", id: String(id), ok: false, error: { name: "Error", message: "another request's failure" } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(settled, "");
+    respond(window, { kind: "response", id: own?.["id"], ok: true, value: null });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(settled, "answered");
+  });
+
   it("answers ready with app.info, and can() after it", async () => {
     const { window, sent, client } = runClient();
     assert.equal(client.present, true);
-    assert.deepEqual(sent[0], { kind: "request", id: "1", name: "app.info", payload: [] });
+    assert.deepEqual(sent[0], { kind: "request", id: "host:1", name: "app.info", payload: [] });
     respond(window, { kind: "response", id: sent[0]["id"], ok: true, value: { id: "notes", name: "Notes", version: "1", capabilities: ["system:battery"] } });
     await client.ready;
     assert.equal(client.can("system:battery"), true);
