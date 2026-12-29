@@ -195,6 +195,7 @@ static void touch_activity(Player *p) {
 static void ui_update(Player *p) {
   PlaybackState ps = playback_state(p->playback);
   ControlsState cs = map_state(ps);
+  window_inhibit_idle(p->window, ps == PLAYBACK_PLAYING);
 
   if (ps != PLAYBACK_PLAYING) {
     cancel_hide_timeout(p);

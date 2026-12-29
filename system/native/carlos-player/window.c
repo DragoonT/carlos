@@ -16,6 +16,7 @@
 #include <wayland-util.h>
 
 #include "window.h"
+#include "idle-inhibit-client-protocol.h"
 
 #ifndef MFD_CLOEXEC
 #define MFD_CLOEXEC 0x0001U
@@ -372,6 +373,10 @@ static void registry_global(void *data, struct wl_registry *registry, uint32_t n
         wl_registry_bind(registry, name, &wl_subcompositor_interface, 1);
   } else if (strcmp(interface, wl_shm_interface.name) == 0) {
     window->shm = wl_registry_bind(registry, name, &wl_shm_interface, 1);
+  } else if (strcmp(interface, zwp_idle_inhibit_manager_v1_interface.name) == 0 &&
+             !window->idle_manager) {
+    window->idle_manager =
+        wl_registry_bind(registry, name, &zwp_idle_inhibit_manager_v1_interface, 1);
   } else if (strcmp(interface, xdg_wm_base_interface.name) == 0 && !window->wm_base) {
     window->wm_base = wl_registry_bind(registry, name, &xdg_wm_base_interface, 1);
     xdg_wm_base_add_listener(window->wm_base, &wm_base_listener, window);
@@ -882,8 +887,23 @@ Window *window_create(const char *title) {
   return window;
 }
 
+/* Scope inhibition to the visible video surface. Compositors without this
+ * optional protocol keep their normal idle behaviour. */
+void window_inhibit_idle(Window *window, int playing) {
+  if (playing && window->idle_manager && !window->idle_inhibitor) {
+    window->idle_inhibitor =
+        zwp_idle_inhibit_manager_v1_create_inhibitor(window->idle_manager, window->surface);
+  } else if (!playing && window->idle_inhibitor) {
+    zwp_idle_inhibitor_v1_destroy(window->idle_inhibitor);
+    window->idle_inhibitor = NULL;
+  }
+}
+
 void window_destroy(Window *window) {
   if (!window) return;
+
+  window_inhibit_idle(window, 0);
+  if (window->idle_manager) zwp_idle_inhibit_manager_v1_destroy(window->idle_manager);
 
   if (window->source) {
     g_source_destroy(window->source);

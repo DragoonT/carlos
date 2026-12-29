@@ -18,6 +18,8 @@ typedef struct Window {
   struct wl_compositor *compositor;
   struct wl_subcompositor *subcompositor;
   struct wl_shm *shm;
+  struct zwp_idle_inhibit_manager_v1 *idle_manager;
+  struct zwp_idle_inhibitor_v1 *idle_inhibitor;
   struct xdg_wm_base *wm_base;
   struct wl_seat *seat;
   struct wl_touch *touch;
@@ -75,6 +77,7 @@ typedef struct Window {
 } Window;
 
 Window *window_create(const char *title);
+void window_inhibit_idle(Window *window, int playing);
 void window_destroy(Window *window);
 
 /* Draw the controls into a transparent ARGB8888 shm buffer and show it on the controls
