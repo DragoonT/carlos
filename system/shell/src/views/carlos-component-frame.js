@@ -26,7 +26,7 @@ import { partitionFor } from "../lib/frame-kinds.js";
 /**
  * What the frame tells its parent: where the package is served from (its origin, or its folder in
  * a tab), or that it failed (no origin to serve it from, or no first frame in time).
- * @typedef {{ type: "placed", base: string } | { type: "failed", reason: string }} ComponentFrameEvent
+ * @typedef {{ type: "placed", base: string } | { type: "failed", reason: string, unserved: boolean }} ComponentFrameEvent
  */
 
 const FrameProps = View.props({
@@ -101,12 +101,12 @@ class ComponentFrame extends FrameProps {
     this._deciding = false;
   }
 
-  /** @param {string} reason */
-  _fail(reason) {
+  /** @param {string} reason @param {boolean} [unserved] whether it was the package's address that was missing, which can come back */
+  _fail(reason, unserved = false) {
     this._stopTimer();
     this._phase = "failed";
     this._log("warn", reason);
-    this.$emit("carlos-component-frame", /** @type {ComponentFrameEvent} */ ({ type: "failed", reason }));
+    this.$emit("carlos-component-frame", /** @type {ComponentFrameEvent} */ ({ type: "failed", reason, unserved }));
   }
 
   _stopTimer() {
@@ -143,15 +143,16 @@ class ComponentFrame extends FrameProps {
     this._deciding = true;
     if (frameCapabilities().scripts) {
       let origin = "";
+      let why = "";
       try {
         origin = await apps.originOf(record.id);
-      } catch {
-        origin = "";
+      } catch (error) {
+        why = ": " + String(error);
       }
       if (!this.isConnected || this._id !== record.id) return;
       this._deciding = false;
       if (typeof origin !== "string" || origin.length === 0) {
-        this._fail("has no origin to be served from");
+        this._fail("has no origin to be served from" + why, true);
         return;
       }
       this._origin = origin;

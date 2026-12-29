@@ -195,6 +195,32 @@ describe("the lock's host on the demo backend", () => {
     lock.unlock();
   });
 
+  it("asks again for a package with no address to be served from as the screen comes on, and not for one that failed otherwise", async () => {
+    lockLook.lockLooks.mutate(() => [plain]);
+    await lockLook.setLook("lock-plain");
+    await opened().settle();
+    /** @param {boolean} unserved */
+    const fail = async (unserved) => {
+      lock.lock();
+      await until(() => document.querySelector("carlos-lock carlos-component-frame") !== null);
+      document.querySelector("carlos-lock carlos-component-frame")?.dispatchEvent(new CustomEvent("carlos-component-frame", { detail: { type: "failed", reason: "a test", unserved } }));
+      await until(() => document.querySelector(".lock-failed") !== null, 2000);
+      power.screenOn.value = false;
+      await opened().settle();
+      assert.ok(document.querySelector(".lock-failed") !== null, "nothing is asked with the screen off");
+      power.screenOn.value = true;
+    };
+    await fail(true);
+    await until(() => document.querySelector(".lock-failed") === null && lock.packageShown.value, 4000);
+    assert.equal(lock.locked.value, true, "still locked, with the package back");
+    lock.unlock();
+    await opened().settle();
+    await fail(false);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.ok(document.querySelector(".lock-failed") !== null, "a package that failed otherwise is not made again");
+    lock.unlock();
+  });
+
   it("tells the package the PIN is put away when the screen goes off over it", async () => {
     lock.lock();
     lock.askPin();

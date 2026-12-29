@@ -14,6 +14,7 @@
  */
 import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
+import { effect } from "@lightstart/light/signals";
 import { attachBackdrop } from "../attach/backdrop.js";
 import lock from "../controllers/lock.js";
 import lockLook from "../controllers/lock-look.js";
@@ -35,10 +36,19 @@ class LockView extends View {
   _made = "";
   /** Where the package is served from, for its mark (its origin, or its folder in a tab). */
   _base = "";
+  /** Whether the frame here failed for want of the package's address: asked for again as the screen comes on. */
+  _unserved = false;
 
   connected() {
     this.id = "lock";
     this.classList.add("lockscreen");
+    let on = power.screenOn.peek();
+    const waking = effect(() => {
+      const was = on;
+      on = power.screenOn.value;
+      if (on && !was && this._unserved && !lock.pinShown.peek()) lock.renew();
+    });
+    this.$own(() => waking.dispose());
     this.$own(attachBackdrop(this));
     document.addEventListener("keydown", this._key);
     this.$own(() => document.removeEventListener("keydown", this._key));
@@ -61,6 +71,7 @@ class LockView extends View {
     if (lock.round.value === this._round) return;
     this._round = lock.round.value;
     this._base = "";
+    this._unserved = false;
     this._phase = "frame";
     void this.$requestUpdate();
   }
@@ -82,7 +93,10 @@ class LockView extends View {
   /** @param {ComponentFrameEvent} detail */
   _onFrame(detail) {
     if (detail.type === "placed") this._base = detail.base;
-    else if (this._phase !== "fallback") this._phase = "fallback";
+    else {
+      this._unserved = detail.unserved;
+      this._phase = "fallback";
+    }
     void this.$requestUpdate();
   }
 

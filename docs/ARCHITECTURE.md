@@ -452,9 +452,10 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
 - **The lock** (`carlos-lock`, `#lock.lockscreen`) covers the screen while locked and hosts the
   chosen lockscreen package: in a controlled frame on carlOS (`src/lib/light-frame.js`, shared with
   Light apps), in a same-origin iframe from `/locks/<id>/` in a browser tab, where the page injects
-  the client and answers on the iframe's window through the same broker. The shell's fallback
-  (`carlos-lock-fallback`: the time, the date, Unlock) shows when there is no look or the package
-  has not called `lock.shown` within 3 s, and the shell's keypad (`carlos-lock-pin`, the package's
+  the client and answers on the iframe's window through the same broker. With no look,
+  or a package that has not called `lock.shown` within ten seconds of the screen being on, only the
+  theme's ground is left, which a tap, a click or a key takes to the PIN, and the journal says why; a
+  package with no address to be served from is asked for again each time the screen comes on. The shell's keypad (`carlos-lock-pin`, the package's
   mark at its top) takes the PIN over either. Settings › Look (`carlos-settings-look`) chooses the
   layout, the theme, the layout's own settings and a lock or a home apart from the layout;
   Settings › Lock screen (`carlos-settings-lock`) the typeface looks draw with, the lock's own
@@ -889,7 +890,7 @@ check; the keyboard has its own (`carlos-keyboard-package`).
   package that needs a newer contract than carlOS serves is refused, named, instead of run
   half-working.
 - **A fallback** is a small built-in version of the component in the shell, which always works: the
-  lock's fallback (`carlos-lock-fallback`), the shell's own home (the tiles), and carlOS's own
+  lock's ground, which leads to the PIN, the shell's own home (the tiles), and carlOS's own
   keyboard. The system switches to it when the package fails its health check, so a broken install,
   a crash or a bad update leaves the person with a screen they can get past.
 - **Trust.** A component sees more than an app (a keyboard sees every character typed, passwords
