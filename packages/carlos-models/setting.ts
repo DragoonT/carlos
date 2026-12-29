@@ -24,6 +24,8 @@ const setting = defineModel("setting", {
   fitnessSteps: T.boolean({ defaultValue: true }),
   homeLook: T.string({ defaultValue: "" }),
   homeOptions: T.object({ defaultValue: {} }),
+  /** The person's arrangement of the homes (docs/homes.md), null until they first change it. */
+  homeArrangement: T.object({ defaultValue: null, nullable: true }),
   /** Browser sites' permissions, by origin: `{ [origin]: { granted: string[], refused: string[] } }`. */
   sitePermissions: T.object({ defaultValue: {} }),
   /** Per-site Chrome identity overrides, by host: `{ [host]: "mobile" | "desktop" }`. */
