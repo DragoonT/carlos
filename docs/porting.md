@@ -33,7 +33,7 @@ Work one area at a time. For each item below, read what carlOS needs, put it whe
 
 **What carlOS needs** · a panel the kernel drives (DSI, or `simpledrm` exposing `Unknown-1`) with a mode in `/sys/class/drm`, and a touchscreen on `/dev/input`. The session finds the connected panel itself and maps touch to it ([`platforms/phone/session.sh`](../platforms/phone/session.sh)).
 
-**Where it goes** · the panel and touch nodes in the device tree; no carlOS file for the common case. The session scans `/sys/class/drm/card*-DSI-*/status` for the first connected DSI connector and its first mode, and falls back to the single connected connector when the panel is not a DSI one, so a non-DSI panel is still mapped ([`platforms/phone/session.sh`](../platforms/phone/session.sh)).
+**Where it goes** · the panel and touch nodes in the device tree; no carlOS file for the common case. The session scans `/sys/class/drm/card*-DSI-*/status` for the first connected DSI connector and its first mode, and falls back to the single connected connector when the panel is not a DSI one, so a non-DSI panel is still mapped ([`platforms/phone/session.sh`](../platforms/phone/session.sh)). A panel that comes up after the session started is taken then, and an `Unknown-1` left beside it is turned off (`carlos-fit` in `platforms/phone/session.sh`).
 
 **How to verify** · `swaymsg -t get_outputs` (inside the session) lists the panel, connected and active, at the right mode; `cat /proc/bus/input/devices` shows a touchscreen (a name with "touchscreen", `INPUT_PROP_DIRECT`, or multitouch without a mouse handler, as [`system/backend/host/form.ts`](../system/backend/host/form.ts) reads it); a tap opens Start. Works: the screen shows the shell upright and a tap lands where the finger touched.
 
