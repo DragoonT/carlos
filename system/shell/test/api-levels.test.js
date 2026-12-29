@@ -13,7 +13,7 @@ describe("the API page's data", () => {
       assert.equal(entry.released, LEVELS[entry.level].released);
       assert.equal(entry.summary, LEVELS[entry.level].summary);
     }
-    assert.equal(data.levels[0].released, null);
+    assert.equal(data.levels[0].released, "0.6.19");
     assert.equal(data.levels[0].released, LEVELS[12].released);
     assert.equal(data.levels[0].summary, LEVELS[12].summary);
     assert.equal(data.levels[1].released, "0.6.17");

@@ -6,7 +6,7 @@ Each level is a release's promise: it never changes. Additions come only in a ne
 method leaves only by raising the floor, announced a release ahead. The current reference is
 [reference.md](reference.md); the promise is in [README.md](README.md).
 
-## Level 12 — not released yet
+## Level 12 — carlOS 0.6.19
 
 A home changes the person's arrangement (what is on it, in what order), and hears Back and the mustache.
 

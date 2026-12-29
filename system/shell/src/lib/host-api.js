@@ -176,7 +176,7 @@ export const LEVELS = Object.freeze({
     summary: "A paired computer's session completes what is typed, runs its slash commands, and shows its settings, pages and actions. A lock screen has settings of its own and hears the screen go off.",
   }),
   12: Object.freeze({
-    released: null,
+    released: "0.6.19",
     summary: "A home changes the person's arrangement (what is on it, in what order), and hears Back and the mustache.",
   }),
 });
