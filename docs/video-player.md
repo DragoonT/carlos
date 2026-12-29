@@ -40,6 +40,9 @@ for formats the browser cannot play.
   or right third skips ten seconds, and dragging the seek bar scrubs and seeks. Back emits
   `closed` with reason `back` and quits. The rotate control turns a landscape video and its
   controls a quarter turn for the upright phone and back.
+- **The screen's sleep**: the shell keeps the screen on while the player is open. The player also
+  holds back the compositor's idle timers while it plays, for a session that runs one of its own
+  (its README, The screen's sleep).
 - **Restart mode**: on the phone's stateful V4L2 hardware decoder (`v4l2h264dec`,
   `v4l2h265dec`; Qualcomm venus) pausing or a flushing seek mid-playback deadlocks the pipeline.
   When the player finds such a decoder in `playbin`, pausing paints a still of the last frame and

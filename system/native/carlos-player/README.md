@@ -79,6 +79,15 @@ readiness alone, which another thread may have consumed meanwhile, waited for th
 read, which a paused player never gets: one run in about twenty froze on the Redmi Note 9 Pro
 (software or hardware decoder, either sink), none in 48 after.
 
+## The screen's sleep
+
+While a video plays, the player asks the compositor to hold back its idle timers
+(`idle-inhibit-unstable-v1`, on its window); paused, buffering, ended or closed, it lets go. A
+compositor without the protocol keeps its own behaviour. carlOS has no such timer: its shell turns
+the screen off and holds it on for as long as the player is open
+(`system/shell/src/controllers/native-player.js`), so this is for a session that runs one, as
+`swayidle`.
+
 ## Controls
 
 The controls sit over the video on a transparent subsurface: the file name at the top, Back at the
