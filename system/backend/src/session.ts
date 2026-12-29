@@ -27,19 +27,30 @@ const swaymsg = (args: string[]): boolean => {
   }
 };
 
-/** Whether every output is powered as asked, from sway's outputs (JSON). */
+/**
+ * Whether every output in use is powered as asked, from sway's `get_outputs`. An output that is
+ * disabled (`active` false) is left out: it stays unpowered whatever is asked, as the second display
+ * a phone's kernel can expose beside its panel. With no output in use the answer is false both ways,
+ * since nothing shows and nothing was turned off.
+ */
+export const outputsAre = (on: boolean, outputs: unknown): boolean => {
+  if (!Array.isArray(outputs)) return false;
+  let used = 0;
+  for (const output of outputs as unknown[]) {
+    const record = recordOf(output);
+    if (record === null) return false;
+    if (record["active"] === false) continue;
+    used += 1;
+    const power = typeof record["power"] === "boolean" ? record["power"] : record["dpms"];
+    if (power !== on) return false;
+  }
+  return used > 0;
+};
+
 const screenIs = (on: boolean): boolean => {
   try {
     const result = runSync("swaymsg", ["-r", "-t", "get_outputs"], { timeoutMs: 3000 });
-    if (result.code !== 0) return false;
-    const outputs = parseJson(result.stdout);
-    if (!Array.isArray(outputs) || outputs.length === 0) return false;
-    return outputs.every((output: unknown) => {
-      const record = recordOf(output);
-      if (record === null) return false;
-      const power = typeof record["power"] === "boolean" ? record["power"] : record["dpms"];
-      return power === on;
-    });
+    return result.code === 0 && outputsAre(on, parseJson(result.stdout));
   } catch {
     return false;
   }

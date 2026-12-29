@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { Args } from "../host/service.ts";
 import { RunResult } from "../host/run.ts";
-import { powerOff, restart, sessionService, type Run } from "../src/session.ts";
+import { powerOff, restart, sessionService, type Run, outputsAre } from "../src/session.ts";
 
 const result = (status: number | null): RunResult => new RunResult(status ?? -1, "", "", false);
 
@@ -61,5 +61,35 @@ describe("session power", () => {
     assert.deepEqual(service.methods.map((entry) => entry.name), ["setScreen", "leaveSession", "restart", "powerOff"]);
     assert.equal(await service.methods[2]?.invoke(new Args([])), true);
     assert.deepEqual(calls, [{ command: "systemctl", args: ["reboot"] }]);
+  });
+});
+
+describe("the screen's state from sway's outputs", () => {
+  const panel = (power: boolean) => ({ name: "DSI-1", active: true, power });
+  const disabled = { name: "Unknown-1", active: false, power: false };
+
+  it("leaves out a disabled output, so a phone with a second one beside its panel is on when the panel is", () => {
+    assert.equal(outputsAre(true, [panel(true), disabled]), true);
+    assert.equal(outputsAre(false, [panel(true), disabled]), false);
+    assert.equal(outputsAre(true, [panel(false), disabled]), false);
+    assert.equal(outputsAre(false, [panel(false), disabled]), true);
+  });
+
+  it("asks every output in use", () => {
+    assert.equal(outputsAre(true, [panel(true), { name: "HDMI-A-1", active: true, power: true }]), true);
+    assert.equal(outputsAre(true, [panel(true), { name: "HDMI-A-1", active: true, power: false }]), false);
+  });
+
+  it("takes an output that does not say whether it is active as in use, and reads dpms where power is missing", () => {
+    assert.equal(outputsAre(true, [{ name: "DSI-1", power: true }]), true);
+    assert.equal(outputsAre(true, [{ name: "DSI-1", power: false }]), false);
+    assert.equal(outputsAre(true, [{ name: "DSI-1", active: true, dpms: true }]), true);
+  });
+
+  it("is neither on nor off with no output in use, or no list", () => {
+    for (const outputs of [[], [disabled], null, {}, [null]]) {
+      assert.equal(outputsAre(true, outputs), false);
+      assert.equal(outputsAre(false, outputs), false);
+    }
   });
 });
