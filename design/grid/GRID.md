@@ -75,10 +75,11 @@ so tiles keep their exact squares. The dock itself is pinned to the bottom of th
 
 ## A home is a list that fits
 
-A home lists its tiles in reading order, each with its columns, steps and a **priority**. The
-layout packs them into four columns, row by row (dense packing: a small tile fills a gap left by a
-wide one). If the home needs more steps than N, tiles leave from the lowest priority up until it
-fits, never cut in half. The dock is always the last row, always kept.
+A home lists its tiles in reading order, page by page, each with its columns and steps. The
+layout packs a page into four columns, row by row (dense packing: a small tile fills a gap left by a
+wide one). A page holds N steps less the dock's. If a page needs more, the first tile that does not
+fit starts another page after it, so nothing is cut in half and nothing is left out. The dock is always
+the last row, under every page. (Until December 2026 tiles left by priority instead, docs/homes.md.)
 
 ## Touch
 
@@ -92,16 +93,17 @@ and a strip's targets are at least two columns wide, except where its row holds 
 
 **Classic** (15 steps): Me 2×4 and Messages 2×4 (4 steps), Today 4×2 (2), the projects as four
 wide tiles (4), eight sites (4), the dock (1). It fills the baseline exactly and has a step of air
-on 360 × 800; on an iPhone SE the last row of sites leaves.
+on 360 × 800; on an iPhone SE the last row of sites goes on a second page.
 
 **New** (14 steps): Me 2×4 and Messages 2×4 (4), Today 4×4 (4), the player strip 4×1 in the
 middle (1), the doors Browser, Runs, Hacker News and GitHub (2), Suggested as a wide tile 2×2
 beside Files and the Workshop (2), the dock strip (1). A step of air at the baseline, two on our
-phone; on an iPhone SE the lowest row (Suggested, Files, Workshop) leaves.
+phone; on an iPhone SE the lowest row (Suggested, Files, Workshop) goes on a second page.
 
 ## Where it lives
 
 - The constants and the formulas: `design/system/tokens.mjs` (grid).
 - The reference board: `design/grid/` (traces over Start, the table, the homes).
 - The shell: Start's grid is a CSS grid of steps (`grid-auto-rows: s − g`, `gap: g`), each tile
-  spanning its steps; a home in `system/shell/src/lib/home.js` names columns, steps and priority.
+  spanning its steps; `system/shell/src/lib/home.js` holds the default home and what each tile is, and
+  `packages/carlos-ui/home/arrange.js` the sizes and the cutting into pages.

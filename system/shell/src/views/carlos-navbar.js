@@ -136,7 +136,7 @@ class NavBar extends NavBarBase {
         search: document.querySelector("carlos-search:not([hidden])") !== null,
         quick: document.querySelector("#quicksettings.open") !== null,
         switcher: document.querySelector("#switcher:not([hidden])") !== null,
-        list: start.listShown.value,
+        list: start.place() > 0,
         locked: document.body.classList.contains("locked"),
       })) {
         this._lastHome = null;

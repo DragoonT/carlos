@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { appList, appOfWindow, fillStartTiles, idOfWindow, installedTiles, textOn, windowEntry, windowId, DEFAULT_HEIGHT, DEFAULT_WIDTH, PHONE_WINDOW_HEIGHT, PHONE_WINDOW_WIDTH } from "../src/lib/installed.js";
+import { appList, appOfWindow, idOfWindow, textOn, windowEntry, windowId, DEFAULT_HEIGHT, DEFAULT_WIDTH, PHONE_WINDOW_HEIGHT, PHONE_WINDOW_WIDTH } from "../src/lib/installed.js";
 import { MIN_HEIGHT, MIN_WIDTH } from "../src/lib/desktop.js";
 
 /** @import { Installed } from "../../backend/contract.ts" */
@@ -90,63 +90,6 @@ describe("the list people see", () => {
     assert.deepEqual(list.slice(0, 3).map((entry) => entry.name), ["Browser", "Camera", "Files"]);
     assert.deepEqual(list.filter((entry) => entry.installed !== undefined).map((entry) => entry.name), ["Lichess", "WhatsApp"]);
     assert.equal(list.find((entry) => entry.name === "Browser")?.app, "browser");
-  });
-});
-
-describe("installed apps on Start", () => {
-  it("makes a door for each start app only, after the home's tiles", () => {
-    const tiles = installedTiles([
-      record("whatsapp", "WhatsApp", { start: true }),
-      record("lichess", "Lichess", { start: false }),
-    ]);
-    assert.equal(tiles.length, 1);
-    assert.equal(tiles[0]?.kind, "door");
-    assert.equal(tiles[0]?.door?.name, "WhatsApp");
-    assert.equal(tiles[0]?.door?.installed, "whatsapp");
-    assert.equal(tiles[0]?.door?.color, "#128c4a");
-  });
-
-  it("gives a door its picture, its letters, or its first letter", () => {
-    const pictured = installedTiles([record("whatsapp", "WhatsApp", { start: true, icon: { name: "", url: "https://example.com/icon.png", file: "", text: "", ink: false } })]);
-    assert.equal(pictured[0]?.door?.image, "https://example.com/icon.png");
-    assert.equal(pictured[0]?.door?.text, undefined);
-    const letter = installedTiles([record("whatsapp", "WhatsApp", { start: true })]);
-    assert.equal(letter[0]?.door?.text, "W");
-  });
-});
-
-describe("Start's pinned doors", () => {
-  it("fills the placeholders in order and leaves a spare one out", () => {
-    const home = [
-      { kind: "person", cols: 2, steps: 4, priority: 9 },
-      { kind: "door", cols: 1, steps: 2, priority: 5, pinned: 0 },
-      { kind: "door", cols: 1, steps: 2, priority: 5, pinned: 1 },
-    ];
-    const tiles = fillStartTiles(home, [record("hacker-news", "Hacker News", { start: true }), record("lichess", "Lichess")]);
-    assert.equal(tiles.length, 2);
-    assert.equal(tiles[1]?.door?.name, "Hacker News");
-    assert.equal(tiles[1]?.door?.installed, "hacker-news");
-  });
-
-  it("starts the first app at the first placeholder and appends the rest", () => {
-    const home = [{ kind: "door", cols: 1, steps: 2, priority: 5, pinned: 0 }];
-    const tiles = fillStartTiles(home, [record("hacker-news", "Hacker News", { start: true }), record("github", "GitHub", { start: true })]);
-    assert.deepEqual(tiles.map((tile) => tile.door?.name), ["Hacker News", "GitHub"]);
-    assert.equal(tiles[0]?.priority, 5);
-    assert.equal(tiles[1]?.priority, 6);
-  });
-
-  it("gives a folder's apps one door, where its first app was, opening the folder", () => {
-    const home = [{ kind: "door", cols: 1, steps: 2, priority: 5, pinned: 0 }];
-    const tiles = fillStartTiles(home, [
-      record("image", "Image", { start: true, folder: "studio", color: "#6a00ff" }),
-      record("github", "GitHub", { start: true }),
-      record("video", "Video", { start: true, folder: "studio", color: "#a20025" }),
-    ]);
-    assert.deepEqual(tiles.map((tile) => tile.door?.name), ["Studio", "GitHub"]);
-    assert.equal(tiles[0]?.door?.folder, "studio");
-    assert.deepEqual(tiles[0]?.door?.tiles, ["#a20025", "#6a00ff"], "the folder's order, Video before Image");
-    assert.equal(tiles[0]?.door?.installed, undefined);
   });
 });
 

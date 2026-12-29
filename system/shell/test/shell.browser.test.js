@@ -28,7 +28,7 @@ describe("the shell on the demo backend", () => {
 
   it("draws Start's home on the tile grid", async () => {
     await opened().find("carlos-start lc-tile-grid");
-    for (const kind of ["person", "hub", "today", "player", "door", "runs", "suggested", "workshop"])
+    for (const kind of ["person", "hub", "today", "player", "door", "gallery"])
       await opened().find("carlos-tile-" + kind, { timeout: 5000 });
   });
 

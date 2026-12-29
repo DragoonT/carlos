@@ -144,7 +144,7 @@ const serveSystemApps = (app: ChromiumApp, ids: string[]): void => {
  * @param app
  * @param options
  */
-export const installFakeBackend = async (app: ChromiumApp, options: { data?: string; now?: () => number; homeTopics?: boolean; freshPerson?: boolean } = {}): Promise<FakeBackend> => {
+export const installFakeBackend = async (app: ChromiumApp, options: { data?: string; now?: () => number; freshPerson?: boolean } = {}): Promise<FakeBackend> => {
   const now = options.now ?? Date.now;
   const dataDir = options.data ?? join(here, "data");
   const repoRoot = join(here, "..", "..", "..", "..");
@@ -178,7 +178,6 @@ export const installFakeBackend = async (app: ChromiumApp, options: { data?: str
     photos: loadPhotos(dataDir, now),
     system: { hostname: hostname(), uptime: uptime(), kernel: release() },
     now,
-    homeTopics: options.homeTopics,
     freshPerson: options.freshPerson,
   });
   serveSystemApps(app, data.systemApps.map((entry) => entry.id));

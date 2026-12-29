@@ -26,7 +26,7 @@ const PICTURED = '.tile:not([data-role="content"]), .lock-tile:not([data-role="c
  * Keeps every pictured tile under `root` on its slice of the background while `source.active()`
  * holds. A tile is measured only once nothing in the page is moving (a finite animation still
  * running anywhere, such as Start arriving after an unlock, would give a passing box), and again
- * whenever an animation or a transition ends, the tiles change or the size does; `schedule` asks for
+ * whenever an animation, a transition or a scroll ends, the tiles change or the size does; `schedule` asks for
  * a new measure (the theme, the background or the size changed), `stop` ends it.
  * @param {HTMLElement} root
  * @param {BackdropSource} source
@@ -103,6 +103,7 @@ export const watchBackdrop = (root, source) => {
   window.addEventListener("resize", schedule);
   document.addEventListener("transitionend", schedule, true);
   document.addEventListener("animationend", schedule, true);
+  document.addEventListener("scrollend", schedule, true);
   document.fonts.addEventListener("loadingdone", schedule);
   void document.fonts.ready.then(schedule);
   schedule();
@@ -117,6 +118,7 @@ export const watchBackdrop = (root, source) => {
       window.removeEventListener("resize", schedule);
       document.removeEventListener("transitionend", schedule, true);
       document.removeEventListener("animationend", schedule, true);
+      document.removeEventListener("scrollend", schedule, true);
       document.fonts.removeEventListener("loadingdone", schedule);
     },
   };

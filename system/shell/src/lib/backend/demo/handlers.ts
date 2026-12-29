@@ -238,7 +238,6 @@ export interface DemoEnv {
   photos: DemoPhotoSet | null;
   system: { hostname: string; uptime: number; kernel: string };
   now?: () => number;
-  homeTopics?: boolean;
   /** Start as a person with no name and no picture, so setup can be shown from empty. */
   freshPerson?: boolean;
 }
@@ -2227,26 +2226,6 @@ export const createDemoHandlers = (app: DemoApp, env: DemoEnv): FakeBackend => {
   app.handle("createRecoveryKey", () => Promise.resolve({ encrypted: false, unlock: "none", recoveryKey: false, state: "idle", message: "" } satisfies SecurityState));
   app.handle("takeRecoveryKey", () => Promise.resolve(""));
   app.handle("powerwash", () => Promise.resolve(false));
-
-  // The new home's own topics (contract.ts Events): the offer from Messages, Runs' week and the
-  // Workshop's existence. They have no real app behind them, so they come from here and only here;
-  // the missed calls are the call log's.
-  // A test that needs a bare home passes `homeTopics: false`.
-  if (env.homeTopics !== false) {
-    const homeTopics: Record<string, unknown> = {
-      suggested: { from: "Messages", offer: "Make an app for the Lisbon bills?", why: "You and Ana paid in three places this week." },
-      runs: { distance: 12.4, unit: "km", period: "week", runs: 3 },
-      workshop: true,
-    };
-    let published = 0;
-    const timer = setInterval(() => {
-      if (!app.ready || !app.running) return;
-      for (const [topic, value] of Object.entries(homeTopics)) app.emit(topic, value);
-      published += 1;
-      if (published >= 3) clearInterval(timer);
-    }, 700);
-    if (typeof timer.unref === "function") timer.unref();
-  }
 
   return {
     rows: (): DemoRows => ({

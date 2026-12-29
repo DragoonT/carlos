@@ -483,8 +483,13 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   sharing that frame and its health check. Which home is the layout's (Mustache's by default);
   its own settings, which the package declares, are in Settings › Look, and so is the tiles' style
   (Solid, Glass, Tinted, Dark glass, Themed: the theme's ink on its ground).
-- **The tiles** are data (`src/lib/home.js`): tiles by kind and size, with places the apps pinned to
-  Start fill in order.
+- **What a home shows** is the home controller's (`src/controllers/home.js`), for both homes: the
+  apps with their marks, the arrangement (which apps and live tiles, in which order, in pages, and the
+  dock), the lines, the song. Metro's Start draws it as tiles; the host API hands it to a home package.
+  The arrangement is the setting row's `homeArrangement`, null until there is one, when each home shows
+  its own default (`src/lib/home.js`, `src/lib/home-apps.js`). Its rules, with no page in them, are
+  `packages/carlos-ui/home/arrange.js`. Start cuts the pages to the screen (`src/controllers/start.js`),
+  so what does not fit goes on the next one. The plan is [docs/homes.md](homes.md).
 - **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): the page
   reaches the element only through its handle (`src/attach/frame-handle.js`: scripts, the request
   interceptor, history, zoom and the frame's events in carlOS's names, the `<iframe>` of a tab

@@ -90,25 +90,13 @@ class CarlosPreview extends View.props({
         <span class="pbar"><i></i></span>
       </div>
     `;
-    if (id === "runs") return html`
-      <div class="t live" data-id="runs" style=${style + "--carlos-c:#1ba1e2"}>
-        <span class="big" style="font-size:26px">12.4</span>
-        <span class="small-line">${"km · " + t("home.preview.week")}</span>
-        <span class="nm">${t("home.preview.runs")}</span>
-      </div>
-    `;
-    if (id === "suggested") return html`
-      <div class="t live" data-id="suggested" style=${style + "--carlos-c:#2d7dff"}>
-        <span class="eb">${t("home.preview.from", { name: t("home.preview.messages") })}</span>
-        <span class="suggest-line">Make an app for the Lisbon bills?</span>
-        <span class="nm">${t("home.preview.suggested")}</span>
-      </div>
-    `;
+    if (id === "tasks") return this.door("tasks", t("home.tile.tasks"), "#a20025", "#ff6b81", "app-tasks", "", style);
+    if (id === "gallery") return this.door("gallery", t("home.tile.gallery"), "#008a00", "#3ccf6e", "app-gallery", "", style);
     if (id === "browser") return this.door("browser", t("home.preview.browser"), "#0050ef", "#7aa7ff", "app-browser", "", style);
     if (id === "hn") return this.door("hn", "Hacker News", "#ff6600", "#ff8a3d", "", "Y", style);
     if (id === "github") return this.door("github", "GitHub", "#24292f", "#ffffff", "github", "", style);
     if (id === "files") return this.door("files", t("home.preview.files"), "#f0a30a", "#f6c454", "folder", "", style);
-    if (id === "workshop") return this.door("workshop", t("home.preview.workshop"), "#4b5563", "#d7dde8", "wrench", "", style);
+    if (id === "settings") return this.door("settings", t("home.tile.settings"), "#4b5563", "#c8d1de", "app-settings", "", style);
     return nothing;
   }
 

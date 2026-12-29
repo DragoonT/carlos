@@ -64,9 +64,6 @@ const compare = (label: string, actual: string[], expected: string[]): void => {
   );
 };
 
-/** The home's topics: typed in the contract, sent only by the demo until the device has a source for them. */
-const DEMO_ONLY_EVENTS = ["runs", "suggested", "workshop"];
-
 const runner: Runner = async () => new RunResult(0, "", "", false);
 
 describe("backend parity", () => {
@@ -148,7 +145,7 @@ describe("backend parity", () => {
 
       compare("the services' methods", host.methodNames(), api);
       compare("the demo's methods", demo, api);
-      compare("the services' events", host.eventNames(), events.filter((name) => !DEMO_ONLY_EVENTS.includes(name)));
+      compare("the services' events", host.eventNames(), events);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

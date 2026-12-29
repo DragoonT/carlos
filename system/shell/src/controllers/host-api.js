@@ -106,7 +106,6 @@ import { sizeIn } from "../lib/size.js";
 import { backgroundFile, fontFacesOf, monoFontFacesOf } from "../lib/appearance.js";
 import { appById } from "../lib/apps.js";
 import { systemThemeOf } from "../lib/theme.js";
-import { homeApps, homeLive } from "../lib/home-apps.js";
 import { windowId } from "../lib/installed.js";
 import { lockGlance } from "../lib/lock-glance.js";
 import { lockLines } from "../lib/lock-lines.js";
@@ -128,6 +127,7 @@ import device from "./device.js";
 import homeLook from "./home-look.js";
 import keyboard from "./keyboard.js";
 import keyboardLook from "./keyboard-look.js";
+import home from "./home.js";
 import hostFiles from "./host-files.js";
 import hostMedia from "./host-media.js";
 import hostTerminal from "./host-terminal.js";
@@ -341,9 +341,9 @@ class HostApi extends Controller {
     watch("lock.glance", () => this._glanceValue());
     watch("lock.theme", () => look.packageTheme.value);
     watch("home.info", () => ({ ...this._homeInfoValue(), now: 0 }));
-    watch("home.lines", () => this._homeLinesValue());
-    watch("home.apps", () => this._homeAppsValue());
-    watch("home.music", () => this._homeMusicValue(), (last, next) => musicChanged(/** @type {LockMusic | null} */ (last), /** @type {LockMusic | null} */ (next)));
+    watch("home.lines", () => home.lines());
+    watch("home.apps", () => home.listed());
+    watch("home.music", () => home.music(), (last, next) => musicChanged(/** @type {LockMusic | null} */ (last), /** @type {LockMusic | null} */ (next)));
     watch("home.workout", () => this._workoutValue());
     watch("home.live", () => this._homeLiveValue());
     watch("keyboard.info", () => this._keyboardInfoValue());
@@ -1003,44 +1003,6 @@ class HostApi extends Controller {
     return !windows.list.value.some((other) => other.id !== id && !other.minimized && other.maximized && other.z > win.z);
   }
 
-  /** A home sees everything a lock may show, unfiltered: it is behind the lock. @returns {ReturnType<typeof lockLines>} */
-  _homeLinesValue() {
-    return lockLines({
-      messages: { count: hub.summary.value.total, senders: hub.summary.value.senders },
-      tasks: tasks.state.value,
-      weather: weather.current.value,
-      playing: player.nowPlaying.value,
-      battery: device.battery.value,
-      privacy: { messages: "names", task: "title", weather: true, music: true, live: true },
-    });
-  }
-
-  _homeMusicValue() {
-    return lockMusic({
-      hasTrack: player.hasTrack.value,
-      title: player.title.value,
-      artist: player.artist.value,
-      playing: player.playing.value,
-      position: player.position.value,
-      duration: player.duration.value,
-    }, true, Date.now());
-  }
-
-  _homeAppsValue() {
-    const state = tasks.state.value;
-    const entries = [
-      ...apps.shell.value.map((record) => ({ id: record.id, record, start: false })),
-      ...apps.installed.value.filter((record) => record.kind !== "lockscreen" && record.kind !== "home").map((record) => ({ id: record.id, record, start: record.start })),
-    ];
-    return homeApps({
-      entries,
-      live: homeLive({ hub: hub.summary.value.apps, missed: start.missedCalls.value, tasksLeft: Math.max(0, state.total - state.done) }),
-      icons: system.controlledFrames.peek() ? "/.carlos/icons/" : "/icons/",
-      ground: look.theme.value.roles.ground,
-      ink: look.theme.value.roles.text,
-    });
-  }
-
   /** What a keyboard package draws with: the system theme with the looks' typeface, and the screen's size class. */
   _keyboardInfoValue() {
     return { theme: look.packageTheme.value, size: system.size.value };
@@ -1128,7 +1090,7 @@ class HostApi extends Controller {
       tasks: tasks.state.value,
       weather: weather.current.value,
       hub: hub.summary.value,
-      calls: start.missedRows.value,
+      calls: home.missedRows.value,
       callsSeenAt: preferences.saved.value?.callsSeenAt ?? 0,
       installed: apps.installed.value,
       wallpaper: "/.carlos/wallpapers/" + backgroundFile(appearance.background.value),
@@ -1270,15 +1232,15 @@ class HostApi extends Controller {
       await Promise.race([boot.whenDone(), new Promise((resolve) => setTimeout(resolve, CAP_MS))]);
       value = null;
     } else if (method === "home.info") value = this._homeInfoValue();
-    else if (method === "home.lines") value = this._homeLinesValue();
-    else if (method === "home.apps") value = this._homeAppsValue();
-    else if (method === "home.music") value = this._homeMusicValue();
+    else if (method === "home.lines") value = home.lines();
+    else if (method === "home.apps") value = home.listed();
+    else if (method === "home.music") value = home.music();
     else if (method === "home.music.toggle" || method === "home.music.next" || method === "home.music.previous") {
-      if (this._homeMusicValue() !== null)
+      if (home.music() !== null)
         if (method === "home.music.toggle") await player.toggle();
         else if (method === "home.music.next") player.next();
         else player.previous();
-      value = this._homeMusicValue();
+      value = home.music();
     } else if (method === "home.workout") value = this._workoutValue();
     else if (method === "home.workout.control") {
       const workout = this._workout.value;

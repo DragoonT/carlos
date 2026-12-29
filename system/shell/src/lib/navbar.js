@@ -40,7 +40,8 @@ export const swipedUp = (dx, dy) => -dy >= SWIPE_UP && -dy > Math.abs(dx);
 
 /**
  * Whether one tap on the mustache opens the switcher: the home is in front, with no app, search,
- * quick settings, switcher, All apps or lock over it (Home there would do nothing).
+ * quick settings, switcher or lock over it, on its first page (Home there would do nothing); `list`
+ * is another page of Start, or All apps.
  * @param {{ app: boolean, search: boolean, quick: boolean, switcher: boolean, list: boolean, locked: boolean }} open
  * @returns {boolean}
  */

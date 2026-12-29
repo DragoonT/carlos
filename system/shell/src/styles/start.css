@@ -132,8 +132,8 @@
   filter: brightness(1.08);
 }
 
-/* Start: the home's tiles and the list of all apps side by side, moved by a horizontal swipe or
-   the All apps button. On the desktop the wrappers vanish, so its panel keeps its rail, list and
+/* Start: the home's pages of tiles and the list of all apps side by side, scrolled across by a
+   finger and resting on one at a time. On the desktop the wrappers vanish, so its panel keeps its rail, list and
    tiles as before. It also holds the search page and the today strip. */
 
 :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-pages,
@@ -144,12 +144,11 @@
   display: flex;
   flex: 1;
   min-height: 0;
-  touch-action: pan-y;
-  transition: transform 250ms ease-out;
-  will-change: transform;
-}
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu.list-shown .start-pages {
-  transform: translateX(-100%);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: none;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
 }
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page {
   flex: 0 0 100%;
@@ -157,9 +156,10 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles {
-  order: 1;
   overflow: hidden;
 }
 /* Switching homes (start.js setHome): each tile turns about its left edge, so the tiles' own
@@ -169,7 +169,6 @@
   perspective: 800px;
 }
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-list {
-  order: 2;
   overflow-y: auto;
   padding: 20px var(--layout-margin) 16px;
 }
@@ -200,11 +199,6 @@
 }
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-list .list .app .app-icon {
   --carlos-app-mark-size: 40px;
-}
-@media (prefers-reduced-motion: reduce) {
-  :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-pages {
-    transition: none;
-  }
 }
 
 /* A small tile with a count (Messages' unread): the name stops short of it. */
@@ -504,8 +498,7 @@
   flex: none;
 }
 
-/* The new home's tiles: hidden tiles leave the grid, so a home with no runs, suggestion or
-   Workshop closes over the gap instead of showing an empty square. */
+/* A hidden tile leaves the grid, which closes over the gap. */
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu [data-cols][hidden],
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .dock4[hidden] {
   display: none;
@@ -546,12 +539,54 @@
 }
 
 /* The grid (design/grid/GRID.md): lc-tile-grid measures Start's own box for the unit u, the step s
-   and the capacity N, packs the home's tiles densely, takes the lowest priorities out when the
-   screen is short, and pins the dock to the last step; the tiles' looks are below as before. */
+   and the capacity N of a page, and packs each page's tiles densely; what a page cannot hold goes on
+   the next (controllers/start.js). The dock is under them all, on the last step. */
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles {
   display: flex;
   flex-direction: column;
-  padding: 6px var(--layout-margin) 0;
+  padding: 6px var(--layout-margin) var(--carlos-start-step, 46px);
+}
+/* The dock takes the last step under every page, and the pages' marks the air above it. */
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--carlos-start-step, 46px) - var(--layout-tile-gap));
+  padding: 0 var(--layout-margin);
+}
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-marks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  height: 12px;
+}
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-marks button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--carlos-on-colour);
+}
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-marks button::before {
+  content: "";
+  position: absolute;
+  inset: -12px 0 0;
+}
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-marks i {
+  width: 6px;
+  height: 6px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-marks [aria-current] i {
+  background: currentColor;
 }
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles > lc-tile-grid {
   flex: 1;
@@ -561,8 +596,9 @@
   --carlos-step: var(--lc-tile-grid-step);
   --carlos-unit: var(--lc-tile-grid-unit);
 }
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles .dock4 {
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-foot .dock4 {
   display: grid;
+  height: 100%;
   grid-template-columns: repeat(4, 1fr);
   align-items: stretch;
   gap: var(--layout-tile-gap);
@@ -571,29 +607,29 @@
   position: relative;
   perspective: 800px;
 }
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles .dock-app,
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles .dock4 .sq {
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-foot .dock-app,
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-foot .dock4 .sq {
   position: relative;
   height: 100%;
   min-height: 0;
 }
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles .dock-app {
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-foot .dock-app {
   width: auto;
 }
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles .dock-app .app-icon {
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-foot .dock-app .app-icon {
   --carlos-app-mark-size: calc(var(--carlos-step, 45px) - var(--layout-tile-gap));
 }
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles .dock4 {
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-foot .dock4 {
   grid-template-columns: repeat(4, 1fr);
 }
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles .dock4 .sq .n {
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-foot .dock4 .sq .n {
   right: 6px;
   bottom: 3px;
 }
 /* A strip is shorter than a finger's target; its buttons answer to the whole step, reaching 3 px
    into the gaps around them. */
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles .dock-app::before,
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-page-tiles .dock4 .sq::before {
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-foot .dock-app::before,
+:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .start-foot .dock4 .sq::before {
   content: "";
   position: absolute;
   left: 0;
@@ -739,13 +775,13 @@
 
 /* Start's content tiles: their bodies fill the tag, so a photo, a message list, a player and an
    offer lay out as the home's own pieces while the tag keeps the frame. */
-:where(carlos-tile-person, carlos-tile-suggested) .photo {
+:where(carlos-tile-person, carlos-tile-gallery) .photo {
   position: absolute;
   inset: 0;
   background-size: cover;
   background-position: center;
 }
-:where(carlos-tile-person, carlos-tile-suggested) .shade {
+:where(carlos-tile-person, carlos-tile-gallery) .shade {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -1008,44 +1044,6 @@
   background: var(--carlos-on-colour);
 }
 
-:where(html)[data-size="compact"] :where(carlos-tile-suggested) carlos-tile.ai {
-  display: flex;
-  flex-direction: column;
-  padding: 8px 10px 6px;
-  color: var(--carlos-on-colour);
-}
-:where(html)[data-size="compact"] :where(carlos-tile-suggested) carlos-tile.ai .eyebrow {
-  flex: none;
-  color: var(--carlos-on-colour);
-  opacity: 0.85;
-  font: var(--font-eyebrow);
-  letter-spacing: var(--font-eyebrow-tracking);
-  text-transform: uppercase;
-}
-:where(html)[data-size="compact"] :where(carlos-tile-suggested) carlos-tile.ai .q {
-  flex: none;
-  margin-top: 6px;
-  font: 300 20px/1.15 var(--font-family-base);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-:where(html)[data-size="compact"] :where(carlos-tile-suggested) carlos-tile.ai .why {
-  flex: none;
-  margin-top: 6px;
-  font: var(--font-caption);
-  opacity: 0.85;
-}
-:where(html)[data-size="compact"] :where(carlos-tile-suggested) carlos-tile.ai .why[hidden] {
-  display: none;
-}
-:where(html)[data-size="compact"] :where(carlos-tile-suggested) carlos-tile.ai .name {
-  position: static;
-  flex: none;
-  margin-top: auto;
-  left: auto;
-  right: auto;
-}
 
 /* A folder (lib/folders.js, design/studio): its mark is its first apps' colours two by two, in an
    app's square in All apps and in a door's glyph on Start; its page takes the list's place. */

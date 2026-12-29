@@ -9,6 +9,7 @@
  */
 
 /** @import { App } from "../../../backend/contract.ts" */
+/** @import { Arrangement } from "@carlos/ui/home/arrange.js" */
 
 import { t } from "@lightstart/i18n";
 import { inkOn, markOf } from "./mark.js";
@@ -20,7 +21,8 @@ import { FOLDER_MARKS, foldItems } from "./folders.js";
  * @typedef {{ id: string, name: string, mark: HomeMark, live: string, apps?: HomeApp[], caption?: string }} HomeApp
  * @typedef {{ pinned: HomeApp[], others: HomeApp[], dock: HomeApp[] }} HomeApps
  * @typedef {{ id: string, record: App, start: boolean }} HomeEntry
- * @typedef {{ entries: readonly HomeEntry[], live: Readonly<Record<string, string>>, icons: string, ground?: string, ink?: string }} HomeAppsInput
+ * @typedef {{ id: string, name: string, start: boolean, home: () => HomeApp }} HomeUnit
+ * @typedef {{ entries: readonly HomeEntry[], live: Readonly<Record<string, string>>, icons: string, ground?: string, ink?: string, arrangement?: Arrangement | null }} HomeAppsInput
  */
 
 /** The shell's apps a home's first block starts with, in this order; then the installed ones on Start. */
@@ -90,25 +92,52 @@ const folderAppOf = (folder, inside) => {
  */
 export const homeApps = (input) => {
   const appOf = (/** @type {HomeEntry} */ entry) => homeAppOf(entry, input.live, input.icons, input.ground ?? "", input.ink ?? "");
+  const appUnit = (/** @type {HomeEntry} */ entry) => ({ id: entry.id, name: entry.record.name, start: entry.start, home: () => appOf(entry) });
   const { folders, loose } = foldItems(input.entries, (entry) => entry.record);
-  /** @type {Array<{ id: string, name: string, start: boolean, home: () => HomeApp }>} */
+  /** @type {HomeUnit[]} */
   const units = [
-    ...loose.map((entry) => ({ id: entry.id, name: entry.record.name, start: entry.start, home: () => appOf(entry) })),
+    ...loose.map(appUnit),
     ...folders.map((folder) => ({ id: FOLDER_PREFIX + folder.id, name: folder.name, start: folder.items.some((entry) => entry.start), home: () => folderAppOf(folder, folder.items.map(appOf)) })),
   ];
   const byId = new Map(units.map((unit) => [unit.id, unit]));
-  /** @type {typeof units} */
-  const first = [];
-  for (const id of PINNED) {
-    const unit = byId.get(id);
-    if (unit !== undefined) first.push(unit);
+  const arrangement = input.arrangement ?? null;
+  /** @type {HomeUnit[]} */
+  let pinned;
+  /** @type {HomeUnit[]} */
+  let others;
+  if (arrangement === null) {
+    /** @type {HomeUnit[]} */
+    const first = [];
+    for (const id of PINNED) {
+      const unit = byId.get(id);
+      if (unit !== undefined) first.push(unit);
+    }
+    for (const unit of units)
+      if (unit.start && !PINNED.includes(unit.id) && !DOCK.includes(unit.id) && !first.includes(unit)) first.push(unit);
+    pinned = first.slice(0, BLOCK);
+    others = units.filter((unit) => !pinned.includes(unit)).sort((a, b) => a.name.localeCompare(b.name));
+  } else {
+    /** @type {Array<[string, HomeUnit]>} */
+    const pairs = input.entries.map((entry) => [entry.id, appUnit(entry)]);
+    for (const unit of units) pairs.push([unit.id, unit]);
+    const arranged = new Map(pairs);
+    /** @type {HomeUnit[]} */
+    const chosen = [];
+    const chosenIds = new Set();
+    for (const page of arrangement.pages)
+      for (const item of page) {
+        if (item.id.startsWith("tile:")) continue;
+        const unit = arranged.get(item.id);
+        if (unit === undefined || chosenIds.has(unit.id)) continue;
+        chosenIds.add(unit.id);
+        chosen.push(unit);
+      }
+    pinned = chosen;
+    others = units.filter((unit) => !chosenIds.has(unit.id)).sort((a, b) => a.name.localeCompare(b.name));
   }
-  for (const unit of units)
-    if (unit.start && !PINNED.includes(unit.id) && !DOCK.includes(unit.id) && !first.includes(unit)) first.push(unit);
-  const pinned = first.slice(0, BLOCK);
-  const others = units.filter((unit) => !pinned.includes(unit)).sort((a, b) => a.name.localeCompare(b.name));
   const entries = new Map(input.entries.map((entry) => [entry.id, entry]));
-  const dock = DOCK.map((id) => entries.get(id)).filter((entry) => entry !== undefined);
+  const arrangedDock = arrangement === null ? [] : arrangement.dock.map((id) => entries.get(id)).filter((entry) => entry !== undefined);
+  const dock = arrangedDock.length > 0 ? arrangedDock : DOCK.map((id) => entries.get(id)).filter((entry) => entry !== undefined);
   return {
     pinned: pinned.map((unit) => unit.home()),
     others: others.map((unit) => unit.home()),

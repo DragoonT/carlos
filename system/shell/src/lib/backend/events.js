@@ -49,9 +49,6 @@ export const BACKEND_EVENTS = [
   "bluetoothAppFound",
   "bluetoothState",
   "bluetoothAsk",
-  "suggested",
-  "runs",
-  "workshop",
   "nativePlayer",
 ];
 

@@ -137,3 +137,66 @@ describe("folders on a home", () => {
   });
 });
 
+describe("the apps a home lists with an arrangement", () => {
+  const shellIds = ["browser", "files", "gallery", "music", "settings", "store", "tasks", "notes", "phone", "messages", "camera", "terminal"];
+  const shell = shellIds.map((id) => ({ id, record: record(id), start: false }));
+  const studio = ["video", "image", "audio", "posts", "coach"].map((id) => ({ id, record: record(id, { kind: "light", folder: "studio" }), start: true }));
+  const github = { id: "github", record: record("github", { kind: "site", name: "GitHub" }), start: true };
+  const lichess = { id: "lichess", record: record("lichess", { kind: "site", name: "Lichess" }), start: false };
+  const entries = [...shell, ...studio, github, lichess];
+  const arrangement = {
+    version: /** @type {1} */ (1),
+    pages: [
+      [
+        { id: "tile:me" },
+        { id: "video" },
+        { id: FOLDER_PREFIX + "studio" },
+        { id: "browser" },
+        { id: "files" },
+        { id: "gallery" },
+        { id: "music" },
+        { id: "settings" },
+        { id: "store" },
+        { id: "tasks" },
+        { id: "notes" },
+        { id: "phone" },
+      ],
+      [{ id: "messages" }, { id: "camera" }, { id: "github" }, { id: "missing" }],
+    ],
+    dock: ["camera", "notes", "gone"],
+  };
+
+  it("pins its apps and folders across pages in order, past the block limit, and its dock", () => {
+    const listed = homeApps({ entries, live: {}, icons: "/icons/", arrangement });
+    assert.deepEqual(listed.pinned.map((app) => app.id), [
+      "video",
+      FOLDER_PREFIX + "studio",
+      "browser",
+      "files",
+      "gallery",
+      "music",
+      "settings",
+      "store",
+      "tasks",
+      "notes",
+      "phone",
+      "messages",
+      "camera",
+      "github",
+    ]);
+    assert.ok(listed.pinned.length > BLOCK, "the arrangement is not cut to a block");
+    const video = listed.pinned.find((app) => app.id === "video");
+    assert.equal(video?.apps, undefined, "an app inside a folder is listed loose when the arrangement names it");
+    assert.deepEqual(listed.dock.map((app) => app.id), ["camera", "notes"]);
+  });
+
+  it("lists every other unit by name", () => {
+    const listed = homeApps({ entries, live: {}, icons: "/icons/", arrangement });
+    assert.deepEqual(listed.others.map((app) => app.id), ["lichess", "terminal"]);
+  });
+
+  it("falls back to the default dock when the arrangement's names no existing app", () => {
+    const listed = homeApps({ entries, live: {}, icons: "/icons/", arrangement: { ...arrangement, dock: ["gone"] } });
+    assert.deepEqual(listed.dock.map((app) => app.id), [...DOCK]);
+  });
+});

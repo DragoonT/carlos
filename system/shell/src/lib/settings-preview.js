@@ -26,12 +26,12 @@ export const PREVIEW_TILES = Object.freeze([
   { id: "today", cols: 4, steps: 4, priority: 9 },
   { id: "player", cols: 4, steps: 1, priority: 7 },
   { id: "browser", cols: 1, steps: 2, priority: 6 },
-  { id: "runs", cols: 1, steps: 2, priority: 6 },
+  { id: "tasks", cols: 1, steps: 2, priority: 6 },
   { id: "hn", cols: 1, steps: 2, priority: 5 },
   { id: "github", cols: 1, steps: 2, priority: 5 },
-  { id: "suggested", cols: 2, steps: 2, priority: 6 },
+  { id: "gallery", cols: 2, steps: 2, priority: 6 },
   { id: "files", cols: 1, steps: 2, priority: 4 },
-  { id: "workshop", cols: 1, steps: 2, priority: 4 },
+  { id: "settings", cols: 1, steps: 2, priority: 4 },
 ]);
 
 /** @type {ReadonlyArray<{ id: string, cols: number }>} */

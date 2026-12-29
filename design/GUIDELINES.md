@@ -109,9 +109,10 @@ bar as a site does, but the band under the buttons is its own ground, not black.
 
 Nothing draws a scrollbar on a phone: a list moves under the finger, and the shell's own pages
 hide theirs. Websites get Chromium's overlay scrollbars, a thin mark that shows only while the page
-moves. Start fits the screen and doesn't scroll: what doesn't fit is in all apps (a swipe to the
-left, or the field's list), or in its own app (Tasks holds the projects that aren't on Start). The desktop keeps thin
-scrollbars, since a pointer needs them.
+moves. A page of Start fits the screen and doesn't scroll down: what doesn't fit goes on the next
+page, a swipe to the left, and nothing is left out; all apps come after the last page. The dock stays
+where it is while the pages move, and small squares above it mark the pages when there is more than
+one. The mustache goes to the first page. The desktop keeps thin scrollbars, since a pointer needs them.
 
 ## The status bar (Compact)
 
