@@ -408,10 +408,60 @@ fi
 # instead). Run by sway at start, it fits again whenever an output changes (a VM's window resized).
 # It follows the output in use (the focused one), and falls back to the first active one when none
 # is focused.
+# It also keeps the shell on the machine's own panel. A phone's kernel can bring the panel up after
+# the session looked for it (below), or leave its boot framebuffer up beside it as Unknown-1 (the
+# Galaxy S21): sway then opens the shell, and maps touch, where nobody sees it. While a built-in
+# panel is in use, an Unknown output beside it is turned off, which moves its windows over. A phone
+# whose only output is Unknown-1 keeps it, and an external screen is left alone. The argument is
+# the panel the session found, whose scale and touch are already in sway's config.
 fit=$XDG_RUNTIME_DIR/carlos-fit
 cat > "$fit" <<'FIT'
 #!/bin/sh
+known=${1:-}
+# Each output in use, a line each: its name and its mode's width in pixels.
+in_use() {
+  printf '%s\n' "$1" | awk '
+    {
+      d = depth
+      if (d == 2 && $0 ~ /"name": *"/) { v = $0; sub(/.*"name": *"/, "", v); sub(/".*/, "", v); name = v }
+      else if (d == 2 && $0 ~ /"active": *true/) active = 1
+      else if (d == 2 && $0 ~ /"current_mode": *\{/) inmode = 1
+      else if (inmode && d == 3 && $0 ~ /"width":/) { v = $0; gsub(/[^0-9]/, "", v); w = v }
+      for (i = 1; i <= length($0); i++) {
+        ch = substr($0, i, 1)
+        if (ch == "{" || ch == "[") depth++
+        else if (ch == "}" || ch == "]") {
+          depth--
+          if (depth == 2) inmode = 0
+          if (depth == 1) { if (active && name ~ /^[A-Za-z0-9-]+$/) print name, w + 0; name = ""; active = 0; w = 0 }
+        }
+      }
+    }'
+}
+own_panel() {
+  list=$(in_use "$1")
+  own=$(printf '%s\n' "$list" | awk '$1 ~ /^(DSI|eDP|LVDS)-/ { print; exit }')
+  [ -n "$own" ] || return 0
+  name=${own% *}
+  width=${own#* }
+  case $name in
+    DSI-*)
+      if [ "$name" != "$known" ] && [ "$width" -gt 0 ]; then
+        swaymsg "output $name scale $(awk -v w="$width" 'BEGIN { printf "%.3f", w / 540 }')" >/dev/null
+        swaymsg "input type:touch map_to_output $name" >/dev/null
+      fi
+      ;;
+  esac
+  known=$name
+  for other in $(printf '%s\n' "$list" | awk '$1 ~ /^Unknown-/ { print $1 }'); do
+    swaymsg "output $other disable" >/dev/null
+    swaymsg "focus output $name" >/dev/null
+    swaymsg '[app_id="^chrome-"] focus' >/dev/null 2>&1
+  done
+}
 fit() {
+  outputs=$(swaymsg -r -t get_outputs 2>/dev/null)
+  own_panel "$outputs"
   outputs=$(swaymsg -r -t get_outputs 2>/dev/null)
   # Each output's own keys sit one level inside the list (its rect before its name, so the reading
   # goes by depth, not by order): the focused output's rect, else the first active one's.
@@ -661,7 +711,7 @@ default_border none
 default_floating_border none
 # The shell is the screen: its window floats, fitted by carlos-fit (above).
 floating_maximum_size -1 x -1
-exec $fit
+exec $fit $panel
 focus_follows_mouse no
 # A pointer's theme comes from the carlos package (capitaine-cursors); without one sway draws its
 # own fallback, which looks wrong. On a phone, with no pointer, it is never seen.
