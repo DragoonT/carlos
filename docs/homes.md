@@ -73,6 +73,11 @@ A person has one arrangement, and every home draws it:
   on screen, and from then on both homes follow it. Saved from Mustache, it gets Metro's live tiles
   at the front of the first page.
 - An app that is uninstalled leaves it. An id nobody knows is skipped, not an error.
+- An app may be both on a page and in the dock. Put into a full dock, it changes places with the app
+  that was there.
+- A change made in Metro keeps the pages as the screen cut them, so taking a tile off a page leaves
+  room there instead of pulling the next page's tiles back. What no longer fits a page goes to the
+  front of the next.
 
 ### Metro gets pages
 
@@ -92,8 +97,9 @@ already pages sideways, so the two homes would move differently.
 - **Metro.** Holding a tile makes the page step back and marks that tile, with a cross to remove it
   and a corner to change its size. Dragging moves it, across pages too. Add and Done are below.
 - **Mustache.** Holding a word opens the person's order and the rest on one screen.
-- **Adding** is one sheet, carlOS's own, for every home: live tiles, then apps. All apps and the
-  App Store's installed list offer Pin to Start and Remove from Start.
+- **Adding** in Metro is a sheet: live tiles, then apps. In Mustache the rest of the apps is on the
+  arranging screen itself, with a plus. All apps (hold an app) and the App Store's installed list
+  offer Pin to Start and Remove from Start.
 - The dock's four are changed the same way.
 - Without a finger: remove, change size, move earlier and move later are named actions, so a
   keyboard and a screen reader can do everything.
@@ -103,7 +109,7 @@ already pages sideways, so the two homes would move differently.
 | Layer | Where | What it holds |
 |---|---|---|
 | The rules | `packages/carlos-ui/home/arrange.js` | Pure functions: add, move, remove, resize, cut into pages, the default. Tested in node. |
-| Holding and dragging | `packages/carlos-ui/home/` | One gesture for both looks: hold, lift, follow, turn the page at the edge. |
+| Holding and dragging | `packages/carlos-ui/home/hold.js` | One gesture for both looks: hold, lift, follow, let go. Turning the page at the edge is Metro's (`system/shell/src/attach/start-arrange.js`). |
 | **The home's controller** | `system/shell/src/controllers/home.js` (new) | The arrangement and every value a home shows: apps with their marks, counts and lines; the workout, the song, today, the weather; and what can be done. |
 | The looks | `carlos-start` and its tiles; `apps/home-mustache` | Drawing only. |
 
@@ -114,9 +120,10 @@ out something the other shows, unless the difference is listed with its reason.
 Metro stays in the shell and does not become a package. It is what stands in when a package fails
 to draw and in safe mode, so it cannot depend on a frame.
 
-The host API needs a new level (12): `home.apps` also gives the pages; `home.arrange` takes one
-change (move, remove, resize or add); `home.pick` opens the Add sheet. The shell checks every
-change. A home package that knows none of this still follows the arrangement.
+The host API has a new level for it (12): `home.apps` also gives the pages, and `home.arrange` takes
+one change (move, remove, resize or add). The shell checks every change. A home package that knows
+none of this still follows the arrangement. (A `home.pick` that opens Metro's Add sheet was planned
+too; no home needs it, and a released method can never leave, so it is not there.)
 
 ### What changes for someone upgrading
 
@@ -130,11 +137,13 @@ A newly installed app is still added by default, now at the end of the last page
 ## The order of the work
 
 1. **The core** (built 2026-12-28). The rules, the controller and the saved arrangement; both homes
-   read it. Metro has pages, so nothing is dropped. Nothing saves an arrangement yet: step 2 does.
-2. **Arranging Metro**: hold, move, remove, resize, Add, the dock, Pin to Start in All apps.
-3. **Arranging Mustache**: API level 12 and its screen.
-4. **Catching up**: the workout, live lines, counts and the contrast rule in Metro; `tile.set` in
-   Mustache; the test that keeps them level.
+   read it. Metro has pages, so nothing is dropped.
+2. **Arranging Metro** (built 2026-12-29): hold, move, remove, resize, Add, the dock, Pin to Start in
+   All apps and the App Store.
+3. **Arranging Mustache** (built 2026-12-29): API level 12 and its screen.
+4. **Catching up** (built 2026-12-29): the workout, live lines, a weather tile, counts and the
+   contrast rule in Metro; what an app puts on its tile in Mustache; the test that keeps them level
+   (`system/shell/test/home-parity.test.js`).
 
 Later, not in this plan: folders the person makes, the tablet's and the desktop's Start on the same
 arrangement (step 1 keeps them working as they are), and an arrangement per profile.

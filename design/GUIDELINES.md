@@ -112,7 +112,9 @@ hide theirs. Websites get Chromium's overlay scrollbars, a thin mark that shows 
 moves. A page of Start fits the screen and doesn't scroll down: what doesn't fit goes on the next
 page, a swipe to the left, and nothing is left out; all apps come after the last page. The dock stays
 where it is while the pages move, and small squares above it mark the pages when there is more than
-one. The mustache goes to the first page. The desktop keeps thin scrollbars, since a pointer needs them.
+one. The mustache goes to the first page. Holding a tile arranges Start: the page steps back to
+84 %, the held tile has a cross and a corner, and Add and Done sit below; nothing shakes, and a tap
+opens nothing until Done, Back or the mustache. The desktop keeps thin scrollbars, since a pointer needs them.
 
 ## The status bar (Compact)
 
