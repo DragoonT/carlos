@@ -12,6 +12,9 @@ import { applyTheme } from "@lightstart/light/theme";
 import { lightThemeOf } from "@carlos/host";
 import { html, key, nothing } from "@lightstart/light/html";
 import home from "../controllers/home.js";
+import arrange from "../controllers/arrange.js";
+import { mark } from "../lib/marks.js";
+import { HOLD_MS, attachHold } from "@carlos/ui/home/hold.js";
 import { SELAWIK, fontFace } from "@carlos/ui/look/face.js";
 import { NEXT, PAUSE, PLAY, PREVIOUS, songAt, timeLeft } from "@carlos/ui/look/music.js";
 import { dateText, t } from "../lib/words.js";
@@ -25,13 +28,26 @@ class HomeFace extends View {
   /** @type {import("@carlos/host").Theme | null} */
   _applied = null;
 
+  connected() {
+    this.$own(attachHold(this, {
+      item: (target) => target.closest(".mh-app[data-id], .mh-word[data-id]"),
+      delay: () => HOLD_MS,
+      held: () => arrange.open(),
+      lifted: () => false,
+      moved: () => undefined,
+      dropped: () => undefined,
+      cancelled: () => undefined,
+    }));
+    return null;
+  }
+
   updated() {
     const theme = home.theme.value;
     const insets = home.insets.value;
     const root = document.documentElement;
     if (theme !== this._applied) {
       this._applied = theme;
-      applyTheme(lightThemeOf(theme));
+      applyTheme(/** @type {import("@lightstart/light/theme").ThemeData} */ (lightThemeOf(theme)));
     }
     root.style.setProperty("--font-family-base", theme.font);
     root.style.setProperty("--carlos-top", String(insets.top) + "px");
@@ -50,36 +66,10 @@ class HomeFace extends View {
     }
   }
 
-  /**
-   * An app's mark, as the home's setting says: its colour with its glyph, its glyph in the ink, or
-   * nothing; a colour carlOS says vanishes on the ground (the contrast rule) draws its glyph in the ink.
-   * @param {HomeApp} app
-   * @param {string} marks
-   */
-  mark(app, marks) {
-    if (marks === "plain") return nothing;
-    const mark = app.mark;
-    if (Array.isArray(mark.tiles) && mark.tiles.length > 0)
-      return html`<span class="mh-fold" aria-hidden="true">${mark.tiles.map((color) => html`<i style=${"background:" + color}></i>`)}</span>`;
-    const letter = (mark.text.length > 0 ? mark.text : app.name.charAt(0)).slice(0, 2);
-    const inner = mark.image.length > 0
-      ? html`<img src=${mark.image} alt="" @error=${(/** @type {Event} */ event) => {
-        const image = /** @type {HTMLImageElement} */ (event.currentTarget);
-        const fallback = document.createElement("b");
-        fallback.textContent = letter;
-        image.replaceWith(fallback);
-      }}>`
-      : mark.glyph.length > 0
-        ? html`<i style=${"-webkit-mask-image:url(\"" + mark.glyph + "\");mask-image:url(\"" + mark.glyph + "\")"}></i>`
-        : html`<b>${letter}</b>`;
-    if (marks === "glyph" || mark.on === "ink") return html`<span class="mh-glyph">${inner}</span>`;
-    return html`<span class="mh-sq" style=${"background:" + mark.color + ";color:" + (mark.ink ? "#15171c" : "#ffffff")}>${inner}</span>`;
-  }
-
   /** @param {HomeApp} app @param {string} marks */
   app(app, marks) {
-    return html`<button type="button" class="mh-app" @click=${() => home.open(app.id)}>
-      ${this.mark(app, marks)}<span class="mh-name">${app.name}${app.live.length > 0 ? html` <small>· ${app.live}</small>` : nothing}</span>
+    return html`<button type="button" class="mh-app" data-id=${app.id} @click=${() => home.open(app.id)}>
+      ${mark(app, marks)}<span class="mh-name">${app.name}${app.live.length > 0 ? html` <small>· ${app.live}</small>` : nothing}</span>
     </button>`;
   }
 
@@ -181,13 +171,13 @@ class HomeFace extends View {
   /** @param {Line[]} lines @param {HomeApp[]} pinned @param {HomeApp[]} others @param {"en" | "pt"} language */
   words(lines, pinned, others, language) {
     const items = [
-      ...lines.map((line) => lineWord(line, language)).filter((item) => item.app.length > 0),
-      ...pinned.map((app) => ({ word: app.name, caption: app.live, app: app.id })),
+      ...lines.map((line) => lineWord(line, language)).filter((item) => item.app.length > 0).map((item) => ({ ...item, id: "" })),
+      ...pinned.map((app) => ({ word: app.name, caption: app.live, app: app.id, id: app.id })),
     ];
-    const rest = others.map((app) => ({ word: app.name, caption: app.live, app: app.id }));
+    const rest = others.map((app) => ({ word: app.name, caption: app.live, app: app.id, id: app.id }));
     return html`<div class="mh-pages words" aria-label=${t(language, "apps")}>
       ${blocksOf(items, rest, WORDS).map((page, index) => key(index, html`<div class="mh-block">
-        ${page.map((item) => html`<button type="button" class="mh-word" @click=${() => home.open(item.app)}><span>${item.word}</span>${item.caption.length > 0 ? html`<small>${item.caption}</small>` : nothing}</button>`)}
+        ${page.map((item) => html`<button type="button" class="mh-word" data-id=${item.id.length > 0 ? item.id : nothing} @click=${() => home.open(item.app)}><span>${item.word}</span>${item.caption.length > 0 ? html`<small>${item.caption}</small>` : nothing}</button>`)}
       </div>`))}
     </div>`;
   }
@@ -214,11 +204,13 @@ class HomeFace extends View {
     return html`
       <div class=${"mh " + layout + (home.ready.value ? " ready" : "")}>
         <div class="mh-face">
-          <div class="mh-date">${dateText(now, language)}</div>
-          <div class="mh-hi">${greeting(now, home.name.value, language)}</div>
-          ${layout === "words"
-            ? (folder !== null ? this.words([], folder.apps ?? [], [], language) : this.words(lines, apps.pinned, apps.others, language))
-            : html`${this.glance(lines, home.music.value, home.workout.value, home.live.value, now, language)}${folder !== null ? this.folder(folder, marks, language) : this.blocks(appBlocks(apps.pinned, apps.others, BLOCK), marks, language)}`}
+          ${arrange.active.value
+            ? html`<home-arrange></home-arrange>`
+            : html`<div class="mh-date">${dateText(now, language)}</div>
+              <div class="mh-hi">${greeting(now, home.name.value, language)}</div>
+              ${layout === "words"
+                ? (folder !== null ? this.words([], folder.apps ?? [], [], language) : this.words(lines, apps.pinned, apps.others, language))
+                : html`${this.glance(lines, home.music.value, home.workout.value, home.live.value, now, language)}${folder !== null ? this.folder(folder, marks, language) : this.blocks(appBlocks(apps.pinned, apps.others, BLOCK), marks, language)}`}`}
         </div>
         ${this.dock(apps.dock)}
       </div>

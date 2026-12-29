@@ -8,7 +8,7 @@ import { Controller } from "@lightstart/light/controller/class";
 import { signal } from "@lightstart/light/signals";
 import { follow, isMusic, whenCarlos } from "@carlos/host";
 
-/** @import { Carlos, Line, LiveLine, Music, WorkoutBox } from "@carlos/host" */
+/** @import { Carlos, HomeChange, Line, LiveLine, Music, WorkoutBox } from "@carlos/host" */
 
 /**
  * @typedef {{ id: string, name: string, ground: string, ink: string, inkDim: string, accent: string, font: string, fontUrl: string }} Theme
@@ -54,6 +54,8 @@ class Home extends Controller {
   /** @type {Carlos | null} */
   _carlos = null;
 
+  pressed = signal(0);
+
   constructor() {
     super("home");
   }
@@ -95,6 +97,10 @@ class Home extends Controller {
     this.$own(follow("home.music", this.music));
     this.$own(follow("home.workout", this.workout));
     this.$own(follow("home.live", this.live));
+    this.$own(carlos.on("home.pressed", () => {
+      this.folder.value = "";
+      this.pressed.value += 1;
+    }));
     this.ready.value = true;
   }
 
@@ -159,8 +165,19 @@ class Home extends Controller {
   async control(control) {
     const carlos = this._carlos;
     if (carlos === null) return;
-    const value = await carlos.request("home.music." + control).catch(() => null);
+    const method = control === "toggle" ? "home.music.toggle" : control === "next" ? "home.music.next" : "home.music.previous";
+    const value = await carlos.request(method).catch(() => null);
     this.music.value = isMusic(value) ? value : null;
+  }
+
+  /**
+   * Send one arrangement change to carlOS.
+   * @param {HomeChange} change
+   * @returns {Promise<boolean>}
+   */
+  arrange(change) {
+    const carlos = this._carlos;
+    return carlos === null ? Promise.resolve(false) : carlos.request("home.arrange", [change]);
   }
 }
 

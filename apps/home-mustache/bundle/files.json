@@ -1,25 +1,25 @@
 {
-  "version": "1.1.4",
+  "version": "1.2.0",
   "files": [
     {
       "path": "index.html",
       "size": 349,
-      "sha256": "2f287c1891440a7b6ca8587bf765ae3fa84f07df53a96bd39fcb2f407634c921"
+      "sha256": "6cb659951662f8b0860e18046e8e76ceb3300551d137065d9a7fba42cf083e13"
     },
     {
-      "path": "module-0-N5M43ZCL.js",
-      "size": 184764,
-      "sha256": "0d4407e94c6dd530c542a29e80e32d26ad4d48434e6489b35fc7dd379f248cf7"
+      "path": "module-0-TXWMGSOH.js",
+      "size": 197812,
+      "sha256": "1d4a3389bc57ae14ffc1f9e3ad8ffa656005779002f6a14a7ca939cc0fcbbc38"
     },
     {
       "path": "preview.png",
-      "size": 14790,
-      "sha256": "4f353ed932000a8620de93546b80a2e88ed2d67d5685311e817b1f3bd8db561b"
+      "size": 14665,
+      "sha256": "7a005ba34d19f0077df7166dd86abdc2cb69bd7686dce0939d45658a25b77a35"
     },
     {
-      "path": "style-0-S2BQJFX7.css",
-      "size": 7286,
-      "sha256": "d4f97516e6246d46f2f3b2e8a75cc65c54a79d8cbc72ec54243805a9d2f96d98"
+      "path": "style-0-N747TLEN.css",
+      "size": 9673,
+      "sha256": "3ea3c4a784cbd07643103f85a64f2fa73669d20549ebbe590ff309adba49b510"
     }
   ]
 }

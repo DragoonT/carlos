@@ -10,6 +10,7 @@
   --carlos-bottom: 76px;
   --carlos-side: 24px;
   --carlos-peek: 26px;
+  --carlos-lift-shadow: rgba(0, 0, 0, 0.35);
 }
 html,
 body {
@@ -364,6 +365,129 @@ home-face {
 :where(home-face, home-face *).mh-dock i {
   width: 26px;
   height: 26px;
+}
+
+/* Arranging: the person's apps and the rest on one screen, under the heading and Done. */
+home-arrange {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+:where(home-face, home-face *).mh-arrange {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-bottom: 12px;
+  box-sizing: border-box;
+}
+:where(home-face, home-face *).mh-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+:where(home-face, home-face *).mh-top .mh-hi {
+  margin: 0;
+  font-size: 34px;
+}
+:where(home-face, home-face *).mh-done {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  background: var(--text-color);
+  color: var(--canvas-background);
+  font: 600 15px/1 var(--font-family-base);
+  cursor: default;
+}
+:where(home-face, home-face *).mh-done svg {
+  display: block;
+}
+:where(home-face, home-face *).mh-say {
+  margin: 10px 0 14px;
+  font: 400 15px/1.4 var(--font-family-base);
+  color: var(--text-secondary);
+}
+:where(home-face, home-face *).mh-arrange-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+  align-content: start;
+}
+:where(home-face, home-face *).mh-arrange-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 46px;
+  min-width: 0;
+  font: 400 16px/1.2 var(--font-family-base);
+}
+:where(home-face, home-face *).mh-arrange-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+:where(home-face, home-face *).mh-arrange-item > .mh-name,
+:where(home-face, home-face *).mh-arrange-main .mh-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(home-face, home-face *).mh-arrange-end {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  color: inherit;
+  cursor: default;
+}
+:where(home-face, home-face *).mh-arrange-end svg {
+  display: block;
+}
+:where(home-face, home-face *).mh-arrange-placeholder {
+  visibility: hidden;
+}
+:where(home-face, home-face *).mh-rest {
+  margin: 16px 0 4px;
+  font: 300 22px/1.2 var(--font-family-base);
+}
+:where(home-face, home-face *).mh-lift {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 46px;
+  max-width: calc(100vw - 32px);
+  padding: 0 16px;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  background: var(--text-color);
+  color: var(--canvas-background);
+  box-shadow: 0 14px 30px var(--carlos-lift-shadow);
+  font: 600 16px/1.2 var(--font-family-base);
+  pointer-events: none;
+}
+:where(home-face, home-face *).mh-lift .mh-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (prefers-reduced-motion: reduce) {

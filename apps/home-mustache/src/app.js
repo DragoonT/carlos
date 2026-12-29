@@ -33,15 +33,57 @@ const apps = {
   dock: [app("phone", "Phone", "#60a917", "phone", "1 missed"), app("browser", "Browser", "#0050ef", "globe"), app("messages", "Messages", "#00aba9", "message", "6 new"), app("camera", "Camera", "#fa6800", "camera")],
 };
 const music = { title: "Águas de Março", artist: "Elis & Tom", playing: true, position: 84, duration: 245, at: Date.now() };
+const appSnapshot = () => ({ pinned: [...apps.pinned], others: [...apps.others], dock: [...apps.dock] });
 /** @param {number} now */
 const playedTo = (now) => (music.playing ? music.position + (now - music.at) / 1000 : music.position);
-const dev = typeof window === "undefined" ? null : installDevCarlos({
+/** @type {ReturnType<typeof installDevCarlos>} */
+let dev = null;
+dev = typeof window === "undefined" ? null : installDevCarlos({
   id: "home-mustache",
   name: "Mustache",
   answers: {
     "home.info": info,
     "home.lines": () => lines,
-    "home.apps": () => apps,
+    "home.apps": () => appSnapshot(),
+    "home.arrange": (/** @type {unknown} */ payload) => {
+      const value = Array.isArray(payload) ? payload[0] : payload;
+      if (typeof value !== "object" || value === null) return false;
+      const change = /** @type {Record<string, unknown>} */ (value);
+      const action = change["do"];
+      const id = change["id"];
+      if (typeof action !== "string" || typeof id !== "string") return false;
+      if (action === "move") {
+        const item = apps.pinned.find((entry) => entry.id === id);
+        if (item === undefined) return false;
+        const rest = apps.pinned.filter((entry) => entry.id !== id);
+        let to = rest.length;
+        const before = change["before"];
+        const after = change["after"];
+        if (typeof before === "string") {
+          const at = rest.findIndex((entry) => entry.id === before);
+          if (at < 0) return false;
+          to = at;
+        } else if (typeof after === "string") {
+          const at = rest.findIndex((entry) => entry.id === after);
+          if (at < 0) return false;
+          to = at + 1;
+        }
+        apps.pinned.splice(0, apps.pinned.length, ...rest.slice(0, to), item, ...rest.slice(to));
+      } else if (action === "remove") {
+        const at = apps.pinned.findIndex((entry) => entry.id === id);
+        if (at < 0) return false;
+        const [item] = apps.pinned.splice(at, 1);
+        apps.others.push(item);
+        apps.others.sort((a, b) => a.name.localeCompare(b.name));
+      } else if (action === "add") {
+        const at = apps.others.findIndex((entry) => entry.id === id);
+        if (at < 0) return false;
+        const [item] = apps.others.splice(at, 1);
+        apps.pinned.push(item);
+      } else return false;
+      dev?.emit?.("home.apps", appSnapshot());
+      return true;
+    },
     "home.music": () => (params.get("music") === "0" ? null : { ...music }),
     "home.music.toggle": () => {
       const now = Date.now();
@@ -74,4 +116,4 @@ if (dev !== null) {
   });
 }
 
-export default defineApp({ name: "home-mustache", host: "web", base: "/", scheme: "dark", root: "home-root", theme: lightThemeOf(COBALT) });
+export default defineApp({ name: "home-mustache", host: "web", base: "/", scheme: "dark", root: "home-root", theme: /** @type {import("@lightstart/light/theme").ThemeData} */ (lightThemeOf(COBALT)) });

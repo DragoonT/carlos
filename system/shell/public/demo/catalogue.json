@@ -340,8 +340,8 @@
       "window": null,
       "adapter": null,
       "uses": [],
-      "version": "1.1.4",
-      "filesHash": "09c5fedee570572d9e9fc2252feea325827716bcc16c9f06e2c765f054f77d9a",
+      "version": "1.2.0",
+      "filesHash": "08cd23cc4e18af0908210cd87bf7a54adb13fe18b557c25d2b7bd2f859af1246",
       "lock": null,
       "home": {
         "theme": "cobalt",
@@ -385,7 +385,7 @@
       },
       "source": "catalogue",
       "tested": [],
-      "api": 10
+      "api": 12
     },
     {
       "id": "instagram",
