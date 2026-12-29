@@ -25,6 +25,7 @@ class PersonTile extends View.props({
     const now = clock.now.value;
     const picture = person.picture.value;
     const temp = weather.current.value?.temp;
+    this.classList.toggle("short", (this.entry?.steps ?? 4) <= 2);
     return html`
       <carlos-tile class="person" .role=${"content"}>
         <div slot="cover" class="photo" style=${"background-image:" + (picture === null ? "var(--carlos-wallpaper)" : 'url("' + picture + '")')}></div>

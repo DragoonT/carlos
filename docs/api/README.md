@@ -22,7 +22,7 @@ page, `README.md`, is hand-written. Run `node scripts/host-api-reference` after 
 ## Levels, as on Android
 
 The carlOS API has levels, as Android has API levels. Level 1 is the API every release up to carlOS
-0.3.5 served; level 2 is the one being added to now.
+0.3.5 served; level 12 is the one being added to now.
 
 An app's `api` in `app.json` is its minimum level, as Android's `minSdkVersion` is an app's minimum
 SDK. An app that names `"api": 2` may call the level 1 and level 2 methods; carlOS refuses an app

@@ -201,11 +201,6 @@
   --carlos-app-mark-size: 40px;
 }
 
-/* A small tile with a count (Messages' unread): the name stops short of it. */
-:where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu carlos-tile:has([part~=carlos-tile-count]) [part~=carlos-tile-name] {
-  right: 30px;
-}
-
 /* Today: a full-width strip in Tasks' crimson, the day's progress and the next two undone things.
    A tap on a box ticks it; a tap anywhere else opens Tasks. The tag paints the tile, the body
    inside it lays out the strip. */
@@ -528,13 +523,13 @@
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .dock4 .sq svg {
   width: 28px;
   height: 28px;
-  color: var(--carlos-mark, var(--carlos-on-colour));
+  color: var(--text-color);
 }
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .dock4 .sq .n {
   position: absolute;
   right: 8px;
   bottom: 5px;
-  color: var(--carlos-on-colour);
+  color: var(--text-color);
   font: 300 16px/1 var(--font-family-base);
 }
 
@@ -682,12 +677,7 @@
 :where(html)[data-size="compact"] :where(carlos-desktop-start, carlos-desktop-start *, carlos-settings-about, carlos-settings-about *, carlos-start, carlos-start *, carlos-store-installed, carlos-store-installed *, carlos-windows, carlos-windows *).menu .dock4 .sq lc-icon {
   width: 28px;
   height: 28px;
-  color: var(--carlos-mark, var(--carlos-on-colour));
-}
-:root[data-size="compact"][data-tiles="glass"] .menu .dock4 .sq[data-role="door"] lc-icon,
-:root[data-size="compact"][data-tiles="tinted"] .menu .dock4 .sq[data-role="door"] lc-icon,
-:root[data-size="compact"][data-tiles="dark"] .menu .dock4 .sq[data-role="door"] lc-icon {
-  color: var(--carlos-mark, currentColor);
+  color: var(--text-color);
 }
 
 /* Start, the home screen: full screen behind the apps, one column, scrolling. */
@@ -1087,4 +1077,75 @@
   margin: 6px 0 10px;
   color: var(--text-secondary);
   font: var(--font-body);
+}
+
+
+/* The person, the hub and Today when they are a wide tile (2 columns by 2 steps): the same words
+   in less height, with Today's project chips dropped at 2 steps. */
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-person.short carlos-tile.person .live {
+  inset: 8px 10px;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-person.short carlos-tile.person .live .greet {
+  font-size: 11px;
+  line-height: 1.2;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-person.short carlos-tile.person .live .huge {
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin: 1px 0 2px -1px;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-person.short carlos-tile.person .live .when {
+  font-size: 11px;
+  line-height: 1.2;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-hub.short carlos-tile.hub {
+  padding: 8px 10px;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-hub.short carlos-tile.hub .hub-eyebrow {
+  font-size: 10px;
+  line-height: 1.1;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-hub.short carlos-tile.hub .hub-from {
+  display: none;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-hub.short carlos-tile.hub .hubmsg {
+  margin-top: 2px;
+  -webkit-line-clamp: 1;
+  font-size: 13px;
+  line-height: 1.25;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-hub.short carlos-tile.hub .hub-big {
+  margin-top: auto;
+  font-size: 20px;
+  line-height: 1;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-hub.short carlos-tile.hub .hub-senders {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.2;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-hub.short carlos-tile.hub .hub-apps {
+  display: none;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-today.short .today {
+  padding: 7px 10px 6px;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-today.short .today .hd .add {
+  width: 22px;
+  height: 22px;
+  margin: -2px -2px -2px auto;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-today.short .today .items {
+  margin-top: 2px;
+  gap: 0;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-today.short .today .it {
+  height: 21px;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-today.short .today .projs {
+  display: none;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-today.short .today .ft {
+  margin-top: 4px;
 }

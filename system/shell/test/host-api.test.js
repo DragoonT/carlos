@@ -444,10 +444,11 @@ describe("the host API's methods and capabilities", () => {
     const level9 = new Set(["computer.computers", "computer.sessions", "computer.transcript", "computer.send", "computer.answer", "computer.approval", "computer.start"]);
     const level10 = new Set(["home.live.open", "media.queue", "page.open", "page.send", "page.close"]);
     const level11 = new Set(["computer.suggest", "computer.command", "computer.offers", "computer.page", "computer.item"]);
-    assert.equal(API_LEVEL, 11);
+    const level12 = new Set(["home.arrange"]);
+    assert.equal(API_LEVEL, 12);
     assert.equal(API_FLOOR, 1);
     for (const method of Object.keys(METHOD_LEVELS))
-      assert.equal(levelOf(method), level11.has(method) ? 11 : level10.has(method) ? 10 : level9.has(method) ? 9 : level8.has(method) ? 8 : level6.has(method) ? 6 : level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
+      assert.equal(levelOf(method), level12.has(method) ? 12 : level11.has(method) ? 11 : level10.has(method) ? 10 : level9.has(method) ? 9 : level8.has(method) ? 8 : level6.has(method) ? 6 : level5.has(method) ? 5 : level4.has(method) ? 4 : level3.has(method) ? 3 : level2.has(method) ? 2 : 1, method);
     assert.equal(refusal({ name: "Notes", api: 1 }, "apps.open"), "Notes must name api 2 to use apps.open");
     assert.equal(refusal({ name: "Notes", api: 2 }, "apps.open"), null);
     assert.equal(refusal({ name: "Notes" }, "apps.open"), "Notes must name api 2 to use apps.open");
@@ -594,6 +595,21 @@ describe("the host API's methods and capabilities", () => {
       assert.equal(argumentError(method, ["music", "files"]), method + " takes an app's id", method);
     }
     assert.equal(argumentError("home.apps", []), null);
+  });
+
+  it("lets home.arrange take one change read by the home's rules", () => {
+    assert.equal(argumentError("home.arrange", [{ do: "move", id: "files", before: "gallery" }]), null);
+    assert.equal(argumentError("home.arrange", [{ do: "move", id: "files", after: "notes" }]), null);
+    assert.equal(argumentError("home.arrange", [{ do: "remove", id: "folder:studio" }]), null);
+    assert.equal(argumentError("home.arrange", [{ do: "add", id: "tile:today" }]), null);
+    assert.equal(argumentError("home.arrange", [{ do: "resize", id: "files", size: "wide" }]), null);
+    assert.equal(argumentError("home.arrange", []), "home.arrange takes one change");
+    assert.equal(argumentError("home.arrange", [{}]), "home.arrange takes one change");
+    assert.equal(argumentError("home.arrange", [{ do: "move", id: "../x" }]), "home.arrange takes one change");
+    assert.equal(argumentError("home.arrange", [{ do: "resize", id: "files" }]), "home.arrange takes one change");
+    assert.equal(argumentError("home.arrange", [{ do: "resize", id: "files", size: "huge" }]), "home.arrange takes one change");
+    assert.equal(argumentError("home.arrange", [{ do: "move", id: "files", before: "notes", after: "gallery" }]), "home.arrange takes one change");
+    assert.equal(argumentError("home.arrange", [{ do: "move", id: "files" }, { do: "move", id: "notes" }]), "home.arrange takes one change");
   });
 
   it("lets apps.open take an app id and an optional route inside its origin", () => {

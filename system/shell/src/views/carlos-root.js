@@ -252,6 +252,7 @@ class Root extends View {
       <carlos-prompts></carlos-prompts>
       <carlos-lock id="lock"></carlos-lock>
       <carlos-powersheet></carlos-powersheet>
+      <carlos-home-add></carlos-home-add>
       <carlos-volume-hud></carlos-volume-hud>
       <carlos-screen-flash></carlos-screen-flash>
       <carlos-screen-dim></carlos-screen-dim>

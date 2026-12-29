@@ -10,6 +10,7 @@ import { effect, event, signal } from "@lightstart/light/signals";
 import { modelChanged } from "@lightstart/light/model/events";
 import { worker } from "@lightstart/app/web/worker";
 import { mirror, relay, serve } from "@lightstart/rpc";
+import { readChange } from "@carlos/ui/home/arrange.js";
 import { backend } from "../lib/backend/index.js";
 import {
   API_LEVEL,
@@ -105,6 +106,7 @@ import { hostScripts } from "../lib/host-scripts.js";
 import { sizeIn } from "../lib/size.js";
 import { backgroundFile, fontFacesOf, monoFontFacesOf } from "../lib/appearance.js";
 import { appById } from "../lib/apps.js";
+import { LIVE_TILES, sizesOf } from "../lib/home.js";
 import { systemThemeOf } from "../lib/theme.js";
 import { windowId } from "../lib/installed.js";
 import { lockGlance } from "../lib/lock-glance.js";
@@ -125,6 +127,7 @@ import bluetooth from "./bluetooth.js";
 import boot, { CAP_MS } from "./boot.js";
 import device from "./device.js";
 import homeLook from "./home-look.js";
+import navigation, { LAYER } from "./navigation.js";
 import keyboard from "./keyboard.js";
 import keyboardLook from "./keyboard-look.js";
 import home from "./home.js";
@@ -165,7 +168,7 @@ import windows from "./windows.js";
  *   resumed: boolean,
  *   preview: boolean,
  *   stops: Array<{ dispose: () => void }>,
- *   events: { pin?: Emitter<unknown>, wake?: Emitter<unknown>, sleep?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown>, page?: Emitter<unknown> } | null,
+ *   events: { pressed?: Emitter<unknown>, pin?: Emitter<unknown>, wake?: Emitter<unknown>, sleep?: Emitter<unknown>, paused?: Emitter<unknown>, resumed?: Emitter<unknown>, calls?: Emitter<unknown>, messages?: Emitter<unknown>, workoutControl?: Emitter<unknown>, workoutSample?: Emitter<unknown>, workoutState?: Emitter<unknown>, heart?: Emitter<unknown>, live?: Emitter<unknown>, bluetoothValue?: Emitter<unknown>, bluetoothDisconnected?: Emitter<unknown>, libraryChanged?: Emitter<unknown>, transcribe?: Emitter<unknown>, captureState?: Emitter<unknown>, transcodeState?: Emitter<unknown>, tasksDone?: Emitter<unknown>, assistantActing?: Emitter<unknown>, fullscreen?: Emitter<unknown>, computerSessions?: Emitter<unknown>, page?: Emitter<unknown> } | null,
  *   rows: Emitter<unknown> | null,
  * }} HostSession
  */
@@ -342,10 +345,35 @@ class HostApi extends Controller {
     watch("lock.theme", () => look.packageTheme.value);
     watch("home.info", () => ({ ...this._homeInfoValue(), now: 0 }));
     watch("home.lines", () => home.lines());
-    watch("home.apps", () => home.listed());
+    watch("home.apps", () => this._homeAppsValue());
     watch("home.music", () => home.music(), (last, next) => musicChanged(/** @type {LockMusic | null} */ (last), /** @type {LockMusic | null} */ (next)));
     watch("home.workout", () => this._workoutValue());
     watch("home.live", () => this._homeLiveValue());
+    // Back and the mustache pressed with no app over the home: the home closes what it has open.
+    this.$own(navigation.layer({
+      priority: LAYER.start,
+      home: () => {
+        const shown = homeLook.shown.peek();
+        if (shown !== null && windows.front.peek() === null) this._sessions.get(shown.id)?.events?.pressed?.emit(null);
+      },
+    }));
+    // Metro's Start draws the same two values without a frame, through the home's controller.
+    const workoutKept = effect(() => {
+      home.workout.value = /** @type {import("./home.js").HomeWorkout | null} */ (this._values["home.workout"].value);
+    });
+    const liveKept = effect(() => {
+      home.live.value = /** @type {import("./home.js").HomeLiveLine[]} */ (this._values["home.live"].value);
+    });
+    home.actions = {
+      workout: (action) => this._workoutControl(action),
+      live: (app, action) => this.liveAction(app, action),
+      notice: (app) => this._openNotice(app),
+    };
+    this.$own(() => {
+      workoutKept.dispose();
+      liveKept.dispose();
+      home.actions = null;
+    });
     watch("keyboard.info", () => this._keyboardInfoValue());
     watch("keyboard.field", () => keyboard.fieldState.value);
     watch("system.battery", () => device.now("battery"));
@@ -657,6 +685,11 @@ class HostApi extends Controller {
       session.events = { pin, wake, sleep };
       session.stops.push(relay(port, { "lock.pin": pin, "lock.wake": wake, "lock.sleep": sleep }));
     }
+    if (record.kind === "home" && apiOf(record) >= 12) {
+      const pressed = /** @type {Emitter<unknown>} */ (event());
+      session.events = { pressed };
+      session.stops.push(relay(port, { "home.pressed": pressed }));
+    }
     if (record.system === true && record.uses.includes("terminal")) {
       const events = hostTerminal.eventsOf(record.id);
       session.stops.push(relay(port, { "terminal.data": events.data, "terminal.exit": events.exit }));
@@ -884,6 +917,46 @@ class HostApi extends Controller {
       title: announcedTitle(workout.title, this._announced.value, Date.now()),
       figures: workout.figures.map((figure) => ({ label: figure.label, value: figure.value })),
     };
+  }
+
+  /** Pause, resume or lap the running workout from a home. @param {"pause" | "resume" | "lap"} action @returns {Promise<boolean>} */
+  async _workoutControl(action) {
+    const workout = this._workout.value;
+    return workout === null ? false : backend().call.workoutControl(workout.app, workout.id, action, "home");
+  }
+
+  /** Open an app's newest waiting notification. @param {string} app @returns {boolean} whether one opened */
+  _openNotice(app) {
+    const notice = notifications.items.value.find((item) => item.app === app && !item.answer);
+    if (notice === undefined || notice.onOpen === null) return false;
+    notifications.open(notice);
+    return true;
+  }
+
+  /** The home's apps and its pages, as `home.apps` answers and mirrors them. */
+  _homeAppsValue() {
+    return { ...home.listed(), pages: home.items.value };
+  }
+
+  /**
+   * Why a home may not make this change, or null when it may: an add names something a home draws,
+   * and a resize takes a size the item may take.
+   * @param {import("@carlos/ui/home/arrange.js").HomeChange} change
+   * @returns {string | null}
+   */
+  _arrangeRefusal(change) {
+    if (change.do === "add") {
+      const id = change.id;
+      const known =
+        LIVE_TILES[id] !== undefined ||
+        (id.startsWith("folder:")
+          ? home.entries.value.some((entry) => home.unitOf(entry.id) === id)
+          : home.entries.value.some((entry) => entry.id === id && home.unitOf(id) === id));
+      if (!known) return "home.arrange cannot add " + id + " to a home";
+    }
+    if (change.do === "resize" && (change.size === undefined || !sizesOf(change.id).includes(change.size)))
+      return "home.arrange cannot resize " + change.id + " to " + String(change.size);
+    return null;
   }
 
   /**
@@ -1233,7 +1306,21 @@ class HostApi extends Controller {
       value = null;
     } else if (method === "home.info") value = this._homeInfoValue();
     else if (method === "home.lines") value = home.lines();
-    else if (method === "home.apps") value = home.listed();
+    else if (method === "home.apps") value = this._homeAppsValue();
+    else if (method === "home.arrange") {
+      const read = readChange(args[0]);
+      if (read === null) {
+        const reason = "home.arrange takes one change";
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      const reason = this._arrangeRefusal(read);
+      if (reason !== null) {
+        this._log(session, method, reason);
+        throw new Error(reason);
+      }
+      value = await home.change(read, { base: home.base("package") });
+    }
     else if (method === "home.music") value = home.music();
     else if (method === "home.music.toggle" || method === "home.music.next" || method === "home.music.previous") {
       if (home.music() !== null)
@@ -1243,17 +1330,14 @@ class HostApi extends Controller {
       value = home.music();
     } else if (method === "home.workout") value = this._workoutValue();
     else if (method === "home.workout.control") {
-      const workout = this._workout.value;
-      value = workout === null ? false : await backend().call.workoutControl(workout.app, workout.id, /** @type {"pause" | "resume" | "lap"} */ (args[0]), "home");
+      value = await this._workoutControl(/** @type {"pause" | "resume" | "lap"} */ (args[0]));
     } else if (method === "home.live") value = this._homeLiveValue();
     else if (method === "home.live.action") {
       this.liveAction(/** @type {string} */ (args[0]), /** @type {string} */ (args[1]));
       value = null;
     } else if (method === "home.live.open") {
       const id = /** @type {string} */ (args[0]);
-      const notice = notifications.items.value.find((item) => item.app === id && !item.answer);
-      if (notice !== undefined && notice.onOpen !== null) notifications.open(notice);
-      else this._homeOpen(session, method, id);
+      if (!this._openNotice(id)) this._homeOpen(session, method, id);
       value = null;
     } else if (method === "home.open") {
       this._homeOpen(session, method, /** @type {string} */ (args[0]));

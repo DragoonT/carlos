@@ -55,15 +55,17 @@ class HubTile extends View.props({
   render() {
     const { total, latest, apps: sources, senders } = hub.summary.value;
     const counting = total > 0;
+    const short = (this.entry?.steps ?? 4) <= 2;
     const source = latest === null ? null : hubApp(latest.app, appCtl.installed.value);
     const message = counting ? "" : source === null ? t("home.hub.noMessages") : latest?.text ?? "";
+    this.classList.toggle("short", short);
     return html`
       <carlos-tile class="hub" .role=${"content"}>
         <span class="hub-eyebrow">${t("home.hub.messages")}</span>
-        ${counting || source === null || latest === null ? nothing : html`<div class="hub-from">${square(source, "hub-app", "600 12px 'Noto Sans', sans-serif")}<span class="hub-who">${latest.from}</span><span class="hub-ago">${ago(latest.at, clock.now.value.getTime())}</span></div>`}
+        ${counting || short || source === null || latest === null ? nothing : html`<div class="hub-from">${square(source, "hub-app", "600 12px 'Noto Sans', sans-serif")}<span class="hub-who">${latest.from}</span><span class="hub-ago">${ago(latest.at, clock.now.value.getTime())}</span></div>`}
         <div class=${"hubmsg" + (!counting && source === null ? " empty" : "")}>${message}</div>
         ${counting ? html`<div class="hub-big">${t("home.hub.new", { count: total })}</div><div class="hub-senders">${senders.slice(0, 3).join(", ")}</div>` : nothing}
-        <div class="hub-apps">${counting ? sources.map((app) => {
+        <div class="hub-apps">${counting && !short ? sources.map((app) => {
           const entry = hubApp(app.id, appCtl.installed.value);
           if (entry === null) return nothing;
           return html`<button type="button" class="appct" aria-label=${t("home.hub.appNew", { name: entry.name, count: app.count })} @click=${(/** @type {Event} */ e) => { e.stopPropagation(); openSource(app.id); }}>

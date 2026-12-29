@@ -1,0 +1,96 @@
+/* The Add sheet (design/homes, HomeAdd): live tiles, then apps, for every home. */
+:where(carlos-home-add, carlos-home-add *) carlos-sheet.home-add-sheet {
+  --carlos-sheet-width: 520px;
+  --carlos-sheet-max-height: 640px;
+  --carlos-sheet-gap: 12px;
+}
+:where(html)[data-size="compact"] :where(carlos-home-add, carlos-home-add *) carlos-sheet.home-add-sheet {
+  --carlos-sheet-width-compact: 100%;
+  --carlos-sheet-max-height-compact: calc(100% - var(--layout-statusbar) - 56px);
+  --carlos-sheet-padding-compact: 0 var(--layout-margin) calc(var(--layout-navbar-clear) + 12px);
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-find {
+  flex: none;
+  width: 100%;
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-error {
+  flex: none;
+  color: var(--color-danger);
+  font: var(--font-caption);
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-heading {
+  margin: 12px 0 4px;
+  color: var(--text-secondary);
+  font: var(--font-eyebrow);
+  letter-spacing: var(--font-eyebrow-tracking);
+  text-transform: uppercase;
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-heading:first-child {
+  margin-top: 4px;
+}
+:where(carlos-home-add, carlos-home-add *) lc-list-row.home-add-row {
+  --lc-list-row-padding: 0 8px 0 4px;
+  --lc-list-row-gap: 12px;
+  --lc-list-row-background: transparent;
+  --lc-list-row-label-size: 15px;
+  --lc-list-row-hint-size: 12px;
+  --lc-list-row-hint-color: var(--text-secondary);
+  --lc-list-row-border-radius: 0;
+}
+:where(carlos-home-add, carlos-home-add *) lc-list-row.home-add-row [part~=lc-list-row-row] {
+  min-height: 56px;
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-glyph,
+:where(carlos-home-add, carlos-home-add *) .home-add-folder {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: var(--color-surface);
+  color: var(--text-color);
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-glyph {
+  color: var(--color-primary);
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-mark {
+  --carlos-app-mark-size: 40px;
+  --carlos-app-mark-glyph-size: 20px;
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-add {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-color);
+  cursor: default;
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-add:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-here {
+  flex: none;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}
+:where(carlos-home-add, carlos-home-add *) .home-add-empty {
+  margin: 0;
+  padding: 16px 4px;
+  color: var(--text-secondary);
+  font: var(--font-caption);
+}

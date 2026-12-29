@@ -81,6 +81,12 @@ wide one). A page holds N steps less the dock's. If a page needs more, the first
 fit starts another page after it, so nothing is cut in half and nothing is left out. The dock is always
 the last row, under every page. (Until December 2026 tiles left by priority instead, docs/homes.md.)
 
+What is live goes on the first page after Me and Messages, and is not part of the arrangement: the
+running workout, 4×3, and each app's live line, a 4×1 strip. They take their steps from what is
+there, in this order: Today down to two steps, the player when nothing plays, the workout down to a
+strip, then the last lines. Steps left over go back to the player and to Today
+(`system/shell/src/lib/home-live.js`).
+
 ## Touch
 
 A touch target is at least 44 px (GUIDELINES.md). A strip's height alone (s − g: 35.75 to

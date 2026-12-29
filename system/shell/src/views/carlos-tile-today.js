@@ -59,6 +59,7 @@ class TodayTile extends View.props({
   render() {
     const items = tasks.today.value;
     this.hidden = items.length === 0;
+    this.classList.toggle("short", (this.entry?.steps ?? 4) <= 2);
     if (items.length === 0) return nothing;
     const total = tasks.total.value || items.length;
     const done = tasks.done.value;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { BLOCK, DOCK, FOLDER_PREFIX, homeApps, homeLive } from "../src/lib/home-apps.js";
+import { BLOCK, DOCK, FOLDER_PREFIX, homeApps, homeLive, tileLine } from "../src/lib/home-apps.js";
 import { foldItems } from "../src/lib/folders.js";
 import { DEFAULT_HOME, TILES, homeOf } from "../src/lib/home-look.js";
 
@@ -102,6 +102,20 @@ describe("the apps a home lists", () => {
     assert.deepEqual(homeLive({ hub: [{ id: "messages", count: 6 }, { id: "whatsapp", count: 0 }], missed: 1, tasksLeft: 4 }), { messages: "6 new", phone: "1 missed", tasks: "4 left" });
     assert.deepEqual(homeLive({ hub: [], missed: 0, tasksLeft: 0 }), {});
   });
+
+  it("says what an app puts on its tile when it has no other words, cut to 28 characters", () => {
+    assert.equal(tileLine({ text: "3 pull requests", sub: "since yesterday" }), "3 pull requests · since yes\u2026");
+    assert.equal(tileLine({ text: "6,240", sub: "steps" }), "6,240 · steps");
+    assert.equal(tileLine({ text: "a".repeat(40), sub: "b" }).length, 28);
+    assert.equal(tileLine({ eyebrow: "Only", text: "" }), "");
+    const tiles = { github: { text: "3 pull requests", sub: "today" }, files: { text: "Stale" } };
+    const live = homeLive({ hub: [{ id: "messages", count: 2 }], missed: 0, tasksLeft: 0, tiles });
+    assert.equal(live.github, "3 pull requests · today");
+    assert.equal(live.files, "Stale");
+    assert.equal(live.messages, "2 new");
+    const spoken = homeLive({ hub: [], missed: 0, tasksLeft: 0, tiles: { files: { text: "Old" } } });
+    assert.equal(spoken.files, "Old");
+  });
 });
 
 describe("folders on a home", () => {
@@ -195,8 +209,8 @@ describe("the apps a home lists with an arrangement", () => {
     assert.deepEqual(listed.others.map((app) => app.id), ["lichess", "terminal"]);
   });
 
-  it("falls back to the default dock when the arrangement's names no existing app", () => {
+  it("keeps the person's dock when its apps are gone: an emptied dock is a choice", () => {
     const listed = homeApps({ entries, live: {}, icons: "/icons/", arrangement: { ...arrangement, dock: ["gone"] } });
-    assert.deepEqual(listed.dock.map((app) => app.id), [...DOCK]);
+    assert.deepEqual(listed.dock, []);
   });
 });

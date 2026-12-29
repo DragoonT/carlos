@@ -8,6 +8,8 @@
  * checked here too, so no app value reaches the backend unchecked.
  */
 
+import { readChange } from "@carlos/ui/home/arrange.js";
+
 export const REQUEST_EVENT = "carlos-request";
 export const MESSAGE_EVENT = "carlos-message";
 
@@ -119,7 +121,7 @@ export const WORKOUT_CONTROLS = Object.freeze(["pause", "resume", "lap"]);
 export const CAPTURE_AUDIO = Object.freeze(["none", "mic", "system"]);
 
 /** The highest app API level carlOS serves. */
-export const API_LEVEL = 11;
+export const API_LEVEL = 12;
 /** The lowest app API level the catalogue accepts. */
 export const API_FLOOR = 1;
 
@@ -173,6 +175,10 @@ export const LEVELS = Object.freeze({
     released: "0.6.17",
     summary: "A paired computer's session completes what is typed, runs its slash commands, and shows its settings, pages and actions. A lock screen has settings of its own and hears the screen go off.",
   }),
+  12: Object.freeze({
+    released: null,
+    summary: "A home changes the person's arrangement (what is on it, in what order), and hears Back and the mustache.",
+  }),
 });
 
 /**
@@ -213,6 +219,7 @@ export const CAPABILITIES = Object.freeze({
   "home.live.action": null,
   "home.live.open": null,
   "home.open": null,
+  "home.arrange": null,
   "home.search": null,
   "home.shown": null,
   "keyboard.info": null,
@@ -359,8 +366,9 @@ export const CAPABILITIES = Object.freeze({
  * `system.vibrate`, added at level 3, the people, calls and messages methods at level 4, the
  * workout, activity, heart, bluetooth and live methods at level 5, the media and library methods
  * at level 6, `window.fullscreen` and `window.keepAwake` at level 8, the paired computers' at level
- * 9, the companion page's methods and `home.live.open` at level 10, and `computer.suggest`,
- * `computer.command`, `computer.offers`, `computer.page` and `computer.item` at level 11.
+ * 9, the companion page's methods and `home.live.open` at level 10, `computer.suggest`,
+ * `computer.command`, `computer.offers`, `computer.page` and `computer.item` at level 11, and
+ * `home.arrange` at level 12.
  * @type {Readonly<Record<string, number>>}
  */
 export const METHOD_LEVELS = Object.freeze({
@@ -500,6 +508,7 @@ export const METHOD_LEVELS = Object.freeze({
   "computer.item": 11,
   "computer.start": 9,
   "home.live.open": 10,
+  "home.arrange": 12,
   "page.open": 10,
   "page.send": 10,
   "page.close": 10,
@@ -2606,6 +2615,8 @@ export const argumentError = (method, args) => {
     return args.length === 1 && typeof args[0] === "string" && VIBRATE_EFFECTS.includes(args[0]) ? null : "system.vibrate takes one of " + VIBRATE_EFFECTS.join(", ");
   if (method === "home.open" || method === "home.live.open")
     return args.length === 1 && typeof args[0] === "string" && APP_ID.test(args[0]) ? null : method + " takes an app's id";
+  if (method === "home.arrange")
+    return args.length === 1 && readChange(args[0]) !== null ? null : "home.arrange takes one change";
   if (method === "apps.open") {
     if ((args.length !== 1 && args.length !== 2) || typeof args[0] !== "string" || !APP_ID.test(args[0])) return "apps.open takes an app's id and an optional route";
     if (args.length === 1) return null;

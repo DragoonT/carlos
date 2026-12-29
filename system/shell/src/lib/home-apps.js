@@ -10,6 +10,7 @@
 
 /** @import { App } from "../../../backend/contract.ts" */
 /** @import { Arrangement } from "@carlos/ui/home/arrange.js" */
+/** @import { TileLive } from "./home.js" */
 
 import { t } from "@lightstart/i18n";
 import { inkOn, markOf } from "./mark.js";
@@ -136,8 +137,7 @@ export const homeApps = (input) => {
     others = units.filter((unit) => !chosenIds.has(unit.id)).sort((a, b) => a.name.localeCompare(b.name));
   }
   const entries = new Map(input.entries.map((entry) => [entry.id, entry]));
-  const arrangedDock = arrangement === null ? [] : arrangement.dock.map((id) => entries.get(id)).filter((entry) => entry !== undefined);
-  const dock = arrangedDock.length > 0 ? arrangedDock : DOCK.map((id) => entries.get(id)).filter((entry) => entry !== undefined);
+  const dock = (arrangement === null ? DOCK : arrangement.dock).map((id) => entries.get(id)).filter((entry) => entry !== undefined);
   return {
     pinned: pinned.map((unit) => unit.home()),
     others: others.map((unit) => unit.home()),
@@ -158,9 +158,24 @@ const word = (key, english, params = {}) => {
 };
 
 /**
+ * What an app puts on its tile as one line: its text, with its sub after " · " when the whole
+ * fits in 28 characters, cut with an ellipsis past that.
+ * @param {TileLive} tile
+ * @returns {string}
+ */
+export const tileLine = (tile) => {
+  const text = typeof tile.text === "string" ? tile.text.trim() : "";
+  if (text.length === 0) return "";
+  const sub = typeof tile.sub === "string" ? tile.sub.trim() : "";
+  const full = sub.length > 0 ? text + " · " + sub : text;
+  if (full.length <= 28) return full;
+  return full.slice(0, 27).trimEnd() + "\u2026";
+};
+
+/**
  * What each app has to say on a home, in a few words: new messages (the hub's count per app),
- * missed calls, the tasks left today.
- * @param {{ hub: readonly { id: string, count: number }[], missed: number, tasksLeft: number }} input
+ * missed calls, the tasks left today, and what an app puts on its tile when it has nothing else.
+ * @param {{ hub: readonly { id: string, count: number }[], missed: number, tasksLeft: number, tiles?: Readonly<Record<string, TileLive>> }} input
  * @returns {Record<string, string>}
  */
 export const homeLive = (input) => {
@@ -169,5 +184,10 @@ export const homeLive = (input) => {
   for (const entry of input.hub) if (entry.count > 0) live[entry.id] = word("home.hub.new", String(entry.count) + " new", { count: entry.count });
   if (input.missed > 0) live.phone = word("home.hub.missed", String(input.missed) + " missed", { count: input.missed });
   if (input.tasksLeft > 0) live.tasks = word("home.hub.left", String(input.tasksLeft) + " left", { count: input.tasksLeft });
+  for (const [id, tile] of Object.entries(input.tiles ?? {})) {
+    if ((live[id] ?? "").length > 0) continue;
+    const line = tileLine(tile);
+    if (line.length > 0) live[id] = line;
+  }
   return live;
 };

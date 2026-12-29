@@ -488,6 +488,24 @@ export interface LiveLine {
   notice?: boolean;
 }
 
+export type TileSize = "small" | "wide" | "large" | "full" | "strip";
+
+export interface HomeItem {
+  id: string;
+  size?: TileSize;
+}
+
+export interface HomeChange {
+  do: "add" | "move" | "remove" | "resize";
+  id: string;
+  size?: TileSize;
+  before?: string;
+  after?: string;
+  page?: "new";
+  dock?: number;
+  from?: "dock";
+}
+
 export interface StoreAnswer {
   kind: "response";
   id: string;
@@ -529,6 +547,7 @@ export interface CarlosRequest {
   "home.live.action": { args: [app: string, actionId: string]; answer: null };
   "home.live.open": { args: [app: string]; answer: null };
   "home.open": { args: [id: string]; answer: null };
+  "home.arrange": { args: [change: HomeChange]; answer: boolean };
   "home.search": { args: []; answer: null };
   "home.shown": { args: []; answer: null };
   "keyboard.info": { args: []; answer: unknown };
@@ -675,6 +694,7 @@ export interface CarlosEvent {
   "lock.pin": unknown;
   "lock.wake": null;
   "lock.sleep": null;
+  "home.pressed": null;
   "terminal.data": { id: string; data: string };
   "terminal.exit": { id: string; status: number };
   "stores.event": { model: string; action: string; row: unknown };

@@ -2,6 +2,7 @@ import View from "@lightstart/light";
 import { html, nothing } from "@lightstart/light/html";
 import { t } from "@lightstart/i18n";
 import apps from "../controllers/apps.js";
+import home from "../controllers/home.js";
 import permissions from "../controllers/permissions.js";
 import search from "../controllers/search.js";
 import store from "../controllers/store.js";
@@ -58,6 +59,7 @@ class StoreInstalled extends View {
       <div class="store-menu on-layer" role="menu" aria-label=${entry.name}>
         <button type="button" role="menuitem" @click=${() => store.openInstalled(entry.id)}>${t("store.installed.open")}</button>
         <button type="button" role="menuitem" @click=${() => void store.toggleNotifications(record)}>${record.notifications ? t("store.installed.notificationsOff") : t("store.installed.notificationsOn")}</button>
+        <button type="button" role="menuitem" data-action="start" @click=${() => { const on = !home.holds(entry.id); store.closeMenu(); void store.setStart(entry.id, on); }}>${home.holds(entry.id) ? t("home.arrange.unpin") : t("home.arrange.pin")}</button>
         ${installs.length === 0 && asked.length === 0 ? nothing : html`<div class="store-menu-label">${t("store.installed.permissions")}</div>`}
         ${installs.map((permission) => html`<div class="store-menu-perm">
           <span class="store-menu-perm-label">${labelOf(permission)}</span>

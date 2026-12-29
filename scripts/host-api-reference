@@ -80,6 +80,7 @@ const KINDS = {
 const EVENTS = {
   "lock.pin": { kinds: ["lockscreen"], level: 1, value: "The PIN as it is entered." },
   "lock.wake": { kinds: ["lockscreen"], level: 1, value: "`null`: the screen woke." },
+  "home.pressed": { kinds: ["home"], level: 12, value: "`null`: the person pressed Back or the mustache with no app over the home, so a home closes what it has open and goes to its start." },
   "lock.sleep": { kinds: ["lockscreen"], level: 11, value: "`null`: the screen went off, so a lock can get ready to be seen again." },
   "capture.state": { kinds: APP_KINDS, level: 6, value: "A screen recording `{ id, path, audio, startedAt, seconds, state, reason? }`, or its end: `state` is `recording`, `stopped` or `failed`." },
   "media.transcode": { kinds: APP_KINDS, level: 6, value: "A transcode `{ input, output, pct, state, reason? }`: `state` is `running`, `done` or `failed`; to the app whose job it is." },
@@ -108,7 +109,7 @@ const EVENTS = {
 
 /** The values carlOS mirrors, and the level each was added at. */
 const MIRRORS = {
-  "home.apps": { kinds: ["home"], level: 1, value: "Each app with its mark." },
+  "home.apps": { kinds: ["home"], level: 1, value: "Each app with its mark, and the home's pages `pages` as items (`{ id, size? }`), added at level 12." },
   "home.info": { kinds: ["home"], level: 1, value: "The theme, the chosen settings, the bars' heights, the person and the time." },
   "home.lines": { kinds: ["home"], level: 1, value: "The lock's lines, unfiltered." },
   "home.music": { kinds: ["home"], level: 1, value: "The song, or `null`." },
@@ -211,6 +212,7 @@ const buildArguments = (api) => {
       MAX_BODY +
       " characters; optional).",
     "home.open": "One string: an app's `id` (`[a-z0-9-]{1,40}`).",
+    "home.arrange": "One change `{ do, id, size?, before?, after?, page?, dock?, from? }`: `do` is `add`, `move`, `remove` or `resize`, `id` an app's, a folder's (`folder:…`) or a live tile's id (`tile:…`), `size` one of the tile sizes when resizing, a neighbour (`before` or `after`) or a place (`page: \"new\"`, `dock`) at most one of them, and `from: \"dock\"` for the one in the dock.",
     "home.live.open": "One string: an app's `id` (`[a-z0-9-]{1,40}`).",
     "apps.open":
       "One string: an app's `id` (`[a-z0-9-]{1,40}`), and an optional second string: a route inside it, a path of at most " +
@@ -359,7 +361,7 @@ const ANSWERS = {
   "lock.live.action": "`null`: the app hears `live.action` and wakes.",
   "home.info": "`{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time.",
   "home.lines": "The lock's lines, unfiltered: a home is behind the lock.",
-  "home.apps": "`{ pinned, others, dock }`: each app with its mark; also mirrored.",
+  "home.apps": "`{ pinned, others, dock, pages }`: each app with its mark, and the home's pages as items (`[[{ id, size? }]]`); also mirrored.",
   "home.music": "The song, or `null`; also mirrored.",
   "home.music.toggle": "The song after toggling, or `null`.",
   "home.music.next": "The next song, or `null`.",
@@ -370,6 +372,7 @@ const ANSWERS = {
   "home.live.action": "`null`: the app hears `live.action` and wakes.",
   "home.live.open": "`null`: the app's newest waiting notice opens, or the app when none waits.",
   "home.open": "`null`: the app opens. Fails with `carlOS has no app <id>` when there is none.",
+  "home.arrange": "`true` when the home changed, `false` when the change left it as it was. Refused when `add` names something a home cannot show or `resize` names a size the item cannot take.",
   "apps.open":
     "`null`: the app opens, or comes to the front, at its route when it is a framed bundle, and Settings at the page its route names (`/privacy`). Refused while the caller is not in front, with `carlOS has no app <id>` when there is none, and with `<app> takes no route` when the target takes none.",
   "home.search": "`null`: carlOS's search opens.",

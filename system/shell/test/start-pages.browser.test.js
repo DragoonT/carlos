@@ -33,6 +33,9 @@ const track = () => /** @type {HTMLElement} */ (document.querySelector("carlos-s
 const place = () => Math.round(track().scrollLeft / track().clientWidth);
 const drawn = () => [...document.querySelectorAll("carlos-start .start-page-tiles")];
 
+/** The tiles of the arrangement: the live lines among them (`live:` ids) are not part of it. */
+const ARRANGED = '[data-cols]:not([data-id^="live:"])';
+
 describe("Start's pages, on the demo backend", () => {
   before(async () => {
     const link = document.createElement("link");
@@ -58,16 +61,17 @@ describe("Start's pages, on the demo backend", () => {
 
   it("draws every tile of the home, on as many pages as they need, none left out", async () => {
     await until(() => drawn().length > 1 && drawn().length === start.pages.value.length, "a page for each");
+    const footTop = () => /** @type {Element} */ (document.querySelector("carlos-start .dock4")).getBoundingClientRect().top;
+    await until(() => drawn().every((element) => [...element.querySelectorAll("[data-cols]")].every((tile) => tile.getBoundingClientRect().bottom <= footTop() + 0.5)), "the tiles cut to the measured page");
     assert.ok(start.pages.value.length >= 2, "the demo's apps need more than one page");
     const wanted = home.pages.value.flat().length;
-    assert.equal(document.querySelectorAll("carlos-start .start-page-tiles [data-cols]").length, wanted);
+    assert.equal(document.querySelectorAll(`carlos-start .start-page-tiles ${ARRANGED}`).length, wanted);
     assert.equal(document.querySelectorAll("carlos-start [data-grid-out]").length, 0);
     for (const element of drawn()) {
       const room = element.getBoundingClientRect();
-      const foot = /** @type {Element} */ (document.querySelector("carlos-start .dock4")).getBoundingClientRect();
       for (const tile of element.querySelectorAll("[data-cols]")) {
         const box = tile.getBoundingClientRect();
-        assert.ok(box.bottom <= foot.top + 0.5, tile.tagName + " ends above the dock");
+        assert.ok(box.bottom <= footTop() + 0.5, tile.tagName + " ends above the dock");
         assert.ok(box.right <= room.right + 0.5, tile.tagName + " is inside its page");
       }
     }
@@ -121,8 +125,8 @@ describe("Start's pages, on the demo backend", () => {
 
   it("follows a saved arrangement, its order, sizes and dock", async () => {
     await preferences.save({ homeArrangement: { version: 1, pages: [[{ id: "settings", size: "wide" }, { id: "store" }], [{ id: "tile:me" }]], dock: ["phone", "settings"] } });
-    await until(() => drawn().length === 2 && drawn()[0].querySelectorAll("[data-cols]").length === 2, "the two pages");
-    const first = /** @type {HTMLElement[]} */ ([...drawn()[0].querySelectorAll("[data-cols]")]);
+    await until(() => drawn().length === 2 && drawn()[0].querySelectorAll(ARRANGED).length === 2, "the two pages");
+    const first = /** @type {HTMLElement[]} */ ([...drawn()[0].querySelectorAll(ARRANGED)]);
     assert.deepEqual(first.map((tile) => [tile.getAttribute("aria-label"), tile.dataset.cols]), [["Settings", "2"], ["App Store", "1"]]);
     assert.ok(drawn()[1].querySelector("carlos-tile-person") !== null);
     assert.equal(document.querySelectorAll("carlos-start .dock4 .sq").length, 2);

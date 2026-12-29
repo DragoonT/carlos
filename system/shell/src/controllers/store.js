@@ -61,6 +61,8 @@ class Store extends Controller {
   /** The apps being installed right now, for the app page's busy state. @type {import("@lightstart/light/signals").Signal<string[]>} */
   installing = signal(/** @type {string[]} */ ([]));
 
+  /** The home controller, loaded once the Store starts so the two do not import each other in a cycle. @type {typeof import("./home.js").default | null} */
+  _home = null;
   _loading = false;
   /** @type {Set<string>} */
   _updating = new Set();
@@ -73,6 +75,7 @@ class Store extends Controller {
   }
 
   connected() {
+    void this._homeReady();
     this.$own(navigation.layer({
       priority: LAYER.sheet,
       back: () => {
@@ -103,6 +106,15 @@ class Store extends Controller {
     }));
     this.$own(windows.onHome("store", () => this.home()));
     return null;
+  }
+
+  /** The home controller, imported on first use. @returns {Promise<typeof import("./home.js").default>} */
+  async _homeReady() {
+    if (this._home === null) {
+      const { default: home } = await import("./home.js");
+      this._home = home;
+    }
+    return this._home;
   }
 
   home() {
@@ -280,7 +292,7 @@ class Store extends Controller {
       existing,
       granted,
       refused: existing === null ? [] : [...existing.refused],
-      start: existing === null ? true : existing.start,
+      start: existing === null ? true : this._home !== null && this._home.arrangement.value !== null ? this._home.holds(app.id) : existing.start,
       notifications: existing === null ? app.uses.includes("notifications") : existing.notifications,
       phone: app.adapter !== null,
       error: "",
@@ -331,10 +343,12 @@ class Store extends Controller {
   /** @param {App} app @param {InstallChoice} choice */
   async install(app, choice) {
     if (this._installing.has(app.id) || this._updating.has(app.id)) return;
+    const fresh = this.installedFor(app.id) === null;
     this._installing.add(app.id);
     this.installing.value = [...this._installing];
     try {
       await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (app)), choice: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (choice)) });
+      if (fresh && choice.start === true) await this._arrange(async () => (await this._homeReady()).installed(app.id));
       const sheet = this.sheet.value;
       if (sheet === null || sheet.app.id === app.id) this.sheet.value = null;
     } catch (error) {
@@ -356,6 +370,10 @@ class Store extends Controller {
     this.updating.value = [...this._updating];
     try {
       await act("apps.update", { id, choice: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (choice)) });
+      await this._arrange(async () => {
+        const home = await this._homeReady();
+        if (home.arrangement.value !== null && choice.start !== home.holds(id)) await this.setStart(id, choice.start);
+      });
       const sheet = this.sheet.value;
       if (sheet !== null && sheet.app.id === id) this.sheet.value = null;
     } catch (error) {
@@ -385,9 +403,34 @@ class Store extends Controller {
 
   /** @param {string} id */
   async uninstall(id) {
+    const entry = this.installedFor(id);
+    const keeps = entry !== null && entry.system === true && entry.source === "catalogue";
     try {
       await act("apps.uninstall", { id });
+      if (!keeps) await this._arrange(async () => (await this._homeReady()).uninstalled(id));
       this.menu.value = null;
+    } catch (error) {
+      const message = messageOf(error);
+      this.error.value = message;
+      void backend().log("warn", "store: " + message);
+    }
+  }
+
+  /** Put an app on Start's pages or take it off, using its folder when it has one. @param {string} id @param {boolean} on */
+  async setStart(id, on) {
+    await this._arrange(async () => {
+      const home = await this._homeReady();
+      const unit = home.unitOf(id);
+      const separate = home.items.value.some((page) => page.some((item) => item.id === id));
+      const target = on ? unit : separate ? id : unit;
+      await home.change({ do: on ? "add" : "remove", id: target });
+    });
+  }
+
+  /** A home change that must never fail the Store's own action. @param {() => Promise<unknown>} run */
+  async _arrange(run) {
+    try {
+      await run();
     } catch (error) {
       const message = messageOf(error);
       this.error.value = message;

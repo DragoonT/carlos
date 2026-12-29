@@ -1,6 +1,6 @@
 {
   "API_FLOOR": 1,
-  "API_LEVEL": 11,
+  "API_LEVEL": 12,
   "capabilities": {
     "activity:read": {
       "kind": "asked",
@@ -284,6 +284,12 @@
         "light"
       ],
       "level": 5
+    },
+    "home.pressed": {
+      "kinds": [
+        "home"
+      ],
+      "level": 12
     },
     "library.changed": {
       "kinds": [
@@ -1052,6 +1058,13 @@
         "home"
       ],
       "level": 1
+    },
+    "home.arrange": {
+      "capability": null,
+      "kinds": [
+        "home"
+      ],
+      "level": 12
     },
     "home.info": {
       "capability": null,

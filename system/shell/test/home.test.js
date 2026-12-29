@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SIZES } from "@carlos/ui/home/arrange.js";
-import { LIVE_TILES, defaultItems, doorOf, tilesOf } from "../src/lib/home.js";
+import { LIVE_TILES, countsOf, defaultItems, doorOf, inkFor, readableMark, tilesOf } from "../src/lib/home.js";
 import { markOf } from "../src/lib/mark.js";
 
 /** @import { App } from "../../backend/contract.ts" */
@@ -82,6 +82,28 @@ describe("the default order of a home", () => {
   });
 });
 
+describe("countsOf", () => {
+  it("puts the hub's counts, missed calls and tasks left, then takes the larger notice count", () => {
+    const counts = countsOf({
+      hub: [{ id: "messages", count: 2 }, { id: "whatsapp", count: 1 }],
+      missed: 1,
+      tasksLeft: 4,
+      notices: [
+        { app: "files" },
+        { app: "files" },
+        { app: "files" },
+        { app: "whatsapp" },
+        { app: "whatsapp" },
+        { app: "messages" },
+        { app: "files", answer: true },
+        { app: "gone" },
+      ],
+      known: new Set(["messages", "whatsapp", "files", "phone", "tasks"]),
+    });
+    assert.deepEqual(counts, { messages: 2, whatsapp: 2, phone: 1, tasks: 4, files: 3 });
+  });
+});
+
 describe("doorOf", () => {
   it("keeps the shell apps' mark colours and draws their records' glyphs", () => {
     const files = doorOf(record("files", "Files", { color: "#f0a30a", icon: { name: "app-files", url: "", file: "", text: "", ink: false } }));
@@ -103,6 +125,28 @@ describe("doorOf", () => {
     assert.equal(light.mark, "#15171c");
   });
 
+  it("keeps the count, 0 for none, and gives a dark mark the on-colour on the dark styles", () => {
+    const plain = doorOf(record("files", "Files"));
+    assert.equal(plain.count, 0);
+    const three = doorOf(record("files", "Files"), { text: "3 files" }, 3);
+    assert.equal(three.count, 3);
+    assert.deepEqual(three.live, { text: "3 files" });
+    const news = doorOf(record("hacker-news", "Hacker News", { color: "#ff6600", icon: { name: "", url: "", file: "", text: "Y", ink: true } }));
+    assert.equal(news.mark, "#15171c");
+    assert.equal(news.markOnDark, "#ffffff");
+    assert.equal(news.ink, true);
+  });
+
+  it("chooses the ink and the mark colour by contrast", () => {
+    assert.equal(inkFor("#ffffff"), true);
+    assert.equal(inkFor("#15171c"), false);
+    assert.equal(inkFor("#ff6600"), true);
+    assert.equal(inkFor("var(--color-amber)", true), true);
+    assert.equal(readableMark("#15171c", "#000000"), "#ffffff");
+    assert.equal(readableMark("#f6c454", "#000000"), "#f6c454");
+    assert.equal(readableMark("var(--color-teal)", "#000000"), "var(--color-teal)");
+  });
+
   it("gives a door its picture, its letters, or its first letter", () => {
     const pictured = doorOf(record("whatsapp", "WhatsApp", { icon: { name: "", url: "https://example.com/icon.png", file: "", text: "", ink: false } }));
     assert.equal(pictured.image, "https://example.com/icon.png");
@@ -116,12 +160,12 @@ describe("doorOf", () => {
 });
 
 describe("tilesOf", () => {
-  it("keeps each live tile's kind and own size, whatever size the item names", () => {
-    assert.deepEqual(Object.keys(LIVE_TILES).sort(), ["tile:me", "tile:messages", "tile:player", "tile:today"]);
+  it("gives each live tile its kind, at the size the item names when it may take it, else its own", () => {
+    assert.deepEqual(Object.keys(LIVE_TILES).sort(), ["tile:me", "tile:messages", "tile:player", "tile:today", "tile:weather"]);
     const tiles = tilesOf(
       [
         { id: "tile:me", size: "small" },
-        { id: "tile:messages" },
+        { id: "tile:messages", size: "wide" },
         { id: "tile:today" },
         { id: "tile:player" },
       ],
@@ -129,7 +173,7 @@ describe("tilesOf", () => {
     );
     assert.deepEqual(tiles.map((tile) => [tile.id, tile.kind, tile.cols, tile.steps]), [
       ["tile:me", "person", SIZES.large.cols, SIZES.large.steps],
-      ["tile:messages", "hub", SIZES.large.cols, SIZES.large.steps],
+      ["tile:messages", "hub", SIZES.wide.cols, SIZES.wide.steps],
       ["tile:today", "today", SIZES.full.cols, SIZES.full.steps],
       ["tile:player", "player", SIZES.strip.cols, SIZES.strip.steps],
     ]);
@@ -155,7 +199,6 @@ describe("tilesOf", () => {
   });
 
   it("gives a folder's apps one door in the folder's order, where its first app was, with their colours", () => {
-    const colours = { video: "#a20025", image: "#6a00ff", audio: "#a0522d", posts: "#f472d0" };
     const studio = [
       entry(record("posts", "Posts", { kind: "light", folder: "studio", color: "#f472d0" }), true),
       entry(record("audio", "Audio", { kind: "light", folder: "studio", color: "#a0522d" }), true),
@@ -173,7 +216,21 @@ describe("tilesOf", () => {
     assert.equal(folder?.door?.app, "");
     assert.equal(folder?.door?.name, "Studio");
     assert.equal(folder?.door?.folder, "studio");
-    assert.equal(folder?.door?.color, markOf(record("video", "Video", { kind: "light", color: colours.video })).color);
+    assert.equal(folder?.door?.color, "var(--color-raised)");
     assert.deepEqual(folder?.door?.tiles, ["#a20025", "#6a00ff", "#a0522d", "#f472d0"]);
+    assert.equal(folder?.door?.count, 0);
+  });
+
+  it("puts each app's count on its door and sums a folder's counts", () => {
+    const entries = [
+      entry(record("files", "Files")),
+      entry(record("video", "Video", { kind: "light", folder: "studio", color: "#a20025" }), true),
+      entry(record("image", "Image", { kind: "light", folder: "studio", color: "#6a00ff" }), true),
+      entry(record("github", "GitHub"), true),
+    ];
+    const tiles = tilesOf([{ id: "files" }, { id: "folder:studio" }, { id: "github" }], { entries, counts: { files: 3, video: 2, image: 5 } });
+    assert.equal(tiles.find((tile) => tile.id === "files")?.door?.count, 3);
+    assert.equal(tiles.find((tile) => tile.id === "folder:studio")?.door?.count, 7);
+    assert.equal(tiles.find((tile) => tile.id === "github")?.door?.count, 0);
   });
 });

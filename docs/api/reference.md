@@ -24,7 +24,7 @@ carlOS relays. See [making.md](../apps/making.md).
 The Since column is the level a method was added at. An app's record names the lowest level it
 needs (`"api": 1`; absent means 1), and carlOS refuses an app that needs a level it does not
 serve. An app may call only the methods up to the level it names: a newer method is refused with
-`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 11 or
+`<name> must name api <n> to use <method>`. The catalogue refuses an app above level 12 or
 below its floor, level 1.
 
 ## app
@@ -88,7 +88,8 @@ Only a `home` package.
 
 | Method | Since | Permission | Arguments | Answers |
 |---|---|---|---|---|
-| `home.apps` | 1 | None | Takes no arguments. | `{ pinned, others, dock }`: each app with its mark; also mirrored. |
+| `home.apps` | 1 | None | Takes no arguments. | `{ pinned, others, dock, pages }`: each app with its mark, and the home's pages as items (`[[{ id, size? }]]`); also mirrored. |
+| `home.arrange` | 12 | None | One change `{ do, id, size?, before?, after?, page?, dock?, from? }`: `do` is `add`, `move`, `remove` or `resize`, `id` an app's, a folder's (`folder:…`) or a live tile's id (`tile:…`), `size` one of the tile sizes when resizing, a neighbour (`before` or `after`) or a place (`page: "new"`, `dock`) at most one of them, and `from: "dock"` for the one in the dock. | `true` when the home changed, `false` when the change left it as it was. Refused when `add` names something a home cannot show or `resize` names a size the item cannot take. |
 | `home.info` | 1 | None | Takes no arguments. | `{ theme, options, insets, person, language, now }`: the theme, the chosen settings, the bars' heights, the person's name, the person's language and the time. |
 | `home.lines` | 1 | None | Takes no arguments. | The lock's lines, unfiltered: a home is behind the lock. |
 | `home.live` | 5 | None | Takes no arguments. | Each app's live line `{ app, appName, label, text, action? }` (a notice line with `notice: true`); also mirrored. |
@@ -453,6 +454,12 @@ Occurrences carlOS relays to an app while it is open; hear one with `carlos.on(n
 |---|---|---|---|
 | `heart.rate` | 5 | `shell`, `site`, `pwa`, `light` | `{ device, app, at, bpm, rr, contact }`: one notification from the sensor the app picked, to its owner only. |
 
+### home
+
+| Event | Since | Kinds | Values |
+|---|---|---|---|
+| `home.pressed` | 12 | `home` | `null`: the person pressed Back or the mustache with no app over the home, so a home closes what it has open and goes to its start. |
+
 ### library
 
 | Event | Since | Kinds | Values |
@@ -539,7 +546,7 @@ The values carlOS owns and keeps current; follow one with `follow(name, signal)`
 
 | Value | Since | Kinds | Values |
 |---|---|---|---|
-| `home.apps` | 1 | `home` | Each app with its mark. |
+| `home.apps` | 1 | `home` | Each app with its mark, and the home's pages `pages` as items (`{ id, size? }`), added at level 12. |
 | `home.info` | 1 | `home` | The theme, the chosen settings, the bars' heights, the person and the time. |
 | `home.lines` | 1 | `home` | The lock's lines, unfiltered. |
 | `home.live` | 5 | `home` | Each app's live line `{ app, appName, label, text, action? }`, one per app that set one, then a line for each of up to three apps with notifications waiting, with `notice: true`. |

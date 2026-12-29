@@ -489,7 +489,13 @@ browser tab on the demo backend (`?backend=demo`, what os.trycarlos.dev serves) 
   The arrangement is the setting row's `homeArrangement`, null until there is one, when each home shows
   its own default (`src/lib/home.js`, `src/lib/home-apps.js`). Its rules, with no page in them, are
   `packages/carlos-ui/home/arrange.js`. Start cuts the pages to the screen (`src/controllers/start.js`),
-  so what does not fit goes on the next one. The plan is [docs/homes.md](homes.md).
+  so what does not fit goes on the next one, and puts the running workout and the apps' live lines on
+  the first (`src/lib/home-live.js`), which take their room from Today and the player. Every change
+  goes through the controller's `change`, from Metro's own arranging (`src/attach/start-arrange.js`
+  for the finger, over the gesture in `packages/carlos-ui/home/hold.js`; the Add sheet is
+  `carlos-home-add`), from All apps, from the App Store when an app comes or goes, and from a home
+  package (`home.arrange`). `test/home-parity.test.js` gives both homes one set of values and fails
+  when one leaves out what the other shows. The design is [docs/homes.md](homes.md).
 - **Controlled frames** (`src/lib/frame.js`, shared by the Browser and installed apps): the page
   reaches the element only through its handle (`src/attach/frame-handle.js`: scripts, the request
   interceptor, history, zoom and the frame's events in carlOS's names, the `<iframe>` of a tab
@@ -827,13 +833,16 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   the bars take, the person's name; pushed again when any changes), `home.lines` (the lock's lines,
   unfiltered: a home is behind the lock), `home.apps` (its first block: the shell's set order, then
   the apps on Start; every other app by name; the dock's four; each with its mark as a URL and what
-  it has to say, and whether the mark rule draws it in the ink, `src/lib/home-apps.js`),
+  it has to say, and whether the mark rule draws it in the ink, `src/lib/home-apps.js`; and `pages`,
+  the arrangement's items), `home.arrange` (one change to the arrangement: add, move, remove or
+  resize an item, checked by the shell; level 12),
   `home.music` with its controls, `home.workout` and `home.workout.control` (the running workout),
   `home.live` and `home.live.action` (each app's live line, then a line for each of up to three apps
   with notifications waiting, marked `notice: true`, Do not disturb or not) with `home.live.open(id)`
   (a notice line opens that app's newest waiting notice, at the place its tag names when it has one,
-  and clears it, or opens the app when none waits), `home.open(id)`, `home.search` and
-  `home.shown`. A home picked
+  and clears it, or opens the app when none waits), `home.open(id)`, `home.search`,
+  `home.shown` and the event `home.pressed` (Back or the mustache pressed with nothing open over
+  the home, so a home that is arranging can finish; level 12). A home picked
   apart from the layout and its settings are the `setting` row's `home*` fields (the `home-look`
   controller); `home` and `homeOptions` (`layout:words,marks:glyph`) in the address bar try them
   without saving.

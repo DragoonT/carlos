@@ -30,6 +30,9 @@
 @import "./styles/volume-hud.css";
 @import "./styles/onboarding.css";
 @import "./styles/start.css";
+@import "./styles/start-arrange.css";
+@import "./styles/start-live.css";
+@import "./styles/home-add.css";
 @import "./styles/browser.css";
 @import "./styles/browser-outside.css";
 @import "./styles/phone.css";

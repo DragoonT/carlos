@@ -1,0 +1,248 @@
+/* Start's live blocks: the workout, an app's line, the weather, and the count on a door. */
+
+/* The count on a door: a plain number in its top right corner, never a badge. */
+:where(html)[data-size="compact"] :where(carlos-tile-door, carlos-tile-gallery) carlos-tile [part~=carlos-tile-count] {
+  top: 7px;
+  right: 8px;
+  bottom: auto;
+  display: block;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  box-shadow: none;
+  font: 300 16px/1 var(--font-family-base);
+}
+
+/* The running workout, full and as a strip: the first figure leads, the rest follow in one line,
+   and Pause/Resume and Lap stand at the right as 44 px targets. */
+:where(carlos-tile-workout).workout {
+  cursor: default;
+}
+:where(carlos-tile-workout) carlos-tile.workout-tile {
+  display: block;
+  padding: 10px 12px;
+  color: var(--carlos-on-colour);
+  cursor: default;
+}
+:where(carlos-tile-workout) .workout-eyebrow {
+  display: block;
+  max-width: calc(100% - 116px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-eyebrow);
+  letter-spacing: var(--font-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--carlos-on-colour);
+}
+:where(carlos-tile-workout) .workout-figure {
+  display: block;
+  margin-top: 2px;
+  max-width: calc(100% - 116px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 300 40px/1.05 var(--font-family-base);
+  letter-spacing: -0.02em;
+}
+:where(carlos-tile-workout) .workout-rest {
+  position: absolute;
+  left: 12px;
+  right: 116px;
+  bottom: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-caption);
+  color: var(--carlos-on-colour);
+}
+:where(carlos-tile-workout) .workout-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+:where(carlos-tile-workout) .workout-act {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--carlos-tile-chip);
+  color: var(--carlos-on-colour);
+  font: 600 13px/1 var(--font-family-base);
+}
+:where(carlos-tile-workout) .workout-act lc-icon {
+  width: 18px;
+  height: 18px;
+}
+:where(html)[data-size="compact"] :where(carlos-start, carlos-desktop-start).menu carlos-tile-workout.strip {
+  overflow: visible;
+}
+:where(carlos-tile-workout).strip carlos-tile.workout-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 12px;
+  overflow: visible;
+}
+:where(carlos-tile-workout).strip .workout-eyebrow {
+  display: none;
+}
+:where(carlos-tile-workout).strip .workout-figure {
+  flex: none;
+  max-width: none;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 300;
+  letter-spacing: 0;
+}
+:where(carlos-tile-workout).strip .workout-rest {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+:where(carlos-tile-workout).strip .workout-actions {
+  position: static;
+  flex: none;
+  margin-left: auto;
+  flex-direction: row;
+}
+
+/* An app's live line: its mark, its label, its words and its action in one strip. */
+:where(carlos-tile-line).line {
+  cursor: default;
+}
+:where(carlos-tile-line) carlos-tile.line-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 10px;
+  overflow: visible;
+  color: var(--carlos-on-colour);
+  cursor: default;
+}
+:where(carlos-tile-line) .line-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+:where(carlos-tile-line) .line-mark lc-icon {
+  width: 18px;
+  height: 18px;
+}
+:where(carlos-tile-line) .line-app-mark {
+  --carlos-app-mark-size: 20px;
+  --carlos-app-mark-glyph-size: 13px;
+  font-size: 11px;
+}
+:where(carlos-tile-line) .line-label {
+  flex: none;
+  max-width: 34%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 13px/1.2 var(--font-family-base);
+  color: var(--carlos-on-colour);
+}
+:where(carlos-tile-line) .line-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-caption);
+  color: var(--carlos-on-colour);
+}
+:where(carlos-tile-line) .line-act {
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: var(--carlos-tile-chip);
+  color: var(--carlos-on-colour);
+  font: 600 12px/1 var(--font-family-base);
+}
+
+/* The weather: the temperature large, then what it is like and where, with its glyph; a small
+   tile shows the temperature and the glyph alone. */
+:where(carlos-tile-weather).weather {
+  cursor: default;
+}
+:where(carlos-tile-weather) carlos-tile.weather-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 12px;
+  color: var(--carlos-on-colour);
+  cursor: default;
+}
+:where(carlos-tile-weather) .weather-glyph {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--carlos-on-colour);
+}
+:where(carlos-tile-weather) .weather-glyph lc-icon {
+  width: 36px;
+  height: 36px;
+}
+:where(carlos-tile-weather) .weather-temp {
+  display: block;
+  padding-right: 44px;
+  font: 300 42px/1 var(--font-family-base);
+  letter-spacing: -0.02em;
+  color: var(--carlos-on-colour);
+}
+:where(carlos-tile-weather) .weather-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-caption);
+  color: var(--carlos-on-colour);
+}
+:where(carlos-tile-weather) .weather-none {
+  font: var(--font-caption);
+  color: var(--carlos-on-colour);
+}
+:where(carlos-tile-weather).small carlos-tile.weather-tile {
+  padding: 8px;
+}
+:where(carlos-tile-weather).small .weather-glyph {
+  top: 8px;
+  right: 8px;
+}
+:where(carlos-tile-weather).small .weather-glyph lc-icon {
+  width: 20px;
+  height: 20px;
+}
+:where(carlos-tile-weather).small .weather-temp {
+  padding-right: 24px;
+  font-size: 30px;
+}
+
+/* A door two columns wide keeps its mark above its name; a large one has it in the middle, larger. */
+:where(html)[data-size="compact"] :where(carlos-start).menu lc-tile-grid [data-cols="2"][data-steps="2"] carlos-tile[data-role="door"] [part~=carlos-tile-glyph] {
+  bottom: 14px;
+}
+:where(html)[data-size="compact"] :where(carlos-start).menu lc-tile-grid [data-cols="2"][data-steps="4"] carlos-tile[data-role="door"] [part~=carlos-tile-glyph] {
+  inset: 0 0 14px;
+  width: auto;
+  --carlos-tile-glyph-size: 56px;
+}
+:where(html)[data-size="compact"] :where(carlos-start).menu .dock4 .letter-mark {
+  color: var(--text-color);
+  font: 600 24px/1 var(--font-family-base);
+}
