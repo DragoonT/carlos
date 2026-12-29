@@ -159,14 +159,12 @@ The designs exist; what's left are decisions about the catalogue and the build:
 ## 5. Music, homes and Runs
 
 Written 2026-11-27, after Start was redrawn (`design/mobile`, the bands "The shell" and "Made apps").
-The new Start has tiles with nothing behind them yet; this track builds what backs them.
+This track builds what backs its tiles.
 
 - **Themes** (done in the shell, not yet committed): Solid, Glass, Tinted and Dark glass, chosen
   in Settings › Display; tiles carry `data-role` (door, live, content) and the themes are CSS.
-- **Homes.** Start as data: a home is a list of tiles over shared tile kinds. The classic home
-  and the new one, chosen in Settings beside the theme, switched with a transition (the old tiles
-  turn away, the new ones cascade in) and a take in `tools/motion-clip.ts` that films the switch.
-  A tile whose app does not exist yet stays off Start outside the demo home.
+- **Homes.** Changing, moving, removing and adding what is on both homes, Metro's pages, and one
+  core for Metro and Mustache: [`docs/homes.md`](homes.md), with the order of the work.
 - **Music.** `~/Music` by album, covers, playback in the page over the loopback, Now playing as
   shared state for Start's tile; a take marks the moment Play is pressed so the video's soundtrack
   starts there (`scripts/video/assemble --music-at play`).

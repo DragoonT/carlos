@@ -1,0 +1,138 @@
+{
+  "v": 3,
+  "title": "carlOS · the homes, arranged",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "MetroPageTwo.dc.html": {
+      "x": 0,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "The second page"
+    },
+    "MetroCaughtUp.dc.html": {
+      "x": 510,
+      "y": 239,
+      "w": 390,
+      "h": 844,
+      "title": "The first page while running"
+    },
+    "MetroHeld.dc.html": {
+      "x": 0,
+      "y": 1737,
+      "w": 390,
+      "h": 844,
+      "title": "A tile held and let go"
+    },
+    "MetroMoving.dc.html": {
+      "x": 510,
+      "y": 1737,
+      "w": 390,
+      "h": 844,
+      "title": "Held and moved to the next page"
+    },
+    "HomeAdd.dc.html": {
+      "x": 1020,
+      "y": 1737,
+      "w": 390,
+      "h": 844,
+      "title": "Add"
+    },
+    "MustacheArrange.dc.html": {
+      "x": 0,
+      "y": 3197,
+      "w": 390,
+      "h": 844,
+      "title": "A word held: the apps, in order"
+    }
+  },
+  "order": [
+    "MetroPageTwo.dc.html",
+    "MetroCaughtUp.dc.html",
+    "MetroHeld.dc.html",
+    "MetroMoving.dc.html",
+    "HomeAdd.dc.html",
+    "MustacheArrange.dc.html"
+  ],
+  "notes": {
+    "band-0": {
+      "x": 0,
+      "y": 0,
+      "text": "Metro: pages, and what it was missing · Dec 28",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-0-note": {
+      "x": 0,
+      "y": 80,
+      "w": 900,
+      "text": "Proposed. Start keeps its rule that a page fits the screen and does not scroll, and stops dropping what does not fit: it goes on the next page. A swipe moves between pages; All apps stays after the last one. A person who never changes anything sees the Start they have today."
+    },
+    "MetroPageTwo": {
+      "x": 0,
+      "y": 1113,
+      "w": 390,
+      "text": "What used to be left out has a place. Any app may be small, wide or large; a wide one shows what it has to say (Fitness, Calendar), a small one its count. The squares above the dock are the pages and the list is All apps; a tap on one goes there. The dock stays put while the pages move. The mustache goes to the first page."
+    },
+    "MetroCaughtUp": {
+      "x": 510,
+      "y": 1113,
+      "w": 390,
+      "text": "What Mustache already shows and Metro does not: the running workout with Pause and Lap, an app's own live line, and the count on every app rather than on Phone and Messages only. The same values feed both homes; each draws them its own way."
+    },
+    "band-1": {
+      "x": 0,
+      "y": 1498,
+      "text": "Metro: arranging · Dec 28",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-1-note": {
+      "x": 0,
+      "y": 1578,
+      "w": 900,
+      "text": "Proposed. Hold any tile. The page steps back, so the next one shows at the edge and Add and Done have room. Nothing shakes: the design is calm at rest, and the held tile alone is marked. Back, the mustache or Done ends it. Every change is kept as it is made, and Undo is offered after a removal."
+    },
+    "MetroHeld": {
+      "x": 0,
+      "y": 2611,
+      "w": 390,
+      "text": "The held tile gets a white edge and two handles: the cross takes it off Start (the app stays installed), the corner goes through the sizes that tile can have. A tap on another tile marks that one instead. A screen reader gets the same as named actions: remove, change size, move earlier, move later."
+    },
+    "MetroMoving": {
+      "x": 510,
+      "y": 2611,
+      "w": 390,
+      "text": "The tile follows the finger and the others close up behind it at once, so what is seen is what will be kept. Resting at the edge brings the next page in. Dropping it past the last page makes a new one; a page left empty goes away."
+    },
+    "HomeAdd": {
+      "x": 1020,
+      "y": 2611,
+      "w": 390,
+      "text": "One sheet, carlOS's own, for every home. Live tiles first, then the apps that are not on Start, by name. A tap adds at the end of the page being looked at and the sheet stays open for the next. Holding an app in All apps offers Pin to Start too."
+    },
+    "band-2": {
+      "x": 0,
+      "y": 2977,
+      "text": "Mustache: arranging · Dec 28",
+      "kind": "title1",
+      "maxW": 1600
+    },
+    "band-2-note": {
+      "x": 0,
+      "y": 3057,
+      "w": 900,
+      "text": "Proposed. The same arrangement in Mustache's words. Arranging puts the person's order and the rest on one screen, so nothing is dragged across a page's edge."
+    },
+    "MustacheArrange": {
+      "x": 0,
+      "y": 4071,
+      "w": 390,
+      "text": "Holding a word on the home opens this with that word already lifted. The cross sends an app back among the rest, the plus brings one up, and the dock's four can be swapped the same way. An app put first here is first in Metro too."
+    }
+  },
+  "designSystems": []
+}
