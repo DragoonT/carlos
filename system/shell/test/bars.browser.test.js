@@ -98,7 +98,9 @@ describe("the phone's bars and the notification banner, on the demo backend", ()
     page = await openPage(manifest, { args: { backend: "demo", setup: "skip", boot: "fast" }, stores: demoStores() });
     system.width.value = 390;
     lock.unlock();
+    // No stylesheet here: the bar is put inside the window, since a tap is looked up at its place on screen.
     captureless(navbar());
+    Object.assign(navbar().style, { position: "fixed", left: "0", bottom: "0" });
     await until(() => navbar() !== null && statusbar() !== null);
   });
 
