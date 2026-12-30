@@ -283,13 +283,15 @@ export class ChromiumEngine implements EngineCalls, ShellPage {
 
   /**
    * Forget everything a site stored: cache, cookies, storage, service workers. The uninstall does
-   * this before the site can be added again, so it starts clean.
+   * this before the site can be added again, so it starts clean. It reaches the storage of the page
+   * it is sent through: Chromium answers "Internal error" when it is sent to the browser itself.
    * @param origin
    */
   async clearOrigin(origin: string): Promise<void> {
     const cdp = this.cdp;
-    if (cdp === null) throw new Error("the browser is not attached");
-    await cdp.send("Storage.clearDataForOrigin", { origin, storageTypes: "all" });
+    const sessionId = this.sessionId;
+    if (cdp === null || sessionId === null) throw new Error("the page is not attached");
+    await cdp.send("Storage.clearDataForOrigin", { origin, storageTypes: "all" }, sessionId);
   }
 
   /**

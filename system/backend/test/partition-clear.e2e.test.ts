@@ -2,7 +2,8 @@
  * @file End to end: uninstalling an app clears the controlled frame's own partition. A frame in
  * `persist:app-<id>` stores a value and a cookie, the app is uninstalled through the Store, and a
  * new frame in the same partition finds neither. The partition is cleared by the page's
- * `<controlledframe>.clearData()`, which the backend asks for after removing the record.
+ * `<controlledframe>.clearData()`, which the backend asks for after removing the record. The site's
+ * data in the shell page's own storage is cleared by origin, and another site's stays.
  */
 import "./desktop-isolation.ts";
 import assert from "node:assert/strict";
@@ -134,6 +135,17 @@ describe("uninstalling clears the app's partition", () => {
       const after = JSON.parse(text) as { storage: string | null; cookie: string };
       assert.equal(after.storage, null, "localStorage is gone");
       assert.equal(after.cookie, "", "the cookie is gone");
+
+      const { cdp, sessionId } = app.engine;
+      assert.ok(cdp !== null && sessionId !== null, "the page is attached");
+      const cookies = async (): Promise<string[]> => {
+        const answer = await cdp.send("Network.getCookies", { urls: ["https://one.test/", "https://two.test/"] }, sessionId);
+        return (answer["cookies"] as { domain: string }[]).map((cookie) => cookie.domain).sort();
+      };
+      for (const url of ["https://one.test/", "https://two.test/"]) await cdp.send("Network.setCookie", { name: "kept", value: "yes", url }, sessionId);
+      assert.deepEqual(await cookies(), ["one.test", "two.test"], "the page's storage holds both sites");
+      await app.clearSiteData("https://one.test");
+      assert.deepEqual(await cookies(), ["two.test"], "only the cleared site is gone");
     } finally {
       app.quit();
       await delay(1000);

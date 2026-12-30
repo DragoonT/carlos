@@ -690,7 +690,8 @@ app may use a privileged capability. `Installed` adds what the person chose: wha
   lists them.
 - **Installing** (the Store's backend, `system/backend/src/store.ts`) writes the record to the installed list
   and fetches the app's adapter from the catalogue into the state folder; uninstalling removes both
-  and erases the app's own partition and the site's data by origin. **Updating** (`apps.upgrade`)
+  and erases the app's own partition and the site's data by origin in the shell page's storage (the
+  Browser's own partition keeps what it holds). **Updating** (`apps.upgrade`)
   installs the catalogue's newer version the same way: a bundle is fetched and checked into
   `apps/<id>/<version>/` before `current` moves to it, the previous version is kept, and the
   person's grants, tile and notifications stay; a use the new version adds stays asked. A site or

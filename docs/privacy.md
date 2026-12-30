@@ -93,8 +93,10 @@ storage.
 
 **How to see or delete it.** Uninstalling an app removes its record and bundle and asks Chromium to
 clear its partition's cookies, storage, cache and service workers, and for a site or PWA also its
-data by origin. Erase removes the whole profile. The code does this; that the clear works on a real
-phone is **not verified** here.
+data by origin in the shell page's own storage. What the Browser kept for the same site stays, in
+its own partition. Erase removes the whole profile. Four sites uninstalled on a phone (2026-12-29)
+left no cookie in the shell's current storage; the clear by origin failed there and is fixed since,
+and Erase is **not verified** on a real phone here.
 
 ## The journal
 
