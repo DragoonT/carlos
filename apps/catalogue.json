@@ -2,37 +2,6 @@
   "base": "https://raw.githubusercontent.com/trycarlos/carlos/main/apps/",
   "apps": [
     {
-      "id": "chatgpt",
-      "kind": "site",
-      "name": "ChatGPT",
-      "description": "ChatGPT: OpenAI's assistant for questions, writing and ideas.",
-      "icon": {
-        "name": "app-chatgpt",
-        "url": "",
-        "file": "",
-        "text": "",
-        "ink": false
-      },
-      "color": "#202123",
-      "categories": [
-        "AI"
-      ],
-      "layouts": [
-        "phone",
-        "desktop"
-      ],
-      "entry": "https://chatgpt.com/",
-      "window": null,
-      "adapter": null,
-      "uses": [],
-      "version": "",
-      "filesHash": "",
-      "lock": null,
-      "home": null,
-      "source": "catalogue",
-      "tested": []
-    },
-    {
       "id": "chats",
       "kind": "light",
       "name": "Chats",
@@ -80,68 +49,6 @@
         "opens": "/chat/{tag}"
       },
       "api": 10
-    },
-    {
-      "id": "claude",
-      "kind": "site",
-      "name": "Claude",
-      "description": "Claude: Anthropic's assistant for writing, thinking and working through problems.",
-      "icon": {
-        "name": "app-claude",
-        "url": "",
-        "file": "",
-        "text": "",
-        "ink": true
-      },
-      "color": "#d97757",
-      "categories": [
-        "AI"
-      ],
-      "layouts": [
-        "phone",
-        "desktop"
-      ],
-      "entry": "https://claude.ai/",
-      "window": null,
-      "adapter": null,
-      "uses": [],
-      "version": "",
-      "filesHash": "",
-      "lock": null,
-      "home": null,
-      "source": "catalogue",
-      "tested": []
-    },
-    {
-      "id": "deepseek",
-      "kind": "site",
-      "name": "DeepSeek",
-      "description": "DeepSeek: a chat assistant for questions, writing and code.",
-      "icon": {
-        "name": "app-deepseek",
-        "url": "",
-        "file": "",
-        "text": "",
-        "ink": false
-      },
-      "color": "#4d6bfe",
-      "categories": [
-        "AI"
-      ],
-      "layouts": [
-        "phone",
-        "desktop"
-      ],
-      "entry": "https://chat.deepseek.com/",
-      "window": null,
-      "adapter": null,
-      "uses": [],
-      "version": "",
-      "filesHash": "",
-      "lock": null,
-      "home": null,
-      "source": "catalogue",
-      "tested": []
     },
     {
       "id": "element",
@@ -1634,36 +1541,8 @@
   ],
   "defaults": [
     {
-      "id": "hacker-news",
-      "start": true
-    },
-    {
-      "id": "github",
-      "start": true
-    },
-    {
       "id": "streaming",
       "start": true
-    },
-    {
-      "id": "instagram",
-      "start": false
-    },
-    {
-      "id": "claude",
-      "start": false
-    },
-    {
-      "id": "deepseek",
-      "start": false
-    },
-    {
-      "id": "whatsapp",
-      "start": false
-    },
-    {
-      "id": "lobsters",
-      "start": false
     }
   ]
 }

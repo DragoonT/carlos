@@ -21,10 +21,7 @@ for making, testing and publishing an app is in [`docs/apps/`](../docs/apps/).
 <!-- CATALOGUE:START -->
 | App | What it is | Kind | Layouts | Last tested on |
 |---|---|---|---|---|
-| [ChatGPT](chatgpt/) | ChatGPT: OpenAI's assistant for questions, writing and ideas. | site | phone, desktop | not tested yet |
 | [Chats](chats/) | Your WhatsApp chats in a simple app of their own. Not made by WhatsApp. | light | phone, desktop | not tested yet |
-| [Claude](claude/) | Claude: Anthropic's assistant for writing, thinking and working through problems. | site | phone, desktop | not tested yet |
-| [DeepSeek](deepseek/) | DeepSeek: a chat assistant for questions, writing and code. | site | phone, desktop | not tested yet |
 | [Element](element/) | Element: Matrix chat for secure conversations and rooms. | site | phone, desktop | not tested yet |
 | [Excalidraw](excalidraw/) | Excalidraw: a virtual whiteboard for diagrams that look drawn by hand. | pwa | phone, desktop | not tested yet |
 | [Fitness](fitness/) | Runs, walks and rides, strength routines, the day's steps and the exercises you count. | light | phone, desktop | not tested yet |

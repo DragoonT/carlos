@@ -27,7 +27,7 @@ const apps = {
     app("tasks", "Tasks", "#a20025", "app-tasks", "4 left"), app("notes", "Notes", "#6a00ff", "app-notes"), app("hacker-news", "Hacker News", "#ff6600", ""), app("github", "GitHub", "#24292e", "github"),
   ],
   others: [
-    app("camera", "Camera", "#fa6800", "app-camera"), app("claude", "Claude", "#d97757", "app-claude"), app("messages", "Messages", "#00aba9", "app-messages", "6 new"),
+    app("camera", "Camera", "#fa6800", "app-camera"), app("fitness", "Fitness", "#d9480f", ""), app("messages", "Messages", "#00aba9", "app-messages", "6 new"),
     app("phone", "Phone", "#60a917", "app-phone", "1 missed"), app("terminal", "Terminal", "#0b0e14", "app-terminal"), app("whatsapp", "WhatsApp", "#128c4a", "app-whatsapp", "3 new"),
   ],
   dock: [app("phone", "Phone", "#60a917", "phone", "1 missed"), app("browser", "Browser", "#0050ef", "globe"), app("messages", "Messages", "#00aba9", "message", "6 new"), app("camera", "Camera", "#fa6800", "camera")],

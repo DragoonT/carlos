@@ -3,7 +3,9 @@ import { after, before, describe, it } from "node:test";
 import { openPage } from "@lightstart/app/web/test";
 import { demoStores } from "./fixtures/demo-worker.js";
 import manifest from "../.light/app.js";
+import { act } from "../src/lib/actions.js";
 import { barsOf } from "../src/attach/bars.js";
+import { backend } from "../src/lib/backend/index.js";
 import apps from "../src/controllers/apps.js";
 import lock from "../src/controllers/lock.js";
 import system from "../src/controllers/system.js";
@@ -64,6 +66,9 @@ describe("the phone's bars follow the app in front", () => {
   });
 
   it("keeps an installed site on its colour and dark band", async () => {
+    const site = (await backend().call.storeCatalogue(false)).apps.find((entry) => entry.id === "hacker-news");
+    assert.ok(site !== undefined);
+    await act("apps.install", { app: /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (site)), choice: { granted: [], start: true, notifications: false } });
     await until(() => apps.installed.value.some((entry) => entry.id === "hacker-news"));
     assert.equal(apps.open("hacker-news"), true);
     await until(() => windows.front.value === "app:hacker-news" && document.documentElement.dataset.front === "site" && document.querySelector('.fwin[data-app="app:hacker-news"].focused') !== null);
